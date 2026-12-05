@@ -1,5 +1,4 @@
 import "server-only";
-import { isValidObjectId } from "mongoose";
 import { isDeepStrictEqual } from "node:util";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { experienceSchema, type Experience, type ExperienceCard } from "@/content/experiences/schema";
@@ -7,11 +6,13 @@ import type { AuditChange } from "@/features/audit/audit.types";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { hasPermission } from "@/server/auth/permissions";
-import { pagedAdminList } from "@/server/db/admin-list";
-import { connectDb, ensureIndexes } from "@/server/db/mongodb";
+import type { Prisma } from "@/generated/prisma/client";
+import { isUuid } from "@/server/db/ids";
+import { containsAny, pagedList } from "@/server/db/paged-list";
+import { getDb } from "@/server/db/prisma";
+import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "@/server/utils/api-error";
 import type { ListQuery, Paged } from "@/server/utils/list-query";
-import { isDuplicateKeyError } from "@/server/utils/with-error-handler";
 import {
   checkExperience,
   createExperienceSchema,
@@ -23,10 +24,13 @@ import {
 } from "../experiences-admin.schema";
 import type { AdminExperience, AdminExperienceRow } from "../experiences-admin.types";
 import { fromPrice, toCard } from "../pricing";
-import { ExperienceModel } from "./experiences.model";
 
 /**
- * Experiences: what the website reads, and what the admin changes.
+ * Experiences: what the website reads, and what the admin changes. Stored in
+ * PostgreSQL (`experiences`, via Prisma): the whole experience minus its slug is
+ * one JSON column (`content`), checked by zod on every save and every read.
+ * `title` and `location` are copies of content.title / content.location.name, set
+ * on every save, so the admin list can search them.
  *
  * Website reads are cached ("use cache") and tagged `experiences`. Every admin
  * save expires that tag, so the pages show the change on the next visit, with no
@@ -47,8 +51,7 @@ export async function getExperience(slug: string): Promise<Experience | null> {
   cacheLife("hours");
   cacheTag(EXPERIENCES_TAG);
   if (!SLUG.test(slug)) return null;
-  await connectDb();
-  const doc = await ExperienceModel.findOne({ slug, status: "published" }, { content: 1 }).lean();
+  const doc = await getDb().experience.findUnique({ where: { slug, status: "published" }, select: { content: true } });
   if (!doc) return null;
   const parsed = experienceSchema.safeParse({ ...(doc.content as object), slug });
   if (!parsed.success) {
@@ -64,8 +67,7 @@ export async function listLiveExperienceSlugs(): Promise<string[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(EXPERIENCES_TAG);
-  await connectDb();
-  const docs = await ExperienceModel.find({ status: "published" }, { slug: 1 }).sort({ slug: 1 }).lean();
+  const docs = await getDb().experience.findMany({ where: { status: "published" }, select: { slug: true }, orderBy: { slug: "asc" } });
   return docs.map((d) => d.slug);
 }
 
@@ -84,36 +86,51 @@ function refreshWebsite(): void {
 // Each function checks the user's permission itself: view to read, edit to change.
 
 type StoredExperience = {
-  _id: unknown;
+  id: string;
   slug: string;
   status: string;
   content: unknown;
-  updatedBy?: { id: string; name: string } | null;
-  createdAt?: Date | null;
-  updatedAt?: Date | null;
+  updatedByName: string | null;
+  createdAt: Date;
+  updatedAt: Date;
 };
+
+/** The columns copied out of `content` on every save, so the admin list can search them. */
+function searchColumns(content: Omit<Experience, "slug">): { title: string; location: string } {
+  return { title: content.title, location: content.location?.name ?? "" };
+}
+
+/** `content` as Prisma's JSON input type (it is plain JSON: checked by zod). */
+const asJson = (content: Omit<Experience, "slug">) => content as unknown as Prisma.InputJsonValue;
 
 const statusOf = (s: string): AdminExperienceStatus => ((EXPERIENCE_STATUS_LIST as readonly string[]).includes(s) ? (s as AdminExperienceStatus) : "draft");
 
 /** One page of experiences for the admin list, with a count per status. */
 export async function listExperiencesAdmin(user: SessionUser, query: ListQuery<AdminExperienceStatus>): Promise<Paged<AdminExperienceRow>> {
   if (!hasPermission(user, "experiences:view")) throw ApiError.forbidden();
-  await connectDb();
-  await ensureIndexes(ExperienceModel);
-  return pagedAdminList(ExperienceModel, {
+  const db = getDb();
+  const where = {
+    ...(query.status !== "all" ? { status: query.status } : {}),
+    ...containsAny(query.q, ["slug", "title", "location"]),
+  };
+  // Declared on its own: Prisma's groupBy types can't be inferred from pagedList's parameter.
+  const countByStatus = () => db.experience.groupBy({ by: ["status"], _count: { _all: true } });
+  return pagedList({
     query,
     statuses: EXPERIENCE_STATUS_LIST,
-    searchFields: ["slug", "content.title", "content.location.name"],
-    toItem: (d) => toRow(d as unknown as StoredExperience),
+    // Newest first; the id (UUID v7, in time order) breaks ties.
+    page: ({ skip, take }) =>
+      Promise.all([db.experience.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip, take }), db.experience.count({ where })]),
+    countByStatus,
+    toItem: toRow,
   });
 }
 
 /** Every experience's slug and title (drafts too), A–Z, for "related" hints in the editor. */
 export async function experienceOptions(user: SessionUser): Promise<{ slug: string; title: string }[]> {
   if (!hasPermission(user, "experiences:view")) throw ApiError.forbidden();
-  await connectDb();
-  const docs = await ExperienceModel.find({}, { slug: 1, "content.title": 1 }).sort({ slug: 1 }).lean();
-  return docs.map((d) => ({ slug: d.slug, title: titleOf(d as unknown as StoredExperience) }));
+  const docs = await getDb().experience.findMany({ select: { slug: true, title: true }, orderBy: { slug: "asc" } });
+  return docs.map((d) => ({ slug: d.slug, title: d.title || d.slug }));
 }
 
 /** One experience for the edit screen (drafts too), or 404. */
@@ -132,23 +149,24 @@ export async function createExperience(user: SessionUser, raw: unknown): Promise
   if (!checked.ok) throw ApiError.validation(checked.fields);
   const { slug, ...content } = checked.experience;
 
-  await connectDb();
-  await ensureIndexes(ExperienceModel);
   let doc;
   try {
-    doc = await ExperienceModel.create({ slug, status: "draft", content, updatedBy: { id: user.id, name: user.name } });
+    doc = await getDb().experience.create({
+      data: { slug, status: "draft", content: asJson(content), ...searchColumns(content), updatedById: user.id, updatedByName: user.name },
+    });
   } catch (error) {
-    if (isDuplicateKeyError(error)) throw ApiError.validation({ slug: "An experience with this address already exists." });
+    // slug is the only unique column a new experience can clash on.
+    if (isPrismaError(error, PRISMA_ERRORS.uniqueViolation)) throw ApiError.validation({ slug: "An experience with this address already exists." });
     throw error;
   }
 
   await recordAudit(user, {
     action: "experience.create",
-    target: { type: "experience", id: String(doc._id), label: content.title },
+    target: { type: "experience", id: doc.id, label: content.title },
     changes: [{ field: "status", before: null, after: "draft" }],
   });
   // A draft isn't shown, but the list of live slugs is unaffected either way; nothing to refresh.
-  return toAdmin(doc.toObject() as unknown as StoredExperience);
+  return toAdmin(doc);
 }
 
 /**
@@ -169,19 +187,27 @@ export async function saveExperience(user: SessionUser, id: string, raw: unknown
   const version = new Date(body.data.version);
   if (Number.isNaN(version.getTime())) throw ApiError.validation({ version: "Bad version. Reload the page and try again." });
 
-  const doc = await ExperienceModel.findOneAndUpdate(
-    { _id: before._id, updatedAt: version },
-    { $set: { content, updatedBy: { id: user.id, name: user.name } } },
-    { returnDocument: "after", runValidators: true },
-  ).lean();
-  if (!doc) throw ApiError.conflict("Someone else saved this experience after you opened it. Reload the page to see their changes, then make yours again.");
+  // Saved only if nobody saved since this version was read (updated_at is stored to the
+  // millisecond, exactly what the version string holds). No match → Prisma P2025.
+  let doc;
+  try {
+    doc = await getDb().experience.update({
+      where: { id: before.id, updatedAt: version },
+      data: { content: asJson(content), ...searchColumns(content), updatedById: user.id, updatedByName: user.name },
+    });
+  } catch (error) {
+    if (isPrismaError(error, PRISMA_ERRORS.notFound)) {
+      throw ApiError.conflict("Someone else saved this experience after you opened it. Reload the page to see their changes, then make yours again.");
+    }
+    throw error;
+  }
 
   const changes = contentChanges(before.content as Record<string, unknown>, content);
   if (changes.length) {
     await recordAudit(user, { action: "experience.update", target: { type: "experience", id, label: content.title }, changes });
   }
   if (before.status === "published") refreshWebsite();
-  return toAdmin(doc as unknown as StoredExperience);
+  return toAdmin(doc);
 }
 
 /** Publishes or unpublishes (draft = hidden from the website, its URL answers 404). */
@@ -199,12 +225,14 @@ export async function setExperienceStatus(user: SessionUser, id: string, raw: un
     if (!checked.ok) throw ApiError.validation(checked.fields, "This experience has errors. Fix them before publishing.");
   }
 
-  const doc = await ExperienceModel.findOneAndUpdate(
-    { _id: before._id },
-    { $set: { status, updatedBy: { id: user.id, name: user.name } } },
-    { returnDocument: "after", runValidators: true },
-  ).lean();
-  if (!doc) throw ApiError.notFound("No experience with this id.");
+  let doc;
+  try {
+    doc = await getDb().experience.update({ where: { id: before.id }, data: { status, updatedById: user.id, updatedByName: user.name } });
+  } catch (error) {
+    // Deleted between reading and saving.
+    if (isPrismaError(error, PRISMA_ERRORS.notFound)) throw ApiError.notFound("No experience with this id.");
+    throw error;
+  }
 
   await recordAudit(user, {
     action: "experience.update",
@@ -212,15 +240,14 @@ export async function setExperienceStatus(user: SessionUser, id: string, raw: un
     changes: [{ field: "status", before: before.status, after: status }],
   });
   refreshWebsite();
-  return toAdmin(doc as unknown as StoredExperience);
+  return toAdmin(doc);
 }
 
 async function findById(id: string): Promise<StoredExperience> {
-  if (!isValidObjectId(id)) throw ApiError.notFound("No experience with this id.");
-  await connectDb();
-  const doc = await ExperienceModel.findById(id).lean();
+  if (!isUuid(id)) throw ApiError.notFound("No experience with this id.");
+  const doc = await getDb().experience.findUnique({ where: { id } });
   if (!doc) throw ApiError.notFound("No experience with this id.");
-  return doc as unknown as StoredExperience;
+  return doc;
 }
 
 const titleOf = (d: StoredExperience) => String((d.content as { title?: unknown } | null)?.title ?? d.slug);
@@ -228,32 +255,32 @@ const titleOf = (d: StoredExperience) => String((d.content as { title?: unknown 
 function toRow(d: StoredExperience): AdminExperienceRow {
   const c = (d.content ?? {}) as Partial<Experience>;
   return {
-    id: String(d._id),
+    id: d.id,
     slug: d.slug,
     title: titleOf(d),
     location: c.location?.name ?? "",
     status: statusOf(d.status),
     packageCount: Array.isArray(c.packages) ? c.packages.length : 0,
     fromPrice: Array.isArray(c.packages) ? fromPrice({ packages: c.packages }).price : 0,
-    updatedAt: (d.updatedAt ?? d.createdAt ?? new Date(0)).toISOString(),
-    updatedBy: d.updatedBy?.name ?? null,
+    updatedAt: d.updatedAt.toISOString(),
+    updatedBy: d.updatedByName,
   };
 }
 
 function toAdmin(d: StoredExperience): AdminExperience {
-  const updatedAt = d.updatedAt ?? d.createdAt ?? new Date(0);
   // The editor gets the data even if it fails the check (e.g. hand-edited), so it can be fixed.
   const raw = { ...(d.content as object), slug: d.slug };
   const parsed = experienceSchema.safeParse(raw);
   return {
-    id: String(d._id),
+    id: d.id,
     slug: d.slug,
     status: statusOf(d.status),
     experience: parsed.success ? parsed.data : (raw as Experience),
-    version: updatedAt.toISOString(),
-    createdAt: (d.createdAt ?? updatedAt).toISOString(),
-    updatedAt: updatedAt.toISOString(),
-    updatedBy: d.updatedBy?.name ?? null,
+    // The "someone else saved first" check sends this back with the next save.
+    version: d.updatedAt.toISOString(),
+    createdAt: d.createdAt.toISOString(),
+    updatedAt: d.updatedAt.toISOString(),
+    updatedBy: d.updatedByName,
   };
 }
 

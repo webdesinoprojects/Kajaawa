@@ -23,11 +23,6 @@ export function parseListQuery<S extends string>(params: Params, statuses: reado
   };
 }
 
-/** Text typed in a search box, made safe to use inside a MongoDB regex. */
-export function escapeRegex(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 export type Paged<T> = {
   items: T[];
   total: number;

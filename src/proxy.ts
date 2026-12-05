@@ -71,7 +71,7 @@ async function isKnown(request: NextRequest, pathname: string): Promise<boolean>
   const cab = pathname.match(/^\/cars\/([^/]+)\/?$/);
   if (cab) return knownCabs.has(cab[1]);
   const experience = pathname.match(/^\/experiences\/([^/]+)\/?$/);
-  // Experiences live in MongoDB; the proxy asks the app which are published.
+  // Experiences live in the database; the proxy asks the app which are published.
   if (experience) return isLiveSlug("experiences", experience[1], internalOrigin(request));
   const pkg = pathname.match(/^\/taxi-packages\/([^/]+)\/?$/);
   if (pkg) return knownPackages.has(pkg[1]);

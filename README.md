@@ -62,8 +62,22 @@ drops scripts/iframes/forms, and prints every link or image it could not keep.
 | Variable | Purpose |
 |---|---|
 | `NEXT_PUBLIC_LEGACY_SITE_ORIGIN` | Where inner pages (tours, cabs, guides) live. Defaults to `https://www.kajaawa.com`. |
-| `MONGODB_URI` | MongoDB connection string (`mongodb://` or `mongodb+srv://`). Contains a password: never commit or log it. Enquiry and cab forms save here. |
-| `MONGODB_DB_NAME` | Database name, e.g. `kajaawa_dev`. |
+| `DATABASE_URL` | PostgreSQL connection string the site uses (on Neon: the pooled one, host contains `-pooler`). Contains a password: never commit or log it. Admin users, enquiries, cab enquiries, the audit log and experiences live here. |
+| `DIRECT_URL` | PostgreSQL connection without the pooler, used only by Prisma for migrations. Secret. |
 | `RESEND_API_KEY` | Resend API key (`re_…`) for new-enquiry emails. Secret. Unset = no emails; forms still save. |
 | `EMAIL_FROM` | Sender, e.g. `Kajaawa <enquiries@kajaawa.com>`. The domain must be verified in Resend (`onboarding@resend.dev` only delivers to the Resend account's own address). |
 | `ADMIN_EMAIL` | Who gets new-enquiry emails. Several: separate with commas. |
+
+## Database
+
+PostgreSQL through Prisma 7 (`prisma/schema.prisma`; the client is generated into `src/generated/prisma` on every `npm install`).
+
+| Command | What it does |
+|---|---|
+| `npm run db:migrate -- --name <what-changed>` | After editing `schema.prisma`: writes a migration in `prisma/migrations/` and applies it (development). |
+| `npm run db:deploy` | Applies the committed migrations to a database (e.g. the client's at launch). |
+| `npm run content:import` | Fills the content tables from the JSON files in `src/content` (the source). Safe to run again. |
+| `npm run admin:create` | Creates the first admin user. |
+
+A new database: `npm run db:deploy`, then `npm run content:import`, then `npm run admin:create`.
+

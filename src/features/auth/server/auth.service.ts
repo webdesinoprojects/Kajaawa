@@ -6,16 +6,15 @@ import { recordAudit } from "@/features/audit/server/audit.service";
 import { hashPassword, needsRehash, verifyPassword } from "@/server/auth/password";
 import { describeAccess, normalizePermissions, type Permission, type Role } from "@/server/auth/permissions";
 import { clearSessionCookie, createSessionToken, hashSessionToken, readSessionToken, sessionExpiry, setSessionCookie } from "@/server/auth/session";
-import { connectDb, ensureIndexes } from "@/server/db/mongodb";
+import { getDb } from "@/server/db/prisma";
 import { ApiError } from "@/server/utils/api-error";
 import { createRateLimiter } from "@/server/utils/rate-limit";
 import { authFieldErrors, changePasswordSchema, loginSchema, type ChangePasswordField, type LoginField } from "../auth.schema";
-import { SessionModel } from "./session.model";
-import { UserModel } from "./user.model";
 
 /**
  * Admin login, logout, "who is logged in", and changing your own password.
  * Database sessions: see src/server/auth/session.ts for the cookie side.
+ * Users and sessions live in PostgreSQL (`admin_users`, `admin_sessions`, via Prisma).
  *
  * Fails by throwing ApiError; the route's withErrorHandler turns that into the
  * standard error response. A database that is down becomes a 503 there too.
@@ -50,10 +49,8 @@ const passwordChangeFailures = createRateLimiter("admin-password-change", { wind
 /** Update a session's `lastSeenAt` at most this often, to keep writes rare. */
 const TOUCH_EVERY_MS = 5 * MINUTE;
 
-async function ready(): Promise<void> {
-  await connectDb();
-  await Promise.all([ensureIndexes(UserModel), ensureIndexes(SessionModel)]);
-}
+/** The user fields a session needs. Never the password hash. */
+const SESSION_USER_FIELDS = { id: true, email: true, name: true, role: true, permissions: true, active: true, mustChangePassword: true } as const;
 
 /**
  * A real hash of a random password, made once. When the email is unknown we still
@@ -82,9 +79,8 @@ export async function login(raw: unknown, meta: LoginMeta): Promise<{ user: Sess
   const byEmail = failuresPerEmail.peek(email);
   if (!byEmail.allowed) throw ApiError.rateLimited(byEmail.retryAfterSec, `Too many failed logins. Try again in ${minutes(byEmail.retryAfterSec)} minutes.`);
 
-  await ready();
-
-  const user = await UserModel.findOne({ email }).select("+passwordHash").lean();
+  const db = getDb();
+  const user = await db.adminUser.findUnique({ where: { email }, omit: { passwordHash: false } });
   const passwordOk = await verifyPassword(password, user?.passwordHash ?? (await getDummyHash()));
   if (!user || !passwordOk || !user.active) {
     failuresPerEmail.take(email);
@@ -95,26 +91,43 @@ export async function login(raw: unknown, meta: LoginMeta): Promise<{ user: Sess
   const now = new Date();
   const { token, tokenHash } = createSessionToken();
   const expiresAt = sessionExpiry(now);
-  const session = await SessionModel.create({
-    tokenHash,
-    userId: user._id,
-    expiresAt,
-    lastSeenAt: now,
-    ip: meta.ip.slice(0, 64),
-    ...(meta.userAgent ? { userAgent: meta.userAgent.slice(0, 300) } : {}),
+  const session = await db.adminSession.create({
+    data: {
+      tokenHash,
+      userId: user.id,
+      expiresAt,
+      lastSeenAt: now,
+      ip: meta.ip.slice(0, 64),
+      userAgent: meta.userAgent ? meta.userAgent.slice(0, 300) : null,
+    },
+    select: { id: true },
   });
 
   // Save a stronger hash if the cost settings were raised since this password was set.
   const rehash = needsRehash(user.passwordHash) ? { passwordHash: await hashPassword(password) } : {};
-  await UserModel.updateOne({ _id: user._id }, { $set: { lastLoginAt: now, ...rehash } });
+  await db.adminUser.update({ where: { id: user.id }, data: { lastLoginAt: now, ...rehash } });
 
   // Logging in again from the same browser: end its previous session instead of leaving it to expire.
   const previous = await readSessionToken();
-  if (previous) await SessionModel.deleteOne({ tokenHash: hashSessionToken(previous) });
+  if (previous) await db.adminSession.deleteMany({ where: { tokenHash: hashSessionToken(previous) } });
 
+  await deleteExpiredSessions(now);
   await setSessionCookie(token, expiresAt);
 
-  return { user: toSessionUser(user, String(session._id)) };
+  return { user: toSessionUser(user, session.id) };
+}
+
+/**
+ * PostgreSQL has no "delete when expired" option, so expired
+ * sessions are cleared here, on each login. They are harmless meanwhile: every
+ * read already refuses them. Never fails.
+ */
+async function deleteExpiredSessions(now: Date): Promise<void> {
+  try {
+    await getDb().adminSession.deleteMany({ where: { expiresAt: { lt: now } } });
+  } catch (error) {
+    console.error("[auth] Could not delete expired sessions:", error);
+  }
 }
 
 /**
@@ -126,8 +139,7 @@ export async function logout(): Promise<void> {
   const token = await readSessionToken();
   if (token) {
     try {
-      await ready();
-      await SessionModel.deleteOne({ tokenHash: hashSessionToken(token) });
+      await getDb().adminSession.deleteMany({ where: { tokenHash: hashSessionToken(token) } });
     } catch (error) {
       console.error("[auth] Could not delete the session row on logout:", error);
     }
@@ -151,14 +163,14 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   // "now" (the expiry check below) and live database reads must not be fixed at that
   // moment. connection() makes everything after this line run at request time only.
   await connection();
-  await ready();
-  const session = await SessionModel.findOne({ tokenHash: hashSessionToken(token), expiresAt: { $gt: new Date() } }).lean();
-  if (!session) return null;
+  // One query: the session (if not expired) and its user.
+  const session = await getDb().adminSession.findUnique({
+    where: { tokenHash: hashSessionToken(token), expiresAt: { gt: new Date() } },
+    select: { id: true, user: { select: SESSION_USER_FIELDS } },
+  });
+  if (!session || !session.user.active) return null;
 
-  const user = await UserModel.findById(session.userId).lean();
-  if (!user || !user.active) return null;
-
-  return toSessionUser(user, String(session._id));
+  return toSessionUser(session.user, session.id);
 });
 
 /**
@@ -168,7 +180,10 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
 export async function touchSession(sessionId: string): Promise<void> {
   const now = Date.now();
   try {
-    await SessionModel.updateOne({ _id: sessionId, lastSeenAt: { $lt: new Date(now - TOUCH_EVERY_MS) } }, { $set: { lastSeenAt: new Date(now) } });
+    await getDb().adminSession.updateMany({
+      where: { id: sessionId, lastSeenAt: { lt: new Date(now - TOUCH_EVERY_MS) } },
+      data: { lastSeenAt: new Date(now) },
+    });
   } catch (error) {
     console.error("[auth] Could not update lastSeenAt:", error);
   }
@@ -187,8 +202,8 @@ export async function changeOwnPassword(user: SessionUser, raw: unknown): Promis
   const limit = passwordChangeFailures.peek(user.id);
   if (!limit.allowed) throw ApiError.rateLimited(limit.retryAfterSec, `Too many wrong passwords. Try again in ${minutes(limit.retryAfterSec)} minutes.`);
 
-  await ready();
-  const stored = await UserModel.findById(user.id).select("+passwordHash").lean();
+  const db = getDb();
+  const stored = await db.adminUser.findUnique({ where: { id: user.id }, select: { active: true, passwordHash: true } });
   if (!stored || !stored.active) throw ApiError.unauthorized();
 
   if (!(await verifyPassword(currentPassword, stored.passwordHash))) {
@@ -197,13 +212,14 @@ export async function changeOwnPassword(user: SessionUser, raw: unknown): Promis
   }
   passwordChangeFailures.reset(user.id);
 
-  await UserModel.updateOne(
-    { _id: user.id },
-    { $set: { passwordHash: await hashPassword(newPassword), passwordChangedAt: new Date(), mustChangePassword: false } },
-  );
-  const ended = await SessionModel.deleteMany({ userId: user.id, _id: { $ne: user.sessionId } });
+  const passwordHash = await hashPassword(newPassword);
+  // Both or neither: a new password must never leave the other browsers logged in.
+  const [, ended] = await db.$transaction([
+    db.adminUser.update({ where: { id: user.id }, data: { passwordHash, passwordChangedAt: new Date(), mustChangePassword: false } }),
+    db.adminSession.deleteMany({ where: { userId: user.id, id: { not: user.sessionId } } }),
+  ]);
   await recordAudit(user, { action: "account.password_change", target: { type: "staff", id: user.id, label: user.name } });
-  return { otherSessionsEnded: ended.deletedCount };
+  return { otherSessionsEnded: ended.count };
 }
 
 /** The logged-in user's own details, for the account page. */
@@ -222,8 +238,10 @@ export type AccountDetails = {
 
 /** Details for the account page. Only ever the user's own record. */
 export async function getAccountDetails(user: SessionUser): Promise<AccountDetails> {
-  await ready();
-  const stored = await UserModel.findById(user.id).select("lastLoginAt passwordChangedAt createdAt").lean();
+  const stored = await getDb().adminUser.findUnique({
+    where: { id: user.id },
+    select: { lastLoginAt: true, passwordChangedAt: true, createdAt: true },
+  });
   return {
     name: user.name,
     email: user.email,
@@ -238,7 +256,7 @@ export async function getAccountDetails(user: SessionUser): Promise<AccountDetai
 }
 
 type StoredUser = {
-  _id: unknown;
+  id: string;
   email: string;
   name: string;
   role: Role;
@@ -248,7 +266,7 @@ type StoredUser = {
 
 function toSessionUser(user: StoredUser, sessionId: string): SessionUser {
   return {
-    id: String(user._id),
+    id: user.id,
     email: user.email,
     name: user.name,
     role: user.role,

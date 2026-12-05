@@ -10,12 +10,13 @@
  * first line of standard input instead (never put a password on the command line).
  *
  * Refuses when an admin already exists, or when the email is already used.
- * Reads MONGODB_URI and MONGODB_DB_NAME from .env.local (or .env), like the app.
+ * Saves to PostgreSQL (`admin_users`). Reads DATABASE_URL from .env.local (or .env), like the app.
  */
 import { existsSync } from "node:fs";
 import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
+import type { Db } from "@/server/db/prisma";
 
 const NAME_MAX = 80;
 const MAX_TRIES = 3;
@@ -35,35 +36,33 @@ async function main(): Promise<void> {
   for (const file of [".env.local", ".env"]) if (existsSync(file)) process.loadEnvFile(file);
 
   // App code is imported only now, after the env is loaded.
-  const mongoose = (await import("mongoose")).default;
-  const { connectDb, ensureIndexes } = await import("@/server/db/mongodb");
+  const { getDb } = await import("@/server/db/prisma");
   const { hashPassword } = await import("@/server/auth/password");
-  const { UserModel } = await import("@/features/auth/server/user.model");
   const { loginSchema, newPasswordSchema } = await import("@/features/auth/auth.schema");
   const { ADMIN_PATHS } = await import("@/config/admin");
 
   const fromStdin = values["password-stdin"];
   const ask = fromStdin ? null : createInterface({ input: stdin, output: stdout });
+  let db: Db | undefined;
 
   try {
     // 1. Email and name (from the flags, or asked).
-    const email = await askValid("Email", values.email, ask, (v) => {
+    const email = await askValid<string>("Email", values.email, ask, (v) => {
       const r = loginSchema.shape.email.safeParse(v);
       return r.success ? { ok: r.data } : { error: r.error.issues[0]?.message ?? "Enter a valid email address." };
     });
-    const name = await askValid("Name", values.name, ask, (v) => {
+    const name = await askValid<string>("Name", values.name, ask, (v) => {
       const t = v.trim();
       return t && t.length <= NAME_MAX ? { ok: t } : { error: `Enter a name of 1 to ${NAME_MAX} characters.` };
     });
 
     // 2. Check the database before asking for a password.
-    console.log("Connecting to MongoDB…");
-    await connectDb();
-    await ensureIndexes(UserModel);
+    console.log("Connecting to the database…");
+    db = getDb();
 
-    const admin = await UserModel.findOne({ role: "admin" }).select("email").lean();
+    const admin = await db.adminUser.findFirst({ where: { role: "admin" }, select: { email: true } });
     if (admin) throw new Refused(`An admin already exists (${admin.email}). Add more people from the admin's Staff page.`);
-    if (await UserModel.exists({ email })) throw new Refused(`${email} is already used by another admin user.`);
+    if (await db.adminUser.findUnique({ where: { email }, select: { id: true } })) throw new Refused(`${email} is already used by another admin user.`);
 
     // 3. Password.
     ask?.close();
@@ -72,26 +71,29 @@ async function main(): Promise<void> {
     // 4. Save. The owner chose this password, so no forced change on first login.
     const now = new Date();
     try {
-      await UserModel.create({
-        email,
-        name,
-        passwordHash: await hashPassword(password),
-        role: "admin",
-        permissions: [],
-        active: true,
-        mustChangePassword: false,
-        passwordChangedAt: now,
+      await db.adminUser.create({
+        data: {
+          email,
+          name,
+          passwordHash: await hashPassword(password),
+          role: "admin",
+          permissions: [],
+          active: true,
+          mustChangePassword: false,
+          passwordChangedAt: now,
+        },
+        select: { id: true },
       });
     } catch (error) {
-      // Someone created the same email between the check and now.
-      if ((error as { code?: number }).code === 11000) throw new Refused(`${email} is already used by another admin user.`);
+      // Someone created the same email between the check and now (Prisma's "unique value already used").
+      if ((error as { code?: string }).code === "P2002") throw new Refused(`${email} is already used by another admin user.`);
       throw error;
     }
 
     console.log(`\nAdmin created: ${name} <${email}>. Log in at ${ADMIN_PATHS.login}`);
   } finally {
     ask?.close();
-    await mongoose.disconnect().catch(() => {});
+    await db?.$disconnect().catch(() => {});
   }
 }
 

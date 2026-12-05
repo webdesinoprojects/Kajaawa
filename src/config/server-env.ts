@@ -5,22 +5,29 @@ import { z } from "zod";
  * Server-only configuration, validated once. The only module that reads
  * private env vars.
  *
- * MONGODB_URI — MongoDB connection string. It contains a password: never log it.
- * MONGODB_DB_NAME — database to use, e.g. kajaawa_dev.
- *   Both are optional here so the site builds without a database; src/server/db/mongodb.ts
- *   reports a clear error if one is missing when the database is used.
+ * DATABASE_URL — PostgreSQL connection string the website uses. On Neon, the pooled
+ *   one (its host contains "-pooler"). Contains a password: never log it.
+ * DIRECT_URL — PostgreSQL connection without the pooler, used only by the Prisma CLI
+ *   for migrations (prisma.config.ts reads it itself). Checked here so a wrong value
+ *   shows up early. Contains a password: never log it.
+ *   Both are optional here so the site builds without a database; src/server/db/prisma.ts
+ *   reports a clear error if DATABASE_URL is missing when the database is used.
  */
+const postgresUrl = z
+  .string()
+  .refine((v) => v.startsWith("postgresql://") || v.startsWith("postgres://"), "must start with postgresql:// or postgres://");
+
 const schema = z.object({
-  MONGODB_URI: z.string().refine((v) => v.startsWith("mongodb://") || v.startsWith("mongodb+srv://"), "must start with mongodb:// or mongodb+srv://").optional(),
-  MONGODB_DB_NAME: z.string().regex(/^[A-Za-z0-9_-]{1,38}$/).optional(),
+  DATABASE_URL: postgresUrl.optional(),
+  DIRECT_URL: postgresUrl.optional(),
 });
 
 /** True on `next start` (production build). `next dev` runs over plain http, so secure cookies are off there. */
 export const isProduction = process.env.NODE_ENV === "production";
 
 export const serverEnv = schema.parse({
-  MONGODB_URI: process.env.MONGODB_URI?.trim() || undefined,
-  MONGODB_DB_NAME: process.env.MONGODB_DB_NAME?.trim() || undefined,
+  DATABASE_URL: process.env.DATABASE_URL?.trim() || undefined,
+  DIRECT_URL: process.env.DIRECT_URL?.trim() || undefined,
 });
 
 /**

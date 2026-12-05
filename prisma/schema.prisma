@@ -1,0 +1,242 @@
+// The database tables (PostgreSQL on Neon). `npm run db:migrate` turns changes here
+// into a migration file in prisma/migrations and applies it to the database.
+// Connection URLs are not set here: see prisma.config.ts (CLI) and
+// src/server/db/prisma.ts (website).
+//
+// Conventions for every table:
+// - `id` is a UUID v7 made by Prisma: unique, and in time order,
+//   so "newest first" can break ties on it.
+// - Names are camelCase in code and snake_case in the database (@map / @@map).
+// - Times are `timestamptz(3)`: UTC, to the millisecond, exactly what a JS Date holds.
+//   (The experience editor's "someone else saved first" check compares updatedAt.)
+// - Free text typed into a form (names, messages, notes) is `text`. Zod checks its
+//   length before every save, so the limits live in one place (the feature schemas).
+//   Fixed formats (hashes, codes, slugs, dates) get a fixed size here as a last check.
+
+generator client {
+  provider = "prisma-client"
+  // Generated on every `npm install` (postinstall) and on `npm run db:migrate`. Not committed.
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Admin login ─────────────────────────────────────────────────────────────
+
+/// Matches ROLES in src/server/auth/permissions.ts.
+enum AdminRole {
+  admin
+  staff
+}
+
+/// The owner and staff who log in to /admin/. Not customers: they will get their own table.
+model AdminUser {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  /// Login name, saved in lower case (the service lower-cases it), so it is unique however it is typed.
+  email              String    @unique @db.VarChar(254)
+  name               String    @db.VarChar(80)
+  /// From src/server/auth/password.ts: `scrypt$N$r$p$salt$hash`. Left out of every query
+  /// unless asked for with `omit: { passwordHash: false }` (see src/server/db/prisma.ts).
+  passwordHash       String    @map("password_hash")
+  role               AdminRole @default(staff)
+  /// What a `staff` user may do, e.g. {"enquiries:view","enquiries:edit"}. Ignored for admins.
+  permissions        String[]  @default([])
+  /// false = can't log in; their sessions are deleted when this is switched off.
+  active             Boolean   @default(true)
+  /// true = must choose a new password before using the admin.
+  mustChangePassword Boolean   @default(true) @map("must_change_password")
+  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz(3)
+  passwordChangedAt  DateTime? @map("password_changed_at") @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions AdminSession[]
+
+  // Staff list and the "last active admin" rule count by role and active.
+  @@index([role, active])
+  @@map("admin_users")
+}
+
+/// One row per logged-in browser. The cookie holds a random token; this row holds only
+/// its SHA-256 hash. Deleting a row logs that browser out at once.
+model AdminSession {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  /// SHA-256 of the cookie token, 64 hex characters.
+  tokenHash  String    @unique @map("token_hash") @db.Char(64)
+  userId     String    @map("user_id") @db.Uuid
+  /// When the login ends. PostgreSQL does not delete expired rows by itself: the auth
+  /// service deletes them on each login, and every read already refuses expired ones.
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  /// Last request seen with this session.
+  lastSeenAt DateTime? @map("last_seen_at") @db.Timestamptz(3)
+  ip         String?   @db.VarChar(64)
+  userAgent  String?   @map("user_agent") @db.VarChar(300)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  /// Deleting a user (never done today; they are deactivated) also deletes their sessions.
+  user AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  // Clearing out expired sessions.
+  @@index([expiresAt])
+  @@map("admin_sessions")
+}
+
+// ─── Enquiries ───────────────────────────────────────────────────────────────
+
+/// Matches ENQUIRY_STATUS_LIST in src/features/enquiry/enquiry-admin.schema.ts.
+enum EnquiryStatus {
+  new
+  contacted
+  closed
+}
+
+/// The enquiry form (tour pages, "Request to book", contact). Checked first by
+/// `enquirySchema` (zod), which also holds the length limits.
+model Enquiry {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  /// Made by the browser for each submission. Unique, so a double click can't save it twice.
+  submissionId String        @unique @map("submission_id") @db.Uuid
+  name         String
+  /// Lower case (the service lower-cases it).
+  email        String
+  /// Kept as typed, e.g. "+91 98765-43210". The form schema checks the digits.
+  phone        String        @db.VarChar(40)
+  /// YYYY-MM-DD as in the form. Text, so a time zone can never shift the day.
+  travelDate   String        @map("travel_date") @db.VarChar(10)
+  adults       Int           @db.SmallInt
+  children     Int           @default(0) @db.SmallInt
+  message      String
+  /// Only for enquiries sent from a tour page.
+  tourSlug     String?       @map("tour_slug") @db.VarChar(200)
+  tourTitle    String?       @map("tour_title")
+  /// Admin workflow.
+  adminNote    String?       @map("admin_note")
+  status       EnquiryStatus @default(new)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Admin list: filter by status, newest first.
+  @@index([status, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@map("enquiries")
+}
+
+/// Same values as ENQUIRY_STATUS_LIST in src/features/enquiry/enquiry-admin.schema.ts (the cab admin reuses them).
+enum CabEnquiryStatus {
+  new
+  contacted
+  closed
+}
+
+/// The "Send Query" form on cab pages. Checked first by `makeCabEnquirySchema` (zod),
+/// which also checks each dropdown value against today's options in content/cabs/form.json.
+/// Those options are not repeated here, so an old enquiry still saves after they change.
+model CabEnquiry {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  /// Made by the browser for each submission. Unique, so a double click can't save it twice.
+  submissionId String           @unique @map("submission_id") @db.Uuid
+  // Trip
+  pickup       String           @db.VarChar(100)
+  drop         String           @db.VarChar(100)
+  /// Pickup day, YYYY-MM-DD as in the form. Text, so a time zone can never shift the day.
+  date         String           @db.VarChar(10)
+  /// Pickup time as shown in the form, e.g. "08:15 AM" (India time).
+  time         String           @db.VarChar(8)
+  vehicle      String           @db.VarChar(100)
+  // Customer
+  name         String
+  /// Lower case (the service lower-cases it).
+  email        String
+  /// Dialling code, e.g. "+91".
+  countryCode  String           @map("country_code") @db.VarChar(5)
+  /// Exactly 10 digits, without the country code.
+  phone        String           @db.VarChar(10)
+  /// Which cab page the form was sent from (slug), if known.
+  page         String?          @db.VarChar(120)
+  /// Admin workflow.
+  adminNote    String?          @map("admin_note")
+  status       CabEnquiryStatus @default(new)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Admin list: filter by status, newest first.
+  @@index([status, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@map("cab_enquiries")
+}
+
+// ─── Audit log ───────────────────────────────────────────────────────────────
+
+/// Matches AUDIT_TARGET_TYPES in src/features/audit/audit.types.ts.
+enum AuditTargetType {
+  enquiry
+  cab_enquiry
+  staff
+  experience
+}
+
+/// One row per change made in the admin. Rows are only ever added, never edited.
+/// Who did it is a snapshot (name and email at the time), so the history still reads
+/// correctly after a rename; for the same reason actor_id and target_id are not
+/// linked to other tables. Passwords and hashes are never stored.
+model AuditLog {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  at          DateTime        @default(now()) @db.Timestamptz(3)
+  actorId     String          @map("actor_id") @db.Uuid
+  actorName   String          @map("actor_name") @db.VarChar(80)
+  actorEmail  String          @map("actor_email") @db.VarChar(254)
+  /// One of AUDIT_ACTIONS in audit.types.ts, e.g. "experience.update". Text, not an
+  /// enum: database enum values can't contain dots.
+  action      String          @db.VarChar(40)
+  targetType  AuditTargetType @map("target_type")
+  targetId    String          @map("target_id") @db.Uuid
+  targetLabel String          @map("target_label") @db.VarChar(200)
+  /// [{ field, before, after }], values cut to 500 characters by the audit service.
+  changes     Json            @default("[]")
+
+  // Activity page: newest first, optionally by target type.
+  @@index([at(sort: Desc)])
+  @@index([targetType, at(sort: Desc)])
+  // History of one record (an enquiry, a staff member…).
+  @@index([targetType, targetId, at(sort: Desc)])
+  // Everything one person did.
+  @@index([actorId, at(sort: Desc)])
+  @@map("audit_log")
+}
+
+// ─── Content ─────────────────────────────────────────────────────────────────
+
+/// Only `published` experiences are shown on the website. New ones start as drafts.
+enum ExperienceStatus {
+  published
+  draft
+}
+
+/// An experience page: /experiences/<slug>/.
+model Experience {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  /// The page address. Fixed once created (other pages link to it).
+  slug          String           @unique @db.VarChar(120)
+  status        ExperienceStatus @default(draft)
+  /// The whole experience as `experienceSchema` (zod, src/content/experiences/schema.ts)
+  /// describes it, minus the slug: packages, prices, days, hotels, reviews… Zod checks it
+  /// on every save, in the import script, and again on every read.
+  content       Json
+  /// Copies of content.title and content.location.name, set on every save, so the
+  /// admin list can search and sort them.
+  title         String
+  location      String           @default("")
+  /// Who saved it last (shown in the admin; the audit log has the full history).
+  updatedById   String?          @map("updated_by_id") @db.Uuid
+  updatedByName String?          @map("updated_by_name") @db.VarChar(80)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Admin list: filter by status, newest first. The website reads by slug (unique).
+  @@index([status, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@map("experiences")
+}
