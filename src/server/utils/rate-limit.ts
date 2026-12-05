@@ -6,7 +6,7 @@ import "server-only";
  * Best effort: a restart clears them, and on serverless hosts each instance has its
  * own memory. They slow down abuse; they don't guarantee anything. Put a CDN/WAF
  * limit in front for real protection. Duplicate forms are stopped by the unique
- * `submissionId` index in MongoDB, not here.
+ * `submission_id` column in PostgreSQL, not here.
  *
  * Each limiter is kept on `globalThis` under its name, so `next dev` reloads and
  * separate route bundles share one count instead of starting from zero.

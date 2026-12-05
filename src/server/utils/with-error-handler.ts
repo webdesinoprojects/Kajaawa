@@ -1,7 +1,7 @@
 import "server-only";
-import mongoose from "mongoose";
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
+import { isPostgresDown, isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "./api-error";
 import { apiFailure } from "./api-response";
 
@@ -41,24 +41,18 @@ export function toErrorResponse(error: unknown, request?: Request): Response {
     return apiFailure(422, "VALIDATION_ERROR", "Please check the highlighted fields.", zodFields(error));
   }
 
-  // 3. Mongoose schema validation, e.g. a required field is missing.
-  if (error instanceof mongoose.Error.ValidationError) {
-    const fields = Object.fromEntries(Object.entries(error.errors).map(([path, e]) => [path, e.message]));
-    return apiFailure(422, "VALIDATION_ERROR", "Please check the highlighted fields.", fields);
+  // 3. A unique value already used (Prisma P2002) that the service didn't handle itself.
+  //    Services turn the expected ones into clear messages (a used email, a used address).
+  if (isPrismaError(error, PRISMA_ERRORS.uniqueViolation)) {
+    return apiFailure(409, "CONFLICT", "Already exists");
   }
 
-  // 4. Invalid ObjectId in a URL, e.g. /api/tours/not-an-id/.
-  if (error instanceof mongoose.Error.CastError) {
-    return apiFailure(400, "BAD_REQUEST", `Invalid ${error.path}`);
+  // 4. The row to change or delete no longer exists (Prisma P2025), if the service didn't handle it.
+  if (isPrismaError(error, PRISMA_ERRORS.notFound)) {
+    return apiFailure(404, "NOT_FOUND", "Not found");
   }
 
-  // 5. Unique index violated (MongoDB duplicate key error).
-  if (isDuplicateKeyError(error)) {
-    const field = Object.keys(error.keyValue ?? {})[0];
-    return apiFailure(409, "CONFLICT", field ? `${field} already exists` : "Already exists");
-  }
-
-  // 6. Malformed JSON body from `await request.json()`.
+  // 5. Malformed JSON body from `await request.json()`.
   if (error instanceof SyntaxError) {
     return apiFailure(400, "BAD_REQUEST", "Request body is not valid JSON");
   }
@@ -66,13 +60,13 @@ export function toErrorResponse(error: unknown, request?: Request): Response {
   // Everything below is logged; the details are never sent to the client.
   console.error(`[api] ${request?.method ?? ""} ${request ? new URL(request.url).pathname : ""}`, error);
 
-  // 7. MongoDB cannot be reached.
+  // 6. PostgreSQL cannot be reached.
   if (isDatabaseDown(error)) {
     const down = ApiError.serviceUnavailable();
     return apiFailure(down.statusCode, down.code, down.message);
   }
 
-  // 8. Anything else is a bug.
+  // 7. Anything else is a bug.
   return apiFailure(500, "INTERNAL_ERROR", "Something went wrong. Please try again.");
 }
 
@@ -85,16 +79,7 @@ function zodFields(error: z.core.$ZodError): Record<string, string> {
   return fields;
 }
 
+/** True when the database (PostgreSQL) could not be reached: answer 503, not 500. */
 export function isDatabaseDown(error: unknown): boolean {
-  return (
-    error instanceof mongoose.Error.MongooseServerSelectionError ||
-    error instanceof mongoose.mongo.MongoServerSelectionError ||
-    error instanceof mongoose.mongo.MongoNetworkError ||
-    // The Atlas address (mongodb+srv://) could not be looked up.
-    (error instanceof Error && ["querySrv", "queryTxt"].includes(String((error as NodeJS.ErrnoException).syscall)))
-  );
-}
-
-export function isDuplicateKeyError(error: unknown): error is { code: 11000; keyValue?: Record<string, unknown> } {
-  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === 11000;
+  return isPostgresDown(error);
 }

@@ -32,7 +32,7 @@ export const servedPaths: ReadonlySet<string> = new Set<string>([
 ]);
 
 /**
- * Experiences come from MongoDB and can be added at any time, so every
+ * Experiences come from the database and can be added at any time, so every
  * /experiences/<slug>/ counts as served (the old site never had any).
  * The sitemap leaves them out for now (sample content).
  */

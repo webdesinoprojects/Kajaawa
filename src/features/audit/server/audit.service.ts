@@ -1,15 +1,15 @@
 import "server-only";
-import { isValidObjectId } from "mongoose";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { hasPermission } from "@/server/auth/permissions";
-import { connectDb, ensureIndexes } from "@/server/db/mongodb";
+import { isUuid } from "@/server/db/ids";
+import { pagedList } from "@/server/db/paged-list";
+import { getDb } from "@/server/db/prisma";
 import { ApiError } from "@/server/utils/api-error";
-import { PAGE_SIZE, type ListQuery, type Paged } from "@/server/utils/list-query";
+import type { ListQuery, Paged } from "@/server/utils/list-query";
 import { AUDIT_TARGET_TYPES, type AuditAction, type AuditChange, type AuditEntry, type AuditTargetType } from "../audit.types";
-import { AuditModel } from "./audit.model";
 
 /**
- * Writing and reading the audit log.
+ * Writing and reading the audit log (PostgreSQL `audit_log`, via Prisma).
  *
  * Recording happens right after a change is saved. It never throws: the change
  * already happened, so a failure to record it is logged loudly instead of
@@ -28,13 +28,19 @@ type NewEntry = {
 /** Adds one entry. Never throws. Entries without changes are still recorded (e.g. a password reset). */
 export async function recordAudit(actor: SessionUser, entry: NewEntry): Promise<void> {
   try {
-    await connectDb();
-    await ensureIndexes(AuditModel);
-    await AuditModel.create({
-      actor: { id: actor.id, name: actor.name, email: actor.email },
-      action: entry.action,
-      target: { type: entry.target.type, id: entry.target.id, label: entry.target.label.slice(0, 200) },
-      changes: (entry.changes ?? []).map((c) => ({ field: c.field, before: clip(c.before), after: clip(c.after) })),
+    // Every record's id is a UUID; anything else can't be stored (target_id is a uuid column).
+    if (!isUuid(entry.target.id)) throw new Error(`target id "${entry.target.id}" is not a UUID`);
+    await getDb().auditLog.create({
+      data: {
+        actorId: actor.id,
+        actorName: actor.name.slice(0, 80),
+        actorEmail: actor.email.slice(0, 254),
+        action: entry.action,
+        targetType: entry.target.type,
+        targetId: entry.target.id,
+        targetLabel: entry.target.label.slice(0, 200),
+        changes: (entry.changes ?? []).map((c) => ({ field: c.field, before: clip(c.before), after: clip(c.after) })),
+      },
     });
   } catch (error) {
     console.error(`[audit] Could not record ${entry.action} on ${entry.target.type} ${entry.target.id}:`, error);
@@ -61,27 +67,21 @@ export function diffFields(before: Record<string, unknown>, after: Record<string
 /** Activity page: every entry, newest first, optionally one target type. Admins only. */
 export async function listAudit(user: SessionUser, query: ListQuery<AuditTargetType>): Promise<Paged<AuditEntry>> {
   if (user.role !== "admin") throw ApiError.forbidden();
-  await connectDb();
-  await ensureIndexes(AuditModel);
+  const db = getDb();
 
-  const filter = query.status === "all" ? {} : { "target.type": query.status };
-  const [docs, total, grouped] = await Promise.all([
-    AuditModel.find(filter)
-      .sort({ at: -1, _id: -1 })
-      .skip((query.page - 1) * PAGE_SIZE)
-      .limit(PAGE_SIZE)
-      .lean(),
-    AuditModel.countDocuments(filter),
-    AuditModel.aggregate<{ _id: string; n: number }>([{ $group: { _id: "$target.type", n: { $sum: 1 } } }]),
-  ]);
-
-  const counts: Record<string, number> = { all: 0 };
-  for (const t of AUDIT_TARGET_TYPES) counts[t] = 0;
-  for (const g of grouped) {
-    counts[g._id] = g.n;
-    counts.all += g.n;
-  }
-  return { items: docs.map(toEntry), total, page: query.page, pageCount: Math.max(1, Math.ceil(total / PAGE_SIZE)), counts };
+  // The page's "status" tabs are the target types here.
+  const where = query.status === "all" ? {} : { targetType: query.status };
+  // Declared on its own: Prisma's groupBy types can't be inferred from pagedList's parameter.
+  const countByType = () => db.auditLog.groupBy({ by: ["targetType"], _count: { _all: true } });
+  return pagedList({
+    query,
+    statuses: AUDIT_TARGET_TYPES,
+    // Newest first; the id (UUID v7, in time order) breaks ties.
+    page: ({ skip, take }) =>
+      Promise.all([db.auditLog.findMany({ where, orderBy: [{ at: "desc" }, { id: "desc" }], skip, take }), db.auditLog.count({ where })]),
+    countByStatus: async () => (await countByType()).map((g) => ({ status: g.targetType, _count: g._count })),
+    toItem: toEntry,
+  });
 }
 
 /**
@@ -98,11 +98,13 @@ export async function auditFor(user: SessionUser, type: AuditTargetType, id: str
           ? hasPermission(user, "experiences:view")
           : user.role === "admin";
   if (!allowed) throw ApiError.forbidden();
-  if (!isValidObjectId(id)) return [];
-  await connectDb();
-  await ensureIndexes(AuditModel);
-  const docs = await AuditModel.find({ "target.type": type, "target.id": id }).sort({ at: -1, _id: -1 }).limit(30).lean();
-  return docs.map(toEntry);
+  if (!isUuid(id)) return [];
+  const rows = await getDb().auditLog.findMany({
+    where: { targetType: type, targetId: id },
+    orderBy: [{ at: "desc" }, { id: "desc" }],
+    take: 30,
+  });
+  return rows.map(toEntry);
 }
 
 function clip(v: string | null): string | null {
@@ -111,22 +113,36 @@ function clip(v: string | null): string | null {
 }
 
 type StoredEntry = {
-  _id: unknown;
+  id: string;
   at: Date;
-  // Nested objects are typed as optional by Mongoose; the schema requires them.
-  actor?: { id?: unknown; name?: string; email?: string } | null;
+  actorId: string;
+  actorName: string;
+  actorEmail: string;
   action: string;
-  target?: { type?: string; id?: unknown; label?: string } | null;
-  changes?: { field: string; before?: string | null; after?: string | null }[];
+  targetType: string;
+  targetId: string;
+  targetLabel: string;
+  /** JSON from the database: read defensively. */
+  changes: unknown;
 };
 
 function toEntry(d: StoredEntry): AuditEntry {
   return {
-    id: String(d._id),
+    id: d.id,
     at: d.at.toISOString(),
-    actor: { id: String(d.actor?.id ?? ""), name: d.actor?.name ?? "Unknown", email: d.actor?.email ?? "" },
+    actor: { id: d.actorId, name: d.actorName, email: d.actorEmail },
     action: d.action as AuditAction,
-    target: { type: (d.target?.type ?? "staff") as AuditTargetType, id: String(d.target?.id ?? ""), label: d.target?.label ?? "" },
-    changes: (d.changes ?? []).map((c) => ({ field: c.field, before: c.before ?? null, after: c.after ?? null })),
+    target: { type: d.targetType as AuditTargetType, id: d.targetId, label: d.targetLabel },
+    changes: readChanges(d.changes),
   };
+}
+
+/** The `changes` JSON as a list of changes; anything malformed is skipped. */
+function readChanges(json: unknown): AuditChange[] {
+  if (!Array.isArray(json)) return [];
+  return json.flatMap((c): AuditChange[] => {
+    if (typeof c !== "object" || c === null || typeof (c as { field?: unknown }).field !== "string") return [];
+    const { field, before, after } = c as { field: string; before?: unknown; after?: unknown };
+    return [{ field, before: typeof before === "string" ? before : null, after: typeof after === "string" ? after : null }];
+  });
 }

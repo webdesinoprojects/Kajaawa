@@ -1,23 +1,23 @@
 import "server-only";
-import { isValidObjectId } from "mongoose";
 import { after } from "next/server";
 import { cabForm } from "@/content/cabs";
 import { home } from "@/content/home";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { hasPermission } from "@/server/auth/permissions";
 import { diffFields, recordAudit } from "@/features/audit/server/audit.service";
-import { pagedAdminList } from "@/server/db/admin-list";
-import { connectDb, ensureIndexes } from "@/server/db/mongodb";
+import { isUuid } from "@/server/db/ids";
+import { containsAny, pagedList } from "@/server/db/paged-list";
+import { getDb } from "@/server/db/prisma";
+import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { notifyAdmin } from "@/server/email/send-email";
 import { cabEnquiryEmail } from "@/server/email/templates/cab-enquiry";
 import { ApiError } from "@/server/utils/api-error";
 import type { ListQuery, Paged } from "@/server/utils/list-query";
 import { formSubmissionLimit } from "@/server/utils/rate-limit";
-import { isDatabaseDown, isDuplicateKeyError } from "@/server/utils/with-error-handler";
+import { isDatabaseDown } from "@/server/utils/with-error-handler";
 import { ENQUIRY_STATUS_LIST, enquiryAdminErrors, updateEnquiryAdminSchema, type EnquiryStatus } from "@/features/enquiry/enquiry-admin.schema";
 import { cabFieldErrors, makeCabEnquirySchema } from "../cabs.schema";
 import type { AdminCabEnquiry } from "../cabs.types";
-import { CabEnquiryModel } from "./cabs.model";
 
 const SENT_MESSAGE = "Thank you for your message. It has been sent.";
 const PHONE_FALLBACK = `Please WhatsApp or call us on ${home.contact.call.value}.`;
@@ -33,7 +33,7 @@ const schema = makeCabEnquirySchema({
 
 export type CreateCabEnquiryResult = {
   /**
-   * MongoDB id of the cab enquiry. `null` when a bot was caught, or when a repeated
+   * Id (UUID) of the cab enquiry. `null` when a bot was caught, or when a repeated
    * form's id could not be looked up. Keep it on the server: a `null` here would
    * tell a bot that it was caught.
    */
@@ -42,7 +42,8 @@ export type CreateCabEnquiryResult = {
 };
 
 /**
- * Business logic for the cab enquiry form on cab pages ("Send Query").
+ * Business logic for the cab enquiry form on cab pages ("Send Query"). Cab
+ * enquiries live in PostgreSQL (`cab_enquiries`, via Prisma).
  *
  * Steps: validate → stop bots → rate limit → save → email the admin (after the reply).
  * Fails by throwing ApiError; the route's withErrorHandler turns that into the
@@ -68,30 +69,33 @@ export async function createCabEnquiry(raw: unknown, clientKey: string): Promise
     throw ApiError.rateLimited(limit.retryAfterSec, `Too many enquiries in a short time. ${PHONE_FALLBACK}`);
   }
 
-  // 4. Connect. Any failure here means we cannot save.
+  // 4. The database client. Missing settings mean we cannot save.
+  let db;
   try {
-    await connectDb();
+    db = getDb();
   } catch (error) {
     throw cannotSave(error);
   }
-  // The unique submissionId index must exist, or a double click saves twice.
-  await ensureIndexes(CabEnquiryModel);
 
-  // 5. Save. Only the fields listed here are saved.
+  // 5. Save. Only the fields listed here are saved. The unique submission_id
+  //    (made by the migration, always there) stops a double click saving twice.
   try {
-    const enquiry = await CabEnquiryModel.create({
-      submissionId: input.submissionId,
-      pickup: input.pickup,
-      drop: input.drop,
-      date: input.date,
-      time: input.time,
-      vehicle: input.vehicle,
-      name: input.name,
-      email: input.email,
-      countryCode: input.countryCode,
-      phone: input.phone,
-      // The form may send an empty page; the model only accepts a real slug.
-      ...(input.page ? { page: input.page } : {}),
+    const enquiry = await db.cabEnquiry.create({
+      data: {
+        submissionId: input.submissionId,
+        pickup: input.pickup,
+        drop: input.drop,
+        date: input.date,
+        time: input.time,
+        vehicle: input.vehicle,
+        name: input.name,
+        // Saved in lower case, so searches and replies are consistent.
+        email: input.email.toLowerCase(),
+        countryCode: input.countryCode,
+        phone: input.phone,
+        // The form may send an empty page; only a real slug is saved.
+        ...(input.page ? { page: input.page } : {}),
+      },
     });
 
     // 6. Tell the admin, after the reply has gone to the visitor. notifyAdmin never throws,
@@ -121,21 +125,18 @@ export async function createCabEnquiry(raw: unknown, clientKey: string): Promise
   } catch (error) {
     // Same submissionId saved before: a double click, or a retry after a lost reply.
     // The enquiry IS saved, so answer with success.
-    if (isDuplicateSubmission(error)) {
-      const existing = await CabEnquiryModel.exists({ submissionId: input.submissionId }).catch(() => null);
-      return { id: existing ? String(existing._id) : null, message: SENT_MESSAGE };
+    // (submission_id is the only unique column a new cab enquiry can clash on.)
+    if (isPrismaError(error, PRISMA_ERRORS.uniqueViolation)) {
+      const existing = await db.cabEnquiry.findUnique({ where: { submissionId: input.submissionId }, select: { id: true } }).catch(() => null);
+      return { id: existing?.id ?? null, message: SENT_MESSAGE };
     }
     if (isDatabaseDown(error)) throw cannotSave(error);
     throw error; // anything else → withErrorHandler
   }
 }
 
-function isDuplicateSubmission(error: unknown): boolean {
-  return isDuplicateKeyError(error) && error.keyValue?.submissionId !== undefined;
-}
-
 function cannotSave(error: unknown): ApiError {
-  console.error("[cab-enquiry] MongoDB is not available:", error);
+  console.error("[cab-enquiry] The database is not available:", error);
   return ApiError.serviceUnavailable(`We couldn't save your query just now. ${PHONE_FALLBACK}`);
 }
 
@@ -145,8 +146,8 @@ function cannotSave(error: unknown): ApiError {
  */
 export async function cabEnquiryCounts(user: SessionUser): Promise<{ new: number; total: number }> {
   if (!hasPermission(user, "cab_enquiries:view")) throw ApiError.forbidden();
-  await connectDb();
-  const [newCount, total] = await Promise.all([CabEnquiryModel.countDocuments({ status: "new" }), CabEnquiryModel.estimatedDocumentCount()]);
+  const db = getDb();
+  const [newCount, total] = await Promise.all([db.cabEnquiry.count({ where: { status: "new" } }), db.cabEnquiry.count()]);
   return { new: newCount, total };
 }
 
@@ -156,12 +157,20 @@ export async function cabEnquiryCounts(user: SessionUser): Promise<{ new: number
 /** One page of cab enquiries for the admin list, with a count per status. */
 export async function listCabEnquiries(user: SessionUser, query: ListQuery<EnquiryStatus>): Promise<Paged<AdminCabEnquiry>> {
   if (!hasPermission(user, "cab_enquiries:view")) throw ApiError.forbidden();
-  await connectDb();
-  await ensureIndexes(CabEnquiryModel);
-  return pagedAdminList(CabEnquiryModel, {
+  const db = getDb();
+  const where = {
+    ...(query.status !== "all" ? { status: query.status } : {}),
+    ...containsAny(query.q, ["name", "email", "phone", "pickup", "drop", "vehicle"]),
+  };
+  // Declared on its own: Prisma's groupBy types can't be inferred from pagedList's parameter.
+  const countByStatus = () => db.cabEnquiry.groupBy({ by: ["status"], _count: { _all: true } });
+  return pagedList({
     query,
     statuses: ENQUIRY_STATUS_LIST,
-    searchFields: ["name", "email", "phone", "pickup", "drop", "vehicle"],
+    // Newest first; the id (UUID v7, in time order) breaks ties.
+    page: ({ skip, take }) =>
+      Promise.all([db.cabEnquiry.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip, take }), db.cabEnquiry.count({ where })]),
+    countByStatus,
     toItem: toAdminCabEnquiry,
   });
 }
@@ -169,9 +178,8 @@ export async function listCabEnquiries(user: SessionUser, query: ListQuery<Enqui
 /** One cab enquiry, or 404. */
 export async function getCabEnquiry(user: SessionUser, id: string): Promise<AdminCabEnquiry> {
   if (!hasPermission(user, "cab_enquiries:view")) throw ApiError.forbidden();
-  if (!isValidObjectId(id)) throw ApiError.notFound("No cab enquiry with this id.");
-  await connectDb();
-  const doc = await CabEnquiryModel.findById(id).lean();
+  if (!isUuid(id)) throw ApiError.notFound("No cab enquiry with this id.");
+  const doc = await getDb().cabEnquiry.findUnique({ where: { id } });
   if (!doc) throw ApiError.notFound("No cab enquiry with this id.");
   return toAdminCabEnquiry(doc);
 }
@@ -181,28 +189,33 @@ export async function updateCabEnquiry(user: SessionUser, id: string, raw: unkno
   if (!hasPermission(user, "cab_enquiries:edit")) throw ApiError.forbidden();
   const parsed = updateEnquiryAdminSchema.safeParse(raw);
   if (!parsed.success) throw ApiError.validation(enquiryAdminErrors(parsed.error));
-  if (!isValidObjectId(id)) throw ApiError.notFound("No cab enquiry with this id.");
+  if (!isUuid(id)) throw ApiError.notFound("No cab enquiry with this id.");
   const { status, adminNote } = parsed.data;
 
-  await connectDb();
-  const update: Record<string, Record<string, unknown>> = { $set: {} };
-  if (status !== undefined) update.$set.status = status;
-  if (adminNote !== undefined) {
-    if (adminNote) update.$set.adminNote = adminNote;
-    else update.$unset = { adminNote: "" };
-  }
-  const before = await CabEnquiryModel.findById(id).lean();
-  const doc = before ? await CabEnquiryModel.findByIdAndUpdate(id, update, { returnDocument: "after", runValidators: true }).lean() : null;
-  if (!doc) throw ApiError.notFound("No cab enquiry with this id.");
+  const db = getDb();
+  const data: { status?: EnquiryStatus; adminNote?: string | null } = {};
+  if (status !== undefined) data.status = status;
+  if (adminNote !== undefined) data.adminNote = adminNote || null; // empty → removed
 
-  const changes = diffFields(before as Record<string, unknown>, doc as Record<string, unknown>, ["status", "adminNote"]);
+  const before = await db.cabEnquiry.findUnique({ where: { id } });
+  if (!before) throw ApiError.notFound("No cab enquiry with this id.");
+  let doc;
+  try {
+    doc = await db.cabEnquiry.update({ where: { id }, data });
+  } catch (error) {
+    // Deleted between reading and saving.
+    if (isPrismaError(error, PRISMA_ERRORS.notFound)) throw ApiError.notFound("No cab enquiry with this id.");
+    throw error;
+  }
+
+  const changes = diffFields(before, doc, ["status", "adminNote"]);
   if (changes.length) await recordAudit(user, { action: "cab_enquiry.update", target: { type: "cab_enquiry", id, label: `${doc.pickup} → ${doc.drop} (${doc.name})` }, changes });
 
   return toAdminCabEnquiry(doc);
 }
 
 type StoredCabEnquiry = {
-  _id: unknown;
+  id: string;
   pickup: string;
   drop: string;
   date: string;
@@ -221,7 +234,7 @@ type StoredCabEnquiry = {
 
 function toAdminCabEnquiry(d: StoredCabEnquiry): AdminCabEnquiry {
   return {
-    id: String(d._id),
+    id: d.id,
     pickup: d.pickup,
     drop: d.drop,
     date: d.date,

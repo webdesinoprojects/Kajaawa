@@ -16,6 +16,7 @@ Update it with every backend change.
 | Phase 2: save enquiries | Both forms save to MongoDB, tested on the real database | No cab form on any page until the owner confirms its design; test with Postman. Admin email on each new enquiry (Resend) done; one real send made. Left: shared rate limit |
 | Phase 1: backend foundation | In progress | MongoDB connection, error handling and health route done. Left: logger, indexes, tests, CI |
 | Phase 3: admin foundation | Done (4 Dec 2026): steps 1–7, including the audit log | Restart `npm run dev` once (stale service modules). Next: owner decides (content into MongoDB, cab bookings, …) |
+| Database switch: MongoDB → PostgreSQL (Neon) + Prisma | Step 1 done (5 Dec 2026): Prisma set up and connected. Step 2: the six tables created in Neon (migration `init`). Step 3: login on PostgreSQL. Step 4: staff on PostgreSQL. Step 5: enquiries on PostgreSQL. Step 6: cab enquiries on PostgreSQL. Step 7: audit log on PostgreSQL. **Done (5 Dec 2026):** every feature on PostgreSQL, MongoDB removed, production build passes, full test on the owner's running server passes | Owner: fix `ADMIN_EMAIL` in `.env.local` (see the step 10 entry), remove the `MONGODB_*` lines in this order: auth + staff, enquiries + cab enquiries, audit, experiences, then both scripts. MongoDB keeps working until every service has moved |
 | Phase 7 (early): content into MongoDB | Experiences done (4 Dec 2026): website reads MongoDB, import script, admin API, admin list and edit screens. | Owner's database is for testing only; the JSON files in `src/content` are the source and `npm run content:import` fills any database (the client's at launch). Next: destinations, then tours, cab pages, other pages, home settings |
 
 ---
@@ -109,7 +110,7 @@ Kajaawa/
    │  └─ admin/                     NEW  admin screens and actions
    ├─ content/                           data access for pages (JSON now, database later)
    ├─ server/                       NEW  shared backend tools, server-only
-   │  ├─ db/                             MongoDB connection (server only)
+   │  ├─ db/                             database client (server only): prisma.ts; mongodb.ts until the switch ends
    │  ├─ auth/                           sessions, roles
    │  ├─ http/                           errors, request checks
    │  ├─ integrations/                   payment, email, storage, WordPress
@@ -280,12 +281,12 @@ First collections: `enquiries`, `outbox`, `admin_users`, `admin_sessions`, `cust
 
 ## 5. Decisions needed
 
-MongoDB is decided and connected. The other rows are suggestions.
+PostgreSQL (Neon) + Prisma is decided (5 Dec 2026) and replaces MongoDB. The other rows are suggestions.
 
 | Choice | Suggested | Why |
 |---|---|---|
-| Database | **MongoDB (decided)** | Owner's own database with new test data. Client's keys are not used. Must support transactions (Atlas does) so cabs are not double-booked |
-| Database code | **Mongoose (decided)**, in `*.service.ts` | Owner's choice. Zod still checks form input |
+| Database | **PostgreSQL on Neon (decided 5 Dec 2026, replaces MongoDB)** | Owner's own Neon project for testing. At launch only `DATABASE_URL` / `DIRECT_URL` change to the client's PostgreSQL, then `npm run db:deploy`, `content:import`, `admin:create`. Transactions and row locks stop cabs being double-booked |
+| Database code | **Prisma 7 (decided 5 Dec 2026)**, called directly in `*.service.ts` | Owner's choice: calls close to Mongoose, no SQL written by hand. Standard `pg` adapter, not a Neon-only driver, so any PostgreSQL host works. Zod still checks form input |
 | Payments | Razorpay | Supports UPI and cards in India |
 | Admin login | **Own auth (decided)**: scrypt passwords, sessions in MongoDB, roles + permissions | A few staff and no public sign-up; no extra package. Two-factor login and password-reset email can be added later |
 | Email | Resend or the client's SMTP | Removes the need for WordPress mail |
@@ -765,3 +766,184 @@ Left to do:
 - **Changed files:** `form-kit.tsx`, `experience-editor.tsx`, `src/app/globals.css`, `enquiry-form.tsx` (`compact`), `enquiry-section.tsx`, `enquiry-dialog.tsx`
 - **Database / env changes:** none (a temporary test user was created and deleted; no content was changed).
 - **Tested** in the browser on `next dev`: menu follows the scroll; remove popup and cancel; leave popup then Leave goes to the dashboard; page has no scrollbar; enquiry popup at 1366×657, 375×812 and 375×600 (Send visible in all). Type check and lint pass.
+
+### 2026-12-05: Database switch, step 1: Prisma and Neon set up (no tables yet)
+- **Status:** Done. The app can reach Neon through Prisma; nothing uses it yet. MongoDB still runs every feature.
+- **Approach:** Prisma 7 with the standard PostgreSQL driver (`@prisma/adapter-pg`), so the client's database at launch can be any PostgreSQL host. The website uses the pooled Neon address (`DATABASE_URL`); migrations use the direct one (`DIRECT_URL`). The client connects on the first query, so the site still builds without a database. Versions are pinned to 7.10.1: npm's `latest` tag for `prisma` pointed to an 8.0 release candidate on 5 Dec 2026, so never install it unpinned.
+- **New files:**
+  - `prisma.config.ts`: Prisma CLI settings; loads `.env.local` with Next's own loader (`@next/env`), uses `DIRECT_URL`
+  - `prisma/schema.prisma`: generator (output `src/generated/prisma`) and PostgreSQL datasource; no tables yet
+  - `src/server/db/prisma.ts`: `getDb()`, the one shared client, kept on `globalThis` in dev
+- **Changed files:**
+  - `src/config/server-env.ts`: `DATABASE_URL` and `DIRECT_URL` (optional, must start with `postgresql://` or `postgres://`)
+  - `package.json`: `@prisma/client`, `@prisma/adapter-pg`, `prisma` (dev), all 7.10.1 (installed by the owner); scripts `postinstall` (`prisma generate`), `db:migrate` (`prisma migrate dev`), `db:deploy` (`prisma migrate deploy`, for launch)
+  - `.gitignore`: `/src/generated/prisma` (the generated client; rebuilt on every `npm install`)
+- **Database / env changes:** `DATABASE_URL` (pooled) and `DIRECT_URL` (direct) in `.env.local`, owner's Neon project (PostgreSQL 18.7, Singapore, database `neondb`). Nothing created in it.
+- **Tested:** `prisma generate` OK; `prisma migrate status` reaches the database over `DIRECT_URL` (no migrations yet); a throwaway script ran `select 1` through `getDb()` over the pooled URL as a CommonJS `tsx` script like `admin:create` (OK, 839 ms with Neon waking up; script deleted). Type check and lint pass.
+- **Left to do:** in `.env.local`, change `sslmode=require` to `sslmode=verify-full` in both URLs (same security as now, and stops a `pg` warning). Then step 2: the six tables and the first migration.
+
+### 2026-12-05: Database switch, step 2: the six tables written (not created yet)
+- **Status:** Done. Reviewed by the owner and created in Neon by the first migration (see the next entry).
+- **Approach:** One Prisma model per Mongoose model, same fields and indexes. Rules for all tables (also written at the top of `schema.prisma`):
+  - `id`: UUID v7 made by Prisma (in time order, so "newest first" breaks ties on it, like `_id` did).
+  - camelCase in code, snake_case in the database (`@map` / `@@map`); table names are the old collection names.
+  - Times: `timestamptz(3)` (UTC, milliseconds, same as a JS Date), so the experience editor's "someone else saved first" check on `updatedAt` round-trips exactly.
+  - Form text (names, messages, notes) is `text`: zod checks lengths before every save, so limits stay in the feature schemas. Fixed formats get a fixed size (`char(64)` token hash, `uuid` submission ids, `varchar(10)` dates as YYYY-MM-DD text, codes, slugs).
+  - Statuses and roles are database enums (`AdminRole`, `EnquiryStatus`, `CabEnquiryStatus`, `AuditTargetType`, `ExperienceStatus`). Audit `action` is `varchar(40)` because enum values can't contain dots (`experience.update`).
+- **Tables:**
+  - `admin_users`: email (unique), name, password_hash, role, permissions (`text[]`), active, must_change_password, last_login_at, password_changed_at, timestamps. Index (role, active).
+  - `admin_sessions`: token_hash (unique), user_id (linked to admin_users, deleted with the user), expires_at, last_seen_at, ip, user_agent, created_at. Indexes on user_id and expires_at. PostgreSQL has no TTL: the auth service will delete expired rows (reads already refuse them).
+  - `enquiries`: submission_id (unique), name, email, phone, travel_date, adults, children, message, tour_slug, tour_title, admin_note, status, timestamps. Indexes (status, created_at desc) and (created_at desc).
+  - `cab_enquiries`: submission_id (unique), pickup, drop, date, time, vehicle, name, email, country_code, phone, page, admin_note, status, timestamps. Same indexes.
+  - `audit_log`: at, actor_id/name/email, action, target_type/id/label, changes (`jsonb`, `[{ field, before, after }]`). The four old indexes. actor_id and target_id are not linked to other tables, so history survives anything.
+  - `experiences`: slug (unique), status, content (`jsonb`, checked by zod), **title** and **location** (copies of content.title / content.location.name, set on every save, for admin search), updated_by_id/name, timestamps. Indexes (status, created_at desc) and (created_at desc).
+- **Changed files:** `prisma/schema.prisma`; `src/server/db/prisma.ts` (`omit: { adminUser: { passwordHash: true } }` replaces Mongoose's `select: false`; ask with `omit: { passwordHash: false }`; exports the `Db` type).
+- **Tested:** `prisma validate`, `prisma format`, `prisma generate` OK. A temporary type test confirmed the hash is hidden by default, returned when asked for, and statuses are typed exactly (file deleted). Type check and lint pass.
+- **Left to do:** owner's review, then `npm run db:migrate` (first migration, name `init`), then the services.
+
+### 2026-12-05: Database switch, step 3: first migration (`init`)
+- **Status:** Done. The six tables exist in the owner's Neon database, empty. No service uses them yet; MongoDB still runs every feature.
+- **How:** `npx prisma migrate dev --name init` (same as `npm run db:migrate -- --name init`).
+- **New files:** `prisma/migrations/20261205055034_init/migration.sql` (made by Prisma from the schema: 6 tables, 18 indexes, 5 enum types) and `prisma/migrations/migration_lock.toml`. Commit both: `npm run db:deploy` applies these same files to the client's database at launch.
+- **Database / env changes:** Neon now holds `admin_users`, `admin_sessions`, `enquiries`, `cab_enquiries`, `audit_log`, `experiences` and Prisma's own `_prisma_migrations` table.
+- **Tested:** `prisma migrate status`: 1 migration, database up to date. A throwaway script counted rows in all six tables through `getDb()` (all 0; script deleted).
+- **Rule from now on:** change tables only in `schema.prisma`, then `npm run db:migrate -- --name <what-changed>`. Never edit a migration that has been applied.
+- **Left to do:** move the services in order: auth + staff (and `create-admin`), enquiries + cab enquiries, audit, experiences (and `content:import`); then the health route and error handler; then remove Mongoose.
+
+### 2026-12-05: Database switch, step 4: login moved to PostgreSQL
+- **Status:** Done. Login, logout, "who is logged in", the account page and changing your own password use PostgreSQL (`admin_users`, `admin_sessions`). Staff management moves next, on its own, at the owner's request.
+- **Approach:** Same behaviour as before, Prisma instead of Mongoose:
+  - The session and its user are read in one query (was two).
+  - Changing your password and logging out your other browsers happen in one transaction: both or neither.
+  - Expired sessions are deleted on each login (PostgreSQL has no TTL index). They were already refused on every read.
+  - The password hash is read only where needed (`omit: { passwordHash: false }` in login and password change).
+- **Changed files:**
+  - `src/features/auth/server/auth.service.ts`: every Mongoose call replaced with Prisma. `ready()` removed.
+  - `scripts/create-admin.ts`: saves to PostgreSQL; a duplicate email is caught by Prisma's code `P2002` (was MongoDB's `11000`); `askValid<string>` typed (Mongoose's loose types hid that it could be `undefined`).
+- **Not changed yet:** `user.model.ts` and `session.model.ts` stay until staff moves (`staff.service.ts` still uses them).
+- **Until the next services move (known gaps):**
+  - User IDs are now UUIDs. The audit log is still MongoDB and needs a MongoDB ID, so new audit entries are not saved (`recordAudit` never blocks the action; it logs the error).
+  - The Staff page still lists the old MongoDB users. Changes there don't affect login. Create the first PostgreSQL admin with `npm run admin:create`.
+  - The owner has commented out `MONGODB_URI` / `MONGODB_DB_NAME` in `.env.local`, so everything still on MongoDB fails until it moves or those lines are restored: enquiry forms, admin enquiry and cab enquiry lists, experiences (admin and website), staff, audit.
+- **Tested** on `next dev` (port 3461) against Neon, with a throwaway admin made by `admin:create --password-stdin` (deleted afterwards; 0 users and 0 sessions left):
+  - `admin:create`: creates the admin; a second run refuses ("An admin already exists").
+  - Login: empty body 422; wrong password 401; unknown email 401 with the same message; correct (email typed in capitals) 200 with cookie; request from another website 403.
+  - Pages: no cookie → 307 to login; with cookie, dashboard and account pages 200.
+  - Second browser logs in → two sessions. Password change: wrong current 422; right → 200, `otherSessionsEnded: 1`. Afterwards the second browser gets 401 from an admin API, the old password 401, the new password 200.
+  - Logout → 200, its cookie then gets 401 / redirect to login.
+  - Database: `lastLoginAt` and `passwordChangedAt` saved, one session left with IP and browser, no hash in the default query.
+  - Type check and lint pass.
+
+### 2026-12-05: Database switch, step 5: staff moved to PostgreSQL
+- **Status:** Done. Staff list, add, edit, deactivate and password reset use PostgreSQL. Admin users and sessions no longer touch MongoDB anywhere.
+- **Approach:** Same rules as before, Prisma instead of Mongoose. Two improvements:
+  - Deactivating someone and ending their sessions, and resetting a password and ending their sessions, each happen in one transaction (both or neither).
+  - A user deleted between reading and saving gives a 404 instead of a 500 (Prisma `P2025`).
+- **New files:**
+  - `src/server/db/ids.ts`: `isUuid()`, replaces Mongoose's `isValidObjectId` for ids from URLs (a malformed id is a 404, not a database error). The other services will use it as they move.
+  - `src/server/db/prisma-errors.ts`: `isPrismaError(error, PRISMA_ERRORS.uniqueViolation | notFound)` for Prisma's `P2002` (was MongoDB's `11000`) and `P2025`.
+- **Changed files:** `src/features/staff/server/staff.service.ts` (every Mongoose call replaced; `ready()` removed).
+- **Deleted:** `src/features/auth/server/user.model.ts` and `session.model.ts` (nothing imports them any more).
+- **Known gap (until audit moves):** audit entries for staff and password actions are not saved (MongoDB audit needs ObjectIds; logged, never blocks the action).
+- **Tested** on a fresh `next dev` (port 3462) against Neon, with a throwaway admin from `admin:create` (all test users deleted afterwards; 0 users, 0 sessions left). 34 API checks passed: list (no hash, `isYou`); create: empty 422, unknown permission 422, valid 201 (email lower-cased, name trimmed, must change, UUID id), duplicate email 409; get: bad id 404, unknown UUID 404, valid 200; staff with a temporary password logs in (must change) and gets 403 from the staff API; update name + permissions; own role change 403, deactivate self 403, rename self 200; deactivate → their session 401 and login 401, reactivate; staff → admin clears permissions, admin → staff with permissions; reset: own 403, other → new temporary password, their session 401, old one refused, new one works; staff pages (list, one, new) 200. Last-admin rule checked by calling the service directly (the API can't reach it: the caller is always another active admin): demote 409, deactivate 409, rename allowed. No server errors except the expected audit ones. Type check and lint pass.
+- **Test note:** an earlier run hit a stale `next dev` left on the port by a stopped task (on Windows the Next child process can survive); all failures came from that server. Rerun on a fresh server: all pass.
+
+### 2026-12-05: Database switch, step 6: enquiries moved to PostgreSQL
+- **Status:** Done. The enquiry form (`POST /api/enquiry/`), the dashboard count, and the admin enquiry list, detail and update use PostgreSQL (`enquiries`). Cab enquiries stay on MongoDB for now (owner's request: one at a time).
+- **Approach:** Same behaviour, Prisma instead of Mongoose:
+  - Double submission: the unique `submission_id` (made by the migration, so always there; `ensureIndexes` no longer needed) → Prisma `P2002` → the earlier enquiry's id, reply "sent".
+  - Email lower-cased in the service (MongoDB's model did it with `lowercase: true`; the form schema doesn't).
+  - Empty admin note saves as `null` (was `$unset`).
+  - "Database down" now also covers PostgreSQL, for every route (`isDatabaseDown` → `isPostgresDown`): Prisma's connection codes `P1000`, `P1001`, `P1002`, `P1008`, `P1017`, plus the `pg` driver's connection-timeout error (no code). Checked against a bad host, a refused port and an unreachable address.
+- **New files:**
+  - `src/server/db/paged-list.ts`: `pagedList()` (page, total, counts per status) and `containsAny()` (case-insensitive search over some columns). The Prisma version of `admin-list.ts`, which stays for cab enquiries and experiences until they move. `containsAny` escapes `%`, `_` and `\`: Prisma's `contains` doesn't, so a typed `%` matched every row (found by the test).
+- **Changed files:**
+  - `src/features/enquiry/server/enquiry.service.ts`: every Mongoose call replaced.
+  - `src/server/db/prisma-errors.ts`: `isPostgresDown()`.
+  - `src/server/utils/with-error-handler.ts`: `isDatabaseDown` also checks PostgreSQL.
+  - `prisma/schema.prisma`: comment on `EnquiryStatus` points to `ENQUIRY_STATUS_LIST` (no database change).
+- **Deleted:** `src/features/enquiry/server/enquiry.model.ts`.
+- **Tested** on fresh `next dev` servers against Neon, with emails off for the test server only (`RESEND_API_KEY=off-for-tests` on the command line; `.env.local` untouched), a throwaway admin inserted directly (the owner's admin exists, so `admin:create` refuses; the owner's account was not touched) and 25 seeded older enquiries for paging. 35 checks passed:
+  - Form: empty 422, past date 422, valid 200, same submissionId again 200 with no second row, honeypot 200 with nothing saved, tour slug → our tour title, unknown slug → no tour, 6th from one IP in 10 minutes 429.
+  - Admin list: counts per status, 20 per page / 2 pages / page 2 has 13, newest first, search ignores case and matches name/email/phone/tour title only, `%` and `seed_` are plain text.
+  - Detail: bad id 404, unknown UUID 404, fields correct (email lower-cased, children 0).
+  - Update: bad status 422, status + note, empty note removes it, unknown UUID 404, tab counts move.
+  - Pages: dashboard, list, list with tab, detail 200.
+  - Database unreachable (a second server with a bad `DATABASE_URL`): the form answers 503 "We couldn't save your query just now. Please WhatsApp or call us…", error logged.
+  - Type check and lint pass. All test enquiries and the test admin deleted (0 enquiries; only the owner's admin left).
+- **Known gap (until audit moves):** enquiry updates are not written to the audit log (logged, never blocks).
+
+### 2026-12-05: Database switch, step 7: cab enquiries moved to PostgreSQL
+- **Status:** Done. The cab enquiry form (`POST /api/cab-enquiry/`), the dashboard count, and the admin cab enquiry list, detail and update use PostgreSQL (`cab_enquiries`).
+- **Approach:** The same as enquiries (step 6): `submission_id` unique → `P2002` → "sent" with the earlier id; email lower-cased in the service (the form schema doesn't, MongoDB's model did); empty note → `null`; `isUuid` for ids; `pagedList` + `containsAny` (searches name, email, phone, pickup, drop, vehicle; `%` and `_` escaped); database down → 503 with the phone number. Every dropdown value in `content/cabs/form.json` fits its column (longest: location 24, time 8, vehicle 27, country code 4).
+- **Changed files:** `src/features/cabs/server/cabs.service.ts` (every Mongoose call replaced); `prisma/schema.prisma` (comment on `CabEnquiryStatus` only; no database change).
+- **Deleted:** `src/features/cabs/server/cabs.model.ts`.
+- **Tested** on a fresh `next dev` (port 3466) against Neon with emails off for the test server only, a throwaway admin and 25 seeded older cab enquiries. Next.js 16 allows one dev server per project folder, so the owner stopped theirs for the test. 35 checks passed:
+  - Form: empty 422, pickup not in today's options 422, 5-digit phone 422, past date 422, valid 200, same submissionId 200 with no second row, honeypot 200 with nothing saved, empty page → saved with no page, 6th from one IP in 10 minutes 429.
+  - Admin list: counts, 20 per page / 2 pages / page 2 has 12, newest first, search by email (any case, saved lower-cased), pickup, vehicle, phone; `%` is plain text.
+  - Detail: bad id 404, unknown UUID 404, every field correct. Update: bad status 422, status + note, empty note removes it, unknown UUID 404, tab counts move. The enquiries list is unaffected.
+  - Pages: dashboard, list, list with tab, detail 200.
+  - Database unreachable (a second server with a bad `DATABASE_URL`): 503 "We couldn't save your query just now. Please WhatsApp or call us…", error logged.
+  - Type check and lint pass. All test data deleted (0 cab enquiries, 0 enquiries; only the owner's admin left). Leftover processes from an earlier stuck test script were stopped.
+- **Known gap (until audit moves):** cab enquiry updates are not written to the audit log.
+
+### 2026-12-05: Database switch, step 8: audit log moved to PostgreSQL
+- **Status:** Done. Recording entries, the Activity page (list + tabs) and the History panel on each record use PostgreSQL (`audit_log`). Entries for login/staff/enquiry/cab changes are saved again (they were skipped since step 4).
+- **Approach:**
+  - `recordAudit`: actor and target saved as flat columns (actor_id/name/email, target_type/id/label), `changes` as JSON. Still never throws. A target id that isn't a UUID is refused with a clear log line: this is the case for **experiences until they move** (their ids are still MongoDB ids), so experience edits are not audited for now.
+  - `listAudit`: uses `pagedList`; the tabs are the target types (groupBy `targetType`).
+  - `auditFor`: `isUuid` check, newest 30.
+  - Reading `changes` (JSON) is defensive: malformed items are skipped.
+- **Changed files:** `src/features/audit/server/audit.service.ts` (rewritten for Prisma); `prisma/schema.prisma` (comment: values are cut to 500 characters, not 600; no database change).
+- **Deleted:** `src/features/audit/server/audit.model.ts`.
+- **Not moved:** old audit entries in the owner's MongoDB test database (test data; the switch moves no data).
+- **Tested** on a fresh `next dev` (port 3468) against Neon, emails off, with a throwaway admin, one seeded enquiry and one seeded cab enquiry. 14 checks passed: enquiry update, save with no change, cab enquiry update, staff create / update (permissions + deactivate) / password reset, own password change; Activity page lists them, tabs `staff` and `cab_enquiry` show only their entries; History on the enquiry (shows the note), cab enquiry and staff pages. Database: exactly 6 rows (none for the unchanged save), each with the right action, target label, actor and changes; all target ids UUIDs. No audit errors in the server log. Type check and lint pass. All test data deleted (0 audit rows; only the owner's admin left).
+
+#### What is left of the switch (5 Dec 2026)
+| Piece | Files | Notes |
+|---|---|---|
+| Experiences | `experiences.service.ts` (20 MongoDB calls), `experiences.model.ts` | Used by the public `/experiences/<slug>/` pages, destination pages, `live-slugs` (proxy), and the admin list/editor/API. Fills the new `title` / `location` columns on every save. Keeps the "someone else saved first" check on `updatedAt`. |
+| Content import | `scripts/import-content.ts` | Fills `experiences` from `src/content/experiences/*.json` (the source). Run once on PostgreSQL after the move. |
+| Remove MongoDB | `mongodb.ts`, `admin-list.ts`, MongoDB parts of `with-error-handler.ts`, `api/health/route.ts` (ping PostgreSQL instead), `MONGODB_*` in `server-env.ts` and `.env.local`, the `mongoose` package | Last step, once nothing imports them. |
+| Data | none to copy | MongoDB holds only test data. Experiences come from the JSON files; the owner's admin is already in PostgreSQL. |
+
+### 2026-12-05: Database switch, step 9: experiences and the content import moved to PostgreSQL
+- **Status:** Done. The website's experience pages, the destination pages' experience lists, `/api/content/live-slugs/` (used by the proxy for 404s), the admin list / editor / create / publish, and `npm run content:import` use PostgreSQL (`experiences`). Experience edits are audited again (their ids are UUIDs now). Every feature is off MongoDB; only the leftovers below still import it.
+- **Approach:**
+  - `content` (the whole experience minus the slug) is a JSON column, checked by zod on every save and every read, as before. `title` and `location` (copies of content.title / content.location.name) are written on every save and import, and the admin search uses them with `slug`.
+  - "Someone else saved first": `update({ where: { id, updatedAt: version } })`; no match → Prisma `P2025` → 409. Exact because `updated_at` is stored to the millisecond, like the version string.
+  - Duplicate slug on create → `P2002` → 422 "An experience with this address already exists."
+  - Website reads keep `"use cache"` + the `experiences` tag; admin saves still expire it.
+  - Import: compares the stored JSON with the file (key order doesn't matter), also refreshes `title` / `location`, clears "last saved by" when it overwrites.
+- **Changed files:** `src/features/experiences/server/experiences.service.ts`, `scripts/import-content.ts`, `src/content/destinations/index.ts` (comment only).
+- **Deleted:** `src/features/experiences/server/experiences.model.ts`.
+- **Database:** `npm run content:import` run on the owner's Neon: 3 experiences added (published); a second run: 3 unchanged.
+- **Tested** on a fresh `next dev` (port 3469) against Neon, emails off, with a throwaway admin. 32 checks passed:
+  - Website: the 3 experience pages 200, unknown slug 404, live slugs = the 3, Meghalaya experiences page lists them.
+  - Admin list: 3 published / 0 draft; row has title, location, package count, from price; search by title (any case), location and slug.
+  - Detail: bad id 404; experience + version. Save → 200 with a new version and the website shows the change at once; save with the old version → 409; empty title → 422.
+  - Unpublish → page 404 and gone from live slugs; publish → 200 again.
+  - Create from a copy → draft (201), not on the website; same slug again → 422.
+  - Admin pages (list, draft tab, editor, new, new draft) 200; History shows the edits.
+  - No errors in the server log. Type check and lint pass.
+- **Cleanup:** the test copy, test admin and its audit rows deleted; the edited experience restored from its JSON file by `content:import` (1 updated, then 3 unchanged). Database now: 3 published experiences, 0 audit rows, 0 enquiries, 0 cab enquiries, only the owner's admin.
+- **Left (last step):** remove MongoDB: `src/server/db/mongodb.ts`, `src/server/db/admin-list.ts` (+ `escapeRegex` in `list-query.ts`), the MongoDB parts of `with-error-handler.ts`, `api/health/route.ts` (check PostgreSQL), `MONGODB_*` in `server-env.ts` / `.env.local`, the `mongoose` package; then a production build.
+
+### 2026-12-05: Database switch, step 10: MongoDB removed; switch complete
+- **Status:** Done. Nothing in the code uses MongoDB; the `mongoose` package is uninstalled. The site runs on PostgreSQL (Neon) through Prisma 7.10.1.
+- **Changed files:**
+  - `src/server/utils/with-error-handler.ts`: Mongoose checks removed (validation, cast, duplicate key 11000, server selection). Prisma `P2002` the service didn't handle → 409 "Already exists"; `P2025` → 404 "Not found"; `isDatabaseDown` = `isPostgresDown`. `isDuplicateKeyError` removed.
+  - `src/app/api/health/route.ts`: checks PostgreSQL (`adminUser.count()`) instead of pinging MongoDB.
+  - `src/config/server-env.ts`: `MONGODB_URI` / `MONGODB_DB_NAME` removed.
+  - `src/server/utils/list-query.ts`: `escapeRegex` removed (MongoDB only; `containsAny` escapes LIKE).
+  - Comments that said MongoDB: `src/proxy.ts`, `src/content/experiences/slugs.ts`, `src/content/served-paths.ts`, `src/server/utils/rate-limit.ts`, `src/server/db/paged-list.ts`, `ids.ts`, `prisma-errors.ts`, both enquiry services, `auth.service.ts`, `prisma/schema.prisma` (comments only; no database change, `migrate status` up to date).
+  - `README.md`: environment table (`DATABASE_URL`, `DIRECT_URL`) and a new "Database" section (`db:migrate`, `db:deploy`, `content:import`, `admin:create`; order for a new database).
+  - `package.json`, `package-lock.json`: `mongoose` removed.
+- **Deleted:** `src/server/db/mongodb.ts`, `src/server/db/admin-list.ts`.
+- **Checks:** no "mongo" left in `src`, `scripts`, `prisma` (only travel text in content JSON). Type check, lint pass. `npm install` still runs `prisma generate` (npm 11 skips three dependencies' own install scripts until approved with `npm install-scripts approve`; nothing needs them so far). **Production build passes:** 269 pages; the 3 experience pages prerendered from PostgreSQL. (`next dev` and `next build` use separate folders in Next.js 16, so the owner's dev server kept running.)
+- **Full test on the owner's running server (port 3000), 64 checks, all passed:** health (PostgreSQL connected); home, tours list, a tour, Meghalaya hub and experiences, the 3 experience pages 200, unknown experience 404, live slugs; enquiry form (empty / past date 422, valid from a tour page saved, same submission saved once, honeypot nothing saved); cab form (empty / pickup not in options / 5-digit phone 422, valid saved, same submission once, honeypot); login (wrong password 401, other website 403, email in capitals OK, no cookie → login page); enquiries admin (counts with 25 seeded, paging, newest first, search incl. `%`, bad id 404, update, empty note, detail + History); cab enquiries admin (counts, search, update, unknown id 404, pages); staff (create, duplicate 409, staff login + 403 on staff API, permissions + deactivate → their session 401, reset password, own role 403, pages); experiences (list, search, save → website at once, old version 409, empty title 422, unpublish 404, publish, create draft hidden, same address 422, editor + History); Activity page and tab; dashboard and account; own password change; logout → 401. Audit: 12 rows, one per change. No errors in the server log apart from the two emails below. The spam limit (5 per IP per 10 minutes) was not repeated there (it needs 10 more real emails); it passed on the test servers.
+- **Emails: Resend refused both test notifications** (`[email] Resend refused …`). Not caused by the switch: `EMAIL_FROM` uses `resend.dev`, which only delivers to the Resend account's own address, and the `ADMIN_EMAIL` in use is the second of two different `ADMIN_EMAIL` lines in `.env.local`, an `@123.com` address. Forms still save (email never blocks them). **Owner:** keep one `ADMIN_EMAIL` line, set to the Resend account's own address (or verify a domain in Resend and use it in `EMAIL_FROM`).
+- **Cleanup:** all test rows deleted (26 enquiries, 26 cab enquiries, 12 audit rows, test experience, 2 test users); the edited experience restored from JSON by `content:import`. Database: 3 published experiences, the owner's admin, nothing else. The owner's running server still shows the test summary on `/experiences/shillong-after-dark/` from its cache until restarted (or up to an hour), as the import script notes.
+- **Owner can now delete** `MONGODB_URI` and `MONGODB_DB_NAME` from `.env.local` (nothing reads them).
+
+- **Email re-checked (5 Dec, after the owner fixed `ADMIN_EMAIL`):** one test enquiry through the running server (name "Email Test (Claude)", tour "10 Days Mesmerizing Assam Tour", submissionId `f3851fc3…`): saved, reply 200, server log `[email] Sent 01a2450d-825f-7a8e-9f8c-38adebb9f866`, no errors. The enquiry was left in the database so it can be matched with the email in the admin.

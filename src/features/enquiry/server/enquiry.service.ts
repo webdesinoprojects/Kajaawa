@@ -1,30 +1,30 @@
 import "server-only";
-import { isValidObjectId } from "mongoose";
 import { after } from "next/server";
 import { home } from "@/content/home";
 import { tourTitle } from "@/content/tours";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { hasPermission } from "@/server/auth/permissions";
 import { diffFields, recordAudit } from "@/features/audit/server/audit.service";
-import { pagedAdminList } from "@/server/db/admin-list";
-import { connectDb, ensureIndexes } from "@/server/db/mongodb";
+import { isUuid } from "@/server/db/ids";
+import { containsAny, pagedList } from "@/server/db/paged-list";
+import { getDb } from "@/server/db/prisma";
+import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { notifyAdmin } from "@/server/email/send-email";
 import { enquiryEmail } from "@/server/email/templates/enquiry";
 import { ApiError } from "@/server/utils/api-error";
 import type { ListQuery, Paged } from "@/server/utils/list-query";
 import { formSubmissionLimit } from "@/server/utils/rate-limit";
-import { isDatabaseDown, isDuplicateKeyError } from "@/server/utils/with-error-handler";
+import { isDatabaseDown } from "@/server/utils/with-error-handler";
 import { ENQUIRY_STATUS_LIST, enquiryAdminErrors, updateEnquiryAdminSchema, type EnquiryStatus } from "../enquiry-admin.schema";
 import { enquirySchema, fieldErrors } from "../enquiry.schema";
 import type { AdminEnquiry } from "../enquiry.types";
-import { EnquiryModel } from "./enquiry.model";
 
 const SENT_MESSAGE = "Thank you for your message. It has been sent.";
 const PHONE_FALLBACK = `Please WhatsApp or call us on ${home.contact.call.value}.`;
 
 export type CreateEnquiryResult = {
   /**
-   * MongoDB id of the enquiry. `null` when a bot was caught, or when a repeated
+   * Id (UUID) of the enquiry. `null` when a bot was caught, or when a repeated
    * form's id could not be looked up. Keep it on the server: a `null` here would
    * tell a bot that it was caught.
    */
@@ -33,7 +33,8 @@ export type CreateEnquiryResult = {
 };
 
 /**
- * Business logic for the general and tour query forms.
+ * Business logic for the general and tour query forms. Enquiries live in
+ * PostgreSQL (`enquiries`, via Prisma).
  *
  * Steps: validate → stop bots → rate limit → look up the tour → save → email the admin (after the reply).
  * Fails by throwing ApiError; the route's withErrorHandler turns that into the
@@ -63,27 +64,30 @@ export async function createEnquiry(raw: unknown, clientKey: string): Promise<Cr
   //    so nobody can submit a made-up tour name. Unknown slugs are dropped.
   const title = input.tourSlug ? tourTitle(input.tourSlug) : null;
 
-  // 5. Connect. Any failure here means we cannot save.
+  // 5. The database client. Missing settings mean we cannot save.
+  let db;
   try {
-    await connectDb();
+    db = getDb();
   } catch (error) {
     throw cannotSave(error);
   }
-  // The unique submissionId index must exist, or a double click saves twice.
-  await ensureIndexes(EnquiryModel);
 
-  // 6. Save. Only the fields listed here are saved.
+  // 6. Save. Only the fields listed here are saved. The unique submission_id
+  //    (made by the migration, always there) stops a double click saving twice.
   try {
-    const enquiry = await EnquiryModel.create({
-      submissionId: input.submissionId,
-      name: input.name,
-      email: input.email,
-      phone: input.phone,
-      travelDate: input.travelDate,
-      adults: input.adults,
-      children: input.children,
-      message: input.message,
-      ...(title ? { tourSlug: input.tourSlug, tourTitle: title } : {}),
+    const enquiry = await db.enquiry.create({
+      data: {
+        submissionId: input.submissionId,
+        name: input.name,
+        // Saved in lower case, so searches and replies are consistent.
+        email: input.email.toLowerCase(),
+        phone: input.phone,
+        travelDate: input.travelDate,
+        adults: input.adults,
+        children: input.children,
+        message: input.message,
+        ...(title ? { tourSlug: input.tourSlug, tourTitle: title } : {}),
+      },
     });
 
     // 7. Tell the admin, after the reply has gone to the visitor. notifyAdmin never throws,
@@ -112,21 +116,18 @@ export async function createEnquiry(raw: unknown, clientKey: string): Promise<Cr
   } catch (error) {
     // Same submissionId saved before: a double click, or a retry after a lost reply.
     // The enquiry IS saved, so answer with success.
-    if (isDuplicateSubmission(error)) {
-      const existing = await EnquiryModel.exists({ submissionId: input.submissionId }).catch(() => null);
-      return { id: existing ? String(existing._id) : null, message: SENT_MESSAGE };
+    // (submission_id is the only unique column a new enquiry can clash on.)
+    if (isPrismaError(error, PRISMA_ERRORS.uniqueViolation)) {
+      const existing = await db.enquiry.findUnique({ where: { submissionId: input.submissionId }, select: { id: true } }).catch(() => null);
+      return { id: existing?.id ?? null, message: SENT_MESSAGE };
     }
     if (isDatabaseDown(error)) throw cannotSave(error);
     throw error; // anything else → withErrorHandler
   }
 }
 
-function isDuplicateSubmission(error: unknown): boolean {
-  return isDuplicateKeyError(error) && error.keyValue?.submissionId !== undefined;
-}
-
 function cannotSave(error: unknown): ApiError {
-  console.error("[enquiry] MongoDB is not available:", error);
+  console.error("[enquiry] The database is not available:", error);
   return ApiError.serviceUnavailable(`We couldn't save your query just now. ${PHONE_FALLBACK}`);
 }
 
@@ -136,8 +137,8 @@ function cannotSave(error: unknown): ApiError {
  */
 export async function enquiryCounts(user: SessionUser): Promise<{ new: number; total: number }> {
   if (!hasPermission(user, "enquiries:view")) throw ApiError.forbidden();
-  await connectDb();
-  const [newCount, total] = await Promise.all([EnquiryModel.countDocuments({ status: "new" }), EnquiryModel.estimatedDocumentCount()]);
+  const db = getDb();
+  const [newCount, total] = await Promise.all([db.enquiry.count({ where: { status: "new" } }), db.enquiry.count()]);
   return { new: newCount, total };
 }
 
@@ -147,12 +148,20 @@ export async function enquiryCounts(user: SessionUser): Promise<{ new: number; t
 /** One page of enquiries for the admin list, with a count per status. */
 export async function listEnquiries(user: SessionUser, query: ListQuery<EnquiryStatus>): Promise<Paged<AdminEnquiry>> {
   if (!hasPermission(user, "enquiries:view")) throw ApiError.forbidden();
-  await connectDb();
-  await ensureIndexes(EnquiryModel);
-  return pagedAdminList(EnquiryModel, {
+  const db = getDb();
+  const where = {
+    ...(query.status !== "all" ? { status: query.status } : {}),
+    ...containsAny(query.q, ["name", "email", "phone", "tourTitle"]),
+  };
+  // Declared on its own: Prisma's groupBy types can't be inferred from pagedList's parameter.
+  const countByStatus = () => db.enquiry.groupBy({ by: ["status"], _count: { _all: true } });
+  return pagedList({
     query,
     statuses: ENQUIRY_STATUS_LIST,
-    searchFields: ["name", "email", "phone", "tourTitle"],
+    // Newest first; the id (UUID v7, in time order) breaks ties.
+    page: ({ skip, take }) =>
+      Promise.all([db.enquiry.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip, take }), db.enquiry.count({ where })]),
+    countByStatus,
     toItem: toAdminEnquiry,
   });
 }
@@ -160,9 +169,8 @@ export async function listEnquiries(user: SessionUser, query: ListQuery<EnquiryS
 /** One enquiry, or 404. */
 export async function getEnquiry(user: SessionUser, id: string): Promise<AdminEnquiry> {
   if (!hasPermission(user, "enquiries:view")) throw ApiError.forbidden();
-  if (!isValidObjectId(id)) throw ApiError.notFound("No enquiry with this id.");
-  await connectDb();
-  const doc = await EnquiryModel.findById(id).lean();
+  if (!isUuid(id)) throw ApiError.notFound("No enquiry with this id.");
+  const doc = await getDb().enquiry.findUnique({ where: { id } });
   if (!doc) throw ApiError.notFound("No enquiry with this id.");
   return toAdminEnquiry(doc);
 }
@@ -172,28 +180,33 @@ export async function updateEnquiry(user: SessionUser, id: string, raw: unknown)
   if (!hasPermission(user, "enquiries:edit")) throw ApiError.forbidden();
   const parsed = updateEnquiryAdminSchema.safeParse(raw);
   if (!parsed.success) throw ApiError.validation(enquiryAdminErrors(parsed.error));
-  if (!isValidObjectId(id)) throw ApiError.notFound("No enquiry with this id.");
+  if (!isUuid(id)) throw ApiError.notFound("No enquiry with this id.");
   const { status, adminNote } = parsed.data;
 
-  await connectDb();
-  const update: Record<string, Record<string, unknown>> = { $set: {} };
-  if (status !== undefined) update.$set.status = status;
-  if (adminNote !== undefined) {
-    if (adminNote) update.$set.adminNote = adminNote;
-    else update.$unset = { adminNote: "" };
-  }
-  const before = await EnquiryModel.findById(id).lean();
-  const doc = before ? await EnquiryModel.findByIdAndUpdate(id, update, { returnDocument: "after", runValidators: true }).lean() : null;
-  if (!doc) throw ApiError.notFound("No enquiry with this id.");
+  const db = getDb();
+  const data: { status?: EnquiryStatus; adminNote?: string | null } = {};
+  if (status !== undefined) data.status = status;
+  if (adminNote !== undefined) data.adminNote = adminNote || null; // empty → removed
 
-  const changes = diffFields(before as Record<string, unknown>, doc as Record<string, unknown>, ["status", "adminNote"]);
+  const before = await db.enquiry.findUnique({ where: { id } });
+  if (!before) throw ApiError.notFound("No enquiry with this id.");
+  let doc;
+  try {
+    doc = await db.enquiry.update({ where: { id }, data });
+  } catch (error) {
+    // Deleted between reading and saving.
+    if (isPrismaError(error, PRISMA_ERRORS.notFound)) throw ApiError.notFound("No enquiry with this id.");
+    throw error;
+  }
+
+  const changes = diffFields(before, doc, ["status", "adminNote"]);
   if (changes.length) await recordAudit(user, { action: "enquiry.update", target: { type: "enquiry", id, label: doc.name }, changes });
 
   return toAdminEnquiry(doc);
 }
 
 type StoredEnquiry = {
-  _id: unknown;
+  id: string;
   name: string;
   email: string;
   phone: string;
@@ -211,7 +224,7 @@ type StoredEnquiry = {
 
 function toAdminEnquiry(d: StoredEnquiry): AdminEnquiry {
   return {
-    id: String(d._id),
+    id: d.id,
     name: d.name,
     email: d.email,
     phone: d.phone,

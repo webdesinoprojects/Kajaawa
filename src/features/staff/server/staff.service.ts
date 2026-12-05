@@ -1,19 +1,18 @@
 import "server-only";
-import { isValidObjectId } from "mongoose";
 import { diffFields, recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
-import { SessionModel } from "@/features/auth/server/session.model";
-import { UserModel } from "@/features/auth/server/user.model";
 import { generateTemporaryPassword, hashPassword } from "@/server/auth/password";
 import { isPermission, normalizePermissions, type Role } from "@/server/auth/permissions";
-import { connectDb, ensureIndexes } from "@/server/db/mongodb";
+import { isUuid } from "@/server/db/ids";
+import { getDb } from "@/server/db/prisma";
+import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "@/server/utils/api-error";
-import { isDuplicateKeyError } from "@/server/utils/with-error-handler";
 import { createStaffSchema, staffFieldErrors, updateStaffSchema } from "../staff.schema";
 import type { StaffMember, TemporaryPasswordReply } from "../staff.types";
 
 /**
  * Staff management: list, add, edit, deactivate, reset password. Admins only.
+ * Users and sessions live in PostgreSQL (`admin_users`, `admin_sessions`, via Prisma).
  *
  * Every function takes the logged-in admin (`actor`) and checks the role itself,
  * so a route that forgets its guard still can't use it.
@@ -24,14 +23,10 @@ import type { StaffMember, TemporaryPasswordReply } from "../staff.types";
  *  - The last active admin can't be demoted or deactivated, so the admin can
  *    never be locked out. (Two admins demoting each other at the same instant
  *    could still both succeed; rare enough to accept for now.)
- *  - Deactivating someone or resetting their password logs them out at once.
+ *  - Deactivating someone or resetting their password logs them out at once, in the
+ *    same transaction as the change (both or neither).
  *  - Admins can do everything, so their saved permission list is kept empty.
  */
-
-async function ready(): Promise<void> {
-  await connectDb();
-  await Promise.all([ensureIndexes(UserModel), ensureIndexes(SessionModel)]);
-}
 
 function assertAdmin(actor: SessionUser): void {
   if (actor.role !== "admin") throw ApiError.forbidden();
@@ -40,15 +35,13 @@ function assertAdmin(actor: SessionUser): void {
 /** Every admin user, active first, then by name. */
 export async function listStaff(actor: SessionUser): Promise<StaffMember[]> {
   assertAdmin(actor);
-  await ready();
-  const users = await UserModel.find().sort({ active: -1, name: 1 }).lean();
+  const users = await getDb().adminUser.findMany({ orderBy: [{ active: "desc" }, { name: "asc" }] });
   return users.map((u) => toStaffMember(u, actor));
 }
 
 /** One staff member, or 404. */
 export async function getStaff(actor: SessionUser, id: string): Promise<StaffMember> {
   assertAdmin(actor);
-  await ready();
   return toStaffMember(await findOr404(id), actor);
 }
 
@@ -66,29 +59,32 @@ export async function createStaff(actor: SessionUser, raw: unknown): Promise<Tem
   const permissions = checkedPermissions(input.role, input.permissions);
   const temporaryPassword = generateTemporaryPassword();
 
-  await ready();
+  let user;
   try {
-    const user = await UserModel.create({
-      name: input.name,
-      email: input.email,
-      role: input.role,
-      permissions,
-      active: true,
-      mustChangePassword: true,
-      passwordHash: await hashPassword(temporaryPassword),
+    user = await getDb().adminUser.create({
+      data: {
+        name: input.name,
+        email: input.email,
+        role: input.role,
+        permissions,
+        active: true,
+        mustChangePassword: true,
+        passwordHash: await hashPassword(temporaryPassword),
+      },
     });
-    await recordAudit(actor, {
-      action: "staff.create",
-      target: { type: "staff", id: String(user._id), label: user.name },
-      changes: diffFields({}, { role: user.role, permissions: user.permissions }, ["role", "permissions"]),
-    });
-    return { staff: toStaffMember(user.toObject(), actor), temporaryPassword };
   } catch (error) {
-    if (isDuplicateKeyError(error) && error.keyValue?.email !== undefined) {
+    // email is the only unique column a new user can clash on.
+    if (isPrismaError(error, PRISMA_ERRORS.uniqueViolation)) {
       throw new ApiError(409, "CONFLICT", "Someone already uses this email.", { email: "Someone already uses this email." });
     }
     throw error;
   }
+  await recordAudit(actor, {
+    action: "staff.create",
+    target: { type: "staff", id: user.id, label: user.name },
+    changes: diffFields({}, { role: user.role, permissions: user.permissions }, ["role", "permissions"]),
+  });
+  return { staff: toStaffMember(user, actor), temporaryPassword };
 }
 
 /** Changes name, role, permissions and/or active. Applies the safety rules above. */
@@ -98,9 +94,9 @@ export async function updateStaff(actor: SessionUser, id: string, raw: unknown):
   if (!parsed.success) throw ApiError.validation(staffFieldErrors(parsed.error));
   const input = parsed.data;
 
-  await ready();
+  const db = getDb();
   const target = await findOr404(id);
-  const isSelf = String(target._id) === actor.id;
+  const isSelf = target.id === actor.id;
 
   const nextRole: Role = input.role ?? target.role;
   const nextActive = input.active ?? target.active;
@@ -111,27 +107,30 @@ export async function updateStaff(actor: SessionUser, id: string, raw: unknown):
   // Losing an active admin (demoted or deactivated): there must be another one left.
   const losesAdmin = target.role === "admin" && target.active && (nextRole !== "admin" || !nextActive);
   if (losesAdmin) {
-    const otherAdmins = await UserModel.countDocuments({ _id: { $ne: target._id }, role: "admin", active: true });
+    const otherAdmins = await db.adminUser.count({ where: { id: { not: target.id }, role: "admin", active: true } });
     if (otherAdmins === 0) throw ApiError.conflict("This is the only active admin. Make someone else an admin first.");
   }
 
-  const set: Record<string, unknown> = {};
-  if (input.name !== undefined) set.name = input.name;
-  if (input.role !== undefined) set.role = input.role;
-  if (input.active !== undefined) set.active = input.active;
+  const data: { name?: string; role?: Role; active?: boolean; permissions?: string[] } = {};
+  if (input.name !== undefined) data.name = input.name;
+  if (input.role !== undefined) data.role = input.role;
+  if (input.active !== undefined) data.active = input.active;
   // Permissions: given → checked and saved; becoming admin → cleared; otherwise unchanged.
   if (input.permissions !== undefined || nextRole === "admin") {
-    set.permissions = checkedPermissions(nextRole, input.permissions ?? target.permissions);
+    data.permissions = checkedPermissions(nextRole, input.permissions ?? target.permissions);
   }
 
-  const updated = await UserModel.findByIdAndUpdate(target._id, { $set: set }, { returnDocument: "after", runValidators: true }).lean();
-  if (!updated) throw ApiError.notFound("This staff member no longer exists.");
+  // Deactivated: log them out everywhere, in the same transaction as the change.
+  const deactivated = target.active && !nextActive;
+  const [updated] = await notFoundIfGone(
+    db.$transaction([
+      db.adminUser.update({ where: { id: target.id }, data }),
+      ...(deactivated ? [db.adminSession.deleteMany({ where: { userId: target.id } })] : []),
+    ]),
+  );
 
-  // Deactivated: log them out everywhere now.
-  if (target.active && !updated.active) await SessionModel.deleteMany({ userId: target._id });
-
-  const changes = diffFields(target as Record<string, unknown>, updated as Record<string, unknown>, ["name", "role", "permissions", "active"]);
-  if (changes.length) await recordAudit(actor, { action: "staff.update", target: { type: "staff", id: String(target._id), label: updated.name }, changes });
+  const changes = diffFields(target, updated, ["name", "role", "permissions", "active"]);
+  if (changes.length) await recordAudit(actor, { action: "staff.update", target: { type: "staff", id: target.id, label: updated.name }, changes });
 
   return toStaffMember(updated, actor);
 }
@@ -142,19 +141,19 @@ export async function updateStaff(actor: SessionUser, id: string, raw: unknown):
  */
 export async function resetStaffPassword(actor: SessionUser, id: string): Promise<TemporaryPasswordReply> {
   assertAdmin(actor);
-  await ready();
+  const db = getDb();
   const target = await findOr404(id);
-  if (String(target._id) === actor.id) throw ApiError.forbidden("Change your own password on your account page.");
+  if (target.id === actor.id) throw ApiError.forbidden("Change your own password on your account page.");
 
   const temporaryPassword = generateTemporaryPassword();
-  const updated = await UserModel.findByIdAndUpdate(
-    target._id,
-    { $set: { passwordHash: await hashPassword(temporaryPassword), mustChangePassword: true } },
-    { returnDocument: "after" },
-  ).lean();
-  if (!updated) throw ApiError.notFound("This staff member no longer exists.");
-  await SessionModel.deleteMany({ userId: target._id });
-  await recordAudit(actor, { action: "staff.password_reset", target: { type: "staff", id: String(target._id), label: updated.name } });
+  const passwordHash = await hashPassword(temporaryPassword);
+  const [updated] = await notFoundIfGone(
+    db.$transaction([
+      db.adminUser.update({ where: { id: target.id }, data: { passwordHash, mustChangePassword: true } }),
+      db.adminSession.deleteMany({ where: { userId: target.id } }),
+    ]),
+  );
+  await recordAudit(actor, { action: "staff.password_reset", target: { type: "staff", id: target.id, label: updated.name } });
 
   return { staff: toStaffMember(updated, actor), temporaryPassword };
 }
@@ -162,10 +161,20 @@ export async function resetStaffPassword(actor: SessionUser, id: string): Promis
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
 async function findOr404(id: string) {
-  if (!isValidObjectId(id)) throw ApiError.notFound("No staff member with this id.");
-  const user = await UserModel.findById(id).lean();
+  if (!isUuid(id)) throw ApiError.notFound("No staff member with this id.");
+  const user = await getDb().adminUser.findUnique({ where: { id } });
   if (!user) throw ApiError.notFound("No staff member with this id.");
   return user;
+}
+
+/** The row was deleted between reading and saving it: a 404 rather than a 500. */
+async function notFoundIfGone<T>(work: Promise<T>): Promise<T> {
+  try {
+    return await work;
+  } catch (error) {
+    if (isPrismaError(error, PRISMA_ERRORS.notFound)) throw ApiError.notFound("This staff member no longer exists.");
+    throw error;
+  }
 }
 
 /** Admins: always none. Staff: every value must be a real permission (else 422), saved cleaned. */
@@ -177,7 +186,7 @@ function checkedPermissions(role: Role, values: readonly string[]): string[] {
 }
 
 type StoredUser = {
-  _id: unknown;
+  id: string;
   name: string;
   email: string;
   role: Role;
@@ -189,7 +198,7 @@ type StoredUser = {
 };
 
 function toStaffMember(u: StoredUser, actor: SessionUser): StaffMember {
-  const id = String(u._id);
+  const { id } = u;
   return {
     id,
     name: u.name,

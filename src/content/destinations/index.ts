@@ -16,7 +16,7 @@ export function listDestinationSlugs(): string[] {
 
 /**
  * One hub, or null for unknown slugs. Listings come back sorted by `rank`, and only
- * those whose experience is published (experiences live in MongoDB, so one can be
+ * those whose experience is published (experiences live in the database, so one can be
  * unpublished in the admin while this file still lists it).
  */
 export async function getDestination(slug: string): Promise<Destination | null> {
