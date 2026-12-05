@@ -71,7 +71,7 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
   );
 
   return (
-    <SiteShell section="/tours/" enquiry={false}>
+    <SiteShell section="/destinations/" enquiry={false}>
       {/* Breadcrumb, title, full-width cover, the destination's tabs. */}
       <DestinationHero
         destination={destination}

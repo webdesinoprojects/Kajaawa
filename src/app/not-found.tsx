@@ -15,7 +15,7 @@ export default function NotFound() {
           className="group inline-flex w-fit items-center gap-3 rounded-full bg-ink py-3 pr-3 pl-6 font-display font-semibold text-fog"
         >
           {homeLink?.label ?? "Home"}
-          <span className="grid size-9 place-items-center rounded-full bg-mandarin text-ink transition-transform group-hover:translate-x-1">
+          <span className="grid size-9 place-items-center rounded-full bg-mandarin text-ink transition-transform group-hover:translate-x-0.5">
             <ArrowRightIcon />
           </span>
         </Link>

@@ -1,4 +1,5 @@
 import { siteConfig } from "@/config/site";
+import { businessLd } from "@/content/business";
 import { home } from "@/content/home";
 import { CabServicesSection } from "@/features/home/components/cab-services-section";
 import { DestinationsSection } from "@/features/home/components/destinations-section";
@@ -23,6 +24,7 @@ const structuredData = {
       telephone: home.contact.call.value,
       sameAs: home.footer.followUs.links.map((l) => l.href),
     },
+    businessLd(`${siteConfig.url}${home.brand.logo}`, home.contact.email.value),
     {
       "@type": "WebSite",
       "@id": `${siteConfig.url}/#website`,

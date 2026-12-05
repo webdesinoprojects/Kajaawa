@@ -91,7 +91,7 @@ export function PackageBooking({ title, badge, start, options, settings, childre
                 <span className="text-[0.8rem] text-fog/60">per cab, for the full trip</span>
               </div>
               <p className="text-[0.88rem] text-fog/75">Pickup: {start}</p>
-              <button type="button" onClick={() => setDialog("book")} className="cursor-pointer rounded-xl bg-mandarin px-5 py-3.5 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-0.5">
+              <button type="button" onClick={() => setDialog("book")} className="cursor-pointer rounded-xl bg-mandarin px-5 py-3.5 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px">
                 Book now
               </button>
             </>
@@ -272,7 +272,7 @@ function BookForm({ title, options, picked, onPick, settings: s, onCustomize }: 
         </fieldset>
       </div>
       <div className="border-t border-ink/10 p-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom, 0px))" }}>
-        <button type="submit" disabled={tooMany} className="w-full cursor-pointer rounded-xl bg-mandarin px-6 py-3.5 font-display font-semibold text-ink transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40">
+        <button type="submit" disabled={tooMany} className="w-full cursor-pointer rounded-xl bg-mandarin px-6 py-3.5 font-display font-semibold text-ink transition-transform hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-40">
           Pay {formatInr(mode === "part" ? picked.part : picked.price)}
         </button>
       </div>
@@ -310,7 +310,7 @@ function CustomForm({ title, settings: s }: { title: string; settings: CabSettin
         </p>
       </div>
       <div className="border-t border-ink/10 p-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom, 0px))" }}>
-        <button type="submit" className="inline-flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-ink px-6 py-3.5 font-display font-semibold text-fog transition-transform hover:-translate-y-0.5">
+        <button type="submit" className="inline-flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-ink px-6 py-3.5 font-display font-semibold text-fog transition-transform hover:-translate-y-px">
           <WhatsAppIcon />
           Send enquiry on WhatsApp
         </button>

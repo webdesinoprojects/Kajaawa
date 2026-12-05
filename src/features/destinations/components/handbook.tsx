@@ -56,7 +56,7 @@ export function Handbook({ name, guides }: { name: string; guides: Guide[] }) {
             <button type="button" aria-label="Previous story" onClick={() => go(-1)} className="grid size-11 cursor-pointer place-items-center rounded-full border border-fog/30 transition-colors hover:bg-fog hover:text-ink">
               <ArrowLeftIcon />
             </button>
-            <button type="button" aria-label="Next story" onClick={() => go(1)} className="grid size-11 cursor-pointer place-items-center rounded-full bg-mandarin text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-0.5">
+            <button type="button" aria-label="Next story" onClick={() => go(1)} className="grid size-11 cursor-pointer place-items-center rounded-full bg-mandarin text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px">
               <ArrowRightIcon />
             </button>
           </div>

@@ -6,6 +6,7 @@
  * banner and the cab rows. Choosing a cab opens Review booking; its Edit link
  * comes back here and opens Modify.
  */
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { BoxConfig } from "@/content/cab-booking";
 import { PhoneIcon } from "@/ui/icons";
@@ -31,25 +32,33 @@ type Props = {
 
 export function ResultsView({ summary, box, errors, missing, banner, daysNote, quotes, trip, preselect }: Props) {
   const [modify, setModify] = useState(false);
+  // A new search from Modify: close it once the new results are showing.
+  const query = useSearchParams().toString();
+  const [shownFor, setShownFor] = useState(query);
+  if (query !== shownFor) {
+    setShownFor(query);
+    setModify(false);
+  }
   const [chosen, setChosen] = useState<CabQuote | null>(() => (preselect ? (quotes.find((q) => q.vehicle.id === preselect && !q.soldOut) ?? null) : null));
   const [review, setReview] = useState(!!chosen);
   const phone = box.config.settings.phone;
   const tel = `tel:${phone.replace(/[^0-9+]/g, "")}`;
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Summary */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-river-deep p-5 text-fog md:px-7">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <p className="flex flex-wrap items-center gap-3">
-            <strong className="font-display text-[1.25rem] font-semibold tracking-[-0.01em] md:text-[1.45rem]">{summary.title}</strong>
-            <span className="rounded-full bg-jade px-3 py-0.5 text-[0.78rem] font-semibold text-river-deep">{summary.chip}</span>
+    <div className="flex flex-col gap-4 md:gap-5">
+      {/* Summary: one slim bar, Edit opens the search (as MakeMyTrip). */}
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-ink/10 bg-fog px-4 py-3 md:px-5 md:py-4">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <p className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+            <strong className="truncate font-display text-[1.05rem] font-semibold tracking-[-0.01em] md:text-[1.3rem]">{summary.title}</strong>
+            <span className="rounded-full bg-jade/60 px-2.5 py-0.5 text-[0.72rem] font-semibold text-river-deep">{summary.chip}</span>
           </p>
-          <p className="text-[0.92rem] text-fog/70">{summary.when}</p>
+          <p className="text-[0.82rem] text-moss md:text-[0.92rem]">{summary.when}</p>
         </div>
         {errors.length ? null : (
-          <button type="button" onClick={() => setModify(true)} className="cursor-pointer rounded-full border border-fog/30 px-5 py-2.5 font-display font-semibold transition-colors hover:bg-fog hover:text-ink">
-            Modify
+          <button type="button" onClick={() => setModify(true)} className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 font-display text-[0.92rem] font-semibold text-river transition-colors hover:bg-river/10">
+            <PencilIcon />
+            Edit
           </button>
         )}
       </div>
@@ -63,10 +72,10 @@ export function ResultsView({ summary, box, errors, missing, banner, daysNote, q
         <Alert lines={[missing]} tel={tel} cta={`Call ${phone} for a quote`} />
       ) : (
         <>
-          {banner ? <p className="rounded-xl bg-jade/40 px-5 py-3 text-[0.95rem] font-medium text-river-deep">{banner}</p> : null}
+          {banner ? <p className="px-1 text-[0.85rem] text-moss">{banner}</p> : null}
           {daysNote ? <p className="text-[0.92rem] text-moss">{daysNote}</p> : null}
           {quotes.length ? (
-            <ul className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-2.5 sm:gap-3">
               {quotes.map((q) => (
                 <li key={q.vehicle.id}>
                   <CabRow
@@ -89,7 +98,7 @@ export function ResultsView({ summary, box, errors, missing, banner, daysNote, q
       {/* Modify search */}
       <Drawer open={modify} onOpenChange={setModify} title="Modify search" wide>
         <div className={`${DRAWER_BODY} p-3 md:p-5`}>
-          <BookingBox config={box.config} initial={box.initial} onSearched={() => setModify(false)} stacked />
+          <BookingBox config={box.config} initial={box.initial} inPopup stacked />
         </div>
       </Drawer>
 
@@ -117,10 +126,18 @@ function Alert({ lines, tel, cta }: { lines: string[]; tel: string; cta: string 
           {l}
         </p>
       ))}
-      <a href={tel} className="inline-flex items-center gap-2.5 rounded-full bg-ink px-5 py-3 font-display font-semibold text-fog transition-transform hover:-translate-y-0.5">
+      <a href={tel} className="inline-flex items-center gap-2.5 rounded-full bg-ink px-5 py-3 font-display font-semibold text-fog transition-transform hover:-translate-y-px">
         <PhoneIcon />
         {cta}
       </a>
     </div>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+    </svg>
   );
 }

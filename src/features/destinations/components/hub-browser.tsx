@@ -106,7 +106,7 @@ export function HubBrowser({ name, categories, listings, interlude }: Props) {
           <button
             type="button"
             onClick={() => setSheetOpen(true)}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-ink bg-ink py-1.5 pr-3 pl-2.5 font-display text-[0.8rem] font-semibold text-fog sm:gap-2 sm:py-2 sm:pr-4 sm:pl-3.5 sm:text-[0.92rem] transition-transform duration-300 ease-out-expo hover:-translate-y-0.5"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-ink bg-ink py-1.5 pr-3 pl-2.5 font-display text-[0.8rem] font-semibold text-fog sm:gap-2 sm:py-2 sm:pr-4 sm:pl-3.5 sm:text-[0.92rem] transition-transform duration-300 ease-out-expo hover:-translate-y-px"
           >
             <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 fill-none stroke-current" strokeWidth="1.6" strokeLinecap="round">
               <path d="M2 4h7M12 4h2M2 12h2M7 12h7" />
@@ -240,10 +240,10 @@ function Cell({ listing, interlude }: { listing: DestinationListing; interlude: 
             </div>
             <a
               href="#enquiry"
-              className="group relative inline-flex items-center justify-between gap-3 self-start rounded-full bg-mandarin py-2 pr-2 pl-5 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-0.5"
+              className="group relative inline-flex items-center justify-between gap-3 self-start rounded-full bg-mandarin py-2 pr-2 pl-5 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px"
             >
               {interlude.cta}
-              <span className="grid size-9 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-1">
+              <span className="grid size-9 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
                 <ArrowRightIcon />
               </span>
             </a>

@@ -25,13 +25,13 @@ export function CabsOverview() {
             <li key={r.id}>
               <Link
                 href={r.page ? `/cars/${r.page}/` : routeSearchHref(r.from, r.to)}
-                className="group flex h-full flex-col gap-4 rounded-xl border border-ink/10 bg-fog p-5 transition-[border-color,translate] duration-300 ease-out-expo hover:-translate-y-0.5 hover:border-ink/30"
+                className="group flex h-full flex-col gap-4 rounded-xl border border-ink/10 bg-fog p-5 transition-[border-color,translate] duration-300 ease-out-expo hover:-translate-y-px hover:border-ink/30"
               >
                 <span className="flex items-center justify-between gap-3">
                   <span className="font-display text-[1.15rem] font-semibold tracking-[-0.01em]">
                     {r.from} <span className="text-moss">→</span> {r.to}
                   </span>
-                  <ArrowUpRightIcon className="shrink-0 transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <ArrowUpRightIcon className="shrink-0 transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-px" />
                 </span>
                 <span className="flex items-end justify-between gap-3 border-t border-ink/10 pt-4">
                   <span className="text-[0.88rem] text-moss">

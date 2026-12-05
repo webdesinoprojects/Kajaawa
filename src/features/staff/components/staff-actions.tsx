@@ -14,6 +14,7 @@ import { card, dangerButton, errorBox, primaryButton, secondaryButton, spinner }
 import type { ApiBody } from "@/server/utils/api-response";
 import type { StaffMember, TemporaryPasswordReply } from "../staff.types";
 import { TemporaryPassword } from "./temporary-password";
+import { ADMIN_API } from "@/config/admin";
 
 type Pending = "reset" | "deactivate" | "reactivate" | null;
 
@@ -46,7 +47,7 @@ export function StaffActions({ member }: { member: StaffMember }) {
   }
 
   const setActive = async (active: boolean) => {
-    const done = await call<StaffMember>(active ? "reactivate" : "deactivate", `/api/admin/staff/${member.id}/`, {
+    const done = await call<StaffMember>(active ? "reactivate" : "deactivate", `${ADMIN_API}/staff/${member.id}/`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ active }),
@@ -58,7 +59,7 @@ export function StaffActions({ member }: { member: StaffMember }) {
   };
 
   const resetPassword = async () => {
-    const done = await call<TemporaryPasswordReply>("reset", `/api/admin/staff/${member.id}/password/`, { method: "POST" });
+    const done = await call<TemporaryPasswordReply>("reset", `${ADMIN_API}/staff/${member.id}/password/`, { method: "POST" });
     if (done) {
       setConfirm(null);
       setReset(done);

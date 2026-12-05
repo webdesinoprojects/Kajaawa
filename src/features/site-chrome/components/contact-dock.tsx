@@ -3,13 +3,16 @@ import { PhoneIcon, WhatsAppIcon } from "@/ui/icons";
 
 /**
  * The original site's sticky bar (Send Enquiry · WhatsApp · Call).
- * Phones: full-width bar above the home indicator. Desktop: a compact pill,
- * since the header already carries "Send Enquiry".
- * `primary` replaces the phone "Send Enquiry" button (experience pages use a
- * package-aware one).
+ * Phones: full-width bar above the home indicator. Tablet/desktop: a compact
+ * pill at the bottom right, so the enquiry form is one click away on every page.
+ * `primary` replaces the "Send Enquiry" button (experience pages use a
+ * package-aware one); `null` leaves it out.
  */
 export function ContactDock({ primary }: { primary?: React.ReactNode } = {}) {
   const { enquiry, contact } = home;
+  // `null`: no main button (cab pages book through the booking box), just WhatsApp and Call.
+  const iconsOnly = primary === null;
+  const icon = `grid h-12 place-items-center rounded-full bg-white/10 text-2xl transition-colors hover:bg-jade hover:text-river-deep ${iconsOnly ? "flex-1 md:w-12 md:flex-none" : "w-12"}`;
 
   return (
     <div
@@ -21,10 +24,10 @@ export function ContactDock({ primary }: { primary?: React.ReactNode } = {}) {
       }}
     >
       <div className="flex items-stretch gap-2 border-t border-white/10 bg-river-deep/95 p-2 text-cloud backdrop-blur-md md:rounded-full md:border-0 md:shadow-[0_12px_40px_-12px_rgb(8_44_41/0.6)]">
-        {primary ?? (
+        {iconsOnly ? null : primary ?? (
           <a
             href="#enquiry"
-            className="flex flex-1 items-center justify-center rounded-full bg-mandarin px-5 py-3 font-display text-base font-semibold text-ink md:hidden"
+            className="flex flex-1 items-center justify-center rounded-full bg-mandarin px-5 py-3 font-display text-base font-semibold text-ink transition-colors hover:bg-jade md:flex-none md:px-6"
           >
             {enquiry.stickyButtonLabel}
           </a>
@@ -33,13 +36,13 @@ export function ContactDock({ primary }: { primary?: React.ReactNode } = {}) {
           href={enquiry.whatsappHref}
           target="_blank"
           rel="noreferrer noopener"
-          className="grid size-12 place-items-center rounded-full bg-white/10 text-2xl transition-colors hover:bg-jade hover:text-river-deep"
+          className={icon}
         >
           <WhatsAppIcon title={`${contact.whatsapp.label} ${contact.whatsapp.value}`} />
         </a>
         <a
           href={enquiry.phoneHref}
-          className="grid size-12 place-items-center rounded-full bg-white/10 text-2xl transition-colors hover:bg-jade hover:text-river-deep"
+          className={icon}
         >
           <PhoneIcon title={`${contact.call.label} ${contact.call.value}`} />
         </a>

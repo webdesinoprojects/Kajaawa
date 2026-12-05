@@ -9,7 +9,7 @@ export function FindBanner() {
           <span className="font-display text-[1.2rem] leading-tight font-bold tracking-[-0.02em]">Couldn&apos;t find what you&apos;re looking for?</span>
           <span className="text-[0.88rem] text-fog/75">Tell us your plan and we&apos;ll call you back.</span>
         </span>
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-mandarin text-ink transition-transform duration-500 ease-out-expo group-hover:translate-x-1">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-mandarin text-ink transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
           <ArrowRightIcon />
         </span>
       </a>

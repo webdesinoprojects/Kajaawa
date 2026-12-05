@@ -5,7 +5,7 @@
  * newest first. Phones: every review in a sideways-swipe row. Tablet up: a list,
  * four at a time.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Experience } from "@/content/experiences/schema";
 import { formatMonthYear, plural } from "../format";
 import { RatingStars } from "./rating-stars";
@@ -14,6 +14,21 @@ const PAGE = 4;
 
 export function ExperienceReviews({ rating, reviews }: { rating: Experience["rating"]; reviews: Experience["reviews"] }) {
   const [shown, setShown] = useState(PAGE);
+  // "Show more" must not send the reader back to the first review (client note):
+  // the first newly shown review is brought into view and focused.
+  const listRef = useRef<HTMLUListElement>(null);
+  const firstNew = useRef(-1);
+  useEffect(() => {
+    if (firstNew.current < 0) return;
+    const el = listRef.current?.children[firstNew.current] as HTMLElement | undefined;
+    firstNew.current = -1;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    const top = el.getBoundingClientRect().top + window.scrollY - (document.querySelector("header")?.getBoundingClientRect().height ?? 0) - 80;
+    // Instant: the list has just changed shape (phones: swipe row → stacked list), so a
+    // smooth scroll would start from the old layout and land in the wrong place.
+    window.scrollTo({ top, behavior: "instant" });
+  }, [shown]);
   // After "Show more", phones show the reviews as a stacked list (as shops do), not a swipe row.
   const expanded = shown > PAGE;
   const sorted = useMemo(() => [...reviews].sort((a, b) => b.date.localeCompare(a.date)), [reviews]);
@@ -70,6 +85,7 @@ export function ExperienceReviews({ rating, reviews }: { rating: Experience["rat
 
         <div className="flex min-w-0 flex-col gap-6">
           <ul
+            ref={listRef}
             className={
               expanded
                 ? "flex flex-col gap-3 md:gap-0"
@@ -79,7 +95,8 @@ export function ExperienceReviews({ rating, reviews }: { rating: Experience["rat
             {sorted.map((r, i) => (
               <li
                 key={`${r.name}-${r.date}`}
-                className={`flex shrink-0 snap-start flex-col gap-3 rounded-xl bg-cloud p-5 md:w-auto md:rounded-none md:border-t md:border-ink/10 md:bg-transparent md:px-0 md:py-6 md:first:border-t-0 md:first:pt-0 ${expanded ? "w-full" : "w-[85%]"} ${i >= shown ? "hidden" : ""}`}
+                tabIndex={-1}
+                className={`flex shrink-0 snap-start flex-col gap-3 rounded-xl bg-cloud p-5 md:w-auto md:rounded-none md:border-t md:border-ink/10 md:bg-transparent md:px-0 md:py-6 md:first:border-t-0 md:first:pt-0 focus:outline-none ${expanded ? "w-full" : "w-[85%]"} ${i >= shown ? "hidden" : ""}`}
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
@@ -108,7 +125,10 @@ export function ExperienceReviews({ rating, reviews }: { rating: Experience["rat
           {sorted.length > shown ? (
             <button
               type="button"
-              onClick={() => setShown((n) => n + PAGE)}
+              onClick={() => {
+                firstNew.current = shown;
+                setShown((n) => n + PAGE);
+              }}
               className="cursor-pointer self-center rounded-full border border-ink/25 px-6 py-3 font-display font-medium transition-colors hover:bg-ink hover:text-fog md:self-start"
             >
               Show more reviews ({sorted.length - shown})

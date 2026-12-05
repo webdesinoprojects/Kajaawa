@@ -95,16 +95,16 @@ export function DestinationHero({
 
             <div className="hero-fade flex flex-wrap items-center gap-3 [--delay:680ms]">
               {toursHref.startsWith("#") ? (
-                <SmoothAnchor href={toursHref as `#${string}`} className="group inline-flex items-center gap-3 rounded-full bg-mandarin py-2 pr-2 pl-6 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-0.5">
+                <SmoothAnchor href={toursHref as `#${string}`} className="group inline-flex items-center gap-3 rounded-full bg-mandarin py-2 pr-2 pl-6 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px">
                 {cta}
-                <span className="grid size-10 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-1">
+                <span className="grid size-10 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
                   <ArrowRightIcon />
                 </span>
               </SmoothAnchor>
               ) : (
-                <Link href={toursHref} className="group inline-flex items-center gap-3 rounded-full bg-mandarin py-2 pr-2 pl-6 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-0.5">
+                <Link href={toursHref} className="group inline-flex items-center gap-3 rounded-full bg-mandarin py-2 pr-2 pl-6 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px">
                 {cta}
-                <span className="grid size-10 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-1">
+                <span className="grid size-10 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
                   <ArrowRightIcon />
                 </span>
               </Link>

@@ -9,12 +9,14 @@
  *    services) or are not offered at all (hourly).
  *  - ChoiceField: a dropdown in the same box (our own list, keyboard friendly).
  */
+import * as Dialog from "@radix-ui/react-dialog";
 import * as Popover from "@radix-ui/react-popover";
 import * as Select from "@radix-ui/react-select";
 import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DayPicker } from "react-day-picker";
 import type { CabSettings, Service } from "@/content/cab-booking/schema";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, PhoneIcon } from "@/ui/icons";
+import { useBackToClose } from "@/ui/use-back-to-close";
 import { clock, dateLabel, earliest, lastDate, minutesOf, outsideServiceHours, serviceHoursMessage, timeLabel, timeOf, toWhen, type When } from "../rules";
 
 const BOX =
@@ -24,7 +26,104 @@ const VALUE = "truncate font-display text-[1.02rem] font-semibold tracking-[-0.0
 
 /* ------------------------------------------------------------------ City */
 
-export function CityField({ label, value, onChange, options, placeholder = "Type a city" }: { label: string; value: string; onChange: (v: string) => void; options: string[]; placeholder?: string }) {
+type CityProps = { label: string; value: string; onChange: (v: string) => void; options: string[]; placeholder?: string; /** Extra control on the box (the From/To swap). */ action?: React.ReactNode };
+
+/** Phones: the box opens a full-screen picker (keyboard up, suggestions under it). Tablet up: type in place. */
+export function CityField(props: CityProps) {
+  return (
+    <div className="relative min-w-0">
+      <div className="max-sm:hidden">
+        <CityInput {...props} />
+      </div>
+      <div className="sm:hidden">
+        <CityPicker {...props} />
+      </div>
+      {props.action}
+    </div>
+  );
+}
+
+function CityPicker({ label, value, onChange, options, placeholder = "Type a city" }: CityProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  useBackToClose(open, () => setOpen(false));
+  const q = query.trim().toLowerCase();
+  const list = useMemo(() => {
+    if (!q) return options;
+    const starts = options.filter((o) => o.toLowerCase().startsWith(q));
+    const contains = options.filter((o) => !o.toLowerCase().startsWith(q) && o.toLowerCase().includes(q));
+    return [...starts, ...contains];
+  }, [options, q]);
+  const pick = (v: string) => {
+    onChange(v);
+    setOpen(false);
+  };
+
+  return (
+    <Dialog.Root
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (o) setQuery(value);
+      }}
+    >
+      <Dialog.Trigger className={`${BOX} cursor-pointer`}>
+        <span className={LABEL}>{label}</span>
+        <span className={value ? VALUE : "truncate text-[0.95rem] text-moss/60"}>{value || placeholder}</span>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Content aria-describedby={undefined} className="fixed inset-0 z-[70] flex flex-col bg-fog text-ink focus:outline-none motion-safe:animate-[fade-in_0.2s_var(--ease-out-expo)]" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
+          <Dialog.Title className="sr-only">{label}</Dialog.Title>
+          <div className="flex items-center gap-2 border-b border-ink/10 p-3">
+            <Dialog.Close aria-label="Back" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-xl hover:bg-ink/8">
+              <ArrowLeftIcon />
+            </Dialog.Close>
+            <label className="flex min-w-0 flex-1 flex-col rounded-xl border border-river bg-white/70 px-3.5 py-1.5">
+              <span className="text-[0.7rem] font-semibold tracking-wide text-river uppercase">{label}</span>
+              <input
+                autoFocus
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && list[0]) {
+                    e.preventDefault();
+                    pick(list[0]);
+                  }
+                }}
+                placeholder={placeholder}
+                autoComplete="off"
+                enterKeyHint="done"
+                className="w-full bg-transparent font-display text-[1.05rem] font-semibold outline-none placeholder:font-sans placeholder:font-normal placeholder:text-moss/60"
+              />
+            </label>
+          </div>
+          <ul className="scrollbar-none flex-1 overflow-y-auto overscroll-contain p-2">
+            {list.map((o) => (
+              <li key={o}>
+                <button type="button" onClick={() => pick(o)} className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-3.5 text-left hover:bg-ink/5">
+                  <PinGlyph />
+                  <span className="text-[1rem]">
+                    {q && o.toLowerCase().startsWith(q) ? (
+                      <>
+                        <strong className="font-semibold">{o.slice(0, q.length)}</strong>
+                        {o.slice(q.length)}
+                      </>
+                    ) : (
+                      o
+                    )}
+                  </span>
+                </button>
+              </li>
+            ))}
+            {list.length === 0 ? <li className="px-3 py-6 text-moss">We don&apos;t serve that place online yet. Please call us.</li> : null}
+          </ul>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+function CityInput({ label, value, onChange, options, placeholder = "Type a city" }: CityProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);

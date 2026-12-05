@@ -66,11 +66,13 @@ export const enquirySchema = z.object({
   tourSlug: z.optional(z.string().check(z.regex(/^[a-z0-9-]{1,150}$/, "Unknown tour."))),
   /** Honeypot: hidden from people, filled by bots. */
   website: z._default(z.string().check(z.maxLength(200)), ""),
+  /** Time trap: ms the form was open before sending. Bots send instantly (or not at all). */
+  elapsedMs: z._default(z.number(), 0),
 });
 
 export type EnquiryInput = z.input<typeof enquirySchema>;
 export type Enquiry = z.output<typeof enquirySchema>;
-export type EnquiryField = Exclude<keyof Enquiry, "submissionId" | "website" | "tourSlug">;
+export type EnquiryField = Exclude<keyof Enquiry, "submissionId" | "website" | "elapsedMs" | "tourSlug">;
 
 /** Maps validation issues to one message per field (the first one wins). */
 export function fieldErrors(error: z.core.$ZodError): Partial<Record<EnquiryField, string>> {

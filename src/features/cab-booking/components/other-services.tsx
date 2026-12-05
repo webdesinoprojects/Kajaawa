@@ -58,7 +58,7 @@ export function OtherServices({ city, exclude }: { city: string; exclude: string
                   <span className="font-display text-[1.05rem] font-semibold">{i.title}</span>
                   <span className="text-[0.85rem] text-fog/70">{i.text}</span>
                 </span>
-                <ArrowUpRightIcon className="mt-1 shrink-0 text-jade transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <ArrowUpRightIcon className="mt-1 shrink-0 text-jade transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-px" />
               </Link>
             </li>
           ))}

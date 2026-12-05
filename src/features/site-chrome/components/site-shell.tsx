@@ -20,7 +20,8 @@ export function SiteShell({
 }: {
   children: React.ReactNode;
   section?: string;
-  dockAction?: React.ReactNode;
+  /** Replaces the dock's "Send Enquiry" button; `null` removes it. */
+  dockAction?: React.ReactNode | null;
   /**
    * Every `#enquiry` link opens the enquiry form as a popup (never scrolls to a form).
    * Pages with their own popup (prefilled from the page) pass false.

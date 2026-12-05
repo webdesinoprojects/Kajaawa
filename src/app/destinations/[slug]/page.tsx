@@ -84,7 +84,7 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
   );
 
   return (
-    <SiteShell section="/tours/" enquiry={false}>
+    <SiteShell section="/destinations/" enquiry={false}>
       <GuideHero destination={destination} crumbs={crumbs} />
 
       <MustVisit destination={destination} />

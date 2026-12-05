@@ -42,7 +42,7 @@ export function TourCard({ tour, layout, tone = "light", sizes }: TourCardProps)
             fill
             sizes={sizes}
             draggable={false}
-            className="object-cover transition-transform duration-[1.4s] ease-out-expo group-hover:scale-[1.05]"
+            className="object-cover transition-transform duration-[1.4s] ease-out-expo group-hover:scale-[1.02]"
           />
         ) : (
           <RippleTile />
@@ -78,7 +78,7 @@ export function RippleTile({ className = "" }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`absolute inset-0 bg-[repeating-radial-gradient(circle_at_72%_115%,transparent_0_22px,rgb(147_220_198/0.14)_22px_23px),linear-gradient(160deg,var(--color-river),var(--color-river-deep))] transition-transform duration-[1.4s] ease-out-expo group-hover:scale-[1.07] ${className}`}
+      className={`absolute inset-0 bg-[repeating-radial-gradient(circle_at_72%_115%,transparent_0_22px,rgb(147_220_198/0.14)_22px_23px),linear-gradient(160deg,var(--color-river),var(--color-river-deep))] transition-transform duration-[1.4s] ease-out-expo group-hover:scale-[1.02] ${className}`}
     />
   );
 }

@@ -13,7 +13,7 @@ import { notifyAdmin } from "@/server/email/send-email";
 import { cabEnquiryEmail } from "@/server/email/templates/cab-enquiry";
 import { ApiError } from "@/server/utils/api-error";
 import type { ListQuery, Paged } from "@/server/utils/list-query";
-import { formSubmissionLimit } from "@/server/utils/rate-limit";
+import { formSubmissionLimit, MIN_FILL_MS } from "@/server/utils/rate-limit";
 import { isDatabaseDown } from "@/server/utils/with-error-handler";
 import { ENQUIRY_STATUS_LIST, enquiryAdminErrors, updateEnquiryAdminSchema, type EnquiryStatus } from "@/features/enquiry/enquiry-admin.schema";
 import { cabFieldErrors, makeCabEnquirySchema } from "../cabs.schema";
@@ -59,9 +59,10 @@ export async function createCabEnquiry(raw: unknown, clientKey: string): Promise
   if (!parsed.success) throw ApiError.validation(cabFieldErrors(parsed.error));
   const input = parsed.data;
 
-  // 2. Honeypot: a hidden field people never see. If it's filled, a bot sent this.
-  //    Answer exactly like a success so the bot learns nothing, but save nothing.
-  if (input.website) return { id: null, message: SENT_MESSAGE };
+  // 2. Honeypot (a hidden field people never see) or time trap (sent faster than a
+  //    person can type): a bot sent this. Answer exactly like a success so the bot
+  //    learns nothing, but save nothing.
+  if (input.website || input.elapsedMs < MIN_FILL_MS) return { id: null, message: SENT_MESSAGE };
 
   // 3. Rate limit. The reply also says how long to wait (Retry-After).
   const limit = formSubmissionLimit.take(clientKey);

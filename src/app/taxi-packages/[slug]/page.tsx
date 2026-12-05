@@ -37,7 +37,7 @@ export default async function TaxiPackagePage({ params }: PageProps<"/taxi-packa
   const home = locationName(p.locations[0]!);
 
   return (
-    <SiteShell section="/cars/">
+    <SiteShell section="/cars/" dockAction={null}>
       <div className="wrap flex flex-col gap-8 pt-[calc(var(--header-h)+1.5rem)] md:pt-[calc(var(--header-h)+2.5rem)]">
         <nav aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-2 text-[0.85rem] text-moss">

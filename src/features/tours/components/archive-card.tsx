@@ -16,7 +16,7 @@ export function ArchiveCard({ card, href }: { card: ArchiveCardData; href: strin
             alt=""
             fill
             sizes="(min-width: 1024px) 30vw, (min-width: 640px) 46vw, 92vw"
-            className="object-cover transition-transform duration-[1.4s] ease-out-expo group-hover:scale-[1.06]"
+            className="object-cover transition-transform duration-[1.4s] ease-out-expo group-hover:scale-[1.02]"
           />
         ) : (
           <RippleTile />
@@ -63,7 +63,7 @@ export function ArchiveCard({ card, href }: { card: ArchiveCardData; href: strin
         <div className="mt-auto grid grid-cols-2 gap-2 pt-1">
           <a
             href={`${href}#enquiry`}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-mandarin px-4 py-2.5 font-display text-[0.95rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-0.5"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-mandarin px-4 py-2.5 font-display text-[0.95rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px"
           >
             {card.queryLabel}
             <ArrowRightIcon className="text-[0.95rem]" />

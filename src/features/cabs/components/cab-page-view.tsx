@@ -6,7 +6,6 @@ import { type CabBlock, type CabPage } from "@/content/cabs";
 import { home } from "@/content/home";
 import { resolveSitePath } from "@/content/routes";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
-import { CarIcon, CheckIcon, HeadsetIcon, RupeeCheckIcon, SteeringIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
 import { CabBlocks } from "./cab-blocks";
 import { BookingBox } from "@/features/cab-booking/components/booking-box";
@@ -14,14 +13,7 @@ import { CabsOverview } from "@/features/cab-booking/components/cabs-overview";
 import { OtherServices } from "@/features/cab-booking/components/other-services";
 import { RouteCabOptions, RouteSummary } from "@/features/cab-booking/components/route-sections";
 
-const FEATURE_ICONS: Record<string, typeof CheckIcon> = {
-  "Clean & Maintained Cars": CarIcon,
-  "No Hidden Charges": RupeeCheckIcon,
-  "Experienced Drivers": SteeringIcon,
-  "Backend Assistance": HeadsetIcon,
-};
-
-/** /cars/ and /cars/<slug>/: hero with the booking form, service badges, then the page's own article. */
+/** /cars/ and /cars/<slug>/: hero with the booking form, then the page's own article. */
 export function CabPageView({ page }: { page: CabPage }) {
   // The page's own H1 (first level-1 heading) opens the hero; the rest of the article follows in order.
   const titleIndex = page.blocks.findIndex((b) => b.type === "heading" && b.level === 1);
@@ -34,7 +26,7 @@ export function CabPageView({ page }: { page: CabPage }) {
   const booking = cabPageBooking(page.slug);
 
   return (
-    <SiteShell section="/cars/" taxiLinks>
+    <SiteShell section="/cars/" dockAction={null} taxiLinks>
       <section aria-labelledby={title ? "cab-title" : undefined} className="wrap pt-[calc(var(--header-h)+1.5rem)] md:pt-[calc(var(--header-h)+2.5rem)]">
         {/* Inset "window" (like the homepage panorama) so the header always sits on the light page. */}
         <div className={`relative isolate rounded-tl-[2.5rem] rounded-br-[2.5rem] bg-river-deep px-5 py-10 sm:px-8 md:px-12 md:py-14`}>
@@ -86,23 +78,7 @@ export function CabPageView({ page }: { page: CabPage }) {
         </div>
       </section>
 
-      {page.features.length ? (
-        <section aria-label="Why book with Kajaawa" className="border-b border-ink/10">
-          <ul className="wrap grid grid-cols-2 gap-x-6 gap-y-8 py-10 md:grid-cols-4 md:py-12">
-            {page.features.map((feature) => {
-              const Icon = FEATURE_ICONS[feature] ?? CheckIcon;
-              return (
-                <li key={feature} data-motion="rise" className="flex items-center gap-4">
-                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-river text-[1.35rem] text-jade">
-                    <Icon />
-                  </span>
-                  <span className="font-display text-[1.05rem] leading-tight font-semibold">{feature}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
+      {/* The old page's feature strip (Clean & Maintained Cars …) is left out at the client's request. */}
 
       {booking.route ? (
         <section aria-labelledby="fares-title" className="wrap flex flex-col gap-8 pt-14 md:pt-20">

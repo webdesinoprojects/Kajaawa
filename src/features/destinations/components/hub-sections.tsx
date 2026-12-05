@@ -40,7 +40,7 @@ export function Attractions({ name, slug, attractions, action }: { name: string;
         {attractions.map((a) => (
           <li key={a.name} className="group relative flex w-[60%] shrink-0 snap-start flex-col gap-4 sm:w-auto">
             <div className="relative aspect-square overflow-hidden rounded-xl bg-cloud">
-              <Image src={a.image.src} alt={a.image.alt} fill sizes="(min-width: 1024px) 24vw, (min-width: 640px) 45vw, 60vw" className="object-cover transition-[scale] duration-700 ease-out-expo group-hover:scale-[1.04]" />
+              <Image src={a.image.src} alt={a.image.alt} fill sizes="(min-width: 1024px) 24vw, (min-width: 640px) 45vw, 60vw" className="object-cover transition-[scale] duration-700 ease-out-expo group-hover:scale-[1.02]" />
             </div>
             <div className="flex flex-col gap-1.5">
               <Link href={attractionPath(slug, a.slug)} className="font-display text-[1.05rem] leading-snug font-semibold tracking-[-0.01em] after:absolute after:inset-0 focus-visible:outline-none group-has-focus-visible:underline">
@@ -174,10 +174,10 @@ export function FaqWithCallback({ title, faqs, callback }: { title: string; faqs
               <p className="leading-relaxed text-fog/80">{callback.text}</p>
               <a
                 href="#enquiry"
-                className="group inline-flex items-center justify-between gap-3 self-start rounded-full bg-mandarin py-2 pr-2 pl-5 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-0.5"
+                className="group inline-flex items-center justify-between gap-3 self-start rounded-full bg-mandarin py-2 pr-2 pl-5 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px"
               >
                 {callback.cta}
-                <span className="grid size-9 place-items-center rounded-full bg-fog text-ink transition-transform duration-500 ease-out-expo group-hover:translate-x-1">
+                <span className="grid size-9 place-items-center rounded-full bg-fog text-ink transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
                   <ArrowRightIcon />
                 </span>
               </a>
@@ -249,12 +249,12 @@ function NearbyArches({ nearby, title }: { nearby: Destination["nearby"]; title:
         {nearby.map((n) => (
           <li key={n.name} className="w-[58%] shrink-0 snap-start md:w-auto">
             <a href={resolveSitePath(n.href)} className="group relative block aspect-[3/4] overflow-hidden rounded-xl bg-cloud">
-              <Image src={n.image.src} alt={n.image.alt} fill sizes="(min-width: 768px) 19vw, 58vw" className="object-cover transition-transform duration-[1.2s] ease-out-expo group-hover:scale-[1.06]" />
+              <Image src={n.image.src} alt={n.image.alt} fill sizes="(min-width: 768px) 19vw, 58vw" className="object-cover transition-transform duration-[1.2s] ease-out-expo group-hover:scale-[1.02]" />
               <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-river-deep/85 via-river-deep/10 to-transparent" />
               <span className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-5 text-fog">
                 <span className="flex items-center justify-between gap-2 font-display text-[1.2rem] font-semibold">
                   {n.name}
-                  <ArrowUpRightIcon className="shrink-0 transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <ArrowUpRightIcon className="shrink-0 transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-px" />
                 </span>
                 <span className="text-[0.82rem] text-fog/75">{n.text}</span>
               </span>

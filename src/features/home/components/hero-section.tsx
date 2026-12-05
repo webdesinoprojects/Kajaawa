@@ -1,7 +1,7 @@
-import Image from "next/image";
 import { home } from "@/content/home";
 import { ArrowRightIcon, WhatsAppIcon } from "@/ui/icons";
 import { HeroGallery } from "./hero-gallery";
+import { HeroVideo } from "./hero-video";
 
 /**
  * The headline is the page's own title ("Local Cabs and Hotel Service Provider
@@ -16,7 +16,7 @@ const HEADLINE_LINES = [
 ] as const;
 
 export function HeroSection() {
-  const { hero, intro, contact, enquiry } = home;
+  const { intro, contact, enquiry } = home;
   const [lead] = intro;
 
   return (
@@ -51,7 +51,7 @@ export function HeroSection() {
               className="group inline-flex items-center gap-3 rounded-full bg-ink py-3 pr-3 pl-6 font-display text-base font-semibold text-fog transition-colors hover:bg-river"
             >
               {enquiry.stickyButtonLabel}
-              <span className="grid size-9 place-items-center rounded-full bg-mandarin text-lg text-ink transition-transform duration-500 ease-out-expo group-hover:translate-x-1">
+              <span className="grid size-9 place-items-center rounded-full bg-mandarin text-lg text-ink transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
                 <ArrowRightIcon />
               </span>
             </a>
@@ -73,31 +73,23 @@ export function HeroSection() {
         </div>
       </div>
 
-      {/* Panorama (tablet up): opens from a slit on load (CSS), then widens to full bleed on scroll (GSAP). */}
-      <figure className="relative mt-14 hidden md:mt-20 md:block">
+      {/* Panorama video (tablet up): opens from a slit on load (CSS), then widens to full bleed on scroll (GSAP). */}
+      <div className="relative mt-14 hidden md:mt-20 md:block">
         <div
           data-motion="panorama"
           className="relative overflow-clip [clip-path:inset(0_var(--gutter-x)_0_var(--gutter-x)_round_28px)]"
         >
           <div className="hero-slit relative aspect-[4/3] w-full sm:aspect-[16/7] lg:aspect-[16/5.5]">
-            <Image
-              src={hero.src}
-              alt={hero.alt}
-              fill
-              preload
-              sizes="100vw"
-              className="object-cover will-change-transform"
-            />
+            <HeroVideo label="Snow-capped mountains above the valleys" />
             {/* Bottom edge: a soft blur that fades into the page, no hard line. */}
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 backdrop-blur-md [mask-image:linear-gradient(to_bottom,transparent,black_75%)]" />
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-fog/70" />
           </div>
         </div>
-        <figcaption className="wrap mt-4 flex items-center justify-between label text-moss">
-          <span>{hero.alt}</span>
-          <span aria-hidden="true">↓</span>
-        </figcaption>
-      </figure>
+        <div aria-hidden="true" className="wrap mt-4 flex justify-end label text-moss">
+          ↓
+        </div>
+      </div>
     </section>
   );
 }

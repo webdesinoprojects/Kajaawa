@@ -63,10 +63,10 @@ export function BookingCard({ tiers, note, enquireLabel, whatsapp }: BookingCard
       <div className="flex flex-col gap-3">
         <a
           href="#enquiry"
-          className="group inline-flex items-center justify-between gap-3 rounded-full bg-mandarin py-2.5 pr-2.5 pl-6 font-display text-[1.05rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-0.5"
+          className="group inline-flex items-center justify-between gap-3 rounded-full bg-mandarin py-2.5 pr-2.5 pl-6 font-display text-[1.05rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px"
         >
           {enquireLabel}
-          <span className="grid size-10 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-1">
+          <span className="grid size-10 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
             <ArrowRightIcon />
           </span>
         </a>

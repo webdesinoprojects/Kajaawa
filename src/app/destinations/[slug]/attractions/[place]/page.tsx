@@ -77,7 +77,7 @@ export default async function AttractionPage({ params }: PageProps<"/destination
     : [];
 
   return (
-    <SiteShell section="/tours/" enquiry={false}>
+    <SiteShell section="/destinations/" enquiry={false}>
       <div className="wrap flex flex-col gap-4 pt-[calc(var(--header-h)+1rem)] md:pt-[calc(var(--header-h)+2rem)]">
         <nav aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-1.5 text-[0.9rem] text-moss">
@@ -106,7 +106,7 @@ export default async function AttractionPage({ params }: PageProps<"/destination
         </div>
       </div>
 
-      <ExperienceGallery photos={[a.image, ...a.images]} title={a.name} />
+      <ExperienceGallery photos={[a.image, ...a.images]} title={a.name} compact />
 
       <div className="wrap grid gap-12 pt-12 md:pt-16 lg:grid-cols-12 lg:gap-12">
         <div className="flex flex-col gap-12 lg:col-span-8">
@@ -154,7 +154,7 @@ export default async function AttractionPage({ params }: PageProps<"/destination
                   <dd className="text-right font-medium">{f.value}</dd>
                 </div>
               ))}
-              <a href="#enquiry" className="mt-2 inline-flex items-center justify-center rounded-xl bg-mandarin px-5 py-3 font-display font-semibold text-ink transition-transform hover:-translate-y-0.5">
+              <a href="#enquiry" className="mt-2 inline-flex items-center justify-center rounded-xl bg-mandarin px-5 py-3 font-display font-semibold text-ink transition-transform hover:-translate-y-px">
                 Plan a trip here
               </a>
             </dl>
@@ -191,7 +191,7 @@ export default async function AttractionPage({ params }: PageProps<"/destination
             {others.map((o) => (
               <Link key={o.slug} href={attractionPath(slug, o.slug)} draggable={false} className="group flex w-[56vw] max-w-[15rem] shrink-0 snap-start flex-col gap-2.5 sm:w-[15rem]">
                 <span className="relative block aspect-square overflow-hidden rounded-xl bg-cloud">
-                  <Image src={o.image.src} alt="" fill sizes="(min-width: 640px) 480px, 90vw" draggable={false} className="object-cover transition-[scale] duration-700 ease-out-expo group-hover:scale-[1.04]" />
+                  <Image src={o.image.src} alt="" fill sizes="(min-width: 640px) 480px, 90vw" draggable={false} className="object-cover transition-[scale] duration-700 ease-out-expo group-hover:scale-[1.02]" />
                 </span>
                 <span className="font-display text-[1rem] font-semibold">{o.name}</span>
                 <span className="text-[0.85rem] text-mandarin">{o.place}</span>

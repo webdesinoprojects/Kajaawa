@@ -49,6 +49,8 @@ export function makeCabEnquirySchema(o: CabFormOptions) {
     page: z.optional(z.string().check(z.regex(/^[a-z0-9-]{0,120}$/, "Unknown page."))),
     /** Honeypot: hidden from people, filled by bots. */
     website: z._default(z.string().check(z.maxLength(200)), ""),
+    /** Time trap: ms the form was open before sending. Bots send instantly (or not at all). */
+    elapsedMs: z._default(z.number(), 0),
   });
 }
 

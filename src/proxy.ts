@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ADMIN_PATHS, ADMIN_SESSION_COOKIE } from "@/config/admin";
+import { ADMIN_BASE, ADMIN_PATHS, ADMIN_SESSION_COOKIE } from "@/config/admin";
 import { legacyUrl } from "@/config/site";
 import cabBooking from "@/content/cab-booking/data.json";
 import meghalaya from "@/content/destinations/data/meghalaya.json";
@@ -96,7 +96,7 @@ function publicUrl(request: NextRequest, path: string): URL {
 }
 
 /**
- * /admin/*: a quick check only. No session cookie → the login page. With a cookie the
+ * <ADMIN_BASE>/*: a quick check only. No session cookie → the login page. With a cookie the
  * request goes on, and the page's own guard (features/auth/server/guards.ts) checks the
  * session in the database. Never a real security check: no database here, by design.
  */
@@ -109,7 +109,7 @@ function adminGate(request: NextRequest): NextResponse {
   } else {
     response = NextResponse.next();
   }
-  // Belt and braces with robots.txt and the admin layout's metadata.
+  // With the admin layout's metadata. (Not in robots.txt: listing it there would advertise the address.)
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
 }
@@ -122,7 +122,7 @@ function internalOrigin(request: NextRequest): string {
 export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
 
-  if (pathname === "/admin" || pathname.startsWith("/admin/")) return adminGate(request);
+  if (pathname === ADMIN_BASE || pathname.startsWith(`${ADMIN_BASE}/`)) return adminGate(request);
 
   // WordPress shortlinks (/?p=37, /?page_id=37) 301 to the page, as on the old site.
   if (pathname === "/") {
@@ -165,5 +165,7 @@ export const config = {
   // No trailing "/" in these patterns, even though every URL ends in one (trailingSlash: true).
   // Next matches them against the path without its trailing slash. With "/tours/:slug/"
   // style patterns, `next dev` (16.4) never ran the proxy for those URLs and sent back an empty page.
-  matcher: ["/admin", "/admin/:path*", "/tours/:slug", "/tours/page/:n", "/cars/:slug", "/experiences/:slug", "/destinations/:slug", "/destinations/:slug/tours", "/taxi-packages/:slug", "/destinations/:slug/experiences", "/destinations/:slug/attractions", "/destinations/:slug/cabs", "/destinations/:slug/attractions/:place", "/:page", "/places/:slug", "/blog/:slug", "/", "/cars/page/:n", "/wp-content/uploads/:path*", "/((?:[a-z]+-)?sitemap(?:_index)?\.xml)"],
+  // The first two are the admin (ADMIN_BASE in src/config/admin.ts): Next needs them written out here.
+  // /admin/ itself is no longer special: it is an unknown page (404) via "/:page".
+  matcher: ["/desk-7q4m9", "/desk-7q4m9/:path*", "/tours/:slug", "/tours/page/:n", "/cars/:slug", "/experiences/:slug", "/destinations/:slug", "/destinations/:slug/tours", "/taxi-packages/:slug", "/destinations/:slug/experiences", "/destinations/:slug/attractions", "/destinations/:slug/cabs", "/destinations/:slug/attractions/:place", "/:page", "/places/:slug", "/blog/:slug", "/", "/cars/page/:n", "/wp-content/uploads/:path*", "/((?:[a-z]+-)?sitemap(?:_index)?\.xml)"],
 };

@@ -2,13 +2,14 @@
 
 /**
  * Admin login form. Checks the fields in the browser with the same zod rules as
- * the server, then posts to /api/admin/auth/login/. On success it loads the page
+ * the server, then posts to <ADMIN_API>/auth/login/. On success it loads the page
  * the server names (dashboard, or the account page if the password must change).
  */
 import { useId, useRef, useState } from "react";
 import type { ApiBody } from "@/server/utils/api-response";
 import { EyeIcon, EyeOffIcon } from "@/ui/icons";
 import { authFieldErrors, loginSchema, type LoginField } from "../auth.schema";
+import { ADMIN_API } from "@/config/admin";
 
 type Errors = Partial<Record<LoginField, string>>;
 type Status = { kind: "idle" } | { kind: "submitting" } | { kind: "failed"; message: string } | { kind: "success" };
@@ -42,7 +43,7 @@ export function LoginForm() {
     setStatus({ kind: "submitting" });
     let body: ApiBody<{ redirectTo: string }>;
     try {
-      const res = await fetch("/api/admin/auth/login/", {
+      const res = await fetch(`${ADMIN_API}/auth/login/`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(input),

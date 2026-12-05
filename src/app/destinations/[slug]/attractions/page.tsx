@@ -71,7 +71,7 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
   );
 
   return (
-    <SiteShell section="/tours/" enquiry={false}>
+    <SiteShell section="/destinations/" enquiry={false}>
       <DestinationHero
         destination={destination}
         crumbs={[

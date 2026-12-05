@@ -92,12 +92,12 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
           </div>
           <Summary trip={trip} quote={quote} />
           <div className="grid gap-2 sm:grid-cols-2">
-            <a href={tel} className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-ink px-5 py-3.5 font-display font-semibold text-fog transition-transform hover:-translate-y-0.5">
+            <a href={tel} className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-ink px-5 py-3.5 font-display font-semibold text-fog transition-transform hover:-translate-y-px">
               <PhoneIcon />
               Call {trip.phone}
             </a>
             {wa ? (
-              <a href={wa} target="_blank" rel="noopener" className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-jade px-5 py-3.5 font-display font-semibold text-river-deep transition-transform hover:-translate-y-0.5">
+              <a href={wa} target="_blank" rel="noopener" className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-jade px-5 py-3.5 font-display font-semibold text-river-deep transition-transform hover:-translate-y-px">
                 <WhatsAppIcon />
                 WhatsApp us
               </a>
@@ -222,7 +222,7 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
                   </button>
                 ))}
               </div>
-              <button type="submit" className="min-w-36 cursor-pointer rounded-xl bg-mandarin px-6 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-0.5 max-sm:w-full max-sm:py-3.5">
+              <button type="submit" className="min-w-36 cursor-pointer rounded-xl bg-mandarin px-6 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px max-sm:w-full max-sm:py-3.5">
                 Pay {formatInr(pay)}
               </button>
             </div>

@@ -1,6 +1,8 @@
+import { siteConfig } from "@/config/site";
 import { resolveSitePath } from "@/content/routes";
 import { tourArchive } from "@/content/tour-archive";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
+import { JsonLd } from "@/ui/json-ld";
 import { ArchiveCard } from "./archive-card";
 import { ArchiveGrid } from "./archive-grid";
 
@@ -33,6 +35,16 @@ export function TourArchiveView() {
           ))}
         />
       </section>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: `${siteConfig.url}/` },
+            { "@type": "ListItem", position: 2, name: heading, item: `${siteConfig.url}/tours/` },
+          ],
+        }}
+      />
     </SiteShell>
   );
 }

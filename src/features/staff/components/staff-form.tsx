@@ -4,8 +4,8 @@
  * Add or edit a staff member: name, email (fixed after creation: it's the login),
  * role, and what they can open. Same zod rules as the server.
  *
- * Add: POST /api/admin/staff/ → shows the temporary password once.
- * Edit: PATCH /api/admin/staff/:id/ with only the changed fields.
+ * Add: POST <ADMIN_API>/staff/ → shows the temporary password once.
+ * Edit: PATCH <ADMIN_API>/staff/:id/ with only the changed fields.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -18,6 +18,7 @@ import { createStaffSchema, staffFieldErrors, updateStaffSchema, type StaffField
 import type { StaffMember, TemporaryPasswordReply } from "../staff.types";
 import { PermissionPicker, type PickerSection } from "./permission-picker";
 import { TemporaryPassword } from "./temporary-password";
+import { ADMIN_API } from "@/config/admin";
 
 type Role = "admin" | "staff";
 type Errors = Partial<Record<StaffField | "form", string>>;
@@ -76,7 +77,7 @@ export function StaffForm({ sections, member }: { sections: PickerSection[]; mem
     setStatus({ kind: "saving" });
     let reply: ApiBody<StaffMember | TemporaryPasswordReply>;
     try {
-      const res = await fetch(editing && member ? `/api/admin/staff/${member.id}/` : "/api/admin/staff/", {
+      const res = await fetch(editing && member ? `${ADMIN_API}/staff/${member.id}/` : `${ADMIN_API}/staff/`, {
         method: editing ? "PATCH" : "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),

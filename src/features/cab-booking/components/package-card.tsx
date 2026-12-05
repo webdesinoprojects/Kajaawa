@@ -15,7 +15,7 @@ export function PackageCard({ pkg, from, sizes = "(min-width: 640px) 280px, 72vw
   return (
     <article className="group relative flex h-full flex-col gap-3">
       <div className="relative aspect-square overflow-hidden rounded-xl bg-cloud">
-        <Image src={pkg.cover} alt="" fill sizes={sizes} className="object-cover transition-[scale] duration-700 ease-out-expo group-hover:scale-[1.04]" />
+        <Image src={pkg.cover} alt="" fill sizes={sizes} className="object-cover transition-[scale] duration-700 ease-out-expo group-hover:scale-[1.02]" />
       </div>
       <div className="flex flex-1 flex-col gap-1.5">
         <h3 className="font-display text-[1.05rem] leading-snug font-semibold tracking-[-0.01em]">
@@ -35,9 +35,10 @@ export function PackageCard({ pkg, from, sizes = "(min-width: 640px) 280px, 72vw
               {formatInr(from)} <span className="font-sans text-[0.72rem] font-normal text-moss">per cab</span>
             </span>
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[0.85rem] font-medium">
+          {/* Phones show two cards a row: the whole card is the link, so this label hides there. */}
+          <span className="inline-flex items-center gap-1.5 text-[0.85rem] font-medium max-sm:hidden">
             View details
-            <ArrowRightIcon className="transition-transform duration-500 ease-out-expo group-hover:translate-x-1" />
+            <ArrowRightIcon className="transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5" />
           </span>
         </div>
       </div>

@@ -276,6 +276,15 @@
     transform: translateY(0);
   }
 }
+/* Site search: down from the top. */
+@keyframes sheet-down {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
 @keyframes sheet-left {
   from {
     transform: translateX(100%);

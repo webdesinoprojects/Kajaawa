@@ -2,7 +2,8 @@
 
 /**
  * Package itinerary: a day switcher (when there is more than one day) and a
- * vertical trail of stops — time, a glyph per stop type, details and a photo.
+ * vertical trail of stops — time, a glyph per stop type, details and a small photo.
+ * Kept compact (client: itinerary was too big): the photo is a thumbnail beside the text.
  */
 import * as Tabs from "@radix-ui/react-tabs";
 import Image from "next/image";
@@ -13,13 +14,13 @@ export function ItineraryTimeline({ days }: { days: ItineraryDay[] }) {
   if (days.length === 1 && days[0]) return <DayTrail day={days[0]} />;
 
   return (
-    <Tabs.Root defaultValue="0" className="flex flex-col gap-6">
+    <Tabs.Root defaultValue="0" className="flex flex-col gap-5">
       <Tabs.List aria-label="Itinerary days" className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         {days.map((day, i) => (
           <Tabs.Trigger
             key={i}
             value={String(i)}
-            className="flex shrink-0 flex-col items-start gap-0.5 rounded-2xl border border-ink/15 px-4 py-2.5 text-left transition-colors hover:border-ink data-[state=active]:border-ink data-[state=active]:bg-ink data-[state=active]:text-fog"
+            className="flex shrink-0 flex-col items-start gap-0.5 rounded-xl border border-ink/15 px-3.5 py-2 text-left transition-colors hover:border-ink data-[state=active]:border-ink data-[state=active]:bg-ink data-[state=active]:text-fog"
           >
             <span className="label opacity-70">Day {String(i + 1).padStart(2, "0")}</span>
             <span className="max-w-[16rem] truncate text-[0.9rem] font-medium">{day.title}</span>
@@ -37,8 +38,8 @@ export function ItineraryTimeline({ days }: { days: ItineraryDay[] }) {
 
 function DayTrail({ day }: { day: ItineraryDay }) {
   return (
-    <div className="flex flex-col gap-5">
-      <h4 className="font-display text-[1.25rem] font-semibold tracking-[-0.01em]">{day.title}</h4>
+    <div className="flex flex-col gap-4">
+      <h4 className="font-display text-[1.1rem] font-semibold tracking-[-0.01em]">{day.title}</h4>
       <ol className="relative flex flex-col">
         {day.stops.map((stop, i) => (
           <Stop key={`${stop.title}-${i}`} stop={stop} last={i === day.stops.length - 1} />
@@ -60,8 +61,9 @@ function Stop({ stop, last }: { stop: ItineraryStop; last: boolean }) {
         <Node kind={stop.kind} />
       </span>
 
-      <div className={`flex min-w-0 flex-col gap-2 ${last ? "pb-0" : "pb-7"}`}>
-        <p className={`text-[1rem] leading-snug ${muted ? "text-moss" : "font-semibold"}`}>{stop.title}</p>
+      <div className={`flex min-w-0 items-start gap-3 ${last ? "pb-0" : "pb-5"}`}>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <p className={`text-[0.95rem] leading-snug ${muted ? "text-moss" : "font-semibold"}`}>{stop.title}</p>
         {stop.duration || stop.tags.length ? (
           <ul className="flex flex-wrap gap-1.5">
             {stop.duration ? <li className="rounded-full bg-ink/6 px-2.5 py-0.5 font-mono text-[0.72rem] tabular-nums">{stop.duration}</li> : null}
@@ -72,10 +74,11 @@ function Stop({ stop, last }: { stop: ItineraryStop; last: boolean }) {
             ))}
           </ul>
         ) : null}
-        {stop.text ? <p className="max-w-[56ch] text-[0.92rem] leading-relaxed text-moss">{stop.text}</p> : null}
+        {stop.text ? <p className="max-w-[56ch] text-[0.875rem] leading-relaxed text-moss">{stop.text}</p> : null}
+      </div>
         {stop.image ? (
-          <div className="relative mt-1 aspect-[16/9] w-full max-w-[22rem] overflow-hidden rounded-tl-[1.5rem] rounded-br-[1.5rem] bg-cloud">
-            <Image src={stop.image.src} alt={stop.image.alt} fill sizes="(min-width: 768px) 352px, 70vw" className="object-cover" />
+          <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-cloud sm:h-20 sm:w-28">
+            <Image src={stop.image.src} alt={stop.image.alt} fill sizes="112px" className="object-cover" />
           </div>
         ) : null}
       </div>

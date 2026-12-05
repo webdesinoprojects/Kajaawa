@@ -26,7 +26,7 @@ export function CabServicesSection() {
                 className="group flex items-center justify-between gap-4 py-5 transition-colors duration-300 hover:text-jade md:py-6"
               >
                 <FlapText text={route.label} className="font-mono text-[clamp(0.8rem,1.35vw,1.05rem)] tracking-[0.04em] uppercase" />
-                <ArrowUpRightIcon className="shrink-0 text-xl text-mandarin transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <ArrowUpRightIcon className="shrink-0 text-xl text-mandarin transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-px" />
               </a>
             </li>
           ))}

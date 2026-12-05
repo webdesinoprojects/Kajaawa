@@ -25,7 +25,7 @@ export function PackageGallery({ title, photos }: { title: string; photos: strin
             aria-label={`Open photo ${i + 1} of ${photos.length}`}
             className={`relative cursor-zoom-in overflow-hidden rounded-xl bg-cloud ${i === 0 ? "col-span-4 row-span-2 sm:col-span-2" : "hidden sm:block"}`}
           >
-            <Image src={src} alt={i === 0 ? title : ""} fill priority={i === 0} sizes={i === 0 ? "(min-width: 640px) 50vw, 100vw" : "25vw"} className="object-cover transition-[scale] duration-700 ease-out-expo hover:scale-[1.03]" />
+            <Image src={src} alt={i === 0 ? title : ""} fill preload={i === 0} sizes={i === 0 ? "(min-width: 640px) 50vw, 100vw" : "25vw"} className="object-cover transition-[scale] duration-700 ease-out-expo hover:scale-[1.02]" />
           </button>
         ))}
         <button

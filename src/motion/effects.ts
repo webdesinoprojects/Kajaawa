@@ -80,7 +80,7 @@ export const parallax: MotionEffect = ({ gsap }, root) => {
 /** Hero panorama: the framed band opens to full bleed while the photo settles. */
 export const panorama: MotionEffect = ({ gsap }, root) => {
   for (const el of all(root, '[data-motion="panorama"]')) {
-    const img = el.querySelector("img");
+    const img = el.querySelector("img, video");
     const timeline = gsap.timeline({
       scrollTrigger: { trigger: el, start: "top 75%", end: "bottom 25%", scrub: 0.6 },
     });

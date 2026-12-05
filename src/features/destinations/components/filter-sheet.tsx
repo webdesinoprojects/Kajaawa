@@ -87,7 +87,7 @@ function Panel({ applied, themes, durations, countFor, onApply, onClose }: Omit<
             onApply(draft);
             onClose();
           }}
-          className="cursor-pointer rounded-full bg-mandarin px-6 py-3 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+          className="cursor-pointer rounded-full bg-mandarin px-6 py-3 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
         >
           {count === 0 ? "No results" : `Show ${count} ${count === 1 ? "result" : "results"}`}
         </button>

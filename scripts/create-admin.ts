@@ -1,5 +1,5 @@
 /**
- * Creates the FIRST admin user (role "admin"), so someone can log in to /admin/.
+ * Creates the FIRST admin user (role "admin"), so someone can log in to <ADMIN_BASE>/.
  * Every later admin or staff member is added from the admin's Staff page.
  *
  *   npm run admin:create
@@ -39,6 +39,7 @@ async function main(): Promise<void> {
   const { getDb } = await import("@/server/db/prisma");
   const { hashPassword } = await import("@/server/auth/password");
   const { loginSchema, newPasswordSchema } = await import("@/features/auth/auth.schema");
+  const { ADMIN_PATHS } = await import("@/config/admin");
 
   const fromStdin = values["password-stdin"];
   const ask = fromStdin ? null : createInterface({ input: stdin, output: stdout });
@@ -89,7 +90,7 @@ async function main(): Promise<void> {
       throw error;
     }
 
-    console.log(`\nAdmin created: ${name} <${email}>. Log in at /admin/login/.`);
+    console.log(`\nAdmin created: ${name} <${email}>. Log in at ${ADMIN_PATHS.login}`);
   } finally {
     ask?.close();
     await db?.$disconnect().catch(() => {});

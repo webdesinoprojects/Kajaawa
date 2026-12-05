@@ -66,7 +66,7 @@ export default async function ExperiencePage({ params }: PageProps<"/experiences
   const tagGroups = experience.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
 
   return (
-    <SiteShell section="/tours/" dockAction={<BookingDockButton />} enquiry={false}>
+    <SiteShell section="/destinations/" dockAction={<BookingDockButton />} enquiry={false}>
       <ExperienceHero experience={experience} crumbs={crumbs} />
       <ExperienceGallery photos={experience.gallery} title={experience.title} />
       <KeyFacts facts={experience.facts} />

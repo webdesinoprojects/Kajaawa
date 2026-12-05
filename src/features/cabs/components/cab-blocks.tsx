@@ -99,7 +99,7 @@ function BlockView({ block }: { block: CabBlock }) {
               <li key={link.href + link.label} className="border-b border-ink/10">
                 <a href={resolveSitePath(link.href)} className="group flex items-center justify-between gap-4 py-3.5 text-[1rem] transition-colors hover:text-river">
                   <span>{link.label}</span>
-                  <ArrowUpRightIcon className="shrink-0 text-mandarin transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <ArrowUpRightIcon className="shrink-0 text-mandarin transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-px" />
                 </a>
               </li>
             ))}

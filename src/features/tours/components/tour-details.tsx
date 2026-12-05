@@ -1,11 +1,10 @@
-import Image from "next/image";
 import { resolveSitePath } from "@/content/routes";
 import type { GenericSection, Tour } from "@/content/tours";
 import { CheckIcon, ChevronDownIcon, CrossIcon, StarIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
-import { LEAF } from "@/ui/shape";
 import { ContentBlocks, Inline } from "./content-blocks";
 import { TourCard } from "./tour-card";
+import { TourPhotos } from "./tour-photos";
 
 /* ---- Gallery --------------------------------------------------------- */
 
@@ -14,20 +13,7 @@ export function TourGallery({ tour }: { tour: Tour }) {
   if (tour.gallery.length < 4) return null;
   return (
     <section aria-label={`${tour.title} photos`} className="pt-16 md:pt-24">
-      <Rail label={`${tour.title} photos`}>
-        {tour.gallery.map((photo, i) => (
-          <figure key={photo.src} className={`relative aspect-[4/3] w-[78vw] max-w-[26rem] shrink-0 snap-start overflow-clip sm:w-[24rem] ${LEAF}`}>
-            <Image
-              src={photo.src}
-              alt={i === 0 ? photo.alt : ""}
-              fill
-              sizes="(min-width: 640px) 384px, 78vw"
-              draggable={false}
-              className="object-cover"
-            />
-          </figure>
-        ))}
-      </Rail>
+      <TourPhotos photos={tour.gallery} title={tour.title} />
     </section>
   );
 }

@@ -2,7 +2,7 @@
 
 /**
  * Change your own password. Same zod rules as the server, live hints for the new
- * password, show/hide on each field. Posts to /api/admin/account/password/.
+ * password, show/hide on each field. Posts to <ADMIN_API>/account/password/.
  *
  * When the change was required (first login or a reset by an admin), it opens the
  * dashboard afterwards. Otherwise it stays here and confirms.
@@ -13,6 +13,7 @@ import { ADMIN_PATHS } from "@/config/admin";
 import type { ApiBody } from "@/server/utils/api-response";
 import { CheckIcon, EyeIcon, EyeOffIcon } from "@/ui/icons";
 import { authFieldErrors, changePasswordSchema, PASSWORD_LIMITS, type ChangePasswordField } from "../auth.schema";
+import { ADMIN_API } from "@/config/admin";
 
 type Errors = Partial<Record<ChangePasswordField, string>>;
 type Status =
@@ -58,7 +59,7 @@ export function ChangePasswordForm({ email, required }: { email: string; require
     setStatus({ kind: "submitting" });
     let body: ApiBody<Reply>;
     try {
-      const res = await fetch("/api/admin/account/password/", {
+      const res = await fetch(`${ADMIN_API}/account/password/`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(values),

@@ -38,6 +38,7 @@ import { issueFields, type AdminExperienceStatus } from "../../experiences-admin
 import type { AdminExperience } from "../../experiences-admin.types";
 import { ExperienceStatusPill } from "../experience-status-pill";
 import { blankExperience, newDay, newHotel, newImage, newPackage, newPriceOption, newReview, newStop } from "./blanks";
+import { ADMIN_API } from "@/config/admin";
 
 const TIMEOUT_MS = 30_000;
 
@@ -170,8 +171,8 @@ function Editor({ initial, canEdit, otherExperiences }: EditorProps) {
     setErrors({});
     setStatus({ kind: "saving" });
     const reply = isNew
-      ? await send<AdminExperience>("/api/admin/experiences/", "POST", { experience: data })
-      : await send<AdminExperience>(`/api/admin/experiences/${initial.id}/`, "PUT", { experience: data, version });
+      ? await send<AdminExperience>(`${ADMIN_API}/experiences/`, "POST", { experience: data })
+      : await send<AdminExperience>(`${ADMIN_API}/experiences/${initial.id}/`, "PUT", { experience: data, version });
     if (!reply) return;
     if (!reply.ok) {
       if (reply.error.fields) return showErrors(reply.error.fields, reply.error.message);
@@ -193,7 +194,7 @@ function Editor({ initial, canEdit, otherExperiences }: EditorProps) {
   async function changePublished(next: AdminExperienceStatus) {
     if (busy || isNew || dirty) return;
     setStatus({ kind: "publishing" });
-    const reply = await send<AdminExperience>(`/api/admin/experiences/${initial.id}/status/`, "PATCH", { status: next });
+    const reply = await send<AdminExperience>(`${ADMIN_API}/experiences/${initial.id}/status/`, "PATCH", { status: next });
     if (!reply) return;
     if (!reply.ok) {
       if (reply.error.fields) return showErrors(reply.error.fields, reply.error.message);

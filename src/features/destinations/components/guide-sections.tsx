@@ -190,7 +190,7 @@ export function PlacesToVisit({
     node: (
       <Link href={attractionPath(slug, a.slug)} className="contents">
         <div className="relative aspect-square overflow-hidden rounded-xl bg-cloud">
-          <Image src={a.image.src} alt={a.image.alt} fill sizes="(min-width: 640px) 420px, 80vw" className="object-cover transition-[scale] duration-[1.2s] ease-out-expo group-hover:scale-[1.04]" />
+          <Image src={a.image.src} alt={a.image.alt} fill sizes="(min-width: 640px) 420px, 80vw" className="object-cover transition-[scale] duration-[1.2s] ease-out-expo group-hover:scale-[1.02]" />
         </div>
         <span className="font-display text-[0.98rem] leading-snug font-semibold tracking-[-0.01em]">{a.name}</span>
         <span className="line-clamp-2 text-[0.85rem] leading-relaxed text-moss">{a.text}</span>
@@ -244,7 +244,7 @@ export function ThingsToDo({
           {String(i + 1).padStart(2, "0")}
         </span>
         <div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-xl bg-cloud md:w-32">
-          <Image src={l.images[0]!.src} alt={l.images[0]!.alt} fill sizes="640px" className="object-cover transition-[scale] duration-700 ease-out-expo group-hover:scale-[1.06]" />
+          <Image src={l.images[0]!.src} alt={l.images[0]!.alt} fill sizes="640px" className="object-cover transition-[scale] duration-700 ease-out-expo group-hover:scale-[1.02]" />
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <h3 className="font-display text-[1rem] leading-snug font-semibold tracking-[-0.01em] md:text-[1.1rem]">
@@ -264,7 +264,7 @@ export function ThingsToDo({
             <span className="font-mono font-semibold text-ink tabular-nums">{formatInr(l.price.from)}</span>
           </span>
         </div>
-        <ArrowRightIcon className="hidden shrink-0 transition-transform duration-500 ease-out-expo group-hover:translate-x-1 md:block" />
+        <ArrowRightIcon className="hidden shrink-0 transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 md:block" />
       </article>
     ),
   }));

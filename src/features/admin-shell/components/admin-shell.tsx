@@ -13,6 +13,7 @@ import { useState } from "react";
 import { ADMIN_PATHS } from "@/config/admin";
 import { CarIcon, ChevronDownIcon, ClockIcon, CrossIcon, FlagIcon, GridIcon, KeyIcon, LogoutIcon, MailIcon, MenuIcon, UsersIcon } from "@/ui/icons";
 import type { NavId, NavItem, ShellUser } from "../admin-nav";
+import { ADMIN_API } from "@/config/admin";
 
 const ICONS: Record<NavId, (p: { className?: string }) => React.JSX.Element> = {
   dashboard: GridIcon,
@@ -144,7 +145,7 @@ function UserMenu({ user }: { user: ShellUser }) {
     setLoggingOut(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/auth/logout/", { method: "POST", signal: AbortSignal.timeout(15_000) });
+      const res = await fetch(`${ADMIN_API}/auth/logout/`, { method: "POST", signal: AbortSignal.timeout(15_000) });
       if (!res.ok) throw new Error(String(res.status));
       window.location.assign(ADMIN_PATHS.login);
     } catch {

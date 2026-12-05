@@ -71,3 +71,9 @@ export function createRateLimiter(name: string, { windowMs, max }: { windowMs: n
 
 /** The public enquiry and cab enquiry forms, together: 5 per IP every 10 minutes. */
 export const formSubmissionLimit = createRateLimiter("form-submissions", { windowMs: 10 * 60_000, max: 5 });
+
+/**
+ * Time trap for the same forms: no real person fills one in under 2.5 s. The form
+ * sends how long it was open (`elapsedMs`); faster than this is treated like the honeypot.
+ */
+export const MIN_FILL_MS = 2_500;

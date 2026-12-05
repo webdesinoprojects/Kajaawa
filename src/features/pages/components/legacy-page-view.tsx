@@ -2,7 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
+import { businessLd } from "@/content/business";
 import { boxConfig } from "@/content/cab-booking";
+import { home } from "@/content/home";
 import type { LegacyPage, PageBlock, PageCard, PageTableCell } from "@/content/pages";
 import { resolveSitePath } from "@/content/routes";
 import { BookingBox } from "@/features/cab-booking/components/booking-box";
@@ -28,7 +30,7 @@ export function LegacyPageView({ page }: { page: LegacyPage }) {
   const isCab = page.template === "cab-template";
 
   return (
-    <SiteShell section={isCab ? "/cars/" : "/tours/"} taxiLinks>
+    <SiteShell section={isCab ? "/cars/" : "/tours/"} dockAction={isCab ? null : undefined} taxiLinks>
       <section className="wrap pt-[calc(var(--header-h)+1.25rem)] md:pt-[calc(var(--header-h)+2rem)]">
         <div className="relative isolate overflow-clip rounded-2xl bg-river-deep px-5 py-10 text-cloud sm:px-8 md:px-12 md:py-16">
           {page.hero ? (
@@ -170,7 +172,7 @@ function BlockView({ block, index }: { block: PageBlock; index: number }) {
         <p className={PROSE}>
           <a
             href={/^(tel:|mailto:|https?:)/.test(block.href) ? block.href : resolveSitePath(block.href)}
-            className="inline-flex items-center gap-2 rounded-xl bg-mandarin px-5 py-3 font-display font-semibold text-ink transition-transform hover:-translate-y-0.5"
+            className="inline-flex items-center gap-2 rounded-xl bg-mandarin px-5 py-3 font-display font-semibold text-ink transition-transform hover:-translate-y-px"
           >
             {block.label}
           </a>
@@ -233,7 +235,7 @@ function PackageList({ items }: { items: PageCard[] }) {
           <li key={`${item.href}-${i}`} className="group relative grid overflow-clip rounded-xl border border-ink/10 bg-cloud sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <div className="relative aspect-[4/3] bg-river sm:aspect-auto sm:min-h-full">
               {item.images[0] ? (
-                <Image src={item.images[0]} alt="" fill sizes="(min-width: 640px) 420px, 100vw" className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.04]" />
+                <Image src={item.images[0]} alt="" fill sizes="(min-width: 640px) 420px, 100vw" className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.02]" />
               ) : (
                 <RippleTile />
               )}
@@ -365,6 +367,8 @@ function Table({ caption, head, rows }: { caption?: string; head: PageTableCell[
 
 /* ----------------------------------------------------------------- SEO */
 
+const shillongTaxiPages = new Set(["/shillong-taxi/", "/shillong-airport-taxi/", "/shillong-sightseeing-taxi/"]);
+
 function structuredData(page: LegacyPage, title: string | null) {
   const url = `${siteConfig.url}${page.url}`;
   const graph: object[] = [
@@ -376,6 +380,17 @@ function structuredData(page: LegacyPage, title: string | null) {
       ].map((entry, i) => ({ "@type": "ListItem", position: i + 1, ...entry })),
     },
   ];
+  // The Shillong taxi pages carry the Google Business Profile details (local SEO).
+  if (shillongTaxiPages.has(page.url)) {
+    const business = businessLd(`${siteConfig.url}${home.brand.logo}`, home.contact.email.value);
+    graph.push(business, {
+      "@type": "TaxiService",
+      name: title ?? page.seo.title,
+      url,
+      areaServed: "Shillong",
+      provider: { "@id": business["@id"] },
+    });
+  }
   const faqs = page.blocks.flatMap((b) => (b.type === "faq" ? b.items : []));
   if (faqs.length) {
     graph.push({

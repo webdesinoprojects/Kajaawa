@@ -62,6 +62,11 @@ function readForm(form: HTMLFormElement, submissionId: string, page?: string): C
 export function CabEnquiryForm({ copy, page }: { copy: CabFormCopy; page?: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const submissionId = useRef("");
+  // When the form appeared (time trap; see enquiry-flow).
+  const openedAt = useRef(0);
+  useEffect(() => {
+    openedAt.current = Date.now();
+  }, []);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [errors, setErrors] = useState<Errors>({});
   const [pickTick, setPickTick] = useState(0);
@@ -103,7 +108,7 @@ export function CabEnquiryForm({ copy, page }: { copy: CabFormCopy; page?: strin
     const form = e.currentTarget;
     if (!submissionId.current) submissionId.current = crypto.randomUUID();
 
-    const input = readForm(form, submissionId.current, page);
+    const input = { ...readForm(form, submissionId.current, page), elapsedMs: Date.now() - openedAt.current };
     const local = schema.safeParse(input);
     if (!local.success) {
       const found = cabFieldErrors(local.error);
@@ -252,10 +257,10 @@ export function CabEnquiryForm({ copy, page }: { copy: CabFormCopy; page?: strin
           type="submit"
           disabled={submitting}
           aria-busy={submitting || undefined}
-          className="group inline-flex items-center justify-center gap-3 rounded-full bg-mandarin py-3 pr-3 pl-7 font-display text-lg font-semibold text-ink transition-[transform,opacity] duration-300 ease-out-expo hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-70"
+          className="group inline-flex items-center justify-center gap-3 rounded-full bg-mandarin py-3 pr-3 pl-7 font-display text-lg font-semibold text-ink transition-[transform,opacity] duration-300 ease-out-expo hover:-translate-y-px disabled:translate-y-0 disabled:opacity-70"
         >
           {copy.submitLabel}
-          <span className="grid size-10 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-1">
+          <span className="grid size-10 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
             {submitting ? <Spinner /> : <ArrowRightIcon />}
           </span>
         </button>

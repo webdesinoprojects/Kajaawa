@@ -45,19 +45,24 @@ const TABS: { id: Service; label: string; Icon: typeof CarIcon }[] = [
 export function BookingBox({
   config,
   initial = {},
-  onSearched,
+  inPopup = false,
   stacked = false,
   sticky = false,
 }: {
   config: BoxConfig;
   initial?: BoxInitial;
-  onSearched?: () => void;
+  /**
+   * Inside a popup (Modify search): the search replaces the popup's history entry
+   * and the popup stays open until the new page shows (see useBackToClose).
+   */
+  inPopup?: boolean;
   /** One column (inside a drawer). */
   stacked?: boolean;
   /** Keep the four tabs in reach under the header once the box scrolls away. */
   sticky?: boolean;
 }) {
   const router = useRouter();
+  const navigate = (href: string) => (inPopup ? router.replace(href) : router.push(href));
   const s = config.settings;
   const [tab, setTab] = useState<Service>(initial.tab ?? "outstation");
   const [callOpen, setCallOpen] = useState(false);
@@ -131,15 +136,13 @@ export function BookingBox({
 
   const go = (search: CabSearch) => {
     setMsg("");
-    onSearched?.();
-    router.push(searchHref(search));
+    navigate(searchHref(search));
   };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (tab === "sightseeing") {
-      onSearched?.();
-      router.push(packagesHref(loc, days ? Number(days) : null));
+      navigate(packagesHref(loc, days ? Number(days) : null));
       return;
     }
     if (tab === "outstation") {
@@ -165,6 +168,8 @@ export function BookingBox({
   };
 
   const outOfHours = () => setCallOpen(true);
+  const card = (on: boolean) =>
+    `flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors ${on ? "border-river bg-jade/25" : "border-ink/12 hover:border-ink/30"}`;
   const toggle = (on: boolean) =>
     `relative cursor-pointer rounded-full px-4 py-2 font-display text-[0.9rem] font-semibold transition-colors ${on ? "bg-ink text-fog" : "text-moss hover:text-ink"}`;
   const tel = `tel:${s.phone.replace(/[^0-9+]/g, "")}`;
@@ -175,7 +180,26 @@ export function BookingBox({
     cols = trip === "round" ? 4 : 3;
     fields = (
       <>
-        <CityField label="Pickup location" value={from} onChange={setFrom} options={config.outstation.cities} />
+        <CityField
+          label="Pickup location"
+          value={from}
+          onChange={setFrom}
+          options={config.outstation.cities}
+          action={
+            // Phones (fields stacked): swap pickup and drop, on the line between the two boxes.
+            <button
+              type="button"
+              aria-label="Swap pickup and drop"
+              onClick={() => {
+                setFrom(to);
+                setTo(from);
+              }}
+              className="absolute right-4 -bottom-[1.375rem] z-10 grid size-9 cursor-pointer place-items-center rounded-full border border-ink/15 bg-fog text-river shadow-sm sm:hidden"
+            >
+              <SwapIcon />
+            </button>
+          }
+        />
         <CityField label="Drop location" value={to} onChange={setTo} options={dropOptions} />
         <WhenField label="Pickup date & time" value={pickup} onChange={setPickup} service="outstation" settings={s} onOutOfHours={outOfHours} />
         {trip === "round" ? <WhenField label="Return date & time" value={ret} onChange={setRet} service="outstation" settings={s} kind="return" after={pickup ?? undefined} onOutOfHours={outOfHours} /> : null}
@@ -279,10 +303,14 @@ export function BookingBox({
 
       <form onSubmit={submit} noValidate className="flex flex-col gap-3 px-1 pb-1 sm:px-2 sm:pb-2">
         {tab === "outstation" ? (
-          <div role="radiogroup" aria-label="Trip type" className="flex gap-1 self-start rounded-full border border-ink/10 p-1">
+          <div role="radiogroup" aria-label="Trip type" className="grid grid-cols-2 gap-2 sm:max-w-[28rem]">
             {(["oneway", "round"] as const).map((t) => (
-              <button key={t} type="button" role="radio" aria-checked={trip === t} onClick={() => setTrip(t)} className={toggle(trip === t)}>
-                {t === "oneway" ? "One Way" : "Round Trip"}
+              <button key={t} type="button" role="radio" aria-checked={trip === t} onClick={() => setTrip(t)} className={card(trip === t)}>
+                <Dot on={trip === t} />
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-display text-[0.95rem] font-semibold">{t === "oneway" ? "One Way" : "Round Trip"}</span>
+                  <span className="text-[0.75rem] text-moss">{t === "oneway" ? "Get dropped off" : "Keep the cab till return"}</span>
+                </span>
               </button>
             ))}
           </div>
@@ -313,7 +341,7 @@ export function BookingBox({
           {fields}
           <button
             type="submit"
-            className={`group inline-flex min-h-[4.25rem] cursor-pointer items-center justify-center gap-3 rounded-xl bg-mandarin px-6 font-display text-[1.02rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-0.5 sm:col-span-2 ${stacked ? "" : "lg:col-span-1"}`}
+            className={`group inline-flex min-h-[4.25rem] cursor-pointer items-center justify-center gap-3 rounded-xl bg-mandarin px-6 font-display text-[1.02rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px sm:col-span-2 ${stacked ? "" : "lg:col-span-1"}`}
           >
             {tab === "sightseeing" ? "View packages" : "Search cabs"}
             <span className="grid size-8 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
@@ -333,12 +361,28 @@ export function BookingBox({
       <Drawer open={callOpen} onOpenChange={setCallOpen} title="Please call us for this time">
         <div className="flex flex-col gap-5 p-5 md:p-6" style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom, 0px))" }}>
           <p className="leading-relaxed text-ink/80">{serviceHoursMessage(s)}</p>
-          <a href={tel} className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-ink px-5 py-3.5 font-display font-semibold text-fog transition-transform hover:-translate-y-0.5">
+          <a href={tel} className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-ink px-5 py-3.5 font-display font-semibold text-fog transition-transform hover:-translate-y-px">
             <PhoneIcon />
             Call {s.phone}
           </a>
         </div>
       </Drawer>
     </div>
+  );
+}
+
+function Dot({ on }: { on: boolean }) {
+  return (
+    <span aria-hidden="true" className={`grid size-4.5 shrink-0 place-items-center rounded-full border-2 ${on ? "border-river" : "border-ink/25"}`}>
+      {on ? <span className="size-2 rounded-full bg-river" /> : null}
+    </span>
+  );
+}
+
+function SwapIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 4v16M8 4 4.5 7.5M8 4l3.5 3.5M16 20V4m0 16-3.5-3.5M16 20l3.5-3.5" />
+    </svg>
   );
 }

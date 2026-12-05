@@ -10,7 +10,7 @@ export function ExperienceCard({ card, sizes = "(min-width: 1024px) 28vw, 80vw" 
   return (
     <article className="group relative flex h-full flex-col gap-4">
       <div className="relative aspect-square overflow-hidden rounded-xl bg-cloud">
-        <Image src={card.image.src} alt={card.image.alt} fill sizes={sizes} className="object-cover transition-transform duration-[1.2s] ease-out-expo group-hover:scale-[1.05]" />
+        <Image src={card.image.src} alt={card.image.alt} fill sizes={sizes} className="object-cover transition-transform duration-[1.2s] ease-out-expo group-hover:scale-[1.02]" />
         {card.badge ? <span className="absolute top-4 left-4 rounded-full bg-mandarin px-3 py-1 label text-ink">{card.badge}</span> : null}
       </div>
       <div className="flex flex-1 flex-col gap-2">

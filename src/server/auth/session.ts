@@ -48,7 +48,7 @@ export async function setSessionCookie(token: string, expiresAt: Date): Promise<
     httpOnly: true, // JavaScript in the page can't read it
     secure: isProduction, // https only on the live site
     sameSite: "strict", // not sent from other sites' forms or links (CSRF)
-    path: "/", // pages under /admin/ and the API under /api/admin/
+    path: "/", // the admin pages (ADMIN_BASE) and the admin API (ADMIN_API)
     expires: expiresAt,
     priority: "high",
   });

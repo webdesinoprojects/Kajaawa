@@ -109,6 +109,7 @@ function structuredData(tour: Tour, crumbs: { label: string; href: string }[]) {
       ),
     },
   ];
+  graph.push(tripLd(tour, url));
   if (tour.faq) {
     graph.push({
       "@type": "FAQPage",
@@ -121,4 +122,48 @@ function structuredData(tour: Tour, crumbs: { label: string; href: string }[]) {
     });
   }
   return { "@context": "https://schema.org", "@graph": graph };
+}
+
+/**
+ * The package itself: a TouristTrip, also typed Product so its price can show in
+ * search results. Ratings come only from the reviews printed on this page.
+ */
+function tripLd(tour: Tour, url: string) {
+  const prices = tour.price.tiers.map((t) => Number(t.amount.replace(/[^0-9.]/g, ""))).filter((n) => n > 0);
+  const reviews = tour.reviews?.items.filter((r) => r.rating > 0) ?? [];
+  return {
+    "@type": ["Product", "TouristTrip"],
+    "@id": `${url}#trip`,
+    name: tour.title,
+    description: tour.seo.description,
+    url,
+    image: tour.gallery.slice(0, 6).map((g) => `${siteConfig.url}${g.src}`),
+    brand: { "@type": "Brand", name: siteConfig.name },
+    ...(tour.duration && { additionalProperty: { "@type": "PropertyValue", name: tour.duration.label, value: tour.duration.value } }),
+    ...(prices.length && {
+      offers: {
+        "@type": "AggregateOffer",
+        priceCurrency: "INR",
+        lowPrice: Math.min(...prices),
+        highPrice: Math.max(...prices),
+        offerCount: prices.length,
+        availability: "https://schema.org/InStock",
+        url,
+      },
+    }),
+    ...(reviews.length && {
+      aggregateRating: {
+        "@type": "AggregateRating",
+        ratingValue: Number((reviews.reduce((n, r) => n + r.rating, 0) / reviews.length).toFixed(1)),
+        reviewCount: reviews.length,
+        bestRating: 5,
+      },
+      review: reviews.map((r) => ({
+        "@type": "Review",
+        author: { "@type": "Person", name: r.name },
+        reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5 },
+        reviewBody: r.text,
+      })),
+    }),
+  };
 }

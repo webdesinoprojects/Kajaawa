@@ -1,20 +1,21 @@
 "use client";
 
 /**
- * The phone bottom bar's main button on experience pages:
- *  - no package picked → "Select package" (scrolls to the packages);
+ * The bottom bar's main button on experience pages
+ * (client: Book now → select package → Book now):
+ *  - above / at the packages, nothing picked → "Book now" (scrolls to the packages);
  *  - a package picked and the packages still in/near view → "Book now" (opens
  *    the enquiry popup, prefilled with the pick);
- *  - a package picked but scrolled well past the packages → back to "Select
- *    package", so a tap takes them up to re-check the card.
+ *  - scrolled well past the packages → "Select package", so a tap takes them
+ *    up to (re-)check the card and press its "Book now".
  */
 import { useEffect, useState } from "react";
 import { prefillBooking, usePackageSelection } from "./selection-store";
 import { SmoothAnchor } from "./smooth-anchor";
 
-const CLASS = "flex flex-1 items-center justify-center rounded-full bg-mandarin px-5 py-3 font-display text-base font-semibold text-ink md:hidden";
+const CLASS = "flex flex-1 items-center justify-center rounded-full bg-mandarin px-5 py-3 font-display text-base font-semibold text-ink transition-colors hover:bg-jade md:flex-none md:px-6";
 
-// Flip back to "Select package" once scrolled this far (as a share of a screen
+// Go back to the packages once scrolled this far (as a share of a screen
 // height) beyond the bottom of the packages section.
 const PAST_THRESHOLD = 0.15;
 
@@ -55,7 +56,7 @@ export function BookingDockButton() {
   }
   return (
     <SmoothAnchor href="#packages" className={CLASS}>
-      Select package
+      {pastPackages ? "Select package" : "Book now"}
     </SmoothAnchor>
   );
 }

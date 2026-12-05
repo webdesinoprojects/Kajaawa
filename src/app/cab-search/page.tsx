@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 /** Cab search results for Outstation, Airport and Hourly. */
 export default function CabSearchPage({ searchParams }: PageProps<"/cab-search">) {
   return (
-    <SiteShell section="/cars/">
+    <SiteShell section="/cars/" dockAction={null}>
       <div className="wrap pt-[calc(var(--header-h)+1.5rem)] pb-24 md:pt-[calc(var(--header-h)+3rem)] md:pb-32">
         <h1 className="sr-only">Search cabs</h1>
         <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-cloud" />}>

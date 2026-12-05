@@ -2,7 +2,7 @@
 
 /**
  * An in-page link that scrolls to its target at a calm, steady pace instead of
- * jumping. Used for "Choose package". The rest of the site scrolls natively.
+ * jumping. Used for "Book now" before a package is picked. The rest of the site scrolls natively.
  * Falls back to the plain anchor jump for reduced motion or if the target is missing.
  */
 import type { ComponentProps } from "react";

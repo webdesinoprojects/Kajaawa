@@ -11,9 +11,9 @@ import { getSessionUser, touchSession, type SessionUser } from "./auth.service";
  * logout, deactivation and permission changes apply at once.
  *
  * Page versions (Server Components) redirect:
- *   - not logged in                 → /admin/login/
- *   - must change password first    → /admin/account/
- *   - missing permission or role    → /admin/ (the dashboard shows only what they may open)
+ *   - not logged in                 → <ADMIN_BASE>/login/
+ *   - must change password first    → <ADMIN_BASE>/account/
+ *   - missing permission or role    → <ADMIN_BASE>/ (the dashboard shows only what they may open)
  *
  * API versions (Route Handlers) throw ApiError, which withErrorHandler turns into
  * 401 / 403. They also refuse requests sent from another website (CSRF).

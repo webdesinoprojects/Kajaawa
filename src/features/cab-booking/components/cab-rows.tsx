@@ -1,7 +1,8 @@
 /**
  * One row per cab: outline, name, category / seats / AC, the km or hours
  * included with extra rates, waiting, free cancellation, and the fare.
- * The whole row is the button ("Select"); sold-out rows cannot be chosen.
+ * The whole row is the button (phones: tap the card; tablet up also shows "Select");
+ * sold-out rows cannot be chosen. Compact, price on the right (as MakeMyTrip).
  */
 import { formatInr } from "@/features/experiences/format";
 import { CheckIcon, ClockIcon } from "@/ui/icons";
@@ -31,31 +32,31 @@ export const vehicleMeta = (q: CabQuote) => [q.vehicle.category, `${q.vehicle.se
 
 export function CabRow({ quote, freeCancelHours, onSelect, selectLabel = "Select" }: { quote: CabQuote; freeCancelHours: number; onSelect?: () => void; selectLabel?: string }) {
   const q = quote;
+  const v = q.vehicle;
   return (
     <button
       type="button"
       disabled={q.soldOut}
       onClick={onSelect}
-      className="group grid w-full cursor-pointer grid-cols-[5.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-xl border border-ink/10 bg-fog p-4 text-left transition-[border-color,box-shadow,translate] duration-300 ease-out-expo hover:-translate-y-0.5 hover:border-ink/30 hover:shadow-[0_18px_40px_-24px_rgb(8_44_41/0.5)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-center sm:gap-x-6 sm:p-5"
+      className="group grid w-full cursor-pointer grid-cols-[4.75rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-ink/10 bg-fog p-3 text-left transition-[border-color,box-shadow] duration-300 ease-out-expo hover:border-ink/30 hover:shadow-[0_18px_40px_-24px_rgb(8_44_41/0.5)] disabled:cursor-not-allowed disabled:opacity-60 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] sm:gap-5 sm:p-4"
     >
-      <span className="grid aspect-[4/3] place-items-center rounded-lg bg-cloud px-2">
-        {q.vehicle.image ? (
-          // eslint-disable-next-line @next/next/no-img-element -- admin-uploaded cab photos arrive later
-          <img src={q.vehicle.image} alt="" className="max-h-full w-full object-contain" />
-        ) : (
-          <CarArt shape={q.vehicle.shape} className="w-full" />
-        )}
-      </span>
-      <span className="flex min-w-0 flex-col gap-2">
-        <span className="font-display text-[1.1rem] leading-tight font-semibold tracking-[-0.01em]">{q.vehicle.name}</span>
-        <span className="flex flex-wrap gap-1.5">
-          {vehicleMeta(q).map((m) => (
-            <span key={m} className="rounded-full bg-cloud px-2.5 py-0.5 text-[0.78rem] font-medium text-moss">
-              {m}
-            </span>
-          ))}
+      {/* Car, with its category on a band (as on MakeMyTrip's fuel band). */}
+      <span className="relative flex aspect-square flex-col overflow-hidden rounded-lg bg-cloud sm:aspect-[4/3]">
+        <span className="grid flex-1 place-items-center px-2">
+          {v.image ? (
+            // eslint-disable-next-line @next/next/no-img-element -- admin-uploaded cab photos arrive later
+            <img src={v.image} alt="" loading="lazy" decoding="async" className="max-h-full w-full object-contain" />
+          ) : (
+            <CarArt shape={v.shape} className="w-full" />
+          )}
         </span>
-        <span className="hidden flex-col gap-1 text-[0.85rem] text-moss sm:flex">
+        {v.category ? <span className="bg-river py-0.5 text-center text-[0.68rem] font-semibold text-fog">{v.category}</span> : null}
+      </span>
+
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="font-display text-[1.02rem] leading-tight font-semibold tracking-[-0.01em] sm:text-[1.12rem]">{v.name}</span>
+        <span className="text-[0.8rem] text-moss">{[`${v.seats} seats`, v.ac ? "AC" : "Non AC"].join(" · ")}</span>
+        <span className="mt-1 hidden flex-col gap-1 text-[0.85rem] text-moss sm:flex">
           {quoteLines(q, freeCancelHours).map((l) => (
             <span key={l.text} className={`flex items-center gap-2 ${l.ok ? "text-river" : ""}`}>
               {l.ok ? <CheckIcon className="shrink-0" /> : <ClockIcon className="shrink-0 opacity-70" />}
@@ -63,20 +64,22 @@ export function CabRow({ quote, freeCancelHours, onSelect, selectLabel = "Select
             </span>
           ))}
         </span>
+        {freeCancelHours && !q.soldOut ? <span className="text-[0.75rem] font-medium text-river sm:hidden">Free cancellation</span> : null}
       </span>
-      <span className="col-span-2 flex items-end justify-between gap-4 border-t border-ink/10 pt-3 sm:col-span-1 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
-        <span className="flex flex-col sm:items-end">
-          <span className="font-mono text-[1.35rem] leading-none font-semibold tabular-nums">{formatInr(q.fare)}</span>
-          {q.note ? <span className="mt-1.5 text-[0.75rem] text-moss tabular-nums">{q.note}</span> : null}
-          {q.alt ? <span className="mt-1.5 text-[0.75rem] text-moss tabular-nums">Round trip (same day) {formatInr(q.alt)}</span> : null}
-        </span>
-        <span
-          className={`inline-flex min-w-24 items-center justify-center rounded-full px-5 py-2 font-display text-[0.9rem] font-semibold transition-colors ${
-            q.soldOut ? "bg-ink/10 text-moss" : "bg-ink text-fog group-hover:bg-mandarin group-hover:text-ink"
-          }`}
-        >
-          {q.soldOut ? "Sold out" : selectLabel}
-        </span>
+
+      <span className="flex flex-col items-end gap-1 self-stretch justify-center text-right">
+        {q.soldOut ? (
+          <span className="rounded-full bg-ink/10 px-3 py-1 text-[0.8rem] font-semibold text-moss">Sold out</span>
+        ) : (
+          <>
+            <span className="font-mono text-[1.15rem] leading-none font-semibold tabular-nums sm:text-[1.35rem]">{formatInr(q.fare)}</span>
+            {q.note ? <span className="max-w-[9rem] text-[0.7rem] text-moss tabular-nums">{q.note}</span> : null}
+            {q.alt ? <span className="max-w-[9rem] text-[0.7rem] text-moss tabular-nums">Round trip same day {formatInr(q.alt)}</span> : null}
+            <span className="mt-2 hidden min-w-24 items-center justify-center rounded-full bg-ink px-5 py-2 font-display text-[0.9rem] font-semibold text-fog transition-colors group-hover:bg-mandarin group-hover:text-ink sm:inline-flex">
+              {selectLabel}
+            </span>
+          </>
+        )}
       </span>
     </button>
   );

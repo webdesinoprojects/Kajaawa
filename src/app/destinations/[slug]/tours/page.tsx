@@ -82,7 +82,7 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
   const tagGroups = destination.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
 
   return (
-    <SiteShell section="/tours/" enquiry={false}>
+    <SiteShell section="/destinations/" enquiry={false}>
       <DestinationHero
         destination={destination}
         crumbs={crumbs}

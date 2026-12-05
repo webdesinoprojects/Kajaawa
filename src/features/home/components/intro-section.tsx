@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { home } from "@/content/home";
 import { LEAF } from "@/ui/shape";
+import { IntroDetails } from "./intro-details";
 
 /** Two of the site's own photos, used as quiet depth beside the copy. */
 const SIDE_PHOTOS = ["/media/home/Umiam-Lake-7-kaga.jpg", "/media/home/Laitlum-Canyons-1-kaga.jpeg"] as const;
@@ -34,13 +35,7 @@ export function IntroSection() {
           </div>
         </div>
 
-        <div className="grid gap-x-12 gap-y-8 sm:grid-cols-2 md:col-span-8">
-          {details.map((paragraph) => (
-            <p key={paragraph} data-motion="rise" className="max-w-[36ch] text-[1.0625rem] leading-relaxed text-moss">
-              {paragraph}
-            </p>
-          ))}
-        </div>
+        <IntroDetails paragraphs={details} />
       </div>
     </section>
   );

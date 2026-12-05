@@ -8,13 +8,18 @@ import * as Dialog from "@radix-ui/react-dialog";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeftIcon, ArrowRightIcon, CrossIcon } from "@/ui/icons";
+import { useBackToClose } from "@/ui/use-back-to-close";
 
 type Photo = { src: string; alt: string };
 
 const TILE = "group relative block h-full w-full cursor-pointer overflow-hidden bg-cloud focus-visible:outline-offset-[-3px]";
-const IMG = "object-cover transition-transform duration-[1.2s] ease-out-expo group-hover:scale-[1.04]";
+const IMG = "object-cover transition-transform duration-[1.2s] ease-out-expo group-hover:scale-[1.02]";
 
-export function ExperienceGallery({ photos, title }: { photos: Photo[]; title: string }) {
+/**
+ * `compact` (attraction pages, client: images too big): a row of up to four
+ * small tiles on tablet up, and smaller cards on phones.
+ */
+export function ExperienceGallery({ photos, title, compact = false }: { photos: Photo[]; title: string; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const show = (i: number) => {
@@ -26,11 +31,25 @@ export function ExperienceGallery({ photos, title }: { photos: Photo[]; title: s
   return (
     <section aria-label="Photos" className="pt-10 md:pt-14">
       {/* Phones: swipeable rail with a counter. */}
-      <MobileRail photos={photos} onOpen={show} />
+      <MobileRail photos={photos} onOpen={show} compact={compact} />
 
-      {/* Tablet up (as Klook): one large photo on the left half, a 2×2 grid on the right,
-          thin gaps, rounded only on the outer corners, and a "Gallery" button. */}
-      <div className="wrap hidden md:block">
+      {compact ? (
+        <div className="wrap hidden md:block">
+          <div className="grid grid-cols-4 gap-2">
+            {photos.slice(0, 4).map((p, i) => (
+              <button key={p.src} type="button" onClick={() => show(i)} className={`${TILE} aspect-[4/3] rounded-xl`} aria-label={`Open photo ${i + 1}: ${p.alt}`}>
+                <Image src={p.src} alt="" fill preload={i === 0} sizes="(min-width: 1440px) 340px, 24vw" className={IMG} />
+                {i === 3 && photos.length > 4 ? (
+                  <span className="absolute inset-0 grid place-items-center bg-ink/45 font-display text-[1.1rem] font-semibold text-fog">+{photos.length - 4} photos</span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        // Tablet up (as Klook): one large photo on the left half, a 2×2 grid on the right,
+        // thin gaps, rounded only on the outer corners, and a "Gallery" button.
+        <div className="wrap hidden md:block">
         <div className="relative grid aspect-[16/5] grid-cols-4 grid-rows-2 gap-1 overflow-hidden rounded-xl">
           {a ? (
             <button type="button" onClick={() => show(0)} className={`${TILE} col-span-2 row-span-2`} aria-label={`Open photo 1: ${a.alt}`}>
@@ -47,24 +66,25 @@ export function ExperienceGallery({ photos, title }: { photos: Photo[]; title: s
           <button
             type="button"
             onClick={() => show(0)}
-            className="absolute right-4 bottom-4 cursor-pointer rounded-xl bg-fog px-5 py-2.5 font-display text-[1rem] font-semibold text-ink shadow-[0_6px_20px_-8px_rgb(8_44_41/0.5)] transition-transform duration-300 ease-out-expo hover:-translate-y-0.5"
+            className="absolute right-4 bottom-4 cursor-pointer rounded-xl bg-fog px-5 py-2.5 font-display text-[1rem] font-semibold text-ink shadow-[0_6px_20px_-8px_rgb(8_44_41/0.5)] transition-transform duration-300 ease-out-expo hover:-translate-y-px"
           >
             Gallery
           </button>
         </div>
       </div>
+      )}
 
       <Lightbox photos={photos} title={title} open={open} onOpenChange={setOpen} index={index} setIndex={setIndex} />
     </section>
   );
 }
 
-function MobileRail({ photos, onOpen }: { photos: Photo[]; onOpen: (i: number) => void }) {
+function MobileRail({ photos, onOpen, compact }: { photos: Photo[]; onOpen: (i: number) => void; compact: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
   const onScroll = () => {
     const el = ref.current;
-    if (el) setCurrent(Math.round(el.scrollLeft / Math.max(1, el.clientWidth * 0.86)));
+    if (el) setCurrent(Math.round(el.scrollLeft / Math.max(1, el.clientWidth * (compact ? 0.62 : 0.86))));
   };
 
   return (
@@ -80,9 +100,9 @@ function MobileRail({ photos, onOpen }: { photos: Photo[]; onOpen: (i: number) =
             type="button"
             onClick={() => onOpen(i)}
             aria-label={`Open photo ${i + 1}: ${p.alt}`}
-            className="relative aspect-[4/3] w-[86%] shrink-0 cursor-pointer snap-start overflow-hidden rounded-xl bg-cloud"
+            className={`relative shrink-0 ${compact ? "aspect-[4/3] w-[62%]" : "aspect-[4/3] w-[86%]"} cursor-pointer snap-start overflow-hidden rounded-xl bg-cloud`}
           >
-            <Image src={p.src} alt="" fill sizes="86vw" preload={i === 0} className="object-cover" />
+            <Image src={p.src} alt="" fill sizes={compact ? "62vw" : "86vw"} preload={i === 0} className="object-cover" />
           </button>
         ))}
         <div aria-hidden="true" className="w-px shrink-0" />
@@ -108,6 +128,8 @@ export function Lightbox({ photos, title, open, onOpenChange, index, setIndex }:
   const go = useCallback((step: number) => setIndex((index + step + count) % count), [index, count, setIndex]);
   const touchX = useRef<number | null>(null);
   const photo = photos[index];
+  // Phone Back closes the photos (one press), instead of leaving the page.
+  useBackToClose(open, () => onOpenChange(false));
 
   useEffect(() => {
     if (!open) return;

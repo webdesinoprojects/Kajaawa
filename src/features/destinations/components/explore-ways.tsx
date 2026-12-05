@@ -45,10 +45,10 @@ function Tile({ way, big, wide }: { way: Way; big: boolean; wide: boolean }) {
         alt={way.image.alt}
         fill
         sizes={big || wide ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 25vw, 50vw"}
-        className="object-cover transition-[scale] duration-[1.2s] ease-out-expo group-hover:scale-[1.05]"
+        className="object-cover transition-[scale] duration-[1.2s] ease-out-expo group-hover:scale-[1.02]"
       />
       <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-river-deep/90 via-river-deep/25 to-transparent" />
-      <span className="absolute top-4 right-4 grid size-10 place-items-center rounded-full bg-fog/90 text-ink backdrop-blur transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5 md:top-5 md:right-5">
+      <span className="absolute top-4 right-4 grid size-10 place-items-center rounded-full bg-fog/90 text-ink backdrop-blur transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-px md:top-5 md:right-5">
         <ArrowUpRightIcon />
       </span>
       <span className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-5 text-fog md:p-6">
