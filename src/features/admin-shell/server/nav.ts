@@ -8,6 +8,8 @@ const ACCESS: Partial<Record<NavId, { permission: Permission } | { role: Role }>
   enquiries: { permission: "enquiries:view" },
   "cab-enquiries": { permission: "cab_enquiries:view" },
   experiences: { permission: "experiences:view" },
+  destinations: { permission: "destinations:view" },
+  tours: { permission: "tours:view" },
   staff: { role: "admin" },
   activity: { role: "admin" },
 };

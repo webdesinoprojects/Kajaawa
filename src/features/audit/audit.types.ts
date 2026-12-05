@@ -8,6 +8,10 @@ export const AUDIT_ACTIONS = [
   "cab_enquiry.update",
   "experience.create",
   "experience.update",
+  "destination.create",
+  "destination.update",
+  "tour.create",
+  "tour.update",
   "staff.create",
   "staff.update",
   "staff.password_reset",
@@ -15,7 +19,7 @@ export const AUDIT_ACTIONS = [
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
-export const AUDIT_TARGET_TYPES = ["enquiry", "cab_enquiry", "staff", "experience"] as const;
+export const AUDIT_TARGET_TYPES = ["enquiry", "cab_enquiry", "staff", "experience", "destination", "tour"] as const;
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
 
 /** One changed field. Values are short text snapshots (long notes are cut). */

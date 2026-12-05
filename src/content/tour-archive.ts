@@ -1,6 +1,9 @@
 /**
- * Typed access to the tour listing snapshot (`scripts/sync-tour-archive.mjs`).
- * Card text is a verbatim copy of the live listing; validated at build time.
+ * Typed access to the tour listing snapshot (`scripts/sync-tour-archive.mjs`):
+ * the /tours/ page's own settings (SEO, heading, page size, button labels).
+ * The cards on the page are built from the tours in the database
+ * (`listTourCards`); the `cards` here are read only by the import script
+ * (each tour's card photo, "includes" words and place in the list).
  */
 import "server-only";
 import { z } from "zod";
@@ -29,6 +32,9 @@ const archiveSchema = z.object({
 });
 
 export const tourArchive = archiveSchema.parse(data);
+
+/** Button labels on every card (the same on all of them on the live listing). */
+export const archiveLabels = { query: tourArchive.cards[0]!.queryLabel, details: tourArchive.cards[0]!.detailsLabel };
 
 /** Page numbers served at /tours/page/<n>/, matching the live site. */
 export const archivePageNumbers: number[] = Array.from({ length: tourArchive.lastPagedUrl - 1 }, (_, i) => i + 2);

@@ -28,6 +28,8 @@ export const ADMIN_PATHS = {
   enquiries: `${ADMIN_BASE}/enquiries/`,
   cabEnquiries: `${ADMIN_BASE}/cab-enquiries/`,
   experiences: `${ADMIN_BASE}/experiences/`,
+  destinations: `${ADMIN_BASE}/destinations/`,
+  tours: `${ADMIN_BASE}/tours/`,
   staff: `${ADMIN_BASE}/staff/`,
   activity: `${ADMIN_BASE}/activity/`,
 } as const;

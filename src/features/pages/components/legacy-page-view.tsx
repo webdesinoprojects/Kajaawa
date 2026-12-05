@@ -7,9 +7,11 @@ import { boxConfig } from "@/content/cab-booking";
 import { home } from "@/content/home";
 import type { LegacyPage, PageBlock, PageCard, PageTableCell } from "@/content/pages";
 import { resolveSitePath } from "@/content/routes";
+import { tourSlugFromHref } from "@/content/tours/slugs";
 import { BookingBox } from "@/features/cab-booking/components/booking-box";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { Inline } from "@/features/tours/components/content-blocks";
+import { liveTourCardsBySlug } from "@/features/tours/server/tours.service";
 import { RippleTile, TourCard } from "@/features/tours/components/tour-card";
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon, ClockIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
@@ -20,7 +22,8 @@ import { Rail } from "@/ui/rail";
  * about/contact/legal, /places/): its own wording, in its own order, in the new design.
  * The first H1 (or, where the old page had none, its first heading) opens the hero.
  */
-export function LegacyPageView({ page }: { page: LegacyPage }) {
+export async function LegacyPageView({ page: original }: { page: LegacyPage }) {
+  const page = await withoutUnpublishedTours(original);
   const titleIndex = page.blocks.findIndex((b) => b.type === "heading" && b.level === 1);
   const firstHeading = titleIndex >= 0 ? titleIndex : page.blocks.findIndex((b) => b.type === "heading");
   const titleBlock = firstHeading >= 0 ? (page.blocks[firstHeading] as Extract<PageBlock, { type: "heading" }>) : null;
@@ -72,6 +75,25 @@ export function LegacyPageView({ page }: { page: LegacyPage }) {
       <JsonLd data={structuredData(page, titleBlock?.text ?? null)} />
     </SiteShell>
   );
+}
+
+/**
+ * These pages keep their own card text until they move into the database; only
+ * cards for tours that aren't published are left out (so no card leads to a 404),
+ * and a card group with none left is hidden.
+ */
+async function withoutUnpublishedTours(page: LegacyPage): Promise<LegacyPage> {
+  if (!page.blocks.some((b) => b.type === "cards")) return page;
+  const live = await liveTourCardsBySlug();
+  const blocks = page.blocks.flatMap<PageBlock>((block) => {
+    if (block.type !== "cards") return [block];
+    const items = block.items.filter((item) => {
+      const slug = tourSlugFromHref(item.href);
+      return !slug || live.has(slug);
+    });
+    return items.length ? [{ ...block, items }] : [];
+  });
+  return { ...page, blocks };
 }
 
 const PROSE = "mx-auto w-full max-w-[46rem]";

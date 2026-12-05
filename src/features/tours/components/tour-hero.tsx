@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { resolveSitePath } from "@/content/routes";
-import type { Tour } from "@/content/tours";
+import type { Tour } from "@/content/tours/schema";
 import { ClockIcon } from "@/ui/icons";
 import { RippleTile } from "./tour-card";
 

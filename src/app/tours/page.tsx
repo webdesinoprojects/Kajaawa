@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { siteConfig } from "@/config/site";
+import { siteShareImage } from "@/content/home";
 import { tourArchive } from "@/content/tour-archive";
 import { TourArchiveView } from "@/features/tours/components/tour-archive-view";
 
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
     siteName: siteConfig.name,
     title: tourArchive.seo.title,
     description: tourArchive.seo.description,
+    images: [siteShareImage],
     locale: "en_US",
   },
 };

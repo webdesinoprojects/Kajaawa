@@ -2,15 +2,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_BASE, ADMIN_PATHS, ADMIN_SESSION_COOKIE } from "@/config/admin";
 import { legacyUrl } from "@/config/site";
 import cabBooking from "@/content/cab-booking/data.json";
-import meghalaya from "@/content/destinations/data/meghalaya.json";
 import cabIndex from "@/content/cabs/index.json";
 import cabRedirects from "@/content/cabs/redirects.json";
-import { destinationSlugs, liveDestinationSections } from "@/content/destinations/slugs";
+import { liveDestinationSections } from "@/content/destinations/slugs";
 import { isServedPath } from "@/content/served-paths";
 import { isLiveSlug } from "@/server/content/live-slugs";
 import tourArchive from "@/content/tour-archive.json";
 import mediaManifest from "@/content/media-manifest.json";
-import tourIndex from "@/content/tours/index.json";
 import wpIds from "@/content/wp-ids.json";
 
 /**
@@ -19,12 +17,9 @@ import wpIds from "@/content/wp-ids.json";
  *  - a real 404 status for unknown slugs (prerendered pages stream their shell
  *    before a page could call notFound(), which would leave a 200).
  */
-const knownTours = new Set(tourIndex.tours.map((t) => t.slug));
 const knownCabs = new Set(cabIndex.slugs);
-const knownDestinations = new Set<string>(destinationSlugs);
 const knownPackages = new Set<string>(cabBooking.packages.map((p) => p.slug));
 const liveSections = new Set<string>(liveDestinationSections);
-const knownPlaces = new Set<string>(meghalaya.attractions.map((a) => a.slug));
 const lastPagedUrl = tourArchive.lastPagedUrl;
 const redirects = new Map<string, string>(cabRedirects.map((r) => [r.from, r.to]));
 
@@ -67,7 +62,8 @@ async function isKnown(request: NextRequest, pathname: string): Promise<boolean>
     return String(n) === paged[1] && n >= 2 && n <= lastPagedUrl;
   }
   const tour = pathname.match(/^\/tours\/([^/]+)\/?$/);
-  if (tour) return knownTours.has(tour[1]);
+  // Tours live in the database; the proxy asks the app which are published.
+  if (tour) return isLiveSlug("tours", tour[1]!, internalOrigin(request));
   const cab = pathname.match(/^\/cars\/([^/]+)\/?$/);
   if (cab) return knownCabs.has(cab[1]);
   const experience = pathname.match(/^\/experiences\/([^/]+)\/?$/);
@@ -76,14 +72,18 @@ async function isKnown(request: NextRequest, pathname: string): Promise<boolean>
   const pkg = pathname.match(/^\/taxi-packages\/([^/]+)\/?$/);
   if (pkg) return knownPackages.has(pkg[1]);
   const place = pathname.match(/^\/destinations\/([^/]+)\/attractions\/([^/]+)\/?$/);
-  if (place) return knownDestinations.has(place[1]) && knownPlaces.has(place[2]);
+  // Destinations and their attractions live in the database too.
+  if (place) return isLiveSlug("attractions", `${place[1]}/${place[2]}`, internalOrigin(request));
   // Top-level pages and /places/*: only the old site's pages (and this app's own routes) exist.
   if (/^\/[^/.]+\/?$/.test(pathname) || /^\/(places|blog)\/[^/]+\/?$/.test(pathname)) {
     const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
     return isServedPath(path) || path === "/feed/";
   }
   const destination = pathname.match(/^\/destinations\/([^/]+)(?:\/([^/]+))?\/?$/);
-  if (destination) return knownDestinations.has(destination[1]) && (!destination[2] || liveSections.has(destination[2]));
+  if (destination) {
+    if (destination[2] && !liveSections.has(destination[2])) return false;
+    return isLiveSlug("destinations", destination[1]!, internalOrigin(request));
+  }
   return true;
 }
 

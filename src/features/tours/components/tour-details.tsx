@@ -1,5 +1,6 @@
 import { resolveSitePath } from "@/content/routes";
-import type { GenericSection, Tour } from "@/content/tours";
+import type { GenericSection, Tour } from "@/content/tours/schema";
+import type { TourListCard } from "../server/tours.service";
 import { CheckIcon, ChevronDownIcon, CrossIcon, StarIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
 import { ContentBlocks, Inline } from "./content-blocks";
@@ -136,26 +137,27 @@ export function Faq({ data }: { data: NonNullable<Tour["faq"]> }) {
 
 /* ---- Suggested tours ------------------------------------------------ */
 
-export function RelatedTours({ data }: { data: NonNullable<Tour["related"]> }) {
+/** "Suggested Tour Packages": cards built from the suggested tours themselves. */
+export function RelatedTours({ title, cards }: { title: string; cards: TourListCard[] }) {
   return (
     <section aria-labelledby="related-title" className="flex flex-col gap-12">
       <div className="wrap">
         <h2 id="related-title" data-motion="lines" className="font-display text-display font-bold tracking-[-0.04em] uppercase">
-          {data.title}
+          {title}
         </h2>
       </div>
-      <Rail label={data.title}>
-        {data.items.map((item) => (
+      <Rail label={title}>
+        {cards.map((card) => (
           <TourCard
-            key={item.href}
+            key={card.slug}
             layout="rail"
             sizes="(min-width: 640px) 336px, 78vw"
             tour={{
-              title: item.title,
-              href: resolveSitePath(item.href),
-              image: item.image,
-              ...(item.duration && { duration: item.duration }),
-              ...(item.price && { price: item.price.amount, priceLabel: item.price.label, priceUnit: item.price.unit }),
+              title: card.title,
+              href: resolveSitePath(card.href),
+              image: card.image,
+              ...(card.duration && { duration: card.duration }),
+              ...(card.price && { price: card.price.amount, priceLabel: card.price.label, priceUnit: card.price.unit }),
             }}
           />
         ))}

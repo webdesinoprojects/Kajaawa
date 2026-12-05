@@ -1,0 +1,60 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ADMIN_PATHS } from "@/config/admin";
+import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton";
+import { formatDateTime } from "@/features/admin-shell/format";
+import { HistoryPanel } from "@/features/audit/components/history-panel";
+import { requirePermission } from "@/features/auth/server/guards";
+import { DestinationEditor } from "@/features/destinations/components/editor/destination-editor";
+import { destinationLinkOptions, getDestinationAdmin } from "@/features/destinations/server/destinations.service";
+import { hasPermission } from "@/server/auth/permissions";
+import { ApiError } from "@/server/utils/api-error";
+import { ArrowLeftIcon } from "@/ui/icons";
+
+export const metadata: Metadata = { title: "Edit destination" };
+
+/** <ADMIN_BASE>/destinations/:id/: edit every part of a destination; publish or unpublish. Needs destinations:view (edit to change). */
+export default function DestinationPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={<PanelSkeleton />}>
+      <DestinationView params={params} />
+    </Suspense>
+  );
+}
+
+async function DestinationView({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requirePermission("destinations:view");
+  const { id } = await params;
+  const [record, options] = await Promise.all([
+    getDestinationAdmin(user, id).catch((error: unknown) => {
+      if (error instanceof ApiError && error.statusCode === 404) notFound();
+      throw error;
+    }),
+    destinationLinkOptions(user),
+  ]);
+
+  return (
+    <div>
+      <div className="mx-auto max-w-6xl">
+        <Link href={ADMIN_PATHS.destinations} className="inline-flex items-center gap-1.5 text-[0.9rem] text-moss hover:text-ink">
+          <ArrowLeftIcon />
+          Destinations
+        </Link>
+        <h1 className="mt-3 font-display text-[clamp(1.6rem,3vw,2.3rem)] leading-tight font-bold tracking-[-0.03em]">{record.destination.name || record.slug}</h1>
+        <p className="mt-1 mb-6 text-[0.9rem] text-moss">
+          Last saved {formatDateTime(record.updatedAt)}
+          {record.updatedBy ? ` by ${record.updatedBy}` : " (imported from the JSON files)"}
+        </p>
+      </div>
+
+      {/* The editor keeps its own state after a save (it gets the saved record back), so it isn't remounted. */}
+      <DestinationEditor key={record.id} initial={record} canEdit={hasPermission(user, "destinations:edit")} experiences={options.experiences} cabPages={options.cabPages} />
+
+      <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
+        <HistoryPanel user={user} type="destination" id={record.id} />
+      </div>
+    </div>
+  );
+}

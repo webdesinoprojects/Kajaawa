@@ -1,8 +1,8 @@
 /**
- * Published destination hubs. Free of server-only imports so `src/proxy.ts`
- * and `served-paths.ts` can share it. Later this list comes from the backend.
+ * Destination URLs. Free of server-only imports so `src/proxy.ts`, `served-paths.ts`
+ * and client components can share it. Which destinations exist comes from the database
+ * (`listLiveDestinations` in features/destinations/server/destinations.service.ts).
  */
-export const destinationSlugs = ["meghalaya"] as const;
 
 export const destinationPath = (slug: string) => `/destinations/${slug}/`;
 /** The destination's full tour list (child of the destination page). */
@@ -21,8 +21,12 @@ export const attractionPath = (slug: string, attraction: string) => `/destinatio
 
 export const destinationSectionPath = (slug: string, section: DestinationSection) => `/destinations/${slug}/${section}/`;
 
-/** The hub for a region name ("Meghalaya" → "/destinations/meghalaya/"), or null if none is published. */
-export function destinationPathForRegion(region: string): string | null {
+/** True for any destination page path (the old WordPress site never had these). */
+export const isDestinationPath = (path: string) =>
+  /^\/destinations\/[a-z0-9-]+\/(?:(?:tours|experiences|cabs)\/|attractions\/(?:[a-z0-9-]+\/)?)?$/.test(path);
+
+/** The hub for a region name ("Meghalaya" → "/destinations/meghalaya/"), or null if it isn't in `liveSlugs`. */
+export function destinationPathForRegion(region: string, liveSlugs: readonly string[]): string | null {
   const slug = region.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  return (destinationSlugs as readonly string[]).includes(slug) ? destinationPath(slug) : null;
+  return liveSlugs.includes(slug) ? destinationPath(slug) : null;
 }

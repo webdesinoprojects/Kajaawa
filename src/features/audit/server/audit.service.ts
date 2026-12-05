@@ -96,7 +96,11 @@ export async function auditFor(user: SessionUser, type: AuditTargetType, id: str
         ? hasPermission(user, "cab_enquiries:view")
         : type === "experience"
           ? hasPermission(user, "experiences:view")
-          : user.role === "admin";
+          : type === "destination"
+            ? hasPermission(user, "destinations:view")
+            : type === "tour"
+              ? hasPermission(user, "tours:view")
+              : user.role === "admin";
   if (!allowed) throw ApiError.forbidden();
   if (!isUuid(id)) return [];
   const rows = await getDb().auditLog.findMany({

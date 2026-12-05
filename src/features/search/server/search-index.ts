@@ -1,12 +1,12 @@
 import "server-only";
 import cabBooking from "@/content/cab-booking/data.json";
 import { cabIndex, getCabPage, listCabSlugs } from "@/content/cabs";
-import { getDestination, listDestinationSlugs } from "@/content/destinations";
+import { getDestination, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
 import { attractionPath, destinationPath } from "@/content/destinations/slugs";
 import { experiencePath } from "@/content/experiences/slugs";
 import { getLegacyPage, legacyPageUrls } from "@/content/pages";
 import { getExperience, listLiveExperienceSlugs } from "@/features/experiences/server/experiences.service";
-import tourIndex from "@/content/tours/index.json";
+import { listTourCards } from "@/features/tours/server/tours.service";
 
 /**
  * Everything the site search can find, built from our own content when the
@@ -33,18 +33,28 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
   const entries: SearchEntry[] = [];
 
   // Destinations first: typing a region or one of its places should offer its page.
-  for (const slug of listDestinationSlugs()) {
-    const d = await getDestination(slug);
-    if (!d) continue;
-    const places = [...new Set(d.attractions.map((a) => a.place.replace(/^Near\s+/i, "")))];
-    entries.push({ t: d.name, u: destinationPath(slug), k: "Destination", x: [`${d.name} tourism`, ...places].join(" ") });
-    for (const a of d.attractions) {
-      entries.push({ t: a.name, u: attractionPath(slug, a.slug), k: "Attraction", x: `${a.place} ${d.name}` });
+  // They live in the database: if it can't be read, search still works without them.
+  try {
+    for (const slug of await listLiveDestinationSlugs()) {
+      const d = await getDestination(slug);
+      if (!d) continue;
+      const places = [...new Set(d.attractions.map((a) => a.place.replace(/^Near\s+/i, "")))];
+      entries.push({ t: d.name, u: destinationPath(slug), k: "Destination", x: [`${d.name} tourism`, ...places].join(" ") });
+      for (const a of d.attractions) {
+        entries.push({ t: a.name, u: attractionPath(slug, a.slug), k: "Attraction", x: `${a.place} ${d.name}` });
+      }
     }
+  } catch (error) {
+    console.error("[search] Could not read destinations for the search index:", error);
   }
 
-  for (const t of tourIndex.tours) {
-    entries.push({ t: t.title, u: `/tours/${t.slug}/`, k: "Tour", x: [t.duration, slugWords(t.slug)].filter(Boolean).join(" ") });
+  // Tours live in the database: if it can't be read, search still works without them.
+  try {
+    for (const t of await listTourCards()) {
+      entries.push({ t: t.title, u: t.href, k: "Tour", x: [t.duration, slugWords(t.slug)].filter(Boolean).join(" ") });
+    }
+  } catch (error) {
+    console.error("[search] Could not read tours for the search index:", error);
   }
 
   // Experiences live in the database: if it can't be read, search still works without them.

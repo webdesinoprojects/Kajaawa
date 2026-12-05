@@ -1,8 +1,6 @@
 import { z } from "zod";
-import cabIndex from "../cabs/index.json";
 
 const image = z.object({ src: z.string().min(1), alt: z.string() });
-const knownCabs = new Set<string>(cabIndex.slugs);
 
 /** A theme chip ("Waterfalls", "Honeymoon", …). Tours, experiences, attractions and cabs each have their own list. */
 const category = z.object({
@@ -78,7 +76,8 @@ const attraction = z.object({
  * comes from that page. `fare` is the starting fare that page publishes.
  */
 const hubCab = z.object({
-  slug: z.string().refine((s) => knownCabs.has(s), { message: "Unknown cab page" }),
+  /** A cab page (/cars/<slug>/). Checked against the real pages when saved (destination-references.ts). */
+  slug: z.string().regex(/^[a-z0-9-]+$/),
   image,
   fare: z.number().int().positive().optional(),
   /** Cab themes (ids from `cabThemes`). */
@@ -199,6 +198,12 @@ export const destinationSchema = z
     if (new Set(d.listings.map((l) => l.id)).size !== d.listings.length) {
       ctx.addIssue({ code: "custom", message: "Listing ids must be unique" });
     }
+    // Each attraction has its own page at …/attractions/<slug>/, so two can't share one.
+    const seen = new Set<string>();
+    d.attractions.forEach((a, i) => {
+      if (seen.has(a.slug)) ctx.addIssue({ code: "custom", path: ["attractions", i, "slug"], message: `Another attraction already uses the address "${a.slug}"` });
+      seen.add(a.slug);
+    });
   });
 export type Destination = z.infer<typeof destinationSchema>;
 export type DestinationAttraction = Destination["attractions"][number];

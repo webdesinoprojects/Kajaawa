@@ -1,14 +1,16 @@
 import { siteConfig } from "@/config/site";
 import { resolveSitePath } from "@/content/routes";
-import { tourArchive } from "@/content/tour-archive";
+import { archiveLabels, tourArchive } from "@/content/tour-archive";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
 import { ArchiveCard } from "./archive-card";
+import { listTourCards } from "../server/tours.service";
 import { ArchiveGrid } from "./archive-grid";
 
 /** "Our Tours" listing — shared by /tours/ and the /tours/page/<n>/ URLs (which repeat it, as on the live site). */
-export function TourArchiveView() {
-  const { heading, cards, perPage, loadMoreLabel } = tourArchive;
+export async function TourArchiveView() {
+  const { heading, perPage, loadMoreLabel } = tourArchive;
+  const cards = await listTourCards();
 
   return (
     <SiteShell section="/tours/" taxiLinks>
@@ -31,7 +33,7 @@ export function TourArchiveView() {
           perPage={perPage}
           loadMoreLabel={loadMoreLabel}
           cards={cards.map((card) => (
-            <ArchiveCard key={card.href} card={card} href={resolveSitePath(card.href)} />
+            <ArchiveCard key={card.slug} card={card} href={resolveSitePath(card.href)} labels={archiveLabels} />
           ))}
         />
       </section>
