@@ -19,6 +19,8 @@ const TABS = [
   { id: "enquiry", label: "Enquiries" },
   { id: "cab_enquiry", label: "Cab enquiries" },
   { id: "experience", label: "Experiences" },
+  { id: "destination", label: "Destinations" },
+  { id: "tour", label: "Tours" },
   { id: "staff", label: "Staff" },
 ];
 

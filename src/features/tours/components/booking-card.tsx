@@ -6,7 +6,7 @@
  * Tiers are native radio inputs styled as a segmented control.
  */
 import { useId, useState } from "react";
-import type { PriceTier } from "@/content/tours";
+import type { PriceTier } from "@/content/tours/schema";
 import { ArrowRightIcon, WhatsAppIcon } from "@/ui/icons";
 
 type BookingCardProps = {

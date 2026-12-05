@@ -1,17 +1,23 @@
 import Image from "next/image";
 import Link from "next/link";
 import { resolveSitePath } from "@/content/routes";
-import { destinationPath, destinationSlugs } from "@/content/destinations/slugs";
 import { home } from "@/content/home";
 import { SiteSearch } from "@/features/search/components/site-search";
 import { HeaderShell } from "./header-shell";
 
+const DESTINATIONS_HOME = "/destinations/";
+
 export function SiteHeader({ section }: { section: string }) {
   const { nav, brand } = home;
-  // The old site's menu (Home, Tours, Cabs) plus Destinations after Home. With one
-  // published destination the link opens it; a list comes when there are more.
+  // The old site's menu (Home, Tours, Cabs) plus Destinations after Home, which opens
+  // the list of destinations (app/destinations/page.tsx).
+  //
+  // The link is a fixed address. The header must not read the database: it is in
+  // every page's shared shell, so cached data here would make every page with an address
+  // parameter (/tours/<slug>/, /cars/<slug>/…) rebuild that shell when destinations change,
+  // which fails (500).
   const [first, ...rest] = nav;
-  const destinations = { label: "Destinations", href: destinationPath(destinationSlugs[0]) };
+  const destinations = { label: "Destinations", href: DESTINATIONS_HOME };
   const items = [first, destinations, ...rest];
 
   return (

@@ -18,6 +18,11 @@ export type Path = readonly (string | number)[];
 
 type Ctx = {
   data: unknown;
+  /**
+   * Sets the value at `path`. Pass a function to compute it from the latest value
+   * (lists and tables, so quick clicks in a row each see the previous change).
+   * Form values are never functions themselves.
+   */
   set: (path: Path, value: unknown) => void;
   errors: Record<string, string>;
   disabled: boolean;
@@ -26,7 +31,8 @@ type Ctx = {
 const EditorContext = createContext<Ctx | null>(null);
 export const EditorProvider = EditorContext.Provider;
 
-function useEditor(): Ctx {
+/** The form's state, for custom fields (the block editor). */
+export function useEditor(): Ctx {
   const ctx = use(EditorContext);
   if (!ctx) throw new Error("Form fields must be inside <EditorProvider>.");
   return ctx;
@@ -89,11 +95,29 @@ export function FieldShell({ id, label, hint, error, wide, children }: { id: str
   );
 }
 
-const describedBy = (id: string, error?: string, hint?: string) => (error ? `${id}-error` : hint ? `${id}-hint` : undefined);
+export const describedBy = (id: string, error?: string, hint?: string) => (error ? `${id}-error` : hint ? `${id}-hint` : undefined);
 
-/** One line of text. `optional`: an empty box removes the value. */
-export function Text({ path, label, hint, optional, placeholder, wide, maxLength }: { path: Path; label: string; hint?: string; optional?: boolean; placeholder?: string; wide?: boolean; maxLength?: number }) {
-  const f = useField<string>(path);
+/** One line of text. `optional`: an empty box removes the value. `nullable`: an empty box saves null. */
+export function Text({
+  path,
+  label,
+  hint,
+  optional,
+  nullable,
+  placeholder,
+  wide,
+  maxLength,
+}: {
+  path: Path;
+  label: string;
+  hint?: string;
+  optional?: boolean;
+  nullable?: boolean;
+  placeholder?: string;
+  wide?: boolean;
+  maxLength?: number;
+}) {
+  const f = useField<string | null>(path);
   const value = f.value ?? "";
   const shownHint = maxLength ? `${hint ? `${hint} ` : ""}${value.length}/${maxLength} characters.` : hint;
   return (
@@ -103,7 +127,7 @@ export function Text({ path, label, hint, optional, placeholder, wide, maxLength
         value={value}
         placeholder={placeholder}
         disabled={f.disabled}
-        onChange={(e) => f.set(optional && e.target.value === "" ? undefined : e.target.value)}
+        onChange={(e) => f.set(e.target.value === "" && (optional || nullable) ? (nullable ? null : undefined) : e.target.value)}
         aria-invalid={Boolean(f.error)}
         aria-describedby={describedBy(f.id, f.error, shownHint)}
         className={inputClass(Boolean(f.error))}
@@ -112,7 +136,7 @@ export function Text({ path, label, hint, optional, placeholder, wide, maxLength
   );
 }
 
-const textareaClass = (invalid: boolean) => `${inputClass(invalid)} h-auto min-h-24 py-3 leading-relaxed`;
+export const textareaClass = (invalid: boolean) => `${inputClass(invalid)} h-auto min-h-24 py-3 leading-relaxed`;
 
 /** Several lines of text, kept as one value. */
 export function LongText({ path, label, hint, optional, rows = 4, wide = true, maxLength }: { path: Path; label: string; hint?: string; optional?: boolean; rows?: number; wide?: boolean; maxLength?: number }) {
@@ -139,10 +163,29 @@ export function LongText({ path, label, hint, optional, rows = 4, wide = true, m
  * A number. Empty = no value (left out if `optional`, else an error on save).
  * What was typed is kept while it isn't a number yet (e.g. "4."), so typing isn't fought.
  */
-export function NumberField({ path, label, hint, optional, step = 1, min, prefix }: { path: Path; label: string; hint?: string; optional?: boolean; step?: number; min?: number; prefix?: string }) {
-  const f = useField<number>(path);
+export function NumberField({
+  path,
+  label,
+  hint,
+  optional,
+  nullable,
+  step = 1,
+  min,
+  prefix,
+}: {
+  path: Path;
+  label: string;
+  hint?: string;
+  optional?: boolean;
+  /** An empty box saves null. */
+  nullable?: boolean;
+  step?: number;
+  min?: number;
+  prefix?: string;
+}) {
+  const f = useField<number | null>(path);
   const [draft, setDraft] = useState<string | null>(null);
-  const shown = draft !== null && Number(draft) === f.value ? draft : f.value === undefined || Number.isNaN(f.value) ? (draft ?? "") : String(f.value);
+  const shown = draft !== null && Number(draft) === f.value ? draft : f.value === undefined || f.value === null || Number.isNaN(f.value) ? (draft ?? "") : String(f.value);
   return (
     <FieldShell id={f.id} label={label} hint={hint} error={f.error}>
       <div className="relative">
@@ -155,7 +198,7 @@ export function NumberField({ path, label, hint, optional, step = 1, min, prefix
           onChange={(e) => {
             const raw = e.target.value.trim();
             setDraft(raw);
-            if (raw === "") f.set(optional ? undefined : Number.NaN);
+            if (raw === "") f.set(nullable ? null : optional ? undefined : Number.NaN);
             else f.set(Number(raw));
           }}
           aria-invalid={Boolean(f.error)}
@@ -362,7 +405,8 @@ export function List<T>({
   );
 }
 
-function IconButton({ label, onClick, disabled, danger, children }: { label: string; onClick: () => void; disabled?: boolean; danger?: boolean; children: React.ReactNode }) {
+/** A small square icon button (move, remove…). */
+export function IconButton({ label, onClick, disabled, danger, children }: { label: string; onClick: () => void; disabled?: boolean; danger?: boolean; children: React.ReactNode }) {
   return (
     <button
       type="button"
@@ -377,14 +421,18 @@ function IconButton({ label, onClick, disabled, danger, children }: { label: str
   );
 }
 
-/** An optional part (a meeting point, a reply): a tick box adds or removes it. */
-export function Optional<T>({ path, label, make, children }: { path: Path; label: string; make: () => T; children: React.ReactNode }) {
+/**
+ * An optional part (a meeting point, a reply): a tick box adds or removes it.
+ * `nullable`: removing saves null (for parts the schema keeps as null when absent).
+ */
+export function Optional<T>({ path, label, make, nullable, children }: { path: Path; label: string; make: () => T; nullable?: boolean; children: React.ReactNode }) {
   const { data, set, disabled } = useEditor();
-  const present = getAt(data, path) !== undefined;
+  const value = getAt(data, path);
+  const present = value !== undefined && value !== null;
   return (
     <div className="flex flex-col gap-4 sm:col-span-2">
       <label className="flex w-fit cursor-pointer items-center gap-3 has-[:disabled]:cursor-not-allowed">
-        <input type="checkbox" checked={present} disabled={disabled} onChange={(e) => set(path, e.target.checked ? make() : undefined)} className="size-4 accent-river" />
+        <input type="checkbox" checked={present} disabled={disabled} onChange={(e) => set(path, e.target.checked ? make() : nullable ? null : undefined)} className="size-4 accent-river" />
         <span className={labelClass}>{label}</span>
       </label>
       {present ? <div className="grid gap-5 rounded-xl border border-ink/10 bg-fog/30 p-4 sm:grid-cols-2">{children}</div> : null}
@@ -410,5 +458,51 @@ export function ImageFields({ path, label = "Photo" }: { path: Path; label?: str
         <Text path={[...path, "alt"]} label="Description for screen readers" />
       </div>
     </div>
+  );
+}
+
+/**
+ * Pick any number from a fixed list (e.g. a tour's themes from the destination's own
+ * theme list), as tick boxes. Saves the chosen ids in the list's order. A saved id
+ * that is no longer in the list stays visible, marked, so it can be unticked.
+ */
+export function Choices({ path, label, hint, options }: { path: Path; label: string; hint?: string; options: readonly { value: string; label: string }[] }) {
+  const f = useField<string[]>(path);
+  const { errors } = useEditor();
+  const chosen = f.value ?? [];
+  const known = new Set(options.map((o) => o.value));
+  const all = [...options, ...chosen.filter((v) => !known.has(v)).map((v) => ({ value: v, label: `${v} (not in the list)` }))];
+  const error = f.error ?? Object.entries(errors).find(([k]) => k.startsWith(`${pathKey(path)}.`))?.[1];
+  const toggle = (value: string, on: boolean) => {
+    const next = new Set(chosen);
+    if (on) next.add(value);
+    else next.delete(value);
+    f.set(all.map((o) => o.value).filter((v) => next.has(v)));
+  };
+  return (
+    <fieldset id={f.id} tabIndex={-1} className="flex min-w-0 flex-col gap-2 sm:col-span-2">
+      <legend className={`${labelClass} mb-1`}>{label}</legend>
+      {all.length ? (
+        <div className="flex flex-wrap gap-2">
+          {all.map((o) => {
+            const on = chosen.includes(o.value);
+            return (
+              <label
+                key={o.value}
+                className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[0.88rem] transition-colors has-[:disabled]:cursor-not-allowed has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-mandarin ${
+                  on ? "border-river bg-river/8 text-ink" : "border-ink/15 text-moss hover:border-ink/30"
+                } ${known.has(o.value) ? "" : "border-alert/40 text-alert"}`}
+              >
+                <input type="checkbox" checked={on} disabled={f.disabled} onChange={(e) => toggle(o.value, e.target.checked)} className="size-3.5 accent-river" />
+                {o.label}
+              </label>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="text-[0.85rem] text-moss">Nothing to choose from yet.</p>
+      )}
+      {error ? <p className="text-[0.85rem] text-alert">{error}</p> : hint ? <p className="text-[0.82rem] text-moss">{hint}</p> : null}
+    </fieldset>
   );
 }

@@ -1,6 +1,8 @@
 import Image from "next/image";
 import type { CabBlock, CabTableCell } from "@/content/cabs";
 import { resolveSitePath } from "@/content/routes";
+import { shortDuration, tourSlugFromHref } from "@/content/tours/slugs";
+import { liveTourCardsBySlug } from "@/features/tours/server/tours.service";
 import { Inline } from "@/features/tours/components/content-blocks";
 import { TourCard } from "@/features/tours/components/tour-card";
 import { ArrowUpRightIcon, ChevronDownIcon } from "@/ui/icons";
@@ -12,14 +14,46 @@ import { LEAF } from "@/ui/shape";
  * HTML — and every link went through the sync whitelist + route resolver.
  * Prose sits in a readable column; tables, rails and cards may run wider.
  */
-export function CabBlocks({ blocks }: { blocks: CabBlock[] }) {
+export async function CabBlocks({ blocks }: { blocks: CabBlock[] }) {
+  const shown = await withLiveTours(blocks);
   return (
     <div className="flex flex-col gap-6">
-      {blocks.map((block, i) => (
+      {shown.map((block, i) => (
         <BlockView key={i} block={block} />
       ))}
     </div>
   );
+}
+
+/**
+ * Tour cards show the tour's own title, photo, duration ("10D/9N") and price; the
+ * cab page only picks which tours. Tours that aren't published are left out, and a
+ * card group with none left is hidden.
+ */
+async function withLiveTours(blocks: CabBlock[]): Promise<CabBlock[]> {
+  if (!blocks.some((b) => b.type === "cards")) return blocks;
+  const live = await liveTourCardsBySlug();
+  return blocks.flatMap<CabBlock>((block) => {
+    if (block.type !== "cards") return [block];
+    const items = block.items.flatMap((item) => {
+      const slug = tourSlugFromHref(item.href);
+      if (!slug) return [item];
+      const card = live.get(slug);
+      if (!card) return [];
+      const rest = { ...item };
+      delete rest.price;
+      return [
+        {
+          ...rest,
+          title: card.title,
+          image: card.image,
+          duration: card.duration ? shortDuration(card.duration) : "",
+          ...(card.price && { price: { label: "", amount: card.price.amount, unit: "" } }),
+        },
+      ];
+    });
+    return items.length ? [{ ...block, items }] : [];
+  });
 }
 
 const PROSE = "mx-auto w-full max-w-[46rem]";

@@ -1,12 +1,11 @@
 import "server-only";
-import { isDeepStrictEqual } from "node:util";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { experienceSchema, type Experience, type ExperienceCard } from "@/content/experiences/schema";
-import type { AuditChange } from "@/features/audit/audit.types";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { hasPermission } from "@/server/auth/permissions";
 import type { Prisma } from "@/generated/prisma/client";
+import { contentChanges } from "@/server/content/content-changes";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
 import { getDb } from "@/server/db/prisma";
@@ -104,6 +103,14 @@ function searchColumns(content: Omit<Experience, "slug">): { title: string; loca
 const asJson = (content: Omit<Experience, "slug">) => content as unknown as Prisma.InputJsonValue;
 
 const statusOf = (s: string): AdminExperienceStatus => ((EXPERIENCE_STATUS_LIST as readonly string[]).includes(s) ? (s as AdminExperienceStatus) : "draft");
+
+/** How many experiences are published and how many are drafts, for the dashboard. */
+export async function experienceCounts(user: SessionUser): Promise<{ published: number; draft: number }> {
+  if (!hasPermission(user, "experiences:view")) throw ApiError.forbidden();
+  const db = getDb();
+  const [published, draft] = await Promise.all([db.experience.count({ where: { status: "published" } }), db.experience.count({ where: { status: "draft" } })]);
+  return { published, draft };
+}
 
 /** One page of experiences for the admin list, with a count per status. */
 export async function listExperiencesAdmin(user: SessionUser, query: ListQuery<AdminExperienceStatus>): Promise<Paged<AdminExperienceRow>> {
@@ -284,32 +291,9 @@ function toAdmin(d: StoredExperience): AdminExperience {
   };
 }
 
-/**
- * What changed, one entry per top-level field, for the audit log. Text and
- * numbers show before → after; lists show their size; nested parts that kept
- * their size are listed as "edited".
- */
-function contentChanges(before: Record<string, unknown>, after: Record<string, unknown>): AuditChange[] {
-  const keys = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after)])];
-  return keys.flatMap((field): AuditChange[] => {
-    const b = before?.[field];
-    const a = after[field];
-    if (isDeepStrictEqual(b, a)) return [];
-    if (isPlain(b) && isPlain(a)) return [{ field, before: plain(b), after: plain(a) }];
-    if (Array.isArray(b) && Array.isArray(a) && b.length !== a.length) {
-      return [{ field, before: count(b.length), after: count(a.length) }];
-    }
-    return [{ field, before: null, after: "edited" }];
-  });
-}
-
 /** What is stored in `content`: the experience without its slug (kept beside it). */
 function withoutSlug(experience: Experience): Omit<Experience, "slug"> {
   const content: Partial<Experience> = { ...experience };
   delete content.slug;
   return content as Omit<Experience, "slug">;
 }
-
-const isPlain = (v: unknown) => v === undefined || v === null || ["string", "number", "boolean"].includes(typeof v);
-const plain = (v: unknown) => (v === undefined || v === null || v === "" ? null : String(v));
-const count = (n: number) => `${n} item${n === 1 ? "" : "s"}`;

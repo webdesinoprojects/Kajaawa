@@ -9,6 +9,8 @@ const TARGET_PATHS: Record<AuditTargetType, string> = {
   cab_enquiry: ADMIN_PATHS.cabEnquiries,
   staff: ADMIN_PATHS.staff,
   experience: ADMIN_PATHS.experiences,
+  destination: ADMIN_PATHS.destinations,
+  tour: ADMIN_PATHS.tours,
 };
 
 /**

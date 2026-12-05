@@ -1,7 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { home } from "@/content/home";
-import { tourTitle } from "@/content/tours";
+import { tourTitle } from "@/features/tours/server/tours.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { hasPermission } from "@/server/auth/permissions";
 import { diffFields, recordAudit } from "@/features/audit/server/audit.service";
@@ -61,9 +61,10 @@ export async function createEnquiry(raw: unknown, clientKey: string): Promise<Cr
     throw ApiError.rateLimited(limit.retryAfterSec, `Too many enquiries in a short time. ${PHONE_FALLBACK}`);
   }
 
-  // 4. The browser only says which tour (a slug). The title comes from our own data,
-  //    so nobody can submit a made-up tour name. Unknown slugs are dropped.
-  const title = input.tourSlug ? tourTitle(input.tourSlug) : null;
+  // 4. The browser only says which tour (a slug). The title comes from the published
+  //    tour in the database, so nobody can submit a made-up tour name. Unknown and
+  //    unpublished slugs are dropped (the enquiry is saved as a general query).
+  const title = input.tourSlug ? await tourTitle(input.tourSlug) : null;
 
   // 5. The database client. Missing settings mean we cannot save.
   let db;

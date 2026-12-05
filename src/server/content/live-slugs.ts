@@ -3,12 +3,12 @@
  *
  * The proxy never touches the database (by design, see proxy.ts), so it asks this
  * app's own /api/content/live-slugs/ route and keeps the answer in memory for
- * REFRESH_MS. After that a fresh one loads in the background; a request waits for
- * it only when the old answer would be "not found".
+ * REFRESH_MS. After that a fresh one loads in the background. When the answer would
+ * be "not found", the request asks again right away (at most once every RECHECK_MS,
+ * so unknown URLs can't make it ask on every hit) and waits for that answer.
  *
  * So a page published in the admin is reachable at once, and an unpublished one
- * gets its 404 here within about REFRESH_MS (the page itself already answers 404
- * before that). If the lists can't be read (app starting, database
+ * gets its 404 here within about REFRESH_MS. If the lists can't be read (app starting, database
  * down), every slug counts as known: the page itself then decides (it shows the
  * not-found page if the record doesn't exist), which is better than 404-ing real
  * pages.
@@ -16,10 +16,12 @@
  * No server-only imports: the proxy is bundled apart from the app.
  */
 
-type LiveSlugs = { experiences: ReadonlySet<string> };
-type Kind = keyof LiveSlugs;
+type Kind = "tours" | "experiences" | "destinations" | "attractions";
+type LiveSlugs = Record<Kind, ReadonlySet<string>>;
 
 const REFRESH_MS = 15_000;
+/** "Not found" answers older than this are checked again before a 404. */
+const RECHECK_MS = 2_000;
 const FETCH_TIMEOUT_MS = 3_000;
 
 const store = globalThis as typeof globalThis & {
@@ -32,12 +34,14 @@ const state = (store.__kajaawaLiveSlugs ??= { at: 0, slugs: null, loading: null 
  * `origin` is this app's own internal address (see proxy.ts for why plain http).
  */
 export async function isLiveSlug(kind: Kind, slug: string, origin: string): Promise<boolean> {
-  const stale = Date.now() - state.at > REFRESH_MS;
-  if (stale && !state.loading) state.loading = load(origin);
-  // Wait for the fresh answer only when the old one would say "not found" (or there is
-  // none yet): a page published a moment ago must never get a false 404. A page
-  // unpublished a moment ago may pass for a few seconds; its page then answers 404 itself.
+  const age = Date.now() - state.at;
   const known = state.slugs?.[kind].has(slug);
+  // Not on the list (or no list yet): ask again unless the list is only a moment old, and
+  // wait for it, so a page published a moment ago never gets a false 404. Otherwise refresh
+  // in the background once the list is old; a page unpublished a moment ago may pass for a
+  // few seconds.
+  const due = known ? age > REFRESH_MS : age > RECHECK_MS;
+  if (due && !state.loading) state.loading = load(origin);
   if (!known && state.loading) await state.loading;
   return state.slugs ? state.slugs[kind].has(slug) : true;
 }
@@ -49,14 +53,18 @@ async function load(origin: string): Promise<void> {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const body = (await res.json()) as { experiences?: unknown };
-    if (!Array.isArray(body.experiences)) throw new Error("Unexpected answer");
-    state.slugs = { experiences: new Set(body.experiences.filter((s): s is string => typeof s === "string")) };
+    const body = (await res.json()) as Partial<Record<Kind, unknown>>;
+    const set = (kind: Kind) => {
+      const list = body[kind];
+      if (!Array.isArray(list)) throw new Error("Unexpected answer");
+      return new Set(list.filter((s): s is string => typeof s === "string"));
+    };
+    state.slugs = { tours: set("tours"), experiences: set("experiences"), destinations: set("destinations"), attractions: set("attractions") };
     state.at = Date.now();
   } catch (error) {
     // Keep the last good answer (or none); try again on the next request after a short pause.
     console.error("[proxy] Could not read the live content slugs:", error);
-    state.at = Date.now() - REFRESH_MS + 2_000;
+    state.at = Date.now() - REFRESH_MS + RECHECK_MS;
   } finally {
     state.loading = null;
   }

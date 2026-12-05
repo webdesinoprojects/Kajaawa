@@ -7,7 +7,7 @@
  */
 import { ADMIN_PATHS } from "@/config/admin";
 
-export type NavId = "dashboard" | "enquiries" | "cab-enquiries" | "experiences" | "staff" | "activity";
+export type NavId = "dashboard" | "enquiries" | "cab-enquiries" | "experiences" | "destinations" | "tours" | "staff" | "activity";
 
 export type NavItem = { id: NavId; label: string; href: string; ready: boolean };
 
@@ -16,6 +16,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "enquiries", label: "Enquiries", href: ADMIN_PATHS.enquiries, ready: true },
   { id: "cab-enquiries", label: "Cab enquiries", href: ADMIN_PATHS.cabEnquiries, ready: true },
   { id: "experiences", label: "Experiences", href: ADMIN_PATHS.experiences, ready: true },
+  { id: "destinations", label: "Destinations", href: ADMIN_PATHS.destinations, ready: true },
+  { id: "tours", label: "Tours", href: ADMIN_PATHS.tours, ready: true },
   { id: "staff", label: "Staff", href: ADMIN_PATHS.staff, ready: true },
   { id: "activity", label: "Activity", href: ADMIN_PATHS.activity, ready: true },
 ];

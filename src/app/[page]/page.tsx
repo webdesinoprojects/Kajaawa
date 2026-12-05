@@ -5,6 +5,13 @@ import { legacyMetadata } from "@/features/pages/server/legacy-metadata";
 import { LegacyPageView } from "@/features/pages/components/legacy-page-view";
 
 /**
+ * The whole page is built from its address (`params`), and each address is prerendered
+ * on its own. A click to it waits for that page instead of showing a loading skeleton
+ * first; this tells Next's dev "instant navigation" check that this is intended.
+ */
+export const instant = false;
+
+/**
  * The old site's top-level pages (/shillong-tourism/, /about-us/, …), each at its
  * exact URL. Every one is prerendered; unknown paths 404 in src/proxy.ts.
  */

@@ -1,5 +1,5 @@
 import { resolveSitePath } from "@/content/routes";
-import type { ContentBlock, InlineRun } from "@/content/tours";
+import type { ContentBlock, InlineRun } from "@/content/tours/schema";
 
 /**
  * Renders snapshot text blocks. No raw HTML is ever injected: every string is

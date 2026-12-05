@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
-import { home } from "@/content/home";
-import { getTour, listTourSlugs, type Tour } from "@/content/tours";
+import { home, siteShareImage } from "@/content/home";
+import type { Tour } from "@/content/tours/schema";
+import { tourPath } from "@/content/tours/slugs";
 import { EnquiryDialog } from "@/features/enquiry/components/enquiry-dialog";
 import { EnquirySection } from "@/features/enquiry/components/enquiry-section";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
@@ -10,28 +11,39 @@ import { BookingCard } from "@/features/tours/components/booking-card";
 import { Faq, Inclusions, Policies, RelatedTours, Reviews, TourGallery } from "@/features/tours/components/tour-details";
 import { TourHero } from "@/features/tours/components/tour-hero";
 import { MainSectionView } from "@/features/tours/components/tour-sections";
+import { getTour, getTourCards, listLiveTourSlugs } from "@/features/tours/server/tours.service";
 import { JsonLd } from "@/ui/json-ld";
 
-/** Every live tour is prerendered at build time. */
+/**
+ * The whole page is built from its address (`params`), and each address is prerendered
+ * on its own. A click to it waits for that page instead of showing a loading skeleton
+ * first; this tells Next's dev "instant navigation" check that this is intended.
+ */
+export const instant = false;
+
+/** Every published tour is prerendered at build time; one published later renders on its first visit. */
 export async function generateStaticParams() {
-  return listTourSlugs().map((slug) => ({ slug }));
+  return (await listLiveTourSlugs()).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/tours/[slug]">): Promise<Metadata> {
   const tour = await getTour((await params).slug);
   if (!tour) return {};
+  // Link previews: the tour's share photo, else its first photo, else the site's
+  // default (this openGraph replaces the layout's, so it must always name one).
+  const share = tour.seo.ogImage ?? tour.gallery[0]?.src;
   // Title and description are the live page's own (Yoast), word for word.
   return {
     title: tour.seo.title,
     description: tour.seo.description,
-    alternates: { canonical: tour.url },
+    alternates: { canonical: tourPath(tour.slug) },
     openGraph: {
       type: "article",
-      url: tour.url,
+      url: tourPath(tour.slug),
       siteName: siteConfig.name,
       title: tour.seo.title,
       description: tour.seo.description,
-      ...(tour.seo.ogImage && { images: [{ url: tour.seo.ogImage }] }),
+      images: [share ? { url: share } : siteShareImage],
       locale: "en_US",
     },
     twitter: { card: "summary_large_image" },
@@ -41,6 +53,7 @@ export async function generateMetadata({ params }: PageProps<"/tours/[slug]">): 
 export default async function TourPage({ params }: PageProps<"/tours/[slug]">) {
   const tour = await getTour((await params).slug);
   if (!tour) notFound();
+  const related = tour.related ? await getTourCards(tour.related.slugs.filter((s) => s !== tour.slug)) : [];
 
   const [homeCrumb, toursCrumb] = home.nav;
   const crumbs = [homeCrumb, toursCrumb].filter(Boolean).map((n) => ({ label: n.label, href: n.href }));
@@ -75,9 +88,9 @@ export default async function TourPage({ params }: PageProps<"/tours/[slug]">) {
         {tour.faq ? <Faq data={tour.faq} /> : null}
       </div>
 
-      {tour.related?.items.length ? (
+      {tour.related && related.length ? (
         <div className="bg-cloud py-24 md:py-32">
-          <RelatedTours data={tour.related} />
+          <RelatedTours title={tour.related.title} cards={related} />
         </div>
       ) : null}
 
@@ -100,7 +113,7 @@ export default async function TourPage({ params }: PageProps<"/tours/[slug]">) {
 
 /** Breadcrumb + FAQ data, as the live pages publish (Yoast). */
 function structuredData(tour: Tour, crumbs: { label: string; href: string }[]) {
-  const url = `${siteConfig.url}${tour.url}`;
+  const url = `${siteConfig.url}${tourPath(tour.slug)}`;
   const graph: object[] = [
     {
       "@type": "BreadcrumbList",

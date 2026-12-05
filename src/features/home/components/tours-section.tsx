@@ -1,17 +1,52 @@
-import { home } from "@/content/home";
+import { home, type TourCollection } from "@/content/home";
+import { shortDuration, tourSlugFromHref } from "@/content/tours/slugs";
 import { TourCard } from "@/features/tours/components/tour-card";
+import { liveTourCardsBySlug, type TourListCard } from "@/features/tours/server/tours.service";
 import { TourCollections } from "./tour-collections";
 
-export function ToursSection() {
+/**
+ * The home page picks which tours each rail shows (`home.snapshot.json`); what a card
+ * says (title, photo, duration, price) comes from the tour itself. Tours that aren't
+ * published are left out, and a rail with none left is hidden.
+ */
+async function withLiveTours(collections: TourCollection[]): Promise<TourCollection[]> {
+  const live = await liveTourCardsBySlug();
+  return collections
+    .map((c) => ({
+      ...c,
+      items: c.items.flatMap((item) => {
+        const slug = tourSlugFromHref(item.href);
+        if (!slug) return [item];
+        const card = live.get(slug);
+        return card ? [homeCard(card, item.href)] : [];
+      }),
+    }))
+    .filter((c) => c.items.length > 0);
+}
+
+/** The home cards' short form: "10D/9N" and the amount only. */
+function homeCard(card: TourListCard, href: string): TourCollection["items"][number] {
+  return {
+    title: card.title,
+    href,
+    image: card.image,
+    ...(card.duration && { duration: shortDuration(card.duration) }),
+    ...(card.price && { price: card.price.amount }),
+  };
+}
+
+export async function ToursSection() {
+  const collections = await withLiveTours(home.tourCollections);
   return (
     <section id="tours" aria-label="Tour packages" className="scroll-mt-24 pb-24 md:pb-36">
-      <TourCollections collections={home.tourCollections} />
+      <TourCollections collections={collections} />
     </section>
   );
 }
 
-export function DayToursSection() {
-  const { dayTours } = home;
+export async function DayToursSection() {
+  const [dayTours] = await withLiveTours([home.dayTours]);
+  if (!dayTours) return null;
 
   return (
     <section aria-labelledby="day-tours-title" className="bg-river py-24 text-cloud md:py-36">
