@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
 import { boxConfig } from "@/content/cab-booking";
-import { getDestination, getHubCabs, listDestinationSlugs } from "@/content/destinations";
+import { getDestination, getHubCabs, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
 import { destinationPath, destinationSectionPath } from "@/content/destinations/slugs";
 import { resolveSitePath } from "@/content/routes";
 import { BookingBox } from "@/features/cab-booking/components/booking-box";
@@ -20,8 +20,16 @@ import { EnquirySection } from "@/features/enquiry/components/enquiry-section";
 import { TagGroups } from "@/features/experiences/components/tag-groups";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 
+/**
+ * The whole page is built from its address (`params`), and each address is prerendered
+ * on its own. A click to it waits for that page instead of showing a loading skeleton
+ * first; this tells Next's dev "instant navigation" check that this is intended.
+ */
+export const instant = false;
+
 export async function generateStaticParams() {
-  return listDestinationSlugs().map((slug) => ({ slug }));
+  // Published destinations are built ahead; one published later renders on its first visit.
+  return (await listLiveDestinationSlugs()).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/destinations/[slug]/cabs">): Promise<Metadata> {

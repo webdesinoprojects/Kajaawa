@@ -1,0 +1,60 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ADMIN_PATHS } from "@/config/admin";
+import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton";
+import { formatDateTime } from "@/features/admin-shell/format";
+import { HistoryPanel } from "@/features/audit/components/history-panel";
+import { requirePermission } from "@/features/auth/server/guards";
+import { TourEditor } from "@/features/tours/components/editor/tour-editor";
+import { getTourAdmin, tourOptions } from "@/features/tours/server/tours.service";
+import { hasPermission } from "@/server/auth/permissions";
+import { ApiError } from "@/server/utils/api-error";
+import { ArrowLeftIcon } from "@/ui/icons";
+
+export const metadata: Metadata = { title: "Edit tour" };
+
+/** <ADMIN_BASE>/tours/:id/: edit every part of a tour and its card; publish or unpublish. Needs tours:view (edit to change). */
+export default function TourPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={<PanelSkeleton />}>
+      <TourView params={params} />
+    </Suspense>
+  );
+}
+
+async function TourView({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requirePermission("tours:view");
+  const { id } = await params;
+  const [record, options] = await Promise.all([
+    getTourAdmin(user, id).catch((error: unknown) => {
+      if (error instanceof ApiError && error.statusCode === 404) notFound();
+      throw error;
+    }),
+    tourOptions(user),
+  ]);
+
+  return (
+    <div>
+      <div className="mx-auto max-w-6xl">
+        <Link href={ADMIN_PATHS.tours} className="inline-flex items-center gap-1.5 text-[0.9rem] text-moss hover:text-ink">
+          <ArrowLeftIcon />
+          Tours
+        </Link>
+        <h1 className="mt-3 font-display text-[clamp(1.6rem,3vw,2.3rem)] leading-tight font-bold tracking-[-0.03em]">{record.tour.title || record.slug}</h1>
+        <p className="mt-1 mb-6 text-[0.9rem] text-moss">
+          Last saved {formatDateTime(record.updatedAt)}
+          {record.updatedBy ? ` by ${record.updatedBy}` : " (imported from the JSON files)"}
+        </p>
+      </div>
+
+      {/* The editor keeps its own state after a save (it gets the saved record back), so it isn't remounted. */}
+      <TourEditor key={record.id} initial={record} canEdit={hasPermission(user, "tours:edit")} tours={options} />
+
+      <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
+        <HistoryPanel user={user} type="tour" id={record.id} />
+      </div>
+    </div>
+  );
+}

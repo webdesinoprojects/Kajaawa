@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
-import { getDestination, listDestinationSlugs } from "@/content/destinations";
+import { getDestination, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
 import type { Destination } from "@/content/destinations/schema";
 import { destinationPath, destinationSectionPath } from "@/content/destinations/slugs";
 import { experiencePath } from "@/content/experiences/slugs";
@@ -22,8 +22,16 @@ import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
 import { Rail } from "@/ui/rail";
 
+/**
+ * The whole page is built from its address (`params`), and each address is prerendered
+ * on its own. A click to it waits for that page instead of showing a loading skeleton
+ * first; this tells Next's dev "instant navigation" check that this is intended.
+ */
+export const instant = false;
+
 export async function generateStaticParams() {
-  return listDestinationSlugs().map((slug) => ({ slug }));
+  // Published destinations are built ahead; one published later renders on its first visit.
+  return (await listLiveDestinationSlugs()).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/destinations/[slug]/experiences">): Promise<Metadata> {
@@ -91,7 +99,6 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
           </StickyTabs>
         }
       />
-
 
       {top.length ? (
         <section className="pt-20 md:pt-24">

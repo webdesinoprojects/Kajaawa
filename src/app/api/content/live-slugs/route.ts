@@ -1,5 +1,7 @@
 import { connection } from "next/server";
+import { listLiveDestinations } from "@/features/destinations/server/destinations.service";
 import { listLiveExperienceSlugs } from "@/features/experiences/server/experiences.service";
+import { listLiveTourSlugs } from "@/features/tours/server/tours.service";
 
 /**
  * GET /api/content/live-slugs/: which content pages exist right now (slugs of
@@ -13,6 +15,9 @@ import { listLiveExperienceSlugs } from "@/features/experiences/server/experienc
 export async function GET(): Promise<Response> {
   // Always answer at request time; never frozen into the build.
   await connection();
-  const experiences = await listLiveExperienceSlugs();
-  return Response.json({ experiences }, { headers: { "Cache-Control": "no-store" } });
+  const [tours, experiences, live] = await Promise.all([listLiveTourSlugs(), listLiveExperienceSlugs(), listLiveDestinations()]);
+  const destinations = live.map((d) => d.slug);
+  // Attractions as "<destination>/<attraction>", the way their URLs pair them.
+  const attractions = live.flatMap((d) => d.attractions.map((a) => `${d.slug}/${a}`));
+  return Response.json({ tours, experiences, destinations, attractions }, { headers: { "Cache-Control": "no-store" } });
 }

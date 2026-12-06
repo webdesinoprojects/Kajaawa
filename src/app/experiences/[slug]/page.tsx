@@ -5,6 +5,7 @@ import type { Experience } from "@/content/experiences/schema";
 import { destinationPathForRegion } from "@/content/destinations/slugs";
 import { experiencePath } from "@/content/experiences/slugs";
 import { resolveSitePath } from "@/content/routes";
+import { listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
 import { EnquiryDialog } from "@/features/enquiry/components/enquiry-dialog";
 import { EnquirySection } from "@/features/enquiry/components/enquiry-section";
 import { ExperienceCard } from "@/features/experiences/components/experience-card";
@@ -24,6 +25,13 @@ import { TagGroups } from "@/features/experiences/components/tag-groups";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
 import { Rail } from "@/ui/rail";
+
+/**
+ * The whole page is built from its address (`params`), and each address is prerendered
+ * on its own. A click to it waits for that page instead of showing a loading skeleton
+ * first; this tells Next's dev "instant navigation" check that this is intended.
+ */
+export const instant = false;
 
 /** Published experiences are built ahead; ones published later render on their first visit. */
 export async function generateStaticParams() {
@@ -61,7 +69,7 @@ export default async function ExperiencePage({ params }: PageProps<"/experiences
   const crumbs = [
     { label: "Home", href: "/" },
     // The region's hub once it is published, else the tours archive.
-    { label: experience.location.region, href: destinationPathForRegion(experience.location.region) ?? "/tours/" },
+    { label: experience.location.region, href: destinationPathForRegion(experience.location.region, await listLiveDestinationSlugs()) ?? "/tours/" },
   ];
   const tagGroups = experience.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
 

@@ -1,8 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
+import { siteShareImage } from "@/content/home";
 import { archivePageNumbers, tourArchive } from "@/content/tour-archive";
 import { TourArchiveView } from "@/features/tours/components/tour-archive-view";
+
+/**
+ * The whole page is built from its address (`params`), and each address is prerendered
+ * on its own. A click to it waits for that page instead of showing a loading skeleton
+ * first; this tells Next's dev "instant navigation" check that this is intended.
+ */
+export const instant = false;
 
 /**
  * The live site answers /tours/page/2/ … /tours/page/<last>/ with the same
@@ -26,6 +34,7 @@ export async function generateMetadata({ params }: PageProps<"/tours/page/[n]">)
       siteName: siteConfig.name,
       title: tourArchive.seo.title,
       description: tourArchive.seo.description,
+      images: [siteShareImage],
       locale: "en_US",
     },
   };

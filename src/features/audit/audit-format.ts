@@ -25,7 +25,13 @@ const VALUE_LABELS: Record<string, string> = {
   false: "Inactive",
 };
 
-const SECTION_LABELS: Record<string, string> = { enquiries: "Enquiries", cab_enquiries: "Cab enquiries", experiences: "Experiences" };
+const SECTION_LABELS: Record<string, string> = {
+  enquiries: "Enquiries",
+  cab_enquiries: "Cab enquiries",
+  experiences: "Experiences",
+  destinations: "Destinations",
+  tours: "Tours",
+};
 
 const value = (v: string | null) => (v === null || v === "" ? "empty" : (VALUE_LABELS[v] ?? v));
 
@@ -50,6 +56,22 @@ export function describeAction(entry: AuditEntry): string {
       return `updated ${t}'s enquiry`;
     case "cab_enquiry.update":
       return `updated the cab enquiry ${t}`;
+    case "destination.create":
+      return `added the destination ${t}`;
+    case "destination.update": {
+      const status = entry.changes.find((c) => c.field === "status");
+      if (status?.after === "published") return `published the destination ${t}`;
+      if (status?.after === "draft") return `unpublished the destination ${t}`;
+      return `edited the destination ${t}`;
+    }
+    case "tour.create":
+      return `added the tour ${t}`;
+    case "tour.update": {
+      const status = entry.changes.find((c) => c.field === "status");
+      if (status?.after === "published") return `published the tour ${t}`;
+      if (status?.after === "draft") return `unpublished the tour ${t}`;
+      return `edited the tour ${t}`;
+    }
     case "experience.create":
       return `added the experience ${t}`;
     case "experience.update": {

@@ -1,17 +1,41 @@
 import Link from "next/link";
 import { ADMIN_PATHS } from "@/config/admin";
 import { BUSINESS_TIME_ZONE } from "@/ui/business-date";
-import { ArrowRightIcon, CarIcon, MailIcon } from "@/ui/icons";
+import { ArrowRightIcon, CarIcon, DepartIcon, FlagIcon, MailIcon, PinIcon } from "@/ui/icons";
 
 type Counts = { new: number; total: number } | null;
+type ContentCounts = { published: number; draft: number } | null;
 
-/** The dashboard's content. Data comes from the page; this only draws it. */
-export function Dashboard({ name, enquiries, cabEnquiries, now }: { name: string; enquiries: Counts; cabEnquiries: Counts; now: Date }) {
+/** The dashboard's content. Data comes from the page; this only draws it. Each part shows only to users who may see that section. */
+export function Dashboard({
+  name,
+  enquiries,
+  cabEnquiries,
+  content,
+  now,
+}: {
+  name: string;
+  enquiries: Counts;
+  cabEnquiries: Counts;
+  /** Published / draft counts per content section, null where the user has no access. */
+  content: { tours: ContentCounts; experiences: ContentCounts; destinations: ContentCounts };
+  now: Date;
+}) {
   const firstName = name.split(/\s+/)[0] || name;
   const cards = [
     enquiries ? { key: "enquiries", label: "Tour enquiries", icon: MailIcon, counts: enquiries, href: ADMIN_PATHS.enquiries } : null,
     cabEnquiries ? { key: "cab", label: "Cab enquiries", icon: CarIcon, counts: cabEnquiries, href: ADMIN_PATHS.cabEnquiries } : null,
   ].filter((c) => c !== null);
+  const contentCards = [
+    content.tours ? { key: "tours", label: "Tours", icon: DepartIcon, counts: content.tours, href: ADMIN_PATHS.tours } : null,
+    content.experiences ? { key: "experiences", label: "Experiences", icon: FlagIcon, counts: content.experiences, href: ADMIN_PATHS.experiences } : null,
+    content.destinations ? { key: "destinations", label: "Destinations", icon: PinIcon, counts: content.destinations, href: ADMIN_PATHS.destinations } : null,
+  ].filter((c) => c !== null);
+  const intro = cards.length
+    ? "Here's what has come in from the website."
+    : contentCards.length
+      ? "Here's the website content you look after."
+      : "You don't have access to any sections yet. Ask the site admin to give you the ones you need.";
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -19,11 +43,7 @@ export function Dashboard({ name, enquiries, cabEnquiries, now }: { name: string
       <h1 className="mt-2 font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">
         {greeting(now)}, {firstName}
       </h1>
-      <p className="mt-2 max-w-xl text-moss">
-        {cards.length
-          ? "Here's what has come in from the website."
-          : "You don't have access to any sections yet. Ask the site admin to give you the ones you need."}
-      </p>
+      <p className="mt-2 max-w-xl text-moss">{intro}</p>
 
       {cards.length ? (
         <ul className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -53,13 +73,43 @@ export function Dashboard({ name, enquiries, cabEnquiries, now }: { name: string
         </ul>
       ) : null}
 
+      {contentCards.length ? (
+        <section aria-labelledby="website-content" className="mt-12">
+          <h2 id="website-content" className="font-display text-[1.15rem] font-semibold">
+            Website content
+          </h2>
+          <ul className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {contentCards.map(({ key, label, icon: Icon, counts, href }) => (
+              <li key={key} className="group relative rounded-2xl border border-ink/10 bg-white p-5 transition-[border-color,translate] hover:-translate-y-0.5 hover:border-ink/25">
+                <div className="flex items-center gap-3">
+                  <span className="grid size-9 place-items-center rounded-xl bg-fog text-[1.1rem] text-river">
+                    <Icon />
+                  </span>
+                  <Link href={href} className="text-[0.95rem] font-medium text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-mandarin">
+                    {label}
+                  </Link>
+                  <ArrowRightIcon className="ml-auto text-river opacity-0 transition-opacity group-hover:opacity-100" />
+                </div>
+                <p className="mt-4 text-[0.92rem] text-moss">
+                  <span className="font-display text-[1.6rem] font-bold text-ink tabular-nums">{counts.published}</span> published
+                  {counts.draft ? (
+                    <>
+                      {" · "}
+                      <span className="font-medium text-ink tabular-nums">{counts.draft}</span> {counts.draft === 1 ? "draft" : "drafts"}
+                    </>
+                  ) : null}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <section aria-labelledby="coming-next" className="mt-12 rounded-2xl border border-dashed border-ink/15 p-6">
         <h2 id="coming-next" className="font-display text-[1.15rem] font-semibold">
           Being added to the admin
         </h2>
         <ul className="mt-4 grid gap-3 text-[0.95rem] text-moss sm:grid-cols-2">
-          <li>Editing destinations</li>
-          <li>Editing tours</li>
           <li>Editing cab pages and other pages</li>
           <li>Uploading photos</li>
         </ul>

@@ -1,4 +1,4 @@
-import type { HotelTier, ItineraryDay, MainSection } from "@/content/tours";
+import type { HotelTier, ItineraryDay, MainSection } from "@/content/tours/schema";
 import { CheckIcon, CupIcon, DepartIcon, MoonIcon, PinIcon } from "@/ui/icons";
 import { ContentBlocks } from "./content-blocks";
 import { includeIcon } from "./include-icons";

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
-import { getDestination, listDestinationSlugs } from "@/content/destinations";
+import { getDestination, listLiveDestinations } from "@/features/destinations/server/destinations.service";
 import { attractionPath, destinationPath, destinationSectionPath } from "@/content/destinations/slugs";
 import { FaqWithCallback, Nearby, WhyChoose } from "@/features/destinations/components/hub-sections";
 import { RAIL_ITEM, RAIL_SIZES } from "@/features/destinations/components/hub-stats";
@@ -16,13 +16,15 @@ import { CheckIcon, ClockIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
 import { Rail } from "@/ui/rail";
 
+/**
+ * The whole page is built from its address (`params`), and each address is prerendered
+ * on its own. A click to it waits for that page instead of showing a loading skeleton
+ * first; this tells Next's dev "instant navigation" check that this is intended.
+ */
+export const instant = false;
+
 export async function generateStaticParams() {
-  const out: { slug: string; place: string }[] = [];
-  for (const slug of listDestinationSlugs()) {
-    const d = await getDestination(slug);
-    d?.attractions.forEach((a) => out.push({ slug, place: a.slug }));
-  }
-  return out;
+  return (await listLiveDestinations()).flatMap((d) => d.attractions.map((place) => ({ slug: d.slug, place })));
 }
 
 async function load(params: PageProps<"/destinations/[slug]/attractions/[place]">["params"]) {

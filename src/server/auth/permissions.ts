@@ -27,6 +27,8 @@ export const PERMISSION_SECTIONS = [
   { id: "enquiries", label: "Enquiries" },
   { id: "cab_enquiries", label: "Cab enquiries" },
   { id: "experiences", label: "Experiences" },
+  { id: "destinations", label: "Destinations" },
+  { id: "tours", label: "Tours" },
 ] as const;
 
 export type Section = (typeof PERMISSION_SECTIONS)[number]["id"];
