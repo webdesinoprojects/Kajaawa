@@ -15,6 +15,10 @@
  *   POST <api>            { [bodyKey]: data }             → new draft
  *   PUT  <api><id>/        { [bodyKey]: data, version }    → save
  *   PATCH <api><id>/status/ { status }                     → publish / unpublish
+ *
+ * `single`: a record the site has exactly one of (the /cars/ page, the cab form's
+ * options). It is always live: no draft, no Publish button, and it is saved with
+ *   PUT <api>              { [bodyKey]: data, version }
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -42,15 +46,17 @@ type Status =
   | { kind: "failed"; message: string; conflict?: boolean }
   | { kind: "saved"; message: string };
 
-export type ContentEditorProps<T extends { slug: string }> = {
+export type ContentEditorProps<T extends object> = {
   /** The key the data travels under in API bodies and replies ("experience", "destination"). */
   bodyKey: string;
   /** The API folder, ending in "/" (e.g. `${ADMIN_API}/destinations/`). */
   api: string;
   /** The admin folder for this type, ending in "/" (the new record opens at `<adminPath><id>/`). */
   adminPath: string;
-  /** The public page of a record, for "View on site". */
-  publicPath: (slug: string) => string;
+  /** The public page of a record, for "View on site". null = it has no page of its own (the cab form). */
+  publicPath: ((slug: string) => string) | null;
+  /** A single, always-live record saved with PUT <api> (see the top of this file). */
+  single?: boolean;
   /** null = adding a new record (it starts as a draft). */
   initial: { id: string; slug: string; status: PublishStatus; version: string; data: T } | null;
   blank: () => T;
@@ -60,11 +66,18 @@ export type ContentEditorProps<T extends { slug: string }> = {
   sections: readonly EditorSection[];
   /** Words for field names in the error list ("listings" → "Tour listing"). */
   names: Record<string, string>;
-  /** The form's sections. */
-  children: (ctx: { data: T; isNew: boolean }) => React.ReactNode;
+  /** A record that stays published (the fixed company and legal pages): no pill, no Publish button. */
+  fixed?: boolean;
+  /**
+   * Asked before unpublishing: a warning to confirm (e.g. "12 pages link to this page"),
+   * or null to unpublish straight away.
+   */
+  beforeUnpublish?: () => Promise<{ title: string; text: string } | null>;
+  /** The form's sections. `dirty`: unsaved changes; `version`: the saved record's version. */
+  children: (ctx: { data: T; isNew: boolean; dirty: boolean; version: string }) => React.ReactNode;
 };
 
-export function ContentEditor<T extends { slug: string }>(props: ContentEditorProps<T>) {
+export function ContentEditor<T extends object>(props: ContentEditorProps<T>) {
   return (
     <ConfirmProvider>
       <Editor {...props} />
@@ -72,7 +85,7 @@ export function ContentEditor<T extends { slug: string }>(props: ContentEditorPr
   );
 }
 
-function Editor<T extends { slug: string }>({ bodyKey, api, adminPath, publicPath, initial, blank, check, canEdit, sections, names, children }: ContentEditorProps<T>) {
+function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, canEdit, sections, names, fixed = false, beforeUnpublish, children }: ContentEditorProps<T>) {
   const router = useRouter();
   const confirm = useConfirm();
   const isNew = initial === null;
@@ -155,7 +168,9 @@ function Editor<T extends { slug: string }>({ bodyKey, api, adminPath, publicPat
 
     setErrors({});
     setStatus({ kind: "saving" });
-    const reply = isNew ? await send(api, "POST", { [bodyKey]: data }) : await send(`${api}${initial.id}/`, "PUT", { [bodyKey]: data, version });
+    const reply = isNew
+      ? await send(api, "POST", { [bodyKey]: data })
+      : await send(single ? api : `${api}${initial.id}/`, "PUT", { [bodyKey]: data, version });
     if (!reply) return;
     if (!reply.ok) {
       if (reply.error.fields) return showErrors(reply.error.fields, reply.error.message);
@@ -171,12 +186,18 @@ function Editor<T extends { slug: string }>({ bodyKey, api, adminPath, publicPat
     setData(next);
     setSaved(next);
     setVersion(result.version);
-    setStatus({ kind: "saved", message: pubStatus === "published" ? "Saved. The website shows the change now." : "Saved. It's a draft, so the website doesn't show it yet." });
+    setStatus({ kind: "saved", message: single || pubStatus === "published" ? "Saved. The website shows the change now." : "Saved. It's a draft, so the website doesn't show it yet." });
     router.refresh();
   }
 
   async function changePublished(next: PublishStatus) {
     if (busy || isNew || dirty) return;
+    if (next === "draft" && beforeUnpublish) {
+      setStatus({ kind: "publishing" });
+      const warning = await beforeUnpublish();
+      setStatus({ kind: "idle" });
+      if (warning && !(await confirm({ ...warning, confirmLabel: "Unpublish", cancelLabel: "Keep it published", danger: true }))) return;
+    }
     setStatus({ kind: "publishing" });
     const reply = await send(`${api}${initial.id}/status/`, "PATCH", { status: next });
     if (!reply) return;
@@ -203,16 +224,16 @@ function Editor<T extends { slug: string }>({ bodyKey, api, adminPath, publicPat
       {/* Action bar: stays under the admin header while scrolling. */}
       <div className="sticky top-16 z-20 -mx-4 mb-6 border-b border-ink/10 bg-cloud/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2">
-          <PublishStatusPill status={pubStatus} />
+          {single || fixed ? null : <PublishStatusPill status={pubStatus} />}
           {dirty && canEdit ? <span className="text-[0.88rem] font-medium text-river">Unsaved changes</span> : null}
           {!canEdit ? <span className="text-[0.88rem] text-moss">View only. Ask an admin for edit access.</span> : null}
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            {!isNew && pubStatus === "published" ? (
+            {!isNew && publicPath && (single || pubStatus === "published") ? (
               <a href={publicPath(initial.slug)} target="_blank" rel="noopener noreferrer" className={`${secondaryButton} h-10 px-4 text-[0.9rem]`}>
                 View on site <ArrowUpRightIcon />
               </a>
             ) : null}
-            {canEdit && !isNew ? (
+            {canEdit && !isNew && !single && !fixed ? (
               <button
                 type="button"
                 disabled={busy || dirty}
@@ -279,7 +300,7 @@ function Editor<T extends { slug: string }>({ bodyKey, api, adminPath, publicPat
         </nav>
 
         <div className="flex min-w-0 flex-col gap-6">
-          {children({ data, isNew })}
+          {children({ data, isNew, dirty, version })}
 
           {isNew && canEdit ? (
             <div className="flex flex-wrap items-center gap-3">

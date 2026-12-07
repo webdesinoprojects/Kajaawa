@@ -11,6 +11,7 @@ const FIELD_LABELS: Record<string, string> = {
   role: "role",
   permissions: "access",
   active: "active",
+  path: "address",
 };
 
 const VALUE_LABELS: Record<string, string> = {
@@ -31,6 +32,9 @@ const SECTION_LABELS: Record<string, string> = {
   experiences: "Experiences",
   destinations: "Destinations",
   tours: "Tours",
+  cab_pages: "Cab pages",
+  pages: "Pages",
+  redirects: "Redirects",
 };
 
 const value = (v: string | null) => (v === null || v === "" ? "empty" : (VALUE_LABELS[v] ?? v));
@@ -72,6 +76,32 @@ export function describeAction(entry: AuditEntry): string {
       if (status?.after === "draft") return `unpublished the tour ${t}`;
       return `edited the tour ${t}`;
     }
+    case "cab_page.create":
+      return `added the cab page ${t}`;
+    case "cab_page.update": {
+      const status = entry.changes.find((c) => c.field === "status");
+      if (status?.after === "published") return `published the cab page ${t}`;
+      if (status?.after === "draft") return `unpublished the cab page ${t}`;
+      return `edited the cab page ${t}`;
+    }
+    case "page.create":
+      return `added the page ${t}`;
+    case "page.update": {
+      const status = entry.changes.find((c) => c.field === "status");
+      if (status?.after === "published") return `published the page ${t}`;
+      if (status?.after === "draft") return `unpublished the page ${t}`;
+      return `edited the page ${t}`;
+    }
+    case "page.address_change":
+      return `moved the page ${t} to a new address`;
+    case "content_setting.update":
+      return `edited ${t}`;
+    case "redirect.create":
+      return `added the redirect from ${t}`;
+    case "redirect.update":
+      return `changed the redirect from ${t}`;
+    case "redirect.delete":
+      return `removed the redirect from ${t}`;
     case "experience.create":
       return `added the experience ${t}`;
     case "experience.update": {

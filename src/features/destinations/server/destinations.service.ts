@@ -1,9 +1,10 @@
 import "server-only";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
-import { getCabPage, listCabSlugs } from "@/content/cabs";
+import { cabPath } from "@/content/cabs/slugs";
 import { destinationSchema, type Destination, type HubCabCard } from "@/content/destinations/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
+import { CAB_PAGES_TAG, getCabPage, listLiveCabSlugs } from "@/features/cabs/server/cab-pages.service";
 import { EXPERIENCES_TAG, listLiveExperienceSlugs } from "@/features/experiences/server/experiences.service";
 import type { Prisma } from "@/generated/prisma/client";
 import { hasPermission } from "@/server/auth/permissions";
@@ -61,7 +62,7 @@ export type LiveDestination = { slug: string; name: string; attractions: string[
 export async function getDestination(slug: string): Promise<Destination | null> {
   "use cache";
   cacheLife("hours");
-  cacheTag(DESTINATIONS_TAG, EXPERIENCES_TAG);
+  cacheTag(DESTINATIONS_TAG, EXPERIENCES_TAG, CAB_PAGES_TAG);
   if (!SLUG.test(slug)) return null;
   const row = await getDb().destination.findUnique({ where: { slug, status: "published" }, select: { content: true } });
   if (!row) return null;
@@ -69,20 +70,19 @@ export async function getDestination(slug: string): Promise<Destination | null> 
   if (!destination) return null;
   const live = new Set(await listLiveExperienceSlugs());
   const listings = destination.listings.filter((l) => live.has(l.experience)).sort((a, b) => a.rank - b.rank);
-  const cabPages = new Set(listCabSlugs());
+  // Cab cards whose page is a draft or gone are left out, so no card leads to a 404.
+  const cabPages = new Set(await listLiveCabSlugs());
   const cabs = destination.cabs.filter((c) => cabPages.has(c.slug));
   return { ...destination, listings, cabs };
 }
 
-/** The hub's cab routes as cards. Titles come from the cab pages themselves (their h1). */
+/** The hub's cab routes as cards. Titles come from the cab pages themselves (their title, the h1). */
 export async function getHubCabs(destination: Destination): Promise<HubCabCard[]> {
   const pages = await Promise.all(destination.cabs.map((c) => getCabPage(c.slug)));
   return destination.cabs.flatMap((c, i) => {
     const page = pages[i];
     if (!page) return [];
-    const h1 = page.blocks.find((b) => b.type === "heading" && b.level === 1);
-    const title = h1 && h1.type === "heading" ? h1.text : c.slug.replace(/-/g, " ");
-    return [{ slug: c.slug, title, href: `/cars/${c.slug}/`, image: c.image, fare: c.fare, themes: c.themes }];
+    return [{ slug: c.slug, title: page.title, href: cabPath(c.slug), image: c.image, fare: c.fare, themes: c.themes }];
   });
 }
 
@@ -205,19 +205,20 @@ export async function listDestinationsAdmin(user: SessionUser, query: ListQuery<
 
 /**
  * What the editor's pickers offer: every experience (drafts too) a tour listing can
- * open, and every /cars/ page a cab card can open (titles from the pages' h1).
+ * open, and every /cars/ page a cab card can open (drafts too, marked; titles are the pages' h1).
  * Needs destinations:view only, so editing destinations doesn't need experience access.
  */
 export async function destinationLinkOptions(user: SessionUser): Promise<{ experiences: { value: string; label: string }[]; cabPages: { value: string; label: string }[] }> {
   if (!hasPermission(user, "destinations:view")) throw ApiError.forbidden();
-  const rows = await getDb().experience.findMany({ select: { slug: true, title: true, status: true }, orderBy: { slug: "asc" } });
-  const pages = await Promise.all(listCabSlugs().map(async (slug) => ({ slug, page: await getCabPage(slug) })));
+  const db = getDb();
+  const [rows, cabRows] = await Promise.all([
+    db.experience.findMany({ select: { slug: true, title: true, status: true }, orderBy: { slug: "asc" } }),
+    db.cabPage.findMany({ select: { slug: true, title: true, status: true }, orderBy: { slug: "asc" } }),
+  ]);
+  const label = (r: { slug: string; title: string; status: string }) => `${r.title || r.slug}${r.status === "draft" ? " (draft)" : ""}`;
   return {
-    experiences: rows.map((r) => ({ value: r.slug, label: `${r.title || r.slug}${r.status === "draft" ? " (draft)" : ""}` })),
-    cabPages: pages.map(({ slug, page }) => {
-      const h1 = page?.blocks.find((b) => b.type === "heading" && b.level === 1);
-      return { value: slug, label: h1 && h1.type === "heading" ? h1.text : slug };
-    }),
+    experiences: rows.map((r) => ({ value: r.slug, label: label(r) })),
+    cabPages: cabRows.map((r) => ({ value: r.slug, label: label(r) })),
   };
 }
 
@@ -332,10 +333,15 @@ export async function setDestinationStatus(user: SessionUser, id: string, raw: u
 async function checkForSave(raw: unknown, message?: string): Promise<Destination> {
   const checked = checkDestination(raw);
   if (!checked.ok) throw ApiError.validation(checked.fields, message);
-  const experiences = await getDb().experience.findMany({ select: { slug: true } });
+  // Drafts count: the website leaves out cards whose page isn't published.
+  const db = getDb();
+  const [experiences, cabPages] = await Promise.all([
+    db.experience.findMany({ select: { slug: true } }),
+    db.cabPage.findMany({ select: { slug: true } }),
+  ]);
   const broken = checkDestinationReferences(checked.destination, {
     experiences: new Set(experiences.map((e) => e.slug)),
-    cabs: new Set(listCabSlugs()),
+    cabs: new Set(cabPages.map((c) => c.slug)),
   });
   if (Object.keys(broken).length) throw ApiError.validation(broken, message ?? "Some links point to pages that don't exist.");
   return checked.destination;

@@ -1,8 +1,8 @@
 import Image from "next/image";
-import type { CabBlock, CabTableCell } from "@/content/cabs";
+import type { CabBlock, CabTableCell } from "@/content/cabs/schema";
 import { resolveSitePath } from "@/content/routes";
-import { shortDuration, tourSlugFromHref } from "@/content/tours/slugs";
-import { liveTourCardsBySlug } from "@/features/tours/server/tours.service";
+import { shortDuration } from "@/content/tours/slugs";
+import { liveTourCardsBySlug, type TourListCard } from "@/features/tours/server/tours.service";
 import { Inline } from "@/features/tours/components/content-blocks";
 import { TourCard } from "@/features/tours/components/tour-card";
 import { ArrowUpRightIcon, ChevronDownIcon } from "@/ui/icons";
@@ -25,41 +25,28 @@ export async function CabBlocks({ blocks }: { blocks: CabBlock[] }) {
   );
 }
 
+/** A block as shown: a tour rail carries its published tours' cards. */
+type ShownBlock = Exclude<CabBlock, { type: "tours" }> | { type: "tourCards"; title?: string; cards: TourListCard[] };
+
 /**
- * Tour cards show the tour's own title, photo, duration ("10D/9N") and price; the
+ * Tour rails show each tour's own title, photo, duration ("10D/9N") and price; the
  * cab page only picks which tours. Tours that aren't published are left out, and a
- * card group with none left is hidden.
+ * rail with none left is hidden.
  */
-async function withLiveTours(blocks: CabBlock[]): Promise<CabBlock[]> {
-  if (!blocks.some((b) => b.type === "cards")) return blocks;
+async function withLiveTours(blocks: CabBlock[]): Promise<ShownBlock[]> {
+  if (!blocks.some((b) => b.type === "tours")) return blocks as ShownBlock[];
   const live = await liveTourCardsBySlug();
-  return blocks.flatMap<CabBlock>((block) => {
-    if (block.type !== "cards") return [block];
-    const items = block.items.flatMap((item) => {
-      const slug = tourSlugFromHref(item.href);
-      if (!slug) return [item];
-      const card = live.get(slug);
-      if (!card) return [];
-      const rest = { ...item };
-      delete rest.price;
-      return [
-        {
-          ...rest,
-          title: card.title,
-          image: card.image,
-          duration: card.duration ? shortDuration(card.duration) : "",
-          ...(card.price && { price: { label: "", amount: card.price.amount, unit: "" } }),
-        },
-      ];
-    });
-    return items.length ? [{ ...block, items }] : [];
+  return blocks.flatMap<ShownBlock>((block) => {
+    if (block.type !== "tours") return [block];
+    const cards = block.slugs.flatMap((slug) => live.get(slug) ?? []);
+    return cards.length ? [{ type: "tourCards", ...(block.title !== undefined && { title: block.title }), cards }] : [];
   });
 }
 
 const PROSE = "mx-auto w-full max-w-[46rem]";
 const WIDE = "mx-auto w-full max-w-[68rem]";
 
-function BlockView({ block }: { block: CabBlock }) {
+function BlockView({ block }: { block: ShownBlock }) {
   switch (block.type) {
     case "heading": {
       if (block.level <= 2)
@@ -140,7 +127,7 @@ function BlockView({ block }: { block: CabBlock }) {
           </ul>
         </div>
       );
-    case "cards":
+    case "tourCards":
       return (
         <div className="-mx-[max(var(--gutter-x),env(safe-area-inset-left,0px))] flex flex-col gap-8 py-6">
           {block.title ? (
@@ -149,17 +136,17 @@ function BlockView({ block }: { block: CabBlock }) {
             </div>
           ) : null}
           <Rail label={block.title ?? "Tour packages"}>
-            {block.items.map((item) => (
+            {block.cards.map((card) => (
               <TourCard
-                key={item.href}
+                key={card.slug}
                 layout="rail"
                 sizes="(min-width: 640px) 336px, 78vw"
                 tour={{
-                  title: item.title,
-                  href: resolveSitePath(item.href),
-                  image: item.image,
-                  ...(item.duration && { duration: item.duration }),
-                  ...(item.price && { price: item.price.amount, priceLabel: item.price.label, priceUnit: item.price.unit }),
+                  title: card.title,
+                  href: resolveSitePath(card.href),
+                  image: card.image,
+                  ...(card.duration && { duration: shortDuration(card.duration) }),
+                  ...(card.price && { price: card.price.amount, priceLabel: "", priceUnit: "" }),
                 }}
               />
             ))}
@@ -226,16 +213,7 @@ function CabTable({ caption, head, rows }: { caption?: string; head: CabTableCel
       rowSpan={c.rowSpan}
       className={Tag === "th" ? "label px-4 py-3 text-left align-bottom text-moss" : "px-4 py-3 align-top text-[0.95rem]"}
     >
-      {c.image ? (
-        <span className="flex items-center gap-3">
-          <span className="relative size-12 shrink-0 overflow-clip rounded-xl bg-cloud">
-            <Image src={c.image.src} alt={c.image.alt} fill sizes="48px" className="object-cover" />
-          </span>
-          {c.text}
-        </span>
-      ) : (
-        c.text
-      )}
+      {c.text}
     </Tag>
   );
 

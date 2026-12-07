@@ -1,6 +1,5 @@
 import "server-only";
 import { after } from "next/server";
-import { cabForm } from "@/content/cabs";
 import { home } from "@/content/home";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { hasPermission } from "@/server/auth/permissions";
@@ -17,19 +16,31 @@ import { formSubmissionLimit, MIN_FILL_MS } from "@/server/utils/rate-limit";
 import { isDatabaseDown } from "@/server/utils/with-error-handler";
 import { ENQUIRY_STATUS_LIST, enquiryAdminErrors, updateEnquiryAdminSchema, type EnquiryStatus } from "@/features/enquiry/enquiry-admin.schema";
 import { cabFieldErrors, makeCabEnquirySchema } from "../cabs.schema";
+import { getCabForm } from "./cab-pages.service";
 import type { AdminCabEnquiry } from "../cabs.types";
 
 const SENT_MESSAGE = "Thank you for your message. It has been sent.";
 const PHONE_FALLBACK = `Please WhatsApp or call us on ${home.contact.call.value}.`;
 
-/** The same rules the form uses in the browser, with today's dropdown options. */
-const schema = makeCabEnquirySchema({
-  locations: cabForm.pickup.options,
-  times: cabForm.time.options,
-  vehicles: cabForm.vehicle.options,
-  countryCodes: cabForm.countryCodes,
-  maxYearsAhead: cabForm.dateRule.maxYearsAhead,
-});
+/**
+ * The same rules the form uses in the browser, with today's drop-down options (from the
+ * database, `cabs.form`). Throws "can't save" (503) if they can't be read.
+ */
+async function enquirySchema() {
+  let form;
+  try {
+    form = await getCabForm();
+  } catch (error) {
+    throw cannotSave(error);
+  }
+  return makeCabEnquirySchema({
+    locations: form.pickup.options,
+    times: form.time.options,
+    vehicles: form.vehicle.options,
+    countryCodes: form.countryCodes,
+    maxYearsAhead: form.dateRule.maxYearsAhead,
+  });
+}
 
 export type CreateCabEnquiryResult = {
   /**
@@ -55,7 +66,7 @@ export type CreateCabEnquiryResult = {
 export async function createCabEnquiry(raw: unknown, clientKey: string): Promise<CreateCabEnquiryResult> {
   // 1. Validate with the same zod schema the form uses in the browser.
   //    The browser check can be skipped (Postman, bots), so this is the real gate.
-  const parsed = schema.safeParse(raw);
+  const parsed = (await enquirySchema()).safeParse(raw);
   if (!parsed.success) throw ApiError.validation(cabFieldErrors(parsed.error));
   const input = parsed.data;
 

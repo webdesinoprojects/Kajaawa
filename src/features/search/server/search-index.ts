@@ -1,11 +1,13 @@
 import "server-only";
 import cabBooking from "@/content/cab-booking/data.json";
-import { cabIndex, getCabPage, listCabSlugs } from "@/content/cabs";
+import { cabPath } from "@/content/cabs/slugs";
+import { getCabIndexPage, getCabPage, listLiveCabSlugs } from "@/features/cabs/server/cab-pages.service";
 import { getDestination, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
 import { attractionPath, destinationPath } from "@/content/destinations/slugs";
 import { experiencePath } from "@/content/experiences/slugs";
 import { getLegacyPage, legacyPageUrls } from "@/content/pages";
 import { getExperience, listLiveExperienceSlugs } from "@/features/experiences/server/experiences.service";
+import { getPage, listLivePagePaths } from "@/features/pages/server/pages.service";
 import { listTourCards } from "@/features/tours/server/tours.service";
 
 /**
@@ -67,18 +69,35 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
     console.error("[search] Could not read experiences for the search index:", error);
   }
 
-  entries.push({ t: dropBrand(cabIndex.seo.title), u: "/cars/", k: "Cab", x: "cabs taxi car hire" });
-  for (const slug of listCabSlugs()) {
-    const c = await getCabPage(slug);
-    if (!c) continue;
-    const h1 = c.blocks.find((b) => b.type === "heading" && b.level === 1);
-    entries.push({ t: h1 && "text" in h1 ? h1.text : dropBrand(c.seo.title), u: c.url, k: "Cab", x: `${slugWords(slug)} taxi` });
+  // Cab pages live in the database: if it can't be read, search still works without them.
+  try {
+    const index = await getCabIndexPage();
+    if (index) entries.push({ t: dropBrand(index.seo.title), u: "/cars/", k: "Cab", x: "cabs taxi car hire" });
+    for (const slug of await listLiveCabSlugs()) {
+      const c = await getCabPage(slug);
+      if (c) entries.push({ t: c.title, u: cabPath(slug), k: "Cab", x: `${slugWords(slug)} taxi` });
+    }
+  } catch (error) {
+    console.error("[search] Could not read cab pages for the search index:", error);
   }
 
   for (const p of cabBooking.packages) {
     entries.push({ t: p.title, u: `/taxi-packages/${p.slug}/`, k: "Taxi package", x: `${slugWords(p.slug)} taxi cab` });
   }
 
+  // Old-site pages that moved into the database (the package lists): if it can't be read,
+  // search still works without them.
+  try {
+    for (const path of await listLivePagePaths()) {
+      const page = await getPage(path);
+      if (!page || page.seo.robots?.includes("noindex")) continue;
+      entries.push({ t: page.title, u: path, k: path.startsWith("/places/") ? "Place" : "Guide", x: slugWords(path) });
+    }
+  } catch (error) {
+    console.error("[search] Could not read pages for the search index:", error);
+  }
+
+  // The old-site pages still in JSON.
   for (const url of legacyPageUrls()) {
     const page = await getLegacyPage(url);
     if (!page || page.seo.robots?.includes("noindex")) continue;

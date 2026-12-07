@@ -9,9 +9,12 @@ import { ArrowLeftIcon, ArrowRightIcon } from "@/ui/icons";
 
 type Filters = { status: string; q: string; page?: number };
 
+/** A list's other filters (e.g. the kind of page), kept in every link. Empty values are left out. */
+type Keep = Record<string, string>;
+
 /** Builds `basePath?status=…&q=…&page=…`, leaving out defaults. */
-export function listHref(basePath: string, { status, q, page }: Filters, defaultStatus: string): string {
-  const params = new URLSearchParams();
+export function listHref(basePath: string, { status, q, page }: Filters, defaultStatus: string, keep: Keep = {}): string {
+  const params = new URLSearchParams(Object.entries(keep).filter(([, v]) => v));
   if (status !== defaultStatus) params.set("status", status);
   if (q) params.set("q", q);
   if (page && page > 1) params.set("page", String(page));
@@ -26,6 +29,7 @@ export function StatusTabs({
   counts,
   q,
   defaultStatus,
+  keep,
 }: {
   basePath: string;
   tabs: { id: string; label: string }[];
@@ -33,6 +37,7 @@ export function StatusTabs({
   counts: Record<string, number>;
   q: string;
   defaultStatus: string;
+  keep?: Keep;
 }) {
   return (
     <nav aria-label="Filter by status" className="-mx-1 flex gap-1 overflow-x-auto scrollbar-none px-1">
@@ -41,7 +46,7 @@ export function StatusTabs({
         return (
           <Link
             key={tab.id}
-            href={listHref(basePath, { status: tab.id, q }, defaultStatus)}
+            href={listHref(basePath, { status: tab.id, q }, defaultStatus, keep)}
             aria-current={active ? "page" : undefined}
             className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-[0.92rem] transition-colors ${
               active ? "bg-river font-medium text-cloud" : "text-moss hover:bg-ink/5 hover:text-ink"
@@ -60,10 +65,11 @@ export function StatusTabs({
   );
 }
 
-export function SearchBox({ basePath, status, q, defaultStatus, placeholder }: { basePath: string; status: string; q: string; defaultStatus: string; placeholder: string }) {
+export function SearchBox({ basePath, status, q, defaultStatus, placeholder, keep = {} }: { basePath: string; status: string; q: string; defaultStatus: string; placeholder: string; keep?: Keep }) {
   return (
     <form action={basePath} method="get" role="search" className="flex w-full gap-2 sm:w-auto">
       {status !== defaultStatus ? <input type="hidden" name="status" value={status} /> : null}
+      {Object.entries(keep).map(([name, value]) => (value ? <input key={name} type="hidden" name={name} value={value} /> : null))}
       <label className="sr-only" htmlFor="list-search">
         Search
       </label>
@@ -92,6 +98,7 @@ export function Pagination({
   total,
   pageSize,
   defaultStatus,
+  keep,
 }: {
   basePath: string;
   status: string;
@@ -101,11 +108,12 @@ export function Pagination({
   total: number;
   pageSize: number;
   defaultStatus: string;
+  keep?: Keep;
 }) {
   if (total === 0) return null;
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
-  const link = (p: number) => listHref(basePath, { status, q, page: p }, defaultStatus);
+  const link = (p: number) => listHref(basePath, { status, q, page: p }, defaultStatus, keep);
   const btn = "inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/15 bg-white px-3 text-[0.88rem] font-medium hover:border-ink/35";
   return (
     <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3 text-[0.88rem] text-moss">

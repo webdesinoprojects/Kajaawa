@@ -21,6 +21,15 @@ import { JsonLd } from "@/ui/json-ld";
  */
 export const instant = false;
 
+/**
+ * The whole page is static, and an address that has no fresh copy (one published after
+ * the build, or one whose data an admin save just expired) waits for its page to be
+ * generated. Without this, Next serves the route's generic shell filled from data
+ * captured at build time while it regenerates in the background, so the first visitor
+ * after a save sees the old content (see plan.md, 7 Dec 2026, stale content).
+ */
+export const ensureStatic = "navigation";
+
 /** Every published tour is prerendered at build time; one published later renders on its first visit. */
 export async function generateStaticParams() {
   return (await listLiveTourSlugs()).map((slug) => ({ slug }));

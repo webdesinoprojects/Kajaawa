@@ -2,7 +2,8 @@ import Image from "next/image";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
 import { cabPageBooking, boxConfig, routeCard } from "@/content/cab-booking";
-import { type CabBlock, type CabPage } from "@/content/cabs";
+import type { CabIndexPage } from "@/content/cabs/schema";
+import { cabPath } from "@/content/cabs/slugs";
 import { home } from "@/content/home";
 import { resolveSitePath } from "@/content/routes";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
@@ -13,17 +14,17 @@ import { CabsOverview } from "@/features/cab-booking/components/cabs-overview";
 import { OtherServices } from "@/features/cab-booking/components/other-services";
 import { RouteCabOptions, RouteSummary } from "@/features/cab-booking/components/route-sections";
 
-/** /cars/ and /cars/<slug>/: hero with the booking form, then the page's own article. */
-export function CabPageView({ page }: { page: CabPage }) {
-  // The page's own H1 (first level-1 heading) opens the hero; the rest of the article follows in order.
-  const titleIndex = page.blocks.findIndex((b) => b.type === "heading" && b.level === 1);
-  const title = titleIndex >= 0 ? (page.blocks[titleIndex] as Extract<CabBlock, { type: "heading" }>).text : null;
-  const body = page.blocks.filter((_, i) => i !== titleIndex);
+/**
+ * /cars/ (`slug` null) and /cars/<slug>/: hero with the page's title (h1) and the
+ * booking form, then the page's own article.
+ */
+export function CabPageView({ page, slug }: { page: CabIndexPage; slug: string | null }) {
+  const { title, blocks: body } = page;
 
   const [homeNav, , cabsNav] = home.nav;
-  const crumbs = [homeNav, ...(page.slug && cabsNav ? [cabsNav] : [])].filter(Boolean);
+  const crumbs = [homeNav, ...(slug && cabsNav ? [cabsNav] : [])].filter(Boolean);
 
-  const booking = cabPageBooking(page.slug);
+  const booking = cabPageBooking(slug ?? "");
 
   return (
     <SiteShell section="/cars/" dockAction={null} taxiLinks>
@@ -88,7 +89,7 @@ export function CabPageView({ page }: { page: CabPage }) {
           </h2>
           <RouteCabOptions from={booking.route.from} to={booking.route.to} quotes={routeCard(booking.route)} />
         </section>
-      ) : page.slug ? null : (
+      ) : slug ? null : (
         <CabsOverview />
       )}
 
@@ -102,13 +103,13 @@ export function CabPageView({ page }: { page: CabPage }) {
         </div>
       ) : null}
 
-      <JsonLd data={structuredData(page, crumbs, title)} />
+      <JsonLd data={structuredData(page, slug ? cabPath(slug) : "/cars/", crumbs, title)} />
     </SiteShell>
   );
 }
 
-function structuredData(page: CabPage, crumbs: { label: string; href: string }[], title: string | null) {
-  const url = `${siteConfig.url}${page.url}`;
+function structuredData(page: CabIndexPage, path: string, crumbs: { label: string; href: string }[], title: string) {
+  const url = `${siteConfig.url}${path}`;
   const graph: object[] = [
     {
       "@type": "BreadcrumbList",

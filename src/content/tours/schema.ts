@@ -11,7 +11,7 @@
 import { z } from "zod";
 
 export const TOUR_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const tourSlug = z.string().max(120).regex(TOUR_SLUG_PATTERN, "Use lower-case letters, numbers and dashes only.");
+const tourSlug = z.string().min(1).max(120).regex(TOUR_SLUG_PATTERN, "Use lower-case letters, numbers and dashes only.");
 
 /** Links inside tour text: our own pages, web pages, phone and email. Nothing else (no `javascript:`). */
 const link = z
@@ -135,6 +135,10 @@ export const tourSchema = z
       image: z.string().max(500).nullable(),
       /** Short words under the title: "Breakfast", "Sightseeing"… */
       includes: z.array(z.string().min(1).max(60)).max(12),
+      /** The stops, on the big cards of the package list pages: "Shillong (1N) Cherrapunji (1N)". */
+      route: z.string().trim().min(1).max(200).optional(),
+      /** A few sentences, on the big cards of the package list pages. */
+      summary: z.string().trim().min(1).max(1500).optional(),
     }),
     /** "Suggested Tour Packages": other tours, by slug, in order. Null hides the section. */
     related: z

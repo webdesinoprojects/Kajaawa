@@ -178,6 +178,10 @@ enum AuditTargetType {
   experience
   destination
   tour
+  cab_page
+  page
+  redirect
+  content_setting
 }
 
 /// One row per change made in the admin. Rows are only ever added, never edited.
@@ -309,4 +313,137 @@ model Tour {
   @@index([status, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
   @@map("tours")
+}
+
+/// Only `published` cab pages are shown on the website. New ones start as drafts.
+enum CabPageStatus {
+  published
+  draft
+}
+
+/// A cab route page: /cars/<slug>/ (the /cars/ page itself is in `content_settings`).
+model CabPage {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  /// The page address. Fixed once created (destination cab cards, links and enquiries point to it).
+  slug          String        @unique @db.VarChar(120)
+  status        CabPageStatus @default(draft)
+  /// The whole page as `cabPageSchema` (zod, src/content/cabs/schema.ts) describes it,
+  /// minus the slug: SEO, title (h1), hero photo and the article's blocks. Zod checks it
+  /// on every save, in the import script, and again on every read.
+  content       Json
+  /// Copy of content.title, set on every save, so the admin list can search and sort it.
+  title         String
+  /// Who saved it last (shown in the admin; the audit log has the full history).
+  updatedById   String?       @map("updated_by_id") @db.Uuid
+  updatedByName String?       @map("updated_by_name") @db.VarChar(80)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Admin list: filter by status, newest first. The website reads by slug (unique).
+  @@index([status, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@map("cab_pages")
+}
+
+/// Only `published` pages are shown on the website. New ones start as drafts.
+enum PageStatus {
+  published
+  draft
+}
+
+/// How a page looks. Matches PAGE_LAYOUTS in src/content/pages/categories.ts.
+enum PageLayout {
+  /// Hero, breadcrumb and blocks; "Tours" highlighted in the header.
+  standard
+  /// The cab booking box in the hero; "Cabs" highlighted.
+  taxi
+}
+
+/// What kind of page it is: the admin filters by it, the home page lists the guide kinds.
+/// Matches PAGE_CATEGORIES in src/content/pages/categories.ts.
+enum PageCategory {
+  /// /…-tour-packages/, /…-honeymoon-packages/, /camping-in-…/
+  package_list
+  /// /…-tourism/
+  tourism
+  /// /places-to-visit-in-…/
+  places_to_visit
+  /// /things-to-do-in-…/
+  things_to_do
+  /// /guwahati-to-shillong/
+  route_guide
+  /// The taxi landing pages (/shillong-taxi/ …).
+  taxi
+  /// /places/, /places/<slug>/
+  places
+  /// /about-us/, /contact-us/
+  company
+  /// /privacy-policy/, /terms-and-conditions/
+  legal
+}
+
+/// A page copied from the old site, at its own address (e.g. /meghalaya-tour-packages/).
+/// Moved in phases, one category at a time (MOVE_PLAN.md); the others still come from
+/// src/content/pages/*.json.
+model Page {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  /// The full address with slashes, e.g. "/meghalaya-tour-packages/" or "/places/<slug>/".
+  path          String       @unique @db.VarChar(160)
+  layout        PageLayout   @default(standard)
+  category      PageCategory
+  status        PageStatus   @default(draft)
+  /// Fixed pages (company and legal): can't be deleted, unpublished or moved.
+  locked        Boolean      @default(false)
+  /// { seo, title, hero, blocks, lastUpdated? } as `pageSchema` (zod,
+  /// src/content/pages/schema.ts) describes it, minus path, layout and category. Zod
+  /// checks it on every save, in the import script, and again on every read.
+  content       Json
+  /// Copy of content.title (the H1), set on every save, so the admin list can search and sort it.
+  title         String
+  /// Position inside its category (home page sections, admin list), smallest first.
+  sortOrder     Int          @default(0) @map("sort_order")
+  /// Who saved it last (shown in the admin; the audit log has the full history).
+  updatedById   String?      @map("updated_by_id") @db.Uuid
+  updatedByName String?      @map("updated_by_name") @db.VarChar(80)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Home page sections and admin filters: published pages of one category, in order.
+  @@index([status, category, sortOrder])
+  @@index([createdAt(sort: Desc)])
+  @@map("pages")
+}
+
+/// An old address that sends visitors to a new one. Checked by `redirectSchema`
+/// (zod, src/content/redirects/schema.ts). The proxy reads them.
+model Redirect {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  /// The old address, a site path with a trailing slash: "/cars/old-name/".
+  fromPath      String   @unique @map("from_path") @db.VarChar(500)
+  /// Where it goes: a site path or a full web address.
+  toPath        String   @map("to_path") @db.VarChar(2000)
+  /// 301 (moved for good) or 302 (for now).
+  statusCode    Int      @default(301) @map("status_code") @db.SmallInt
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+  updatedByName String?  @map("updated_by_name") @db.VarChar(80)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("redirects")
+}
+
+/// Single records the site has one of, by key: "cabs.index" (the /cars/ page),
+/// "cabs.form" (the cab booking form's options), later the home page and site settings.
+/// Each key has its own zod schema (e.g. src/content/cabs/schema.ts), checked on every
+/// save, in the import script, and again on every read.
+model ContentSetting {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  key           String   @unique @db.VarChar(60)
+  content       Json
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+  updatedByName String?  @map("updated_by_name") @db.VarChar(80)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("content_settings")
 }

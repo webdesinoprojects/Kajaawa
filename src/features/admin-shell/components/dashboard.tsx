@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ADMIN_PATHS } from "@/config/admin";
 import { BUSINESS_TIME_ZONE } from "@/ui/business-date";
-import { ArrowRightIcon, CarIcon, DepartIcon, FlagIcon, MailIcon, PinIcon } from "@/ui/icons";
+import { ArrowRightIcon, CarIcon, DepartIcon, FlagIcon, MailIcon, PageIcon, PinIcon, SteeringIcon } from "@/ui/icons";
 
 type Counts = { new: number; total: number } | null;
 type ContentCounts = { published: number; draft: number } | null;
@@ -18,7 +18,7 @@ export function Dashboard({
   enquiries: Counts;
   cabEnquiries: Counts;
   /** Published / draft counts per content section, null where the user has no access. */
-  content: { tours: ContentCounts; experiences: ContentCounts; destinations: ContentCounts };
+  content: { tours: ContentCounts; experiences: ContentCounts; destinations: ContentCounts; cabPages: ContentCounts; pages: ContentCounts };
   now: Date;
 }) {
   const firstName = name.split(/\s+/)[0] || name;
@@ -30,6 +30,8 @@ export function Dashboard({
     content.tours ? { key: "tours", label: "Tours", icon: DepartIcon, counts: content.tours, href: ADMIN_PATHS.tours } : null,
     content.experiences ? { key: "experiences", label: "Experiences", icon: FlagIcon, counts: content.experiences, href: ADMIN_PATHS.experiences } : null,
     content.destinations ? { key: "destinations", label: "Destinations", icon: PinIcon, counts: content.destinations, href: ADMIN_PATHS.destinations } : null,
+    content.cabPages ? { key: "cab-pages", label: "Cab pages", icon: SteeringIcon, counts: content.cabPages, href: ADMIN_PATHS.cabPages } : null,
+    content.pages ? { key: "pages", label: "Pages", icon: PageIcon, counts: content.pages, href: ADMIN_PATHS.pages } : null,
   ].filter((c) => c !== null);
   const intro = cards.length
     ? "Here's what has come in from the website."
@@ -110,7 +112,7 @@ export function Dashboard({
           Being added to the admin
         </h2>
         <ul className="mt-4 grid gap-3 text-[0.95rem] text-moss sm:grid-cols-2">
-          <li>Editing cab pages and other pages</li>
+          <li>Editing the other old-site pages (taxi and places pages)</li>
           <li>Uploading photos</li>
         </ul>
       </section>

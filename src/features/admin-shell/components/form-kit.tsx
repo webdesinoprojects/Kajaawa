@@ -223,7 +223,8 @@ export function Select<V extends string>({ path, label, hint, options, optional,
         aria-invalid={Boolean(f.error)}
         className={`${inputClass(Boolean(f.error))} appearance-auto`}
       >
-        {optional || f.value === undefined ? <option value="">{optional ? "None" : "Choose…"}</option> : null}
+        {/* An empty value (e.g. a new item in a list of picks) shows "Choose…" instead of seeming to pick the first option. */}
+        {optional || f.value === undefined || f.value === "" ? <option value="">{optional ? "None" : "Choose…"}</option> : null}
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}

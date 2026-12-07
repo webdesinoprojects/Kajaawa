@@ -30,6 +30,10 @@ export const ADMIN_PATHS = {
   experiences: `${ADMIN_BASE}/experiences/`,
   destinations: `${ADMIN_BASE}/destinations/`,
   tours: `${ADMIN_BASE}/tours/`,
+  cabPages: `${ADMIN_BASE}/cab-pages/`,
+  pages: `${ADMIN_BASE}/pages/`,
+  companyPages: `${ADMIN_BASE}/company-pages/`,
+  redirects: `${ADMIN_BASE}/redirects/`,
   staff: `${ADMIN_BASE}/staff/`,
   activity: `${ADMIN_BASE}/activity/`,
 } as const;

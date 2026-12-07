@@ -11,6 +11,11 @@ const TARGET_PATHS: Record<AuditTargetType, string> = {
   experience: ADMIN_PATHS.experiences,
   destination: ADMIN_PATHS.destinations,
   tour: ADMIN_PATHS.tours,
+  cab_page: ADMIN_PATHS.cabPages,
+  page: ADMIN_PATHS.pages,
+  redirect: ADMIN_PATHS.redirects,
+  // Every setting today belongs to the cab pages (the /cars/ page, the cab form).
+  content_setting: ADMIN_PATHS.cabPages,
 };
 
 /**

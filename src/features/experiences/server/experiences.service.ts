@@ -134,10 +134,20 @@ export async function listExperiencesAdmin(user: SessionUser, query: ListQuery<A
 }
 
 /** Every experience's slug and title (drafts too), A–Z, for "related" hints in the editor. */
-export async function experienceOptions(user: SessionUser): Promise<{ slug: string; title: string }[]> {
-  if (!hasPermission(user, "experiences:view")) throw ApiError.forbidden();
-  const docs = await getDb().experience.findMany({ select: { slug: true, title: true }, orderBy: { slug: "asc" } });
-  return docs.map((d) => ({ slug: d.slug, title: d.title || d.slug }));
+export async function experienceOptions(
+  user: SessionUser
+): Promise<{ slug: string; title: string }[]> {
+
+  if (!hasPermission(user, "experiences:view")) 
+    throw ApiError.forbidden();
+  const docs = await getDb().experience.findMany({ 
+    select: { slug: true, title: true }, 
+    orderBy: { slug: "asc" } 
+  });
+  return docs.map((d) => ({ 
+    slug: d.slug, 
+    title: d.title || d.slug 
+  }));
 }
 
 /** One experience for the edit screen (drafts too), or 404. */

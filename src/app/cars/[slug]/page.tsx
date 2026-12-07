@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
-import { getCabPage, listCabSlugs } from "@/content/cabs";
+import { cabPath } from "@/content/cabs/slugs";
 import { CabPageView } from "@/features/cabs/components/cab-page-view";
+import { getCabPage, listLiveCabSlugs } from "@/features/cabs/server/cab-pages.service";
 
 /**
  * The whole page is built from its address (`params`), and each address is prerendered
@@ -11,21 +12,31 @@ import { CabPageView } from "@/features/cabs/components/cab-page-view";
  */
 export const instant = false;
 
-/** Every live cab page is prerendered at build time. Unknown slugs 404 in src/proxy.ts. */
+/**
+ * The whole page is static, and an address that has no fresh copy (one published after
+ * the build, or one whose data an admin save just expired) waits for its page to be
+ * generated. Without this, Next serves the route's generic shell filled from data
+ * captured at build time while it regenerates in the background, so the first visitor
+ * after a save sees the old content (see plan.md, 7 Dec 2026, stale content).
+ */
+export const ensureStatic = "navigation";
+
+/** Every published cab page is prerendered at build time; one published later renders on its first visit. */
 export async function generateStaticParams() {
-  return listCabSlugs().map((slug) => ({ slug }));
+  return (await listLiveCabSlugs()).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/cars/[slug]">): Promise<Metadata> {
   const page = await getCabPage((await params).slug);
   if (!page) return {};
+  const canonical = cabPath(page.slug);
   return {
     title: page.seo.title,
     description: page.seo.description,
-    alternates: { canonical: page.seo.canonical },
+    alternates: { canonical },
     openGraph: {
       type: "article",
-      url: page.seo.canonical,
+      url: canonical,
       siteName: siteConfig.name,
       title: page.seo.title,
       description: page.seo.description,
@@ -38,5 +49,5 @@ export async function generateMetadata({ params }: PageProps<"/cars/[slug]">): P
 export default async function CabPageRoute({ params }: PageProps<"/cars/[slug]">) {
   const page = await getCabPage((await params).slug);
   if (!page) notFound();
-  return <CabPageView page={page} />;
+  return <CabPageView page={page} slug={page.slug} />;
 }

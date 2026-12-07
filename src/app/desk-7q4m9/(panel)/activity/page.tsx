@@ -21,6 +21,10 @@ const TABS = [
   { id: "experience", label: "Experiences" },
   { id: "destination", label: "Destinations" },
   { id: "tour", label: "Tours" },
+  { id: "cab_page", label: "Cab pages" },
+  { id: "page", label: "Pages" },
+  { id: "redirect", label: "Redirects" },
+  { id: "content_setting", label: "Settings" },
   { id: "staff", label: "Staff" },
 ];
 
