@@ -17,7 +17,11 @@ export type SendEmailOptions = EmailMessage & {
   idempotencyKey?: string;
 };
 
-export type SendEmailResult = { status: "sent"; id: string } | { status: "skipped" } | { status: "failed" };
+export type SendEmailResult =
+  | { status: "sent"; id: string }
+  | { status: "skipped" }
+  /** `reason`: Resend's error name and message, or the network error (never the email's content). */
+  | { status: "failed"; reason: string };
 
 /** Give up waiting for Resend after this long. */
 const TIMEOUT_MS = 15_000;
@@ -45,14 +49,14 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
     );
     if (error || !data) {
       console.error(`[email] Resend refused "${cleanSubject}":`, error ?? "no data returned");
-      return { status: "failed" };
+      return { status: "failed", reason: error ? `${error.name}: ${error.message}` : "Resend returned no data" };
     }
     // Id only: it finds the email in the Resend dashboard without putting customer details in the log.
     console.info(`[email] Sent ${data.id}`);
     return { status: "sent", id: data.id };
   } catch (err) {
     console.error(`[email] Could not reach Resend for "${cleanSubject}":`, err);
-    return { status: "failed" };
+    return { status: "failed", reason: err instanceof Error ? err.message : String(err) };
   }
 }
 

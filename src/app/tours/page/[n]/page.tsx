@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
-import { siteShareImage } from "@/content/home";
-import { archivePageNumbers, tourArchive } from "@/content/tour-archive";
+import { archivePageNumbers } from "@/content/tour-archive";
+import { getShareImage, getToursIndexSettings } from "@/features/settings/server/settings.service";
 import { TourArchiveView } from "@/features/tours/components/tour-archive-view";
 
 /**
@@ -33,17 +33,18 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/tours/page/[n]">): Promise<Metadata> {
   const { n } = await params;
   const canonical = `/tours/page/${n}/`;
+  const [{ seo }, share] = await Promise.all([getToursIndexSettings(), getShareImage()]);
   return {
-    title: tourArchive.seo.title,
-    description: tourArchive.seo.description,
+    title: seo.title,
+    description: seo.description,
     alternates: { canonical },
     openGraph: {
       type: "website",
       url: canonical,
       siteName: siteConfig.name,
-      title: tourArchive.seo.title,
-      description: tourArchive.seo.description,
-      images: [siteShareImage],
+      title: seo.title,
+      description: seo.description,
+      images: [share],
       locale: "en_US",
     },
   };

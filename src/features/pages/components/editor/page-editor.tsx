@@ -17,6 +17,8 @@ import { errorBox, inputClass, labelClass, primaryButton, secondaryButton, spinn
 import { CATEGORY_LABELS, issueFields, PAGE_LIST_KINDS } from "../../pages-admin.schema";
 import type { AdminPage } from "../../pages-admin.types";
 import type { ApiBody } from "@/server/utils/api-response";
+import { PhotoButtons } from "@/features/media/components/photo-buttons";
+import { BodyEditor } from "@/features/blog/components/editor/body-editor";
 import { PageBlocks } from "./page-blocks";
 import { unpublishWarning } from "./unpublish-warning";
 
@@ -31,13 +33,13 @@ const SECTIONS: readonly EditorSection[] = [
   { id: "basics", title: "Basics", roots: ["title", "path", "category", "layout", "lastUpdated"] },
   { id: "seo", title: "Search engines", roots: ["seo"] },
   { id: "hero", title: "Top of the page", roots: ["hero"] },
-  { id: "content", title: "Content", roots: ["blocks"] },
+  { id: "content", title: "Content", roots: ["blocks", "body"] },
 ];
 
 const NAMES: Record<string, string> = {
   path: "Address", hero: "Hero photo", description: "Description", robots: "Robots", blocks: "Block", content: "Text",
   items: "Item", head: "Header row", rows: "Row", caption: "Caption", slugs: "Tour", level: "Size", place: "Place",
-  layout: "Cards", price: "Price", lines: "Extras", cta: "Button text", category: "Kind of page",
+  layout: "Cards", body: "Content", price: "Price", lines: "Extras", cta: "Button text", category: "Kind of page",
 };
 
 /** A new page; its kind is chosen on the Add page form. */
@@ -115,7 +117,8 @@ export function PageEditor({ initial, canEdit, tours }: { initial: AdminPage | n
                 The name, phone number, email and address are shown under this text automatically, from the site&apos;s business details (they must match the Google listing), so they aren&apos;t edited here.
               </p>
             ) : null}
-            <PageBlocks path={["blocks"]} tours={tours} />
+            {/* Company and legal pages are written like a document; the others block by block. */}
+            {data.body ? <BodyEditor path={["body"]} tours={tours} label="Page text" /> : <PageBlocks path={["blocks"]} tours={tours} />}
           </EditorSectionCard>
         </>
       )}
@@ -165,7 +168,10 @@ function HeroFields() {
   };
   return (
     <>
-      {field("src", "Hero photo address", "Behind the title, darkened. Also the photo in link previews. A path such as /media/pages/…jpg. Empty both boxes for a plain dark panel.")}
+      <div className="sm:col-span-2">
+        <PhotoButtons disabled={disabled} onPick={(photo) => set(["hero"], (current: { src: string; alt: string } | null | undefined) => ({ src: photo.url, alt: photo.alt || current?.alt || "" }))} />
+      </div>
+      {field("src", "Hero photo address", "Behind the title, darkened. Also the photo in link previews. Choose or upload a photo, or type an address. Empty both boxes for a plain dark panel.")}
       {field("alt", "Photo description", "For screen readers. Can stay empty: the photo is decoration.")}
     </>
   );

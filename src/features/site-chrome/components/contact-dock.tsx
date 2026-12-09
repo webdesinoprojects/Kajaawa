@@ -1,4 +1,5 @@
 import { home } from "@/content/home";
+import { getContact } from "@/features/settings/server/settings.service";
 import { PhoneIcon, WhatsAppIcon } from "@/ui/icons";
 
 /**
@@ -8,8 +9,9 @@ import { PhoneIcon, WhatsAppIcon } from "@/ui/icons";
  * `primary` replaces the "Send Enquiry" button (experience pages use a
  * package-aware one); `null` leaves it out.
  */
-export function ContactDock({ primary }: { primary?: React.ReactNode } = {}) {
-  const { enquiry, contact } = home;
+export async function ContactDock({ primary }: { primary?: React.ReactNode } = {}) {
+  const { enquiry } = home;
+  const contact = await getContact();
   // `null`: no main button (cab pages book through the booking box), just WhatsApp and Call.
   const iconsOnly = primary === null;
   const icon = `grid h-12 place-items-center rounded-full bg-white/10 text-2xl transition-colors hover:bg-jade hover:text-river-deep ${iconsOnly ? "flex-1 md:w-12 md:flex-none" : "w-12"}`;
@@ -33,7 +35,7 @@ export function ContactDock({ primary }: { primary?: React.ReactNode } = {}) {
           </a>
         )}
         <a
-          href={enquiry.whatsappHref}
+          href={contact.whatsappQueryHref}
           target="_blank"
           rel="noreferrer noopener"
           className={icon}
@@ -41,7 +43,7 @@ export function ContactDock({ primary }: { primary?: React.ReactNode } = {}) {
           <WhatsAppIcon title={`${contact.whatsapp.label} ${contact.whatsapp.value}`} />
         </a>
         <a
-          href={enquiry.phoneHref}
+          href={contact.call.href}
           className={icon}
         >
           <PhoneIcon title={`${contact.call.label} ${contact.call.value}`} />

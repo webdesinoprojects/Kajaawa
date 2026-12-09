@@ -24,16 +24,27 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 /** Admin sections, in sidebar order. */
 export const PERMISSION_SECTIONS = [
+  /** The home page and the /tours/ page's heading and search text (decision 10.41). Site settings are admin-only. */
+  { id: "home", label: "Home page" },
   { id: "enquiries", label: "Enquiries" },
-  { id: "cab_enquiries", label: "Cab enquiries" },
+  /** Also the online cab bookings and their payments (decided 9 Dec 2026, BOOKING_AND_PAYMENT.md 7e). */
+  { id: "cab_enquiries", label: "Cab enquiries & bookings" },
   { id: "experiences", label: "Experiences" },
   { id: "destinations", label: "Destinations" },
   { id: "tours", label: "Tours" },
+  { id: "blog", label: "Blog" },
   /** The /cars/ pages, the /cars/ page itself and the cab booking form's options. */
   { id: "cab_pages", label: "Cab pages" },
+  /** Cab types, route / airport / hourly fares, taxi packages, cab stock, booking rules and terms. */
+  { id: "cab_fares", label: "Cab fares & packages" },
   /** The old-site pages that moved into the database (package lists first, MOVE_PLAN.md). */
   { id: "pages", label: "Pages" },
   { id: "redirects", label: "Redirects" },
+  /**
+   * The photo gallery. Every logged-in staff member can open it, pick photos and upload
+   * (decision 10.28) without this; Edit is what matters: renaming, descriptions, deleting.
+   */
+  { id: "gallery", label: "Gallery (rename, delete)" },
 ] as const;
 
 export type Section = (typeof PERMISSION_SECTIONS)[number]["id"];

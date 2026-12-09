@@ -3,12 +3,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
 import { businessLd } from "@/content/business";
-import { boxConfig } from "@/content/cab-booking";
+
 import { home } from "@/content/home";
+import { getContact } from "@/features/settings/server/settings.service";
 import type { LegacyPage, PageBlock, PageCard, PageTableCell } from "@/content/pages";
 import { resolveSitePath } from "@/content/routes";
 import { tourSlugFromHref } from "@/content/tours/slugs";
-import { BookingBox } from "@/features/cab-booking/components/booking-box";
+import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { Inline } from "@/features/tours/components/content-blocks";
 import { listHiddenPagePaths } from "@/features/pages/server/pages.service";
@@ -47,7 +48,7 @@ export async function LegacyPageView({ page: original }: { page: LegacyPage }) {
         <Blocks blocks={body} />
       </article>
 
-      <JsonLd data={pageStructuredData({ path: page.url, title: titleBlock?.text ?? null, fallbackTitle: page.seo.title, faqs })} />
+      <JsonLd data={await pageStructuredData({ path: page.url, title: titleBlock?.text ?? null, fallbackTitle: page.seo.title, faqs })} />
     </SiteShell>
   );
 }
@@ -103,7 +104,7 @@ export function PageHero({
         {bookingBox ? (
           <div id="book" className="mt-8 scroll-mt-28 text-ink">
             <Suspense fallback={<div className="h-48 rounded-2xl bg-fog/90" />}>
-              <BookingBox config={boxConfig()} sticky />
+              <SiteBookingBox sticky />
             </Suspense>
           </div>
         ) : null}
@@ -449,7 +450,7 @@ function Table({ caption, head, rows }: { caption?: string; head: PageTableCell[
 const shillongTaxiPages = new Set(["/shillong-taxi/", "/shillong-airport-taxi/", "/shillong-sightseeing-taxi/"]);
 
 /** Breadcrumb, FAQ and (Shillong taxi pages) business details for Google. Shared with the database pages. */
-export function pageStructuredData({
+export async function pageStructuredData({
   path,
   title,
   fallbackTitle,
@@ -472,7 +473,7 @@ export function pageStructuredData({
   ];
   // The Shillong taxi pages carry the Google Business Profile details (local SEO).
   if (shillongTaxiPages.has(path)) {
-    const business = businessLd(`${siteConfig.url}${home.brand.logo}`, home.contact.email.value);
+    const business = businessLd(`${siteConfig.url}${home.brand.logo}`, (await getContact()).details);
     graph.push(business, {
       "@type": "TaxiService",
       name: title ?? fallbackTitle,

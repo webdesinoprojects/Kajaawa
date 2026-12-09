@@ -7,6 +7,7 @@ import type { AuditEntry, AuditTargetType } from "../audit.types";
 const TARGET_PATHS: Record<AuditTargetType, string> = {
   enquiry: ADMIN_PATHS.enquiries,
   cab_enquiry: ADMIN_PATHS.cabEnquiries,
+  booking: ADMIN_PATHS.bookings,
   staff: ADMIN_PATHS.staff,
   experience: ADMIN_PATHS.experiences,
   destination: ADMIN_PATHS.destinations,
@@ -14,9 +15,43 @@ const TARGET_PATHS: Record<AuditTargetType, string> = {
   cab_page: ADMIN_PATHS.cabPages,
   page: ADMIN_PATHS.pages,
   redirect: ADMIN_PATHS.redirects,
-  // Every setting today belongs to the cab pages (the /cars/ page, the cab form).
+  // Single settings have their own screen each (see settingPath).
   content_setting: ADMIN_PATHS.cabPages,
+  media: ADMIN_PATHS.gallery,
+  blog_post: ADMIN_PATHS.blog,
+  // One record type for five lists (see farePath).
+  cab_fare: ADMIN_PATHS.cabFares,
+  taxi_package: ADMIN_PATHS.taxiPackages,
 };
+
+/** Where a single setting is edited, by the name its history entries carry. */
+const SETTING_PATHS: Record<string, string> = {
+  "the /cars/ page": `${ADMIN_PATHS.cabPages}cars-page/`,
+  "the cab booking settings": `${ADMIN_PATHS.cabFares}settings/`,
+  "the cab booking terms": `${ADMIN_PATHS.cabFares}terms/`,
+  "the cab booking form": `${ADMIN_PATHS.cabPages}form/`,
+  "the home page": ADMIN_PATHS.homePage,
+  "the /tours/ page": ADMIN_PATHS.toursPage,
+  "the site settings": ADMIN_PATHS.siteSettings,
+};
+
+/** Which cab fare list a history label ("route A → B") belongs to. */
+const FARE_LISTS = [
+  ["cab type ", "vehicles"],
+  ["route ", "routes"],
+  ["airport transfer ", "transfers"],
+  ["hourly package ", "hourly"],
+  ["service area ", "areas"],
+] as const;
+
+function targetHref({ target }: AuditEntry): string {
+  if (target.type === "content_setting") return SETTING_PATHS[target.label] ?? TARGET_PATHS.content_setting;
+  if (target.type === "cab_fare") {
+    const list = FARE_LISTS.find(([start]) => target.label.startsWith(start))?.[1];
+    return list ? `${TARGET_PATHS.cab_fare}${list}/${target.id}/` : TARGET_PATHS.cab_fare;
+  }
+  return `${TARGET_PATHS[target.type]}${target.id}/`;
+}
 
 /**
  * A list of audit entries: who, what, the changed fields, when. Server component.
@@ -39,7 +74,7 @@ export function AuditTimeline({ entries, linkTargets = false, emptyText = "No ch
               {linkTargets ? (
                 <>
                   {" "}
-                  <Link href={`${TARGET_PATHS[e.target.type]}${e.target.id}/`} className="text-river hover:underline">
+                  <Link href={targetHref(e)} className="text-river hover:underline">
                     Open
                   </Link>
                 </>

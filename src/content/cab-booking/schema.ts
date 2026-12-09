@@ -16,13 +16,13 @@ const vehicle = z.object({
   seats: z.number().int().positive(),
   ac: z.boolean(),
   /** ₹ per km beyond the included km. */
-  extraKm: z.number().nonnegative(),
+  extraKm: z.number().int().nonnegative(),
   /** ₹ per hour beyond an hourly package. */
-  extraHour: z.number().nonnegative(),
+  extraHour: z.number().int().nonnegative(),
   /** ₹ per hour of waiting (outstation). */
-  waiting: z.number().nonnegative(),
+  waiting: z.number().int().nonnegative(),
   /** Default charge for each extra day a round-trip cab stays. */
-  perExtraDay: z.number().nonnegative(),
+  perExtraDay: z.number().int().nonnegative(),
   /** Which outline we draw until real cab photos exist. */
   shape: z.enum(["hatch", "sedan", "suv", "van"]),
   image: z.string().optional(),
@@ -34,7 +34,7 @@ const route = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   from: z.string().min(1),
   to: z.string().min(1),
-  distanceKm: z.number().nonnegative(),
+  distanceKm: z.number().int().nonnegative(),
   duration: z.string(),
   /** Per cab: one-way fare and same-day round-trip fare (absent = one way only). */
   fares: z.array(z.object({ vehicle: z.string(), oneWay: z.number().int().positive(), round: z.number().int().positive().optional(), perExtraDay: z.number().int().optional() })),
@@ -47,7 +47,7 @@ const transfer = z.object({
   id: z.string(),
   airport: z.string().min(1),
   area: z.string().min(1),
-  distanceKm: z.number().nonnegative(),
+  distanceKm: z.number().int().nonnegative(),
   duration: z.string(),
   /** Per cab: fare for pickup from the airport and for drop to it (absent = not offered). */
   fares: z.array(z.object({ vehicle: z.string(), pickup: z.number().int().positive().optional(), drop: z.number().int().positive().optional() })),
@@ -87,6 +87,15 @@ const item = z.tuple([z.string(), z.string()]);
 export const POLICY_TABS = ["inclusions", "exclusions", "cab", "cancellation", "luggage", "other"] as const;
 export type PolicyTab = (typeof POLICY_TABS)[number];
 
+/** How the booking box opens on a /cars/<slug>/ page that is not an outstation route (airport, hourly…). */
+export const pagePrefillSchema = z.object({
+  tab: z.enum(SERVICES),
+  dir: z.enum(["from", "to"]).optional(),
+  from: z.string().optional(),
+  to: z.string().optional(),
+  city: z.string().optional(),
+});
+
 export const catalogSchema = z
   .object({
     settings: z.object({
@@ -113,12 +122,7 @@ export const catalogSchema = z
     packages: z.array(pkg),
     areas: z.array(z.object({ name: z.string(), cities: z.array(z.string()), stock: z.record(z.string(), z.number().int().nonnegative()) })),
     /** How the booking box opens on a /cars/<slug>/ page that is not an outstation route (airport, hourly…). */
-    pagePrefill: z
-      .record(
-        z.string(),
-        z.object({ tab: z.enum(SERVICES), dir: z.enum(["from", "to"]).optional(), from: z.string().optional(), to: z.string().optional(), city: z.string().optional() }),
-      )
-      .default({}),
+    pagePrefill: z.record(z.string(), pagePrefillSchema).default({}),
     terms: z.object({
       notices: z.array(z.string()),
       sections: z.object({
@@ -145,3 +149,21 @@ export const catalogSchema = z
   });
 export type CabCatalog = z.infer<typeof catalogSchema>;
 export type CabSettings = CabCatalog["settings"];
+
+/* --------------------------------------------------------------- Database */
+
+/**
+ * In PostgreSQL the cab types, fares, packages and stock are their own tables.
+ * The rest is kept as single records in `content_settings`, checked by these.
+ */
+export const CAB_FARE_SETTING_KEYS = { booking: "cabs.booking-settings", terms: "cabs.terms" } as const;
+
+/** The booking rules and the package locations. The phone and WhatsApp numbers come from the site settings. */
+export const bookingSettingsSchema = catalogSchema.shape.settings
+  .omit({ phone: true, whatsapp: true })
+  .extend({ locations: catalogSchema.shape.locations });
+
+export const cabTermsSchema = catalogSchema.shape.terms;
+
+/** A taxi package without its slug (a column) and prices (their own table). */
+export const taxiPackageContentSchema = pkg.omit({ slug: true, prices: true });

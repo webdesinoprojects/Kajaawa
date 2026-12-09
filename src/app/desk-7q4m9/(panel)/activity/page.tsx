@@ -18,13 +18,18 @@ const TABS = [
   { id: "all", label: "All" },
   { id: "enquiry", label: "Enquiries" },
   { id: "cab_enquiry", label: "Cab enquiries" },
+  { id: "booking", label: "Bookings" },
   { id: "experience", label: "Experiences" },
   { id: "destination", label: "Destinations" },
   { id: "tour", label: "Tours" },
+  { id: "blog_post", label: "Blog" },
   { id: "cab_page", label: "Cab pages" },
+  { id: "cab_fare", label: "Cab fares" },
+  { id: "taxi_package", label: "Taxi packages" },
   { id: "page", label: "Pages" },
   { id: "redirect", label: "Redirects" },
   { id: "content_setting", label: "Settings" },
+  { id: "media", label: "Gallery" },
   { id: "staff", label: "Staff" },
 ];
 

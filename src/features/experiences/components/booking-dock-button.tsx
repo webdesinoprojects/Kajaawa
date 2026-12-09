@@ -10,7 +10,7 @@
  *    up to (re-)check the card and press its "Book now".
  */
 import { useEffect, useState } from "react";
-import { prefillBooking, usePackageSelection } from "./selection-store";
+import { bookOrEnquire, usePackageSelection } from "./selection-store";
 import { SmoothAnchor } from "./smooth-anchor";
 
 const CLASS = "flex flex-1 items-center justify-center rounded-full bg-mandarin px-5 py-3 font-display text-base font-semibold text-ink transition-colors hover:bg-jade md:flex-none md:px-6";
@@ -49,7 +49,7 @@ export function BookingDockButton() {
 
   if (picked && !pastPackages) {
     return (
-      <a href="#enquiry" onClick={prefillBooking} className={CLASS}>
+      <a href="#enquiry" onClick={bookOrEnquire} data-book-online={picked.total != null ? "" : undefined} className={CLASS}>
         Book now
       </a>
     );

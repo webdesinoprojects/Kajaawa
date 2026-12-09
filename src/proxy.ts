@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_BASE, ADMIN_PATHS, ADMIN_SESSION_COOKIE } from "@/config/admin";
 import { legacyUrl } from "@/config/site";
-import cabBooking from "@/content/cab-booking/data.json";
 import { liveDestinationSections } from "@/content/destinations/slugs";
 import { PAGE_PATH_PATTERN } from "@/content/pages/categories";
 import { isServedPath, servedPaths } from "@/content/served-paths";
@@ -16,7 +15,6 @@ import wpIds from "@/content/wp-ids.json";
  *  - a real 404 status for unknown slugs (prerendered pages stream their shell
  *    before a page could call notFound(), which would leave a 200).
  */
-const knownPackages = new Set<string>(cabBooking.packages.map((p) => p.slug));
 const liveSections = new Set<string>(liveDestinationSections);
 const lastPagedUrl = tourArchive.lastPagedUrl;
 
@@ -71,13 +69,17 @@ async function isKnown(request: NextRequest, pathname: string): Promise<boolean>
   // Experiences live in the database; the proxy asks the app which are published.
   if (experience) return isLiveSlug("experiences", experience[1], internalOrigin(request));
   const pkg = pathname.match(/^\/taxi-packages\/([^/]+)\/?$/);
-  if (pkg) return knownPackages.has(pkg[1]);
+  // Taxi packages live in the database; the proxy asks the app which are published.
+  if (pkg) return isLiveSlug("packages", pkg[1]!, internalOrigin(request));
   const place = pathname.match(/^\/destinations\/([^/]+)\/attractions\/([^/]+)\/?$/);
   // Destinations and their attractions live in the database too.
   if (place) return isLiveSlug("attractions", `${place[1]}/${place[2]}`, internalOrigin(request));
+  const post = pathname.match(/^\/blog\/([^/]+)\/?$/);
+  // Blog posts live in the database; the proxy asks the app which are published.
+  if (post) return isLiveSlug("blog", post[1]!, internalOrigin(request));
   // Top-level pages and /places/*: only the old site's pages (and this app's own routes) exist.
   // Those still in JSON are known here; those in the database (MOVE_PLAN.md) are asked about.
-  if (/^\/[^/.]+\/?$/.test(pathname) || /^\/(places|blog)\/[^/]+\/?$/.test(pathname)) {
+  if (/^\/[^/.]+\/?$/.test(pathname) || /^\/places\/[^/]+\/?$/.test(pathname)) {
     const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
     if (path === "/feed/" || servedPaths.has(path)) return true;
     return isLiveSlug("pages", path, internalOrigin(request));

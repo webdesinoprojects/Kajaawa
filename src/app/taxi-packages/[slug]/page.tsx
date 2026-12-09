@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cabSettings, getCatalog, locationName, packageBySlug, packageFrom, packageOptions, packageSlugs } from "@/content/cab-booking";
+import { getCabFares, listLivePackageSlugs } from "@/features/cab-booking/server/cab-fares.service";
+import { packageFrom } from "@/features/cab-booking/server/fare-engine";
 import { durationBadge, PackageCard } from "@/features/cab-booking/components/package-card";
 import { PackageBooking } from "@/features/cab-booking/components/package-booking";
 import { PackageGallery } from "@/features/cab-booking/components/package-gallery";
@@ -17,12 +18,12 @@ import { Rail } from "@/ui/rail";
  */
 export const instant = false;
 
-export function generateStaticParams() {
-  return packageSlugs().map((slug) => ({ slug }));
+export async function generateStaticParams() {
+  return (await listLivePackageSlugs()).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/taxi-packages/[slug]">): Promise<Metadata> {
-  const p = packageBySlug((await params).slug);
+  const p = (await getCabFares()).packageBySlug((await params).slug);
   if (!p) return {};
   return {
     title: `${p.title} Taxi Package`,
@@ -36,12 +37,13 @@ export async function generateMetadata({ params }: PageProps<"/taxi-packages/[sl
 
 /** One sightseeing taxi package: photos, cab choice, about, itinerary, inclusions, booking card, more packages. */
 export default async function TaxiPackagePage({ params }: PageProps<"/taxi-packages/[slug]">) {
-  const p = packageBySlug((await params).slug);
+  const fares = await getCabFares();
+  const p = fares.packageBySlug((await params).slug);
   if (!p) notFound();
 
-  const options = packageOptions(p);
-  const more = getCatalog().packages.filter((o) => o.slug !== p.slug && o.locations.some((l) => p.locations.includes(l)));
-  const home = locationName(p.locations[0]!);
+  const options = fares.packageOptions(p);
+  const more = fares.catalog.packages.filter((o) => o.slug !== p.slug && o.locations.some((l) => p.locations.includes(l)));
+  const home = fares.locationName(p.locations[0]!);
 
   return (
     <SiteShell section="/cars/" dockAction={null}>
@@ -78,7 +80,7 @@ export default async function TaxiPackagePage({ params }: PageProps<"/taxi-packa
         <PackageGallery title={p.title} photos={p.gallery.length ? p.gallery : [p.cover]} />
 
         <div className="pt-4">
-          <PackageBooking title={p.title} badge={durationBadge(p)} start={p.start} options={options} settings={cabSettings()}>
+          <PackageBooking slug={p.slug} title={p.title} badge={durationBadge(p)} start={p.start} options={options} settings={fares.settings}>
             <section aria-labelledby="about-title" className="flex flex-col gap-4">
               <h2 id="about-title" className="font-display text-[1.6rem] font-bold tracking-[-0.02em]">
                 About this package

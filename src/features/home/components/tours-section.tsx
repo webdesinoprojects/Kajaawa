@@ -1,24 +1,24 @@
-import { home, type TourCollection } from "@/content/home";
-import { shortDuration, tourSlugFromHref } from "@/content/tours/slugs";
+import type { TourCollection } from "@/content/home";
+import { resolveSitePath } from "@/content/routes";
+import { shortDuration, tourPath } from "@/content/tours/slugs";
 import { TourCard } from "@/features/tours/components/tour-card";
 import { liveTourCardsBySlug, type TourListCard } from "@/features/tours/server/tours.service";
+import { getHomeSettings } from "@/features/settings/server/settings.service";
 import { TourCollections } from "./tour-collections";
 
 /**
- * The home page picks which tours each rail shows (`home.snapshot.json`); what a card
- * says (title, photo, duration, price) comes from the tour itself. Tours that aren't
- * published are left out, and a rail with none left is hidden.
+ * The home page's settings pick which tours each rail shows; what a card says (title,
+ * photo, duration, price) comes from the tour itself. Tours that aren't published are
+ * left out, and a rail with none left is hidden.
  */
-async function withLiveTours(collections: TourCollection[]): Promise<TourCollection[]> {
+async function withLiveTours(rows: { title: string; tours: string[] }[]): Promise<TourCollection[]> {
   const live = await liveTourCardsBySlug();
-  return collections
-    .map((c) => ({
-      ...c,
-      items: c.items.flatMap((item) => {
-        const slug = tourSlugFromHref(item.href);
-        if (!slug) return [item];
+  return rows
+    .map((row) => ({
+      title: row.title,
+      items: row.tours.flatMap((slug) => {
         const card = live.get(slug);
-        return card ? [homeCard(card, item.href)] : [];
+        return card ? [homeCard(card, resolveSitePath(tourPath(slug)))] : [];
       }),
     }))
     .filter((c) => c.items.length > 0);
@@ -36,7 +36,7 @@ function homeCard(card: TourListCard, href: string): TourCollection["items"][num
 }
 
 export async function ToursSection() {
-  const collections = await withLiveTours(home.tourCollections);
+  const collections = await withLiveTours((await getHomeSettings()).tourRows);
   return (
     <section id="tours" aria-label="Tour packages" className="scroll-mt-24 pb-24 md:pb-36">
       <TourCollections collections={collections} />
@@ -45,7 +45,7 @@ export async function ToursSection() {
 }
 
 export async function DayToursSection() {
-  const [dayTours] = await withLiveTours([home.dayTours]);
+  const [dayTours] = await withLiveTours([(await getHomeSettings()).dayTours]);
   if (!dayTours) return null;
 
   return (

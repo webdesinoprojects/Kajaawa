@@ -7,6 +7,8 @@ import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton"
 import { formatDateTime } from "@/features/admin-shell/format";
 import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { requirePermission } from "@/features/auth/server/guards";
+import { BookingBoxCard } from "@/features/cab-booking/components/admin/booking-box-card";
+import { getBookingBox, routeOfCabPage } from "@/features/cab-booking/server/booking-box-admin.service";
 import { CabPageEditor } from "@/features/cabs/components/editor/cab-page-editor";
 import { cabPageLinkOptions, getCabPageAdmin } from "@/features/cabs/server/cab-pages.service";
 import { hasPermission } from "@/server/auth/permissions";
@@ -35,6 +37,8 @@ async function CabPageView({ params }: { params: Promise<{ id: string }> }) {
     cabPageLinkOptions(user),
   ]);
 
+  const [box, route] = await Promise.all([getBookingBox(user, record.id), routeOfCabPage(user, record.slug)]);
+
   return (
     <div>
       <div className="mx-auto max-w-6xl">
@@ -53,6 +57,9 @@ async function CabPageView({ params }: { params: Promise<{ id: string }> }) {
       <CabPageEditor key={record.id} initial={record} canEdit={hasPermission(user, "cab_pages:edit")} tours={options.tours} />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
+        <div className="mb-8">
+          <BookingBoxCard key={record.id} pageId={record.id} initial={box.bookingBox} version={box.version} route={route} canEdit={hasPermission(user, "cab_pages:edit")} />
+        </div>
         <HistoryPanel user={user} type="cab_page" id={record.id} />
       </div>
     </div>

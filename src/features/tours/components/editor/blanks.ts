@@ -24,7 +24,7 @@ export const blankTour = (): Tour => ({
 
 export const newImage = () => ({ src: "", alt: "" });
 export function newPriceTier(): Tour["price"]["tiers"][number] {
-  return { name: "Standard", amount: "", unit: "per person" };
+  return { name: "Standard", amount: null, unit: "per person" };
 }
 export const newDay = () => ({ title: "", items: [] as string[], notes: [] as string[] });
 export const newHotelTier = () => ({ name: "", stays: [] as { place: string; names: string }[] });

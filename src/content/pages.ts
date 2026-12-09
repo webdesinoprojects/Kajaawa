@@ -59,7 +59,8 @@ export type LegacyPage = z.infer<typeof pageSchema>;
  * are left out here: they are read from `pages` (features/pages/server/pages.service.ts),
  * never from both places.
  */
-const stillHere = pageIndex.pages.filter((p) => !movedLegacyPaths.has(p.url));
+// The blog has its own table and pages (features/blog), so its two old files are only read by the import script.
+const stillHere = pageIndex.pages.filter((p) => !movedLegacyPaths.has(p.url) && !p.url.startsWith("/blog/"));
 const byUrl = new Map(stillHere.map((p) => [p.url, p.key]));
 
 /** Every snapshotted page URL still read from JSON (e.g. "/shillong-tourism/", "/places/nongjrong/"). */

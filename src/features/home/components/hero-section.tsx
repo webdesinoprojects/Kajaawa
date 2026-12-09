@@ -1,22 +1,19 @@
 import { home } from "@/content/home";
+import { getContact, getHomeSettings } from "@/features/settings/server/settings.service";
 import { ArrowRightIcon, WhatsAppIcon } from "@/ui/icons";
 import { HeroGallery } from "./hero-gallery";
 import { HeroVideo } from "./hero-video";
 
 /**
- * The headline is the page's own title ("Local Cabs and Hotel Service Provider
- * in Meghalaya"), set as four masked lines. The intro sequence is pure CSS
- * (see `.hero-line` / `.hero-slit` in globals.css) so it plays on first paint.
+ * The headline is the page's own title, set as four masked lines, each with its own look
+ * (the lines are edited in the admin, MOVE_PLAN.md 10.40). The intro sequence is pure
+ * CSS (see `.hero-line` / `.hero-slit` in globals.css) so it plays on first paint.
  */
-const HEADLINE_LINES = [
-  { text: "Local Cabs", className: "" },
-  { text: "and Hotel", className: "pl-[8vw]" },
-  { text: "Service Provider", className: "[font-stretch:78%]" },
-  { text: "in Meghalaya", className: "text-river" },
-] as const;
+const LINE_STYLES = ["", "pl-[8vw]", "[font-stretch:78%]", "text-river"] as const;
 
-export function HeroSection() {
-  const { intro, contact, enquiry } = home;
+export async function HeroSection() {
+  const [{ headline, intro, heroPhotos }, contact] = await Promise.all([getHomeSettings(), getContact()]);
+  const { enquiry } = home;
   const [lead] = intro;
 
   return (
@@ -28,9 +25,9 @@ export function HeroSection() {
             // Full width on phones/tablets; shares the row with the gallery from lg up.
             className="font-display text-hero font-bold tracking-[-0.045em] uppercase [font-variation-settings:'opsz'_96] lg:text-[clamp(3.5rem,6vw,7.75rem)]"
           >
-            {HEADLINE_LINES.map((line, i) => (
-              <span key={line.text} className={`hero-line ${line.className}`} style={{ "--i": i } as React.CSSProperties}>
-                <span>{line.text}</span>
+            {headline.map((text, i) => (
+              <span key={i} className={`hero-line ${LINE_STYLES[i]}`} style={{ "--i": i } as React.CSSProperties}>
+                <span>{text}</span>
               </span>
             ))}
           </h1>
@@ -69,7 +66,7 @@ export function HeroSection() {
         </div>
 
         <div className="lg:col-span-5">
-          <HeroGallery />
+          <HeroGallery photos={heroPhotos} />
         </div>
       </div>
 

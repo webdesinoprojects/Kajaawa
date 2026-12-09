@@ -9,10 +9,17 @@
  *   npm run content:import -- --only destinations
  *   npm run content:import -- --only tours
  *   npm run content:import -- --only cabs     cab pages, the /cars/ page, the cab form, redirects
+ *   npm run content:import -- --only fares    cab types, fares, taxi packages, stock, booking settings (after cabs)
  *   npm run content:import -- --only pages    old-site pages whose category has moved (MOVE_PLAN.md)
+ *   npm run content:import -- --only media    lists the photos in public/media in the gallery
+ *   npm run content:import -- --only blog     the old blog post and the /blog/ page text
+ *   npm run content:import -- --only settings the home page, /tours/ text and site settings
  *
  * Tours take their card's route and short description from the package list pages, so
  * import tours before (or with) pages: --only tours --only pages.
+ *
+ * The gallery (media) is different: a photo already listed is never changed, so names
+ * and descriptions edited in the admin are kept.
  *
  * Safe to run again: records are matched by slug. A new slug is added (published),
  * a changed one is overwritten with the file's content, an unchanged one is left
@@ -45,7 +52,11 @@ const IMPORTERS: Record<string, () => Promise<Importer>> = {
   destinations: destinationsImporter,
   tours: toursImporter,
   cabs: cabsImporter,
+  fares: faresImporter,
   pages: pagesImporter,
+  media: mediaImporter,
+  blog: blogImporter,
+  settings: settingsImporter,
 };
 
 // ─── Old-site pages (src/content/pages) ──────────────────────────────────────
@@ -153,6 +164,207 @@ async function main(): Promise<void> {
   } finally {
     await db.$disconnect();
   }
+}
+
+/** The home page, the /tours/ page's text and the site settings (content/settings/defaults.ts) → `content_settings`. */
+async function settingsImporter(): Promise<Importer> {
+  const { homeSchema, siteSchema, toursIndexSchema, SETTING_KEYS } = await import("@/content/settings/schema");
+  const { defaultHome, defaultSite, defaultToursIndex } = await import("@/content/settings/defaults");
+
+  return {
+    name: "Home page and site settings",
+    async run(db, dryRun) {
+      // Check all three before writing any.
+      const rows = [
+        { key: SETTING_KEYS.home, content: homeSchema.parse(defaultHome) as object },
+        { key: SETTING_KEYS.toursIndex, content: toursIndexSchema.parse(defaultToursIndex) as object },
+        { key: SETTING_KEYS.site, content: siteSchema.parse(defaultSite) as object },
+      ];
+      for (const { key, content } of rows) {
+        const plain = JSON.parse(JSON.stringify(content)) as object;
+        const stored = await db.contentSetting.findUnique({ where: { key }, select: { content: true } });
+        const state = !stored ? "added" : isDeepStrictEqual(stored.content, plain) ? "unchanged" : "updated";
+        console.log(`  ${key}: ${state}${dryRun ? " (dry run)" : ""}.`);
+        if (!dryRun && state !== "unchanged") {
+          await db.contentSetting.upsert({ where: { key }, create: { key, content: plain }, update: { content: plain, updatedById: null, updatedByName: null } });
+        }
+      }
+    },
+  };
+}
+
+/**
+ * The old blog (src/content/pages/blog*.json) → `blog_posts` and the "blog.index" setting
+ * (MOVE_PLAN.md 13.2). The old post's blocks become the Word-style editor's content. Left
+ * out of it: the broken date line with its dead author link, and the "Categories blog"
+ * line. The main heading becomes the post's title, and its date is the old page's.
+ */
+async function blogImporter(): Promise<Importer> {
+  const { blogPostSchema, blogIndexSchema, BLOG_INDEX_KEY } = await import("@/content/blog/schema");
+
+  type Run = { text: string; bold?: boolean; href?: string };
+  type Block = { type: string; level?: number; text?: string; content?: Run[]; items?: Run[][]; ordered?: boolean; src?: string; alt?: string; caption?: string };
+
+  const inline = (runs: Run[]) =>
+    runs
+      .filter((r) => r.text !== "")
+      .map((r) => {
+        const marks = [...(r.bold ? [{ type: "bold" }] : []), ...(r.href ? [{ type: "link", attrs: { href: r.href } }] : [])];
+        return { type: "text", text: r.text, ...(marks.length && { marks }) };
+      });
+  const paragraph = (runs: Run[]) => ({ type: "paragraph", content: inline(runs) });
+  const toNode = (file: string) => (b: Block) => {
+    if (b.type === "p") return paragraph(b.content!);
+    if (b.type === "heading") return { type: "heading", attrs: { level: Math.min(4, Math.max(2, b.level!)) }, content: inline([{ text: b.text! }]) };
+    if (b.type === "list") return { type: b.ordered ? "orderedList" : "bulletList", content: b.items!.map((item) => ({ type: "listItem", content: [paragraph(item)] })) };
+    if (b.type === "image") return { type: "image", attrs: { src: b.src, alt: b.alt ?? "", caption: b.caption ?? "" } };
+    throw new Error(`${file}: a "${b.type}" block can't be turned into blog content.`);
+  };
+  const doc = (file: string, blocks: Block[]) => ({ type: "doc", content: blocks.map(toNode(file)) });
+  const textOf = (b: Block | undefined) => (b?.content ?? []).map((r) => r.text).join("");
+
+  /** The old post's date line: the day it was published, then dropped from the text. */
+  const POSTS: Record<string, { publishedOn: string; author: string }> = {
+    "blog__shillong-trip-a-complete-guide-before-you-go": { publishedOn: "2026-10-07", author: "Kajaawa" },
+  };
+
+  return {
+    name: "Blog",
+    async run(db, dryRun) {
+      // 1. The posts.
+      const posts = Object.entries(POSTS).map(([key, facts]) => {
+        const file = `${key}.json`;
+        const old = readPageFile(key);
+        const slug = /^\/blog\/([^/]+)\/$/.exec(old.url)?.[1];
+        let blocks = old.blocks as unknown as Block[];
+        if (/^\d{2}-[A-Z][a-z]{2}-\d{4}/.test(textOf(blocks[0]))) blocks = blocks.slice(1);
+        if (textOf(blocks.at(-1)).startsWith("Categories ")) blocks = blocks.slice(0, -1);
+        const heading = blocks.find((b) => b.type === "heading" && b.level === 1);
+        const parsed = blogPostSchema.safeParse({
+          slug,
+          title: heading?.text,
+          summary: old.seo.description,
+          cover: old.hero,
+          ...facts,
+          seo: { title: old.seo.title, description: old.seo.description },
+          body: doc(file, blocks.filter((b) => b !== heading)),
+          tours: [],
+        });
+        if (!parsed.success) {
+          const first = parsed.error.issues[0];
+          throw new Error(`${file} fails the blog post check at "${first?.path.join(".")}": ${first?.message}`);
+        }
+        return parsed.data;
+      });
+
+      // 2. The /blog/ page: the text up to "Wait for…" sits above the posts, the rest below.
+      const index = readPageFile("blog");
+      const blocks = (index.blocks as unknown as Block[]).filter((b) => !(b.type === "heading" && b.level === 1));
+      const split = blocks.findIndex((b) => textOf(b).startsWith("Wait for"));
+      const parsedIndex = blogIndexSchema.safeParse({
+        seo: { title: index.seo.title, description: index.seo.description },
+        title: (index.blocks as unknown as Block[]).find((b) => b.type === "heading" && b.level === 1)?.text,
+        hero: index.hero,
+        intro: doc("blog.json", split < 0 ? blocks : blocks.slice(0, split)),
+        outro: doc("blog.json", split < 0 ? [] : blocks.slice(split)),
+      });
+      if (!parsedIndex.success) {
+        const first = parsedIndex.error.issues[0];
+        throw new Error(`blog.json fails the blog page check at "${first?.path.join(".")}": ${first?.message}`);
+      }
+
+      // 3. Compare and write.
+      const plain = (value: object) => JSON.parse(JSON.stringify(value)) as object;
+      const existing = new Map((await db.blogPost.findMany({ select: { slug: true, content: true } })).map((p) => [p.slug, p]));
+      const counts = { added: 0, updated: 0, unchanged: 0 };
+      for (const { slug, ...rest } of posts) {
+        const content = plain(rest);
+        const columns = { title: rest.title, publishedOn: new Date(rest.publishedOn) };
+        const stored = existing.get(slug);
+        if (!stored) {
+          counts.added++;
+          console.log(`  + ${slug}`);
+          if (!dryRun) await db.blogPost.create({ data: { slug, status: "published", content, ...columns } });
+        } else if (!isDeepStrictEqual(stored.content, content)) {
+          counts.updated++;
+          console.log(`  ~ ${slug}`);
+          if (!dryRun) await db.blogPost.update({ where: { slug }, data: { content, ...columns, updatedById: null, updatedByName: null } });
+        } else {
+          counts.unchanged++;
+        }
+      }
+      console.log(`  Posts: ${counts.added} added, ${counts.updated} updated, ${counts.unchanged} unchanged${dryRun ? " (dry run)" : ""}.`);
+
+      const content = plain(parsedIndex.data);
+      const stored = await db.contentSetting.findUnique({ where: { key: BLOG_INDEX_KEY }, select: { content: true } });
+      if (stored && isDeepStrictEqual(stored.content, content)) console.log("  /blog/ page text: unchanged.");
+      else {
+        console.log(`  /blog/ page text: ${stored ? "updated" : "added"}${dryRun ? " (dry run)" : ""}.`);
+        if (!dryRun) await db.contentSetting.upsert({ where: { key: BLOG_INDEX_KEY }, create: { key: BLOG_INDEX_KEY, content }, update: { content, updatedById: null, updatedByName: null } });
+      }
+    },
+  };
+}
+
+/** public/media/<folder>/* photos → `media` as "Old site photo" rows; the files don't move (decision 10.27). */
+async function mediaImporter(): Promise<Importer> {
+  const { nameFromFile } = await import("@/features/media/media-admin.schema");
+  const { photoKindOf, photoSize } = await import("@/server/media/image-file");
+
+  return {
+    name: "Gallery (old site photos)",
+    async run(db, dryRun) {
+      const root = path.join("public", "media");
+      const descriptions = photoDescriptions(path.join("src", "content"));
+      const listed = new Set((await db.media.findMany({ select: { url: true } })).map((m) => m.url));
+      const rows = [];
+      const skipped: string[] = [];
+      let unchanged = 0;
+      for (const folder of readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()) {
+        for (const name of readdirSync(path.join(root, folder)).sort()) {
+          const url = `/media/${folder}/${name}`;
+          if (listed.has(url)) {
+            unchanged++;
+            continue;
+          }
+          const bytes = readFileSync(path.join(root, folder, name));
+          // Videos and anything else that isn't a photo are left out (decision 10.31).
+          if (!photoKindOf(bytes)) {
+            skipped.push(url);
+            continue;
+          }
+          const size = photoSize(bytes);
+          rows.push({
+            kind: "old_site" as const,
+            url,
+            fileName: nameFromFile(name),
+            alt: descriptions.get(url) ?? "",
+            width: size?.width ?? null,
+            height: size?.height ?? null,
+            bytes: bytes.length,
+          });
+        }
+      }
+      if (!dryRun && rows.length) await db.media.createMany({ data: rows, skipDuplicates: true });
+      console.log(`  ${rows.length} added, ${unchanged} already listed${dryRun ? " (dry run)" : ""}.`);
+      if (skipped.length) console.log(`  Not photos, left out: ${skipped.join(", ")}`);
+    },
+  };
+}
+
+/** The first description each photo has in the content files ({ src, alt }), to start its gallery description. */
+function photoDescriptions(dir: string): Map<string, string> {
+  const found = new Map<string, string>();
+  const walk = (value: unknown) => {
+    if (!value || typeof value !== "object") return;
+    const { src, alt } = value as { src?: unknown; alt?: unknown };
+    if (typeof src === "string" && typeof alt === "string" && alt.trim() && !found.has(src)) found.set(src, alt.trim().slice(0, 300));
+    for (const item of Object.values(value)) walk(item);
+  };
+  for (const file of readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".json")).sort()) {
+    walk(JSON.parse(readFileSync(path.join(dir, file), "utf8")));
+  }
+  return found;
 }
 
 /** src/content/experiences/data/*.json → `experiences`. */
@@ -569,6 +781,177 @@ async function cabsImporter(): Promise<Importer> {
 }
 
 /**
+ * src/content/cab-booking/data.json → the cab fare tables, taxi packages, service
+ * areas, the booking settings and terms, and each cab page's booking box setting.
+ * The data file's phone and WhatsApp numbers are not copied (the site settings hold them).
+ * Run after `cabs`, which makes the cab pages.
+ */
+async function faresImporter(): Promise<Importer> {
+  const { catalogSchema, bookingSettingsSchema, cabTermsSchema, taxiPackageContentSchema, CAB_FARE_SETTING_KEYS } = await import("@/content/cab-booking/schema");
+  const { areaOfPlace, norm, pairKey } = await import("@/features/cab-booking/rules");
+
+  return {
+    name: "Cab fares and taxi packages",
+    async run(db, dryRun) {
+      // 1. Check everything before writing anything.
+      const data = catalogSchema.parse(JSON.parse(readFileSync(path.join("src", "content", "cab-booking", "data.json"), "utf8")));
+      const twice = (what: string, keys: string[]) => {
+        const dupes = keys.filter((k, i) => keys.indexOf(k) !== i);
+        if (dupes.length) throw new Error(`data.json lists the same ${what} twice: ${[...new Set(dupes)].join(", ")}`);
+      };
+      twice("cab type", data.vehicles.map((v) => v.id));
+      twice("route", data.routes.map((r) => pairKey(r.from, r.to)));
+      twice("route id", data.routes.map((r) => r.id));
+      twice("airport transfer", data.transfers.map((t) => pairKey(t.airport, t.area)));
+      twice("transfer id", data.transfers.map((t) => t.id));
+      twice("hourly slab", data.hourly.map((h) => h.id));
+      twice("package", data.packages.map((p) => p.slug));
+      twice("service area", data.areas.map((a) => norm(a.name)));
+      twice("city in a service area", data.areas.flatMap((a) => a.cities.map(norm)));
+      for (const r of [...data.routes, ...data.transfers, ...data.hourly]) twice(`cab in the fares of ${r.id}`, r.fares.map((f) => f.vehicle));
+      for (const p of data.packages) twice(`cab in the prices of ${p.slug}`, p.prices.map((f) => f.vehicle));
+      const cabs = new Set(data.vehicles.map((v) => v.id));
+      for (const a of data.areas) {
+        const unknown = Object.keys(a.stock).filter((v) => !cabs.has(v));
+        if (unknown.length) throw new Error(`Service area ${a.name} has stock for unknown cabs: ${unknown.join(", ")}`);
+      }
+      // Every place a cab picks up from must be in a service area, so its stock is limited.
+      const pickups = [
+        ...data.routes.map((r) => r.from),
+        ...data.transfers.flatMap((t) => [t.airport, t.area]),
+        ...data.settings.hourlyCities,
+        ...data.packages.map((p) => p.start),
+      ];
+      const outside = [...new Set(pickups.filter((c) => !areaOfPlace(data.areas, c)))];
+      if (outside.length) throw new Error(`These pickup places are in no service area: ${outside.join(", ")}`);
+      const cabPages = new Map((await db.cabPage.findMany({ select: { slug: true, bookingPrefill: true } })).map((p) => [p.slug, p.bookingPrefill]));
+      const missing = [...data.routes.flatMap((r) => (r.page ? [r.page] : [])), ...Object.keys(data.pagePrefill)].filter((slug) => !cabPages.has(slug));
+      // A dry run on a new database has no cab pages yet; a real run imports them first.
+      if (missing.length && !dryRun) throw new Error(`These cab pages are not in the database (import cabs first): ${missing.join(", ")}`);
+
+      /** Plain data, so a record from the file and one from the database compare equal. */
+      const plain = <T>(v: T) => JSON.parse(JSON.stringify(v)) as T;
+      const byCab = <T extends { vehicle: string }>(rows: T[]) => [...rows].sort((a, b) => a.vehicle.localeCompare(b.vehicle));
+
+      /** Add, update or leave each record, matched by `key`; report records only the database has. */
+      async function sync<T extends object>(what: string, file: Map<string, T>, stored: Map<string, T>, add: (key: string, v: T) => Promise<unknown>, update: (key: string, v: T) => Promise<unknown>) {
+        const counts = { added: 0, updated: 0, unchanged: 0 };
+        for (const [key, value] of file) {
+          const old = stored.get(key);
+          const state = !old ? "added" : isDeepStrictEqual(plain(old), plain(value)) ? "unchanged" : "updated";
+          counts[state]++;
+          if (state !== "unchanged") console.log(`  ${state === "added" ? "+" : "~"} ${what}: ${key}`);
+          if (!dryRun && state === "added") await add(key, value);
+          if (!dryRun && state === "updated") await update(key, value);
+        }
+        console.log(`  ${what}: ${counts.added} added, ${counts.updated} updated, ${counts.unchanged} unchanged${dryRun ? " (dry run)" : ""}.`);
+        const extra = [...stored.keys()].filter((k) => !file.has(k));
+        if (extra.length) console.log(`  ${what} in the database but not in the file (left as they are): ${extra.join(", ")}`);
+      }
+      const saved = { updatedById: null, updatedByName: null };
+
+      // 2. Cab types first: every fare points at one.
+      const storedCabs = await db.cabVehicle.findMany();
+      await sync(
+        "Cab types",
+        new Map(data.vehicles.map(({ id, order, image, ...v }) => [id, { ...v, image: image ?? null, sortOrder: order }])),
+        new Map(storedCabs.map((v) => [v.key, { name: v.name, category: v.category, seats: v.seats, ac: v.ac, extraKm: v.extraKm, extraHour: v.extraHour, waiting: v.waiting, perExtraDay: v.perExtraDay, shape: v.shape, image: v.image, sortOrder: v.sortOrder }])),
+        (key, v) => db.cabVehicle.create({ data: { key, ...v } as never }),
+        (key, v) => db.cabVehicle.update({ where: { key }, data: { ...v, ...saved } }),
+      );
+      const allCabs = await db.cabVehicle.findMany({ select: { id: true, key: true } });
+      const cabId = new Map(allCabs.map((v) => [v.key, v.id]));
+      const cabKey = new Map(allCabs.map((v) => [v.id, v.key]));
+      /** In a dry run on a new database the cabs don't exist yet; nothing is written then. */
+      const withIds = <T extends { vehicle: string }>(rows: T[]) => rows.map(({ vehicle, ...r }) => ({ ...r, vehicleId: cabId.get(vehicle)! }));
+
+      // 3. Outstation routes.
+      const routeFare = (vehicle: string, f: { oneWay: number; round?: number | null; perExtraDay?: number | null }) => ({ vehicle, oneWay: f.oneWay, round: f.round ?? null, perExtraDay: f.perExtraDay ?? null });
+      const storedRoutes = await db.cabRoute.findMany({ include: { fares: true } });
+      const fileRoutes = new Map(
+        data.routes.map((r, i) => [r.id, { fromCity: r.from, toCity: r.to, pairKey: pairKey(r.from, r.to), distanceKm: r.distanceKm, duration: r.duration, pageSlug: r.page ?? null, sortOrder: i, fares: byCab(r.fares.map((f) => routeFare(f.vehicle, f))) }]),
+      );
+      await sync(
+        "Routes",
+        fileRoutes,
+        new Map(storedRoutes.map((r) => [r.key, { fromCity: r.fromCity, toCity: r.toCity, pairKey: r.pairKey, distanceKm: r.distanceKm, duration: r.duration, pageSlug: r.pageSlug, sortOrder: r.sortOrder, fares: byCab(r.fares.map((f) => routeFare(cabKey.get(f.vehicleId)!, f))) }])),
+        (key, { fares, ...r }) => db.cabRoute.create({ data: { key, ...r, fares: { create: withIds(fares) } } }),
+        (key, { fares, ...r }) => db.cabRoute.update({ where: { key }, data: { ...r, ...saved, fares: { deleteMany: {}, create: withIds(fares) } } }),
+      );
+
+      // 4. Airport transfers.
+      const transferFare = (vehicle: string, f: { pickup?: number | null; drop?: number | null }) => ({ vehicle, pickup: f.pickup ?? null, drop: f.drop ?? null });
+      const storedTransfers = await db.cabTransfer.findMany({ include: { fares: true } });
+      await sync(
+        "Airport transfers",
+        new Map(data.transfers.map((t, i) => [t.id, { airport: t.airport, area: t.area, pairKey: pairKey(t.airport, t.area), distanceKm: t.distanceKm, duration: t.duration, sortOrder: i, fares: byCab(t.fares.map((f) => transferFare(f.vehicle, f))) }])),
+        new Map(storedTransfers.map((t) => [t.key, { airport: t.airport, area: t.area, pairKey: t.pairKey, distanceKm: t.distanceKm, duration: t.duration, sortOrder: t.sortOrder, fares: byCab(t.fares.map((f) => transferFare(cabKey.get(f.vehicleId)!, f))) }])),
+        (key, { fares, ...t }) => db.cabTransfer.create({ data: { key, ...t, fares: { create: withIds(fares) } } }),
+        (key, { fares, ...t }) => db.cabTransfer.update({ where: { key }, data: { ...t, ...saved, fares: { deleteMany: {}, create: withIds(fares) } } }),
+      );
+
+      // 5. Hourly slabs.
+      const storedSlabs = await db.cabHourlySlab.findMany({ include: { fares: true } });
+      await sync(
+        "Hourly slabs",
+        new Map(data.hourly.map((h, i) => [h.id, { hours: h.hours, km: h.km, sortOrder: i, fares: byCab(h.fares) }])),
+        new Map(storedSlabs.map((h) => [h.key, { hours: h.hours, km: h.km, sortOrder: h.sortOrder, fares: byCab(h.fares.map((f) => ({ vehicle: cabKey.get(f.vehicleId)!, fare: f.fare }))) }])),
+        (key, { fares, ...h }) => db.cabHourlySlab.create({ data: { key, ...h, fares: { create: withIds(fares) } } }),
+        (key, { fares, ...h }) => db.cabHourlySlab.update({ where: { key }, data: { ...h, ...saved, fares: { deleteMany: {}, create: withIds(fares) } } }),
+      );
+
+      // 6. Taxi packages. New ones are published; an existing one keeps its status.
+      const storedPackages = await db.taxiPackage.findMany({ include: { prices: true } });
+      await sync(
+        "Taxi packages",
+        new Map(
+          data.packages.map(({ slug, prices, ...content }, i) => {
+            const checked = plain(taxiPackageContentSchema.parse(content));
+            return [slug, { title: checked.title, content: checked, sortOrder: i, prices: byCab(prices) }];
+          }),
+        ),
+        new Map(storedPackages.map((p) => [p.slug, { title: p.title, content: p.content as ReturnType<typeof taxiPackageContentSchema.parse>, sortOrder: p.sortOrder, prices: byCab(p.prices.map((f) => ({ vehicle: cabKey.get(f.vehicleId)!, price: f.price }))) }])),
+        (slug, { prices, ...p }) => db.taxiPackage.create({ data: { slug, status: "published", ...p, prices: { create: withIds(prices) } } }),
+        (slug, { prices, ...p }) => db.taxiPackage.update({ where: { slug }, data: { ...p, ...saved, prices: { deleteMany: {}, create: withIds(prices) } } }),
+      );
+
+      // 7. Service areas and their stock.
+      const storedAreas = await db.cabServiceArea.findMany({ include: { stock: true } });
+      await sync(
+        "Service areas",
+        new Map(data.areas.map((a, i) => [a.name, { cities: a.cities, sortOrder: i, stock: byCab(Object.entries(a.stock).map(([vehicle, count]) => ({ vehicle, count }))) }])),
+        new Map(storedAreas.map((a) => [a.name, { cities: a.cities, sortOrder: a.sortOrder, stock: byCab(a.stock.map((s) => ({ vehicle: cabKey.get(s.vehicleId)!, count: s.count }))) }])),
+        (name, { stock, ...a }) => db.cabServiceArea.create({ data: { name, ...a, stock: { create: withIds(stock) } } }),
+        (name, { stock, ...a }) => db.cabServiceArea.update({ where: { name }, data: { ...a, ...saved, stock: { deleteMany: {}, create: withIds(stock) } } }),
+      );
+
+      // 8. Booking settings and terms: one record each.
+      const records = new Map<string, object>([
+        [CAB_FARE_SETTING_KEYS.booking, plain(bookingSettingsSchema.parse({ ...data.settings, locations: data.locations }))],
+        [CAB_FARE_SETTING_KEYS.terms, plain(cabTermsSchema.parse(data.terms))],
+      ]);
+      const storedRecords = await db.contentSetting.findMany({ where: { key: { in: [...records.keys()] } } });
+      await sync(
+        "Booking settings and terms",
+        records,
+        new Map(storedRecords.map((s) => [s.key, s.content as object])),
+        (key, content) => db.contentSetting.create({ data: { key, content } }),
+        (key, content) => db.contentSetting.update({ where: { key }, data: { content, ...saved } }),
+      );
+
+      // 9. How the booking box opens on cab pages that are not outstation routes.
+      await sync(
+        "Cab page booking box",
+        new Map(Object.entries(data.pagePrefill)),
+        new Map([...cabPages].flatMap(([slug, v]) => (v ? [[slug, v as (typeof data.pagePrefill)[string]] as const] : []))),
+        (slug, bookingPrefill) => db.cabPage.update({ where: { slug }, data: { bookingPrefill } }),
+        (slug, bookingPrefill) => db.cabPage.update({ where: { slug }, data: { bookingPrefill } }),
+      );
+    },
+  };
+}
+
+/**
  * src/content/pages/*.json (copies of the old site's pages) → `pages`, for the categories
  * that have moved into the database (MOVED_PAGE_CATEGORIES: the tour package lists, the
  * guides, the route guide, the company and legal pages, and the 4 taxi pages). The other
@@ -590,6 +973,7 @@ async function cabsImporter(): Promise<Importer> {
  */
 async function pagesImporter(): Promise<Importer> {
   const { pageSchema } = await import("@/content/pages/schema");
+  const { blocksToDoc } = await import("@/content/pages/to-body");
   const { isMovedCategory, legacyPageCategory, LOCKED_TAXI_PATHS } = await import("@/content/pages/categories");
 
   /** Place labels written badly on the old site (MOVE_PLAN.md 4.5). */
@@ -770,7 +1154,8 @@ async function pagesImporter(): Promise<Importer> {
       seo: { title: old.seo.title, description: old.seo.description, ...(old.seo.robots && { robots: old.seo.robots }) },
       title,
       hero: old.hero,
-      blocks,
+      // Company and legal pages are written in the Word-style editor (decision 10.35).
+      ...(category === "company" || category === "legal" ? { blocks: [], body: blocksToDoc(blocks as never) } : { blocks }),
       ...(lastUpdated && { lastUpdated }),
     };
   }

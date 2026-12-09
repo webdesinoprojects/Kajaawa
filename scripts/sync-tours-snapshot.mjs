@@ -254,6 +254,12 @@ function parseMainSection(container, slug) {
   return { kind: "generic", title, blocks: blocksOf(container, where) };
 }
 
+/** "38,750" / "1000/-" / "40.450" → whole rupees; null when empty or unreadable (reported by the schema check). */
+function priceNumber(text) {
+  const digits = text.trim().replace(/\/-$/, "").replace(/^(\d{2})\.(\d{3})$/, "$1$2").replace(/,/g, "");
+  return /^\d+$/.test(digits) && Number(digits) > 0 ? Number(digits) : null;
+}
+
 function parsePrice(root) {
   const aside = root.querySelector("#aside-sticky");
   if (!aside) return { tiers: [] };
@@ -267,7 +273,7 @@ function parsePrice(root) {
     const key = p.getAttribute("data-price");
     return {
       ...(key && labels.get(key) && { name: labels.get(key) }),
-      amount: textOf(p.querySelector(".price-number")),
+      amount: priceNumber(textOf(p.querySelector(".price-number"))),
       unit: textOf(p.querySelector(".text-small")),
     };
   });

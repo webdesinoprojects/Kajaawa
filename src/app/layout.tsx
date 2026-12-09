@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Martian_Mono, Schibsted_Grotesk } from "next/font/google";
 import { siteConfig } from "@/config/site";
-import { home } from "@/content/home";
+import { getHomeSettings, getShareImage } from "@/features/settings/server/settings.service";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({
@@ -24,22 +24,25 @@ const mono = Martian_Mono({
   preload: false, // labels only; never on the critical path
 });
 
-// Title and description are the live page's own, word for word.
-export const metadata: Metadata = {
-  metadataBase: new URL(siteConfig.url),
-  title: home.seo.title,
-  description: home.seo.description,
-  alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    url: "/",
-    siteName: siteConfig.name,
-    title: home.seo.title,
-    description: home.seo.description,
-    images: [{ url: home.hero.src, width: home.hero.width, height: home.hero.height, alt: home.hero.alt }],
-    locale: "en_US",
-  },
-};
+// Title and description are the home page's (edited in the admin; the live page's own to begin with).
+export async function generateMetadata(): Promise<Metadata> {
+  const [{ seo }, share] = await Promise.all([getHomeSettings(), getShareImage()]);
+  return {
+    metadataBase: new URL(siteConfig.url),
+    title: seo.title,
+    description: seo.description,
+    alternates: { canonical: "/" },
+    openGraph: {
+      type: "website",
+      url: "/",
+      siteName: siteConfig.name,
+      title: seo.title,
+      description: seo.description,
+      images: [share],
+      locale: "en_US",
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#e2e8e4",

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getLegacyPage, legacyPageUrls } from "@/content/pages";
-import { legacyMetadata } from "@/features/pages/server/legacy-metadata";
-import { LegacyPageView } from "@/features/pages/components/legacy-page-view";
+import { siteConfig } from "@/config/site";
+import { blogPath } from "@/content/blog/slugs";
+import { BlogPostView } from "@/features/blog/components/post-view";
+import { getBlogPost, listLiveBlogSlugs } from "@/features/blog/server/blog.service";
 
 /**
  * The whole page is built from its address (`params`), and each address is prerendered
@@ -11,21 +12,44 @@ import { LegacyPageView } from "@/features/pages/components/legacy-page-view";
  */
 export const instant = false;
 
-/** /blog/<slug>/: the old site's blog posts. Unknown slugs 404 in src/proxy.ts. */
+/** An address with no fresh copy waits for its page to be generated (as the tour pages). */
+export const ensureStatic = "navigation";
+
+/** Every published post is prerendered at build time; one published later renders on its first visit. */
 export async function generateStaticParams() {
-  return legacyPageUrls()
-    .map((url) => url.match(/^\/blog\/([^/]+)\/$/)?.[1])
-    .filter((slug): slug is string => Boolean(slug))
-    .map((slug) => ({ slug }));
+  const slugs = await listLiveBlogSlugs();
+  // Next needs at least one address to build the route. With no posts, one that is "not found".
+  return (slugs.length ? slugs : ["no-posts-yet"]).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): Promise<Metadata> {
-  const page = await getLegacyPage(`/blog/${(await params).slug}/`);
-  return page ? legacyMetadata(page) : {};
+  const post = await getBlogPost((await params).slug);
+  if (!post) return {};
+  const url = blogPath(post.slug);
+  // Left empty in the admin: the post's own title and summary.
+  const title = post.seo.title || `${post.title} | ${siteConfig.name}`;
+  const description = post.seo.description || post.summary;
+  return {
+    title,
+    description,
+    alternates: { canonical: url, types: { "application/rss+xml": "/feed/" } },
+    openGraph: {
+      type: "article",
+      url,
+      siteName: siteConfig.name,
+      title,
+      description,
+      publishedTime: post.publishedOn,
+      authors: [post.author],
+      ...(post.cover && { images: [{ url: post.cover.src }] }),
+      locale: "en_US",
+    },
+  };
 }
 
+/** /blog/<slug>/: a published post. Unknown and draft slugs 404 in src/proxy.ts. */
 export default async function BlogPostRoute({ params }: PageProps<"/blog/[slug]">) {
-  const page = await getLegacyPage(`/blog/${(await params).slug}/`);
-  if (!page) notFound();
-  return <LegacyPageView page={page} />;
+  const post = await getBlogPost((await params).slug);
+  if (!post) notFound();
+  return <BlogPostView post={post} />;
 }

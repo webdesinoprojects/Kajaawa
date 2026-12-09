@@ -1,6 +1,6 @@
 import "server-only";
 import { after } from "next/server";
-import { home } from "@/content/home";
+import { getContact } from "@/features/settings/server/settings.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { hasPermission } from "@/server/auth/permissions";
 import { diffFields, recordAudit } from "@/features/audit/server/audit.service";
@@ -20,7 +20,7 @@ import { getCabForm } from "./cab-pages.service";
 import type { AdminCabEnquiry } from "../cabs.types";
 
 const SENT_MESSAGE = "Thank you for your message. It has been sent.";
-const PHONE_FALLBACK = `Please WhatsApp or call us on ${home.contact.call.value}.`;
+const phoneFallback = async () => `Please WhatsApp or call us on ${(await getContact()).call.value}.`;
 
 /**
  * The same rules the form uses in the browser, with today's drop-down options (from the
@@ -31,7 +31,7 @@ async function enquirySchema() {
   try {
     form = await getCabForm();
   } catch (error) {
-    throw cannotSave(error);
+    throw await cannotSave(error);
   }
   return makeCabEnquirySchema({
     locations: form.pickup.options,
@@ -78,7 +78,7 @@ export async function createCabEnquiry(raw: unknown, clientKey: string): Promise
   // 3. Rate limit. The reply also says how long to wait (Retry-After).
   const limit = formSubmissionLimit.take(clientKey);
   if (!limit.allowed) {
-    throw ApiError.rateLimited(limit.retryAfterSec, `Too many enquiries in a short time. ${PHONE_FALLBACK}`);
+    throw ApiError.rateLimited(limit.retryAfterSec, `Too many enquiries in a short time. ${await phoneFallback()}`);
   }
 
   // 4. The database client. Missing settings mean we cannot save.
@@ -86,7 +86,7 @@ export async function createCabEnquiry(raw: unknown, clientKey: string): Promise
   try {
     db = getDb();
   } catch (error) {
-    throw cannotSave(error);
+    throw await cannotSave(error);
   }
 
   // 5. Save. Only the fields listed here are saved. The unique submission_id
@@ -142,14 +142,14 @@ export async function createCabEnquiry(raw: unknown, clientKey: string): Promise
       const existing = await db.cabEnquiry.findUnique({ where: { submissionId: input.submissionId }, select: { id: true } }).catch(() => null);
       return { id: existing?.id ?? null, message: SENT_MESSAGE };
     }
-    if (isDatabaseDown(error)) throw cannotSave(error);
+    if (isDatabaseDown(error)) throw await cannotSave(error);
     throw error; // anything else → withErrorHandler
   }
 }
 
-function cannotSave(error: unknown): ApiError {
+async function cannotSave(error: unknown): Promise<ApiError> {
   console.error("[cab-enquiry] The database is not available:", error);
-  return ApiError.serviceUnavailable(`We couldn't save your query just now. ${PHONE_FALLBACK}`);
+  return ApiError.serviceUnavailable(`We couldn't save your query just now. ${await phoneFallback()}`);
 }
 
 /**

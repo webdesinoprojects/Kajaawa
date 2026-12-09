@@ -9,7 +9,7 @@
 import type { FromPrice } from "@/features/experiences/pricing";
 import { ArrowRightIcon } from "@/ui/icons";
 import { formatInr, plural, savingPercent } from "../format";
-import { prefillBooking, usePackageSelection } from "./selection-store";
+import { bookOrEnquire, usePackageSelection } from "./selection-store";
 import { SmoothAnchor } from "./smooth-anchor";
 
 const BUTTON =
@@ -61,11 +61,11 @@ export function PriceTicket({ from, packageCount }: { from: FromPrice; packageCo
           <span className="font-mono text-[0.75rem] leading-relaxed whitespace-nowrap text-fog/60">
             {plural(packageCount, "package", "packages")}
             <br />
-            Reserve now, pay later
+            Book and pay online
           </span>
         )}
         {picked ? (
-          <a href="#enquiry" onClick={prefillBooking} className={BUTTON}>
+          <a href="#enquiry" onClick={bookOrEnquire} data-book-online={picked.total != null ? "" : undefined} className={BUTTON}>
             Book now
             <span className={ARROW}>
               <ArrowRightIcon />

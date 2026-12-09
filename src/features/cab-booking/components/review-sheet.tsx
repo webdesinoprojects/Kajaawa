@@ -8,12 +8,17 @@
  * Pay Now. It opens as a drawer (bottom on phones, right on larger screens);
  * "View policies" turns the same drawer into the policies, with a back arrow.
  *
- * Payments are not connected yet, so Pay Now checks the details and then says
- * so plainly, with Call and WhatsApp to confirm the booking by hand.
+ * Pay (BOOKING_AND_PAYMENT.md 7d, phase 5): checks the details, sends what was chosen to
+ * `POST /api/bookings/` (never a price: the server works it out), which holds the cab
+ * and creates the Cashfree order; then Cashfree's checkout opens in place of the page.
+ * After paying, Cashfree sends the customer to `/booking/<ref>/`. Problems (sold out,
+ * the price changed, payment couldn't start) are shown here, with Call and WhatsApp.
  */
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
 import { formatInr } from "@/features/experiences/format";
-import { CheckIcon, ClockIcon, CrossIcon, PhoneIcon, WhatsAppIcon } from "@/ui/icons";
+import { CheckIcon, ClockIcon, CrossIcon } from "@/ui/icons";
 import { CarArt } from "./car-art";
 import { vehicleMeta } from "./cab-rows";
 import { Drawer, DRAWER_BODY } from "./drawer";
@@ -21,7 +26,22 @@ import type { CabQuote, ReviewTrip } from "../cab-booking.types";
 
 type Errors = Partial<Record<string, string>>;
 
-export type ReviewView = "review" | "policies" | "done";
+export type ReviewView = "review" | "policies";
+
+/** A problem from the booking API, shown above the Pay bar. */
+type Failure = { message: string; soldOut?: boolean };
+
+/** Form field ← booking API field. */
+const FIELD_OF: Record<string, string> = {
+  "customer.name": "name",
+  "customer.phone": "phone",
+  "customer.email": "email",
+  "customer.pickupAddress": "address",
+  "customer.dropAddress": "drop",
+  "customer.flight": "flight",
+  "customer.notes": "notes",
+};
+
 
 export function ReviewSheet({ trip, quote, open, onOpenChange, onEdit }: { trip: ReviewTrip; quote: CabQuote | null; open: boolean; onOpenChange: (o: boolean) => void; onEdit: () => void }) {
   const [view, setView] = useState<ReviewView>("review");
@@ -34,7 +54,7 @@ export function ReviewSheet({ trip, quote, open, onOpenChange, onEdit }: { trip:
       open={open}
       onOpenChange={close}
       tall
-      title={view === "policies" ? "Policies" : view === "done" ? "Booking request" : "Review booking"}
+      title={view === "policies" ? "Policies" : "Review booking"}
       back={view === "policies" ? () => setView("review") : () => close(false)}
     >
       {quote ? <Body key={quote.vehicle.id} trip={trip} quote={quote} view={view} setView={setView} onEdit={onEdit} /> : null}
@@ -45,7 +65,12 @@ export function ReviewSheet({ trip, quote, open, onOpenChange, onEdit }: { trip:
 function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote: CabQuote; view: ReviewView; setView: (v: ReviewView) => void; onEdit: () => void }) {
   const [mode, setMode] = useState<"part" | "full">("part");
   const [errors, setErrors] = useState<Errors>({});
-  const [done, setDone] = useState<null | { name: string; phone: string }>(null);
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<Failure | null>(null);
+  // One id per attempt: a double click or a retry after a lost answer gets the same
+  // booking back. A new one after the server said no (nothing was booked).
+  const submissionId = useRef(newSubmissionId());
   const [policyTab, setPolicyTab] = useState(trip.policies[0]?.id ?? "");
 
   const pay = mode === "part" ? quote.part : quote.fare;
@@ -57,22 +82,54 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
       ? `₹${quote.vehicle.extraKm}/km will apply beyond the included kms`
       : "";
 
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
+    if (busy) return;
+    const form = e.currentTarget;
+    const f = new FormData(form);
     const get = (k: string) => String(f.get(k) ?? "").trim();
     const next: Errors = {};
     if (f.has("address") && !get("address")) next.address = "Please enter the address.";
     if (!get("name")) next.name = "Please enter your name.";
     if (!/^(\+?91[\s-]?)?[6-9]\d{9}$/.test(get("phone").replace(/[\s-]/g, ""))) next.phone = "Please enter a valid 10-digit mobile number.";
-    if (get("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(get("email"))) next.email = "Please enter a valid email address.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(get("email"))) next.email = "Please enter your email address: your booking confirmation goes there.";
     setErrors(next);
+    setFailure(null);
     if (Object.keys(next).length) {
-      e.currentTarget.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+      form.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
       return;
     }
-    setDone({ name: get("name"), phone: get("phone") });
-    setView("done");
+
+    // For an airport pickup the address field is where to drop after landing; the pickup is the airport.
+    const airportPickup = trip.kind === "airport-pickup";
+    const optional = (k: string) => get(k) || undefined;
+    const body = {
+      submissionId: submissionId.current,
+      trip: trip.booking,
+      vehicle: quote.vehicle.id,
+      payMode: mode,
+      customer: {
+        name: get("name"),
+        phone: get("phone"),
+        email: get("email"),
+        pickupAddress: airportPickup ? trip.from : get("address"),
+        dropAddress: airportPickup ? get("address") : optional("drop"),
+        flight: optional("flight"),
+        notes: optional("notes"),
+      },
+    };
+
+    setBusy(true);
+    const result = await startCheckout(body);
+    if (result.kind === "redirecting") return;
+    if (result.kind === "paid") return void router.push(`/booking/${result.ref}/`);
+    if (result.newAttempt) submissionId.current = newSubmissionId();
+    const mapped: Errors = {};
+    for (const [k, v] of Object.entries(result.fields)) if (FIELD_OF[k]) mapped[FIELD_OF[k]] = v;
+    setErrors(mapped);
+    setFailure({ message: result.message, soldOut: "vehicle" in result.fields });
+    setBusy(false);
+    if (Object.keys(mapped).length) form.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
   };
 
   const wa = trip.whatsapp
@@ -82,30 +139,7 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
 
   return (
     <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
-      {view === "done" && done ? (
-        <div className={`${DRAWER_BODY} flex flex-col gap-5 px-4 py-6 md:px-6`}>
-          <div className="flex flex-col gap-3 rounded-xl bg-fog p-6">
-            <p className="font-display text-[1.4rem] leading-tight font-bold tracking-[-0.02em]">Thanks, {done.name.split(" ")[0]}. One last step.</p>
-            <p className="leading-relaxed text-ink/80">
-              Online payment is being set up, so this cab is not booked yet. Call or WhatsApp us and we will confirm it on {done.phone} straight away.
-            </p>
-          </div>
-          <Summary trip={trip} quote={quote} />
-          <div className="grid gap-2 sm:grid-cols-2">
-            <a href={tel} className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-ink px-5 py-3.5 font-display font-semibold text-fog transition-transform hover:-translate-y-px">
-              <PhoneIcon />
-              Call {trip.phone}
-            </a>
-            {wa ? (
-              <a href={wa} target="_blank" rel="noopener" className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-jade px-5 py-3.5 font-display font-semibold text-river-deep transition-transform hover:-translate-y-px">
-                <WhatsAppIcon />
-                WhatsApp us
-              </a>
-            ) : null}
-          </div>
-        </div>
-      ) : (
-        <>
+      <>
           {/* Policies: shown in place of the review (the form stays mounted, so typed details are kept). */}
           {view === "policies" ? (
             <div className={`${DRAWER_BODY} flex flex-col`}>
@@ -203,6 +237,26 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
 
           {/* Pay bar */}
           <footer className={`border-t border-ink/10 bg-fog px-3 pt-3 md:px-6 ${view === "policies" ? "hidden" : ""}`} style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }}>
+            {failure ? (
+              <div role="alert" className="mb-3 flex flex-col gap-2 rounded-xl border border-alert/30 bg-alert/5 px-4 py-3 text-[0.9rem] leading-relaxed">
+                <p>{failure.message}</p>
+                <p className="flex flex-wrap gap-x-4 gap-y-1 font-semibold">
+                  {failure.soldOut ? (
+                    <button type="button" onClick={onEdit} className="cursor-pointer underline decoration-mandarin decoration-2 underline-offset-4">
+                      Choose another cab or date
+                    </button>
+                  ) : null}
+                  <a href={tel} className="underline decoration-mandarin decoration-2 underline-offset-4">
+                    Call {trip.phone}
+                  </a>
+                  {wa ? (
+                    <a href={wa} target="_blank" rel="noopener" className="underline decoration-mandarin decoration-2 underline-offset-4">
+                      WhatsApp us
+                    </a>
+                  ) : null}
+                </p>
+              </div>
+            ) : null}
             <p className="pb-2 text-[0.8rem] text-moss">
               {mode === "part" ? `Pay ${trip.partPercent}% now, ${formatInr(balance)} to the driver.` : "Pay the full fare now, nothing to pay the driver."}
             </p>
@@ -222,14 +276,17 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
                   </button>
                 ))}
               </div>
-              <button type="submit" className="min-w-36 cursor-pointer rounded-xl bg-mandarin px-6 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px max-sm:w-full max-sm:py-3.5">
-                Pay {formatInr(pay)}
+              <button
+                type="submit"
+                disabled={busy}
+                aria-busy={busy}
+                className="min-w-36 cursor-pointer rounded-xl bg-mandarin px-6 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px disabled:cursor-wait disabled:opacity-70 disabled:hover:translate-y-0 max-sm:w-full max-sm:py-3.5"
+              >
+                {busy ? "Opening payment…" : `Pay ${formatInr(pay)}`}
               </button>
             </div>
           </footer>
-
-        </>
-      )}
+      </>
     </form>
   );
 }
@@ -250,7 +307,7 @@ function TravellerFields({ trip, errors }: { trip: ReviewTrip; errors: Errors })
       {trip.kind.startsWith("airport") ? <Field name="flight" label="Flight number" placeholder="6E 2341" maxLength={12} /> : null}
       <Field name="name" label="Full name" autoComplete="name" required error={errors.name} />
       <Field name="phone" label="Mobile number" type="tel" placeholder="+91" autoComplete="tel" required error={errors.phone} />
-      <Field name="email" label="Email (for your receipt)" type="email" autoComplete="email" wide={!trip.kind.startsWith("airport")} error={errors.email} />
+      <Field name="email" label="Email (for your confirmation)" type="email" autoComplete="email" required wide={!trip.kind.startsWith("airport")} error={errors.email} />
       <Field name="notes" label="Anything we should know?" wide textarea />
     </>
   );
@@ -299,25 +356,6 @@ function Field({
         </span>
       ) : null}
     </p>
-  );
-}
-
-function Summary({ trip, quote }: { trip: ReviewTrip; quote: CabQuote }) {
-  return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-xl bg-fog p-5 text-[0.92rem]">
-      <dt className="text-moss">Trip</dt>
-      <dd>{trip.label}</dd>
-      <dt className="text-moss">Route</dt>
-      <dd>
-        {trip.from} → {trip.to}
-      </dd>
-      <dt className="text-moss">When</dt>
-      <dd>{trip.when}</dd>
-      <dt className="text-moss">Cab</dt>
-      <dd>{quote.vehicle.name}</dd>
-      <dt className="text-moss">Fare</dt>
-      <dd className="font-mono font-semibold tabular-nums">{formatInr(quote.fare)}</dd>
-    </dl>
   );
 }
 

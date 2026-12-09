@@ -13,7 +13,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import type { BoxConfig } from "@/content/cab-booking";
+import type { BoxConfig } from "../server/fare-engine";
 import type { Service } from "@/content/cab-booking/schema";
 import { ArrowRightIcon, BinocularsIcon, CarIcon, ClockIcon, DepartIcon, PhoneIcon } from "@/ui/icons";
 import { Drawer } from "./drawer";

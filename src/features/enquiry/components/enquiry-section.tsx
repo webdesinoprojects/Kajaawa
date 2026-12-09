@@ -1,4 +1,5 @@
 import { home } from "@/content/home";
+import { getContact } from "@/features/settings/server/settings.service";
 import { MailIcon, PhoneIcon, WhatsAppIcon } from "@/ui/icons";
 import { EnquiryForm, type EnquiryFormContext, type EnquiryFormCopy } from "./enquiry-form";
 
@@ -12,15 +13,16 @@ type EnquirySectionProps = {
   summary?: React.ReactNode;
 };
 
-export function EnquirySection({ title, context, inDialog = false, summary }: EnquirySectionProps = {}) {
-  const { enquiry, contact } = home;
+export async function EnquirySection({ title, context, inDialog = false, summary }: EnquirySectionProps = {}) {
+  const { enquiry } = home;
+  const contact = await getContact();
 
   const copy: EnquiryFormCopy = {
     labels: enquiry.labels,
     placeholders: enquiry.placeholders,
     submitLabel: enquiry.submitLabel,
     honeypotLabel: enquiry.honeypotLabel,
-    fallback: { label: contact.whatsapp.label, value: contact.whatsapp.value, href: enquiry.whatsappHref },
+    fallback: { label: contact.whatsapp.label, value: contact.whatsapp.value, href: contact.whatsappQueryHref },
   };
 
   const lines = [

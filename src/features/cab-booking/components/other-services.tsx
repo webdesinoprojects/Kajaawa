@@ -4,14 +4,14 @@
  * search, when that route has no page of its own).
  */
 import Link from "next/link";
-import { getCatalog } from "@/content/cab-booking";
+import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import { formatInr } from "@/features/experiences/format";
 import { ArrowUpRightIcon, CarIcon, ClockIcon, DepartIcon } from "@/ui/icons";
 import { norm } from "../rules";
 import { routeSearchHref } from "../search";
 
-export function OtherServices({ city, exclude }: { city: string; exclude: string }) {
-  const { routes, transfers, hourly, settings } = getCatalog();
+export async function OtherServices({ city, exclude }: { city: string; exclude: string }) {
+  const { routes, transfers, hourly, settings } = (await getCabFares()).catalog;
   const minOf = (xs: number[]) => Math.min(...xs);
   const items: { title: string; text: string; href: string; icon: React.ReactNode }[] = [
     ...routes

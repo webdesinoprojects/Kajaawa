@@ -24,6 +24,6 @@ export async function unpublishWarning(linksUrl: string): Promise<{ title: strin
     const names = links.pages.slice(0, 5).map((p) => p.title).join(", ");
     parts.push(`${n} ${n === 1 ? "page links" : "pages link"} to this page (${names}${n > 5 ? `, and ${n - 5} more` : ""}). Their cards and link-list items to it will be hidden.`);
   }
-  if (links.home) parts.push("The home page links to it too. Those links are fixed until the home page moves into the admin, so they will lead to “not found”.");
+  if (links.home) parts.push("The home page links to it too. Its cards and cab links to it will be hidden.");
   return { title: n ? `${n} ${n === 1 ? "page links" : "pages link"} to this page. Unpublish anyway?` : "The home page links to this page. Unpublish anyway?", text: parts.join(" ") };
 }

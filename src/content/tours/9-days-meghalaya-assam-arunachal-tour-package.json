@@ -338,12 +338,12 @@
     "tiers": [
       {
         "name": "Standard",
-        "amount": "29,100",
+        "amount": 29100,
         "unit": "per person"
       },
       {
         "name": "Deluxe",
-        "amount": "74,200",
+        "amount": 74200,
         "unit": "per person"
       }
     ],

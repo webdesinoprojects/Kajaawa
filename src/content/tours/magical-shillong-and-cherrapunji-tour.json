@@ -246,17 +246,17 @@
     "tiers": [
       {
         "name": "Standard",
-        "amount": "13,600",
+        "amount": 13600,
         "unit": "per person"
       },
       {
         "name": "Deluxe",
-        "amount": "15,150",
+        "amount": 15150,
         "unit": "per person"
       },
       {
         "name": "Premium",
-        "amount": "27,100",
+        "amount": 27100,
         "unit": "per person"
       }
     ],

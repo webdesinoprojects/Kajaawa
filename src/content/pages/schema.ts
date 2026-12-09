@@ -3,13 +3,14 @@
  * that moved into the database (MOVE_PLAN.md, section 7).
  *
  * A page is stored in the `pages` table: `path`, `layout`, `category` and `status` are
- * columns, everything else (SEO, title, hero, blocks, lastUpdated) is the `content` JSON.
+ * columns, everything else (SEO, title, hero, blocks or body, lastUpdated) is the `content` JSON.
  * Zod checks it on every admin save, in the import script, and again on every read.
  * Safe for the browser (the admin editor will use it too).
  */
 import { z } from "zod";
+import { blogDocSchema } from "@/content/blog/schema";
 import { TOUR_SLUG_PATTERN } from "@/content/tours/schema";
-import { GUIDE_CATEGORIES, PAGE_CATEGORIES, PAGE_LAYOUTS, PAGE_PATH_PATTERN } from "./categories";
+import { FIXED_PAGE_CATEGORIES, GUIDE_CATEGORIES, PAGE_CATEGORIES, PAGE_LAYOUTS, PAGE_PATH_PATTERN } from "./categories";
 
 export { PAGE_PATH_PATTERN };
 
@@ -132,10 +133,16 @@ export const pageSchema = z
     /** Hero photo, also the link-preview photo; null shows the plain hero. */
     hero: z.object({ src: imageSrc, alt: z.string().max(300) }).nullable(),
     blocks: z.array(block),
+    /** Company and legal pages: written in the Word-style editor instead of blocks. */
+    body: blogDocSchema.optional(),
     /** Legal pages: "Last updated", as YYYY-MM-DD. */
     lastUpdated: z.iso.date().optional(),
   })
   .superRefine((page, ctx) => {
+    if (page.body && !FIXED_PAGE_CATEGORIES.includes(page.category)) {
+      ctx.addIssue({ code: "custom", path: ["body"], message: "Only company and legal pages use the Word-style editor." });
+    }
+    if (page.body && page.blocks.length) ctx.addIssue({ code: "custom", path: ["blocks"], message: "This page's text is in the Word-style editor." });
     if ((page.layout === "taxi") !== (page.category === "taxi")) {
       ctx.addIssue({ code: "custom", path: ["layout"], message: "Taxi pages, and only they, use the taxi layout." });
     }

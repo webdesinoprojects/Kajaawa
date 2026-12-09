@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ADMIN_PATHS } from "@/config/admin";
+import { BookingsDashboard } from "@/features/bookings/components/bookings-dashboard";
+import type { BookingsSummary } from "@/features/bookings/server/bookings-admin.service";
 import { BUSINESS_TIME_ZONE } from "@/ui/business-date";
 import { ArrowRightIcon, CarIcon, DepartIcon, FlagIcon, MailIcon, PageIcon, PinIcon, SteeringIcon } from "@/ui/icons";
 
@@ -11,12 +13,15 @@ export function Dashboard({
   name,
   enquiries,
   cabEnquiries,
+  bookings,
   content,
   now,
 }: {
   name: string;
   enquiries: Counts;
   cabEnquiries: Counts;
+  /** Today's and tomorrow's pickups etc.; null without the cab enquiries & bookings permission. */
+  bookings: BookingsSummary | null;
   /** Published / draft counts per content section, null where the user has no access. */
   content: { tours: ContentCounts; experiences: ContentCounts; destinations: ContentCounts; cabPages: ContentCounts; pages: ContentCounts };
   now: Date;
@@ -33,7 +38,9 @@ export function Dashboard({
     content.cabPages ? { key: "cab-pages", label: "Cab pages", icon: SteeringIcon, counts: content.cabPages, href: ADMIN_PATHS.cabPages } : null,
     content.pages ? { key: "pages", label: "Pages", icon: PageIcon, counts: content.pages, href: ADMIN_PATHS.pages } : null,
   ].filter((c) => c !== null);
-  const intro = cards.length
+  const intro = bookings
+    ? "Here's today's cabs and what has come in from the website."
+    : cards.length
     ? "Here's what has come in from the website."
     : contentCards.length
       ? "Here's the website content you look after."
@@ -46,6 +53,8 @@ export function Dashboard({
         {greeting(now)}, {firstName}
       </h1>
       <p className="mt-2 max-w-xl text-moss">{intro}</p>
+
+      {bookings ? <BookingsDashboard summary={bookings} /> : null}
 
       {cards.length ? (
         <ul className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

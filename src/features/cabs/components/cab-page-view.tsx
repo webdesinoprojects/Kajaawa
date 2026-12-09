@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
-import { cabPageBooking, boxConfig, routeCard } from "@/content/cab-booking";
+import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import type { CabIndexPage } from "@/content/cabs/schema";
 import { cabPath } from "@/content/cabs/slugs";
 import { home } from "@/content/home";
@@ -9,7 +9,7 @@ import { resolveSitePath } from "@/content/routes";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
 import { CabBlocks } from "./cab-blocks";
-import { BookingBox } from "@/features/cab-booking/components/booking-box";
+import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { CabsOverview } from "@/features/cab-booking/components/cabs-overview";
 import { OtherServices } from "@/features/cab-booking/components/other-services";
 import { RouteCabOptions, RouteSummary } from "@/features/cab-booking/components/route-sections";
@@ -18,13 +18,14 @@ import { RouteCabOptions, RouteSummary } from "@/features/cab-booking/components
  * /cars/ (`slug` null) and /cars/<slug>/: hero with the page's title (h1) and the
  * booking form, then the page's own article.
  */
-export function CabPageView({ page, slug }: { page: CabIndexPage; slug: string | null }) {
+export async function CabPageView({ page, slug }: { page: CabIndexPage; slug: string | null }) {
   const { title, blocks: body } = page;
 
   const [homeNav, , cabsNav] = home.nav;
   const crumbs = [homeNav, ...(slug && cabsNav ? [cabsNav] : [])].filter(Boolean);
 
-  const booking = cabPageBooking(slug ?? "");
+  const fares = await getCabFares();
+  const booking = fares.cabPageBooking(slug ?? "");
 
   return (
     <SiteShell section="/cars/" dockAction={null} taxiLinks>
@@ -72,7 +73,7 @@ export function CabPageView({ page, slug }: { page: CabIndexPage; slug: string |
           {/* The booking box (Outstation, Sightseeing, Airport, Hourly), opened on this page's route. */}
           <div id="book" className="hero-pop scroll-mt-28 text-ink lg:col-span-12 [--delay:250ms]">
             <Suspense fallback={<div className="h-48 rounded-2xl bg-fog/90" />}>
-              <BookingBox config={boxConfig()} initial={booking.initial} sticky />
+              <SiteBookingBox initial={booking.initial} sticky />
             </Suspense>
           </div>
         </div>
@@ -87,7 +88,7 @@ export function CabPageView({ page, slug }: { page: CabIndexPage; slug: string |
           <h2 id="fares-title" className="font-display text-title font-bold tracking-[-0.03em]">
             {booking.route.from} to {booking.route.to} taxi fare & cab options
           </h2>
-          <RouteCabOptions from={booking.route.from} to={booking.route.to} quotes={routeCard(booking.route)} />
+          <RouteCabOptions from={booking.route.from} to={booking.route.to} quotes={fares.routeCard(booking.route)} />
         </section>
       ) : slug ? null : (
         <CabsOverview />

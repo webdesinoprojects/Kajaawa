@@ -286,7 +286,7 @@
   "price": {
     "tiers": [
       {
-        "amount": "1000/-",
+        "amount": 1000,
         "unit": "per person"
       }
     ],

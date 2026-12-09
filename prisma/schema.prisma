@@ -174,6 +174,7 @@ model CabEnquiry {
 enum AuditTargetType {
   enquiry
   cab_enquiry
+  booking
   staff
   experience
   destination
@@ -182,6 +183,10 @@ enum AuditTargetType {
   page
   redirect
   content_setting
+  media
+  blog_post
+  cab_fare
+  taxi_package
 }
 
 /// One row per change made in the admin. Rows are only ever added, never edited.
@@ -323,26 +328,508 @@ enum CabPageStatus {
 
 /// A cab route page: /cars/<slug>/ (the /cars/ page itself is in `content_settings`).
 model CabPage {
-  id            String        @id @default(uuid(7)) @db.Uuid
+  id             String        @id @default(uuid(7)) @db.Uuid
   /// The page address. Fixed once created (destination cab cards, links and enquiries point to it).
-  slug          String        @unique @db.VarChar(120)
-  status        CabPageStatus @default(draft)
+  slug           String        @unique @db.VarChar(120)
+  status         CabPageStatus @default(draft)
   /// The whole page as `cabPageSchema` (zod, src/content/cabs/schema.ts) describes it,
   /// minus the slug: SEO, title (h1), hero photo and the article's blocks. Zod checks it
   /// on every save, in the import script, and again on every read.
-  content       Json
+  content        Json
   /// Copy of content.title, set on every save, so the admin list can search and sort it.
-  title         String
+  title          String
+  /// How the booking box opens on this page when it is not an outstation route page
+  /// (airport, hourly…): `pagePrefillSchema` in src/content/cab-booking/schema.ts.
+  bookingPrefill Json?         @map("booking_prefill")
   /// Who saved it last (shown in the admin; the audit log has the full history).
-  updatedById   String?       @map("updated_by_id") @db.Uuid
-  updatedByName String?       @map("updated_by_name") @db.VarChar(80)
-  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById    String?       @map("updated_by_id") @db.Uuid
+  updatedByName  String?       @map("updated_by_name") @db.VarChar(80)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   // Admin list: filter by status, newest first. The website reads by slug (unique).
   @@index([status, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
   @@map("cab_pages")
+}
+
+// ─── Cab fares (the booking box, /cab-search/, taxi packages) ───────────────
+//
+// Money is whole rupees. `key` is the record's fixed short name ("sedan",
+// "guwahati-to-shillong"). The booking settings and terms are single records in
+// `content_settings`. A cab type that any fare, price or stock uses can't be removed.
+
+/// A cab type, e.g. "Dzire / Similar".
+model CabVehicle {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  key           String   @unique @db.VarChar(60)
+  name          String
+  category      String
+  seats         Int      @db.SmallInt
+  ac            Boolean
+  /// ₹ per km beyond the included km.
+  extraKm       Int      @map("extra_km")
+  /// ₹ per hour beyond an hourly package.
+  extraHour     Int      @map("extra_hour")
+  /// ₹ per hour of waiting (outstation).
+  waiting       Int
+  /// ₹ for each extra day a round-trip cab stays, unless the route says otherwise.
+  perExtraDay   Int      @map("per_extra_day")
+  /// "hatch" | "sedan" | "suv" | "van": the outline drawn until there are photos.
+  shape         String   @db.VarChar(10)
+  image         String?
+  /// Hidden (false) = left off the website; its prices and stock are kept.
+  active        Boolean  @default(true)
+  sortOrder     Int      @default(0) @map("sort_order")
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+  updatedByName String?  @map("updated_by_name") @db.VarChar(80)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  routeFares    CabRouteFare[]
+  transferFares CabTransferFare[]
+  hourlyFares   CabHourlyFare[]
+  packagePrices TaxiPackagePrice[]
+  stock         CabAreaStock[]
+  holds         CabHold[]
+
+  @@map("cab_vehicles")
+}
+
+/// An outstation route, one direction.
+model CabRoute {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  key           String   @unique @db.VarChar(120)
+  fromCity      String   @map("from_city") @db.VarChar(100)
+  toCity        String   @map("to_city") @db.VarChar(100)
+  /// "from|to" in lower case with single spaces, so a route can't be added twice.
+  pairKey       String   @unique @map("pair_key") @db.VarChar(201)
+  distanceKm    Int      @map("distance_km")
+  duration      String
+  /// Its /cars/<slug>/ page, if any.
+  pageSlug      String?  @map("page_slug") @db.VarChar(120)
+  sortOrder     Int      @default(0) @map("sort_order")
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+  updatedByName String?  @map("updated_by_name") @db.VarChar(80)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  fares CabRouteFare[]
+
+  @@map("cab_routes")
+}
+
+model CabRouteFare {
+  id          String @id @default(uuid(7)) @db.Uuid
+  routeId     String @map("route_id") @db.Uuid
+  vehicleId   String @map("vehicle_id") @db.Uuid
+  oneWay      Int    @map("one_way")
+  /// Same-day round trip; empty = one way only.
+  round       Int?   @map("round_trip")
+  perExtraDay Int?   @map("per_extra_day")
+
+  route   CabRoute   @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  vehicle CabVehicle @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+
+  @@unique([routeId, vehicleId])
+  @@index([vehicleId])
+  @@map("cab_route_fares")
+}
+
+/// An airport transfer: pickup from the airport to an area, and the drop back.
+model CabTransfer {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  key           String   @unique @db.VarChar(120)
+  airport       String   @db.VarChar(100)
+  area          String   @db.VarChar(100)
+  /// "airport|area" in lower case, so a transfer can't be added twice.
+  pairKey       String   @unique @map("pair_key") @db.VarChar(201)
+  distanceKm    Int      @map("distance_km")
+  duration      String
+  sortOrder     Int      @default(0) @map("sort_order")
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+  updatedByName String?  @map("updated_by_name") @db.VarChar(80)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  fares CabTransferFare[]
+
+  @@map("cab_transfers")
+}
+
+model CabTransferFare {
+  id         String @id @default(uuid(7)) @db.Uuid
+  transferId String @map("transfer_id") @db.Uuid
+  vehicleId  String @map("vehicle_id") @db.Uuid
+  /// From the airport; empty = not offered.
+  pickup     Int?   @map("pickup_fare")
+  /// To the airport; empty = not offered.
+  drop       Int?   @map("drop_fare")
+
+  transfer CabTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  vehicle  CabVehicle  @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+
+  @@unique([transferId, vehicleId])
+  @@index([vehicleId])
+  @@map("cab_transfer_fares")
+}
+
+/// An hourly rental slab, e.g. 4 hours / 40 km.
+model CabHourlySlab {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  key           String   @unique @db.VarChar(60)
+  hours         Int      @db.SmallInt
+  km            Int
+  sortOrder     Int      @default(0) @map("sort_order")
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+  updatedByName String?  @map("updated_by_name") @db.VarChar(80)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  fares CabHourlyFare[]
+
+  @@map("cab_hourly_slabs")
+}
+
+model CabHourlyFare {
+  id        String @id @default(uuid(7)) @db.Uuid
+  slabId    String @map("slab_id") @db.Uuid
+  vehicleId String @map("vehicle_id") @db.Uuid
+  fare      Int
+
+  slab    CabHourlySlab @relation(fields: [slabId], references: [id], onDelete: Cascade)
+  vehicle CabVehicle    @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+
+  @@unique([slabId, vehicleId])
+  @@index([vehicleId])
+  @@map("cab_hourly_fares")
+}
+
+/// Only `published` taxi packages are shown on the website. New ones start as drafts.
+enum TaxiPackageStatus {
+  published
+  draft
+}
+
+/// A sightseeing package: /taxi-packages/<slug>/.
+model TaxiPackage {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  /// The page address. Fixed once created (links and bookings point to it).
+  slug          String            @unique @db.VarChar(120)
+  status        TaxiPackageStatus @default(draft)
+  /// `taxiPackageContentSchema` (src/content/cab-booking/schema.ts): everything but
+  /// the slug and the prices.
+  content       Json
+  /// Copy of content.title, set on every save, so the admin list can search and sort it.
+  title         String
+  sortOrder     Int               @default(0) @map("sort_order")
+  updatedById   String?           @map("updated_by_id") @db.Uuid
+  updatedByName String?           @map("updated_by_name") @db.VarChar(80)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  prices TaxiPackagePrice[]
+
+  @@index([status, sortOrder])
+  @@map("taxi_packages")
+}
+
+/// Price per cab for the whole package.
+model TaxiPackagePrice {
+  id        String @id @default(uuid(7)) @db.Uuid
+  packageId String @map("package_id") @db.Uuid
+  vehicleId String @map("vehicle_id") @db.Uuid
+  price     Int
+
+  package TaxiPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  vehicle CabVehicle  @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+
+  @@unique([packageId, vehicleId])
+  @@index([vehicleId])
+  @@map("taxi_package_prices")
+}
+
+/// Where the cabs are. Stock is counted per area and cab type; every pickup city
+/// must be in one area.
+model CabServiceArea {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  name          String   @unique @db.VarChar(100)
+  cities        String[]
+  sortOrder     Int      @default(0) @map("sort_order")
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+  updatedByName String?  @map("updated_by_name") @db.VarChar(80)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  stock CabAreaStock[]
+  holds CabHold[]
+
+  @@map("cab_service_areas")
+}
+
+/// How many cabs of a type an area has.
+model CabAreaStock {
+  id        String @id @default(uuid(7)) @db.Uuid
+  areaId    String @map("area_id") @db.Uuid
+  vehicleId String @map("vehicle_id") @db.Uuid
+  count     Int
+
+  area    CabServiceArea @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  vehicle CabVehicle     @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+
+  @@unique([areaId, vehicleId])
+  @@index([vehicleId])
+  @@map("cab_area_stock")
+}
+
+// ─── Bookings ────────────────────────────────────────────────────────────────
+//
+// A booking starts as `pending_payment` and holds its cab until `hold_until`. Only a
+// verified payment (step 4) confirms it. A pending booking past its hold counts as
+// free at once (the stock check ignores it), and is marked `expired` on the next
+// booking. Money is whole rupees.
+
+enum BookingStatus {
+  pending_payment
+  confirmed
+  completed
+  expired
+  cancelled
+}
+
+/// What was booked. Only `cab` is bookable today; the others come later.
+enum BookingKind {
+  cab
+  taxi_package
+  experience
+  tour
+}
+
+enum BookingPayMode {
+  part
+  full
+}
+
+model Booking {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  /// What the customer sees and reads out, e.g. "KJ-2612-4F7Q". Also the payment order id.
+  ref              String         @unique @db.VarChar(20)
+  /// Made by the browser for each attempt. Unique, so a double click can't book twice.
+  submissionId     String         @unique @map("submission_id") @db.Uuid
+  kind             BookingKind
+  status           BookingStatus  @default(pending_payment)
+  /// What was bought, as it was at booking time (trip, cab, fare lines). See
+  /// `bookingDetailsSchema` in src/features/bookings/bookings.schema.ts.
+  details          Json
+  /// Copies for lists and searches. Pickup in India time, as text so no time zone shifts it.
+  pickupDate       String         @map("pickup_date") @db.VarChar(10)
+  pickupTime       String         @map("pickup_time") @db.VarChar(5)
+  fromPlace        String         @map("from_place")
+  toPlace          String         @map("to_place")
+  /// Whole fare, the part paid online, and what is left for the driver.
+  total            Int
+  payNow           Int            @map("pay_now")
+  balance          Int
+  payMode          BookingPayMode @map("pay_mode")
+  // Customer (guest checkout, no account)
+  name             String
+  /// Lower case.
+  email            String
+  /// 10 digits, without +91.
+  phone            String         @db.VarChar(10)
+  pickupAddress    String         @map("pickup_address")
+  dropAddress      String?        @map("drop_address")
+  flight           String?        @db.VarChar(12)
+  notes            String?
+  /// Unpaid after this, the cab is free again.
+  holdUntil        DateTime       @map("hold_until") @db.Timestamptz(3)
+  confirmedAt      DateTime?      @map("confirmed_at") @db.Timestamptz(3)
+  cancelledAt      DateTime?      @map("cancelled_at") @db.Timestamptz(3)
+  adminNote        String?        @map("admin_note")
+  /// Why the status is what it is, when it isn't obvious, e.g. "Payment couldn't start:
+  /// Cashfree timeout" for a booking released at once. Shown in the admin (step 5).
+  statusNote       String?        @map("status_note")
+  /// Cashfree's id for the order (our order id is `ref`).
+  cfOrderId        String?        @map("cf_order_id") @db.VarChar(40)
+  /// Opens Cashfree's checkout. Kept so a retried request gets the same order back.
+  /// Only pays this order, but never logged.
+  paymentSessionId String?        @map("payment_session_id")
+  /// The payment that confirmed this booking. Any other successful payment on it is an
+  /// extra one (paid twice). Null for a booking confirmed by the test command.
+  paidPaymentId    String?        @unique @map("paid_payment_id") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  holds    CabHold[]
+  emails   EmailLog[]
+  payments Payment[]
+
+  // Expiring old holds; a phone's unpaid bookings; admin lists.
+  @@index([status, holdUntil])
+  @@index([phone, status])
+  @@index([pickupDate])
+  @@index([createdAt(sort: Desc)])
+  @@map("bookings")
+}
+
+/// One cab of a type, in a service area, on one day (India time), taken by a booking.
+/// A round trip takes one row per day. Counts only while its booking is confirmed,
+/// or pending and still inside its hold.
+model CabHold {
+  id        String @id @default(uuid(7)) @db.Uuid
+  bookingId String @map("booking_id") @db.Uuid
+  vehicleId String @map("vehicle_id") @db.Uuid
+  areaId    String @map("area_id") @db.Uuid
+  /// YYYY-MM-DD.
+  date      String @db.VarChar(10)
+
+  booking Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  vehicle CabVehicle     @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  area    CabServiceArea @relation(fields: [areaId], references: [id], onDelete: Restrict)
+
+  @@unique([bookingId, date])
+  @@index([vehicleId, areaId, date])
+  @@index([areaId])
+  @@map("cab_holds")
+}
+
+/// Why a successful payment didn't simply confirm its booking (BOOKING_AND_PAYMENT.md 7d).
+enum PaymentProblem {
+  /// Paid after the hold ended, and the cab was booked by someone else meanwhile.
+  late_cab_gone
+  /// The booking was already paid by another payment.
+  extra_payment
+  /// Amount or currency differs from the order.
+  amount_mismatch
+  /// Paid for a booking that was cancelled.
+  cancelled_booking
+}
+
+/// Our view of a Cashfree payment attempt. Matches Cashfree's payment_status:
+/// SUCCESS → success, FAILED → failed, USER_DROPPED → user_dropped,
+/// PENDING / NOT_ATTEMPTED → pending, CANCELLED / VOID → cancelled.
+enum PaymentStatus {
+  pending
+  success
+  failed
+  user_dropped
+  cancelled
+}
+
+/// One Cashfree payment attempt on a booking (a booking can have several: a failed
+/// UPI attempt, then a card). Written from a verified webhook or from asking Cashfree
+/// directly; never from the browser.
+model Payment {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  bookingId      String          @map("booking_id") @db.Uuid
+  /// Cashfree's payment id. Unique, so the same payment reported twice is saved once.
+  cfPaymentId    String          @unique @map("cf_payment_id") @db.VarChar(40)
+  status         PaymentStatus
+  /// Cashfree's own word for it (SUCCESS, FAILED, USER_DROPPED, PENDING, VOID…).
+  providerStatus String          @map("provider_status") @db.VarChar(20)
+  /// Rupees, as Cashfree reports it (two decimals).
+  amount         Decimal         @db.Decimal(10, 2)
+  currency       String          @db.VarChar(3)
+  /// upi, credit_card, net_banking…
+  method         String?         @db.VarChar(40)
+  bankReference  String?         @map("bank_reference")
+  message        String?
+  paidAt         DateTime?       @map("paid_at") @db.Timestamptz(3)
+  /// Set when something needs the office: amount or currency doesn't match, paid after
+  /// the hold ended with the cab gone, paid twice… (steps 4 and 6).
+  problem        String?
+  /// The kind of problem, which decides the emails (null = no problem).
+  problemKind    PaymentProblem? @map("problem_kind")
+  /// The office dealt with the problem (refunded by hand, another cab arranged…). Set from
+  /// the admin's "Mark as handled" (BOOKING_AND_PAYMENT.md 7e); the problem itself is kept.
+  handledAt      DateTime?       @map("handled_at") @db.Timestamptz(3)
+  handledById    String?         @map("handled_by_id") @db.Uuid
+  handledByName  String?         @map("handled_by_name") @db.VarChar(80)
+  handledNote    String?         @map("handled_note")
+  /// What Cashfree sent last about this payment, for support questions.
+  raw            Json
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId])
+  @@index([problem])
+  @@map("payments")
+}
+
+/// Every webhook Cashfree sends us, kept for debugging and so a repeated one is
+/// handled once. Bad signatures are kept too (verified = false), never acted on.
+model WebhookEvent {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  /// Cashfree's x-idempotency-key for the payload (else a hash of the body). Unique: dedupe.
+  eventKey    String    @unique @map("event_key") @db.VarChar(128)
+  /// PAYMENT_SUCCESS_WEBHOOK, PAYMENT_FAILED_WEBHOOK…
+  type        String?   @db.VarChar(60)
+  /// Our booking ref (Cashfree's order_id), when the payload has one.
+  orderId     String?   @map("order_id") @db.VarChar(45)
+  cfPaymentId String?   @map("cf_payment_id") @db.VarChar(40)
+  verified    Boolean
+  /// The body exactly as received (the signature is checked against it).
+  body        String
+  receivedAt  DateTime  @default(now()) @map("received_at") @db.Timestamptz(3)
+  processedAt DateTime? @map("processed_at") @db.Timestamptz(3)
+  /// What handling it did ("confirmed KJ-…", "duplicate", "bad signature"…), or why it failed.
+  result      String?
+
+  @@index([orderId])
+  @@index([receivedAt(sort: Desc)])
+  @@map("webhook_events")
+}
+
+/// The emails the job worker sends about a booking. Matches `EmailType` in src/server/queue/jobs.ts.
+enum EmailType {
+  /// To the customer: booking confirmed, with what was paid (one email covers both).
+  booking_confirmed_customer
+  /// To the office (BOOKINGS_EMAIL, else ADMIN_EMAIL): a new paid booking.
+  booking_new_office
+  /// Paid after the hold ended and the cab was gone: office alert, and the customer told we'll call.
+  payment_late_office
+  payment_late_customer
+  /// Paid twice: office alert to refund the extra payment, and the customer told it will be refunded.
+  payment_extra_office
+  payment_extra_customer
+  /// Anything else the office must look at (amount doesn't match, paid for a cancelled booking).
+  payment_check_office
+}
+
+enum EmailStatus {
+  /// Queued or being retried.
+  pending
+  sent
+  /// Every try failed; the last error is kept.
+  failed
+  /// Not sent because the booking no longer fits (e.g. cancelled before it went out).
+  skipped
+}
+
+/// One row per booking and email type: the worker checks it before sending, so a
+/// repeated job (webhook three times, a retry, the sweep) never sends the same email twice.
+model EmailLog {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  bookingId  String      @map("booking_id") @db.Uuid
+  type       EmailType
+  status     EmailStatus @default(pending)
+  /// Where it went (several office addresses are joined with ", ").
+  recipient  String
+  /// Resend's id, to find it in the Resend dashboard.
+  providerId String?     @map("provider_id")
+  attempts   Int         @default(0)
+  lastError  String?     @map("last_error")
+  sentAt     DateTime?   @map("sent_at") @db.Timestamptz(3)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([bookingId, type])
+  @@index([status])
+  @@map("email_logs")
 }
 
 /// Only `published` pages are shown on the website. New ones start as drafts.
@@ -446,4 +933,78 @@ model ContentSetting {
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("content_settings")
+}
+
+// ─── Media (the admin's photo gallery) ──────────────────────────────────────
+
+/// Where a gallery photo's file is. Old-site photos stay in public/media/ (decision 10.27).
+enum MediaKind {
+  /// Uploaded in the admin; the file is on Cloudinary.
+  upload
+  /// A photo copied from the old site, in public/media/. Can be picked, not deleted.
+  old_site
+}
+
+/// One photo in the gallery (MOVE_PLAN.md 13.1). Content stores a photo by its address
+/// (`url`), so pages never need this table to show a photo; the gallery uses it to list,
+/// search and pick photos, and to find where each is used before it is deleted.
+model Media {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  kind           MediaKind
+  /// The address content stores: Cloudinary's https:// address, or "/media/tours/x.jpg".
+  url            String    @unique @db.VarChar(500)
+  /// Cloudinary's id for the file (uploads only), used to delete it there.
+  publicId       String?   @unique @map("public_id") @db.VarChar(255)
+  /// The name shown in the gallery and searched; starts as the uploaded file's name.
+  fileName       String    @map("file_name") @db.VarChar(200)
+  /// Default description for screen readers, filled in when the photo is picked.
+  alt            String    @default("") @db.VarChar(300)
+  width          Int?
+  height         Int?
+  /// File size in bytes, as stored.
+  bytes          Int?
+  uploadedById   String?   @map("uploaded_by_id") @db.Uuid
+  uploadedByName String?   @map("uploaded_by_name") @db.VarChar(80)
+  updatedById    String?   @map("updated_by_id") @db.Uuid
+  updatedByName  String?   @map("updated_by_name") @db.VarChar(80)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Gallery: newest first, optionally one kind.
+  @@index([createdAt(sort: Desc)])
+  @@index([kind, createdAt(sort: Desc)])
+  @@map("media")
+}
+
+// ─── Blog ───────────────────────────────────────────────────────────────────
+
+/// Only `published` posts are shown on the website. New ones start as drafts.
+enum BlogPostStatus {
+  published
+  draft
+}
+
+/// A blog post: /blog/<slug>/ and its card on /blog/. The /blog/ page's own text is in
+/// `content_settings` ("blog.index").
+model BlogPost {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  /// The page address.
+  slug          String         @unique @db.VarChar(120)
+  status        BlogPostStatus @default(draft)
+  /// The whole post as `blogPostSchema` (zod, src/content/blog/schema.ts) describes it,
+  /// minus the slug: summary, cover, author, date, SEO, suggested tours and the body.
+  content       Json
+  /// Copies of content.title and content.publishedOn, set on every save, so lists can
+  /// search and sort them.
+  title         String
+  publishedOn   DateTime       @map("published_on") @db.Date
+  /// Who saved it last (shown in the admin; the audit log has the full history).
+  updatedById   String?        @map("updated_by_id") @db.Uuid
+  updatedByName String?        @map("updated_by_name") @db.VarChar(80)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Website /blog/ list: published, newest first.
+  @@index([status, publishedOn(sort: Desc)])
+  @@map("blog_posts")
 }

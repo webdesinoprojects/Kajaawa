@@ -11,7 +11,7 @@
 import { useId } from "react";
 import type { CabBlock, CabTableCell } from "@/content/cabs/schema";
 import { BlockList, InlineLines, InlineText, runsText, shorten, type BlockKind } from "@/features/admin-shell/components/block-editor";
-import { FieldShell, fieldId, getAt, IconButton, Lines, List, LongText, Optional, pathKey, Row, Select, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { FieldShell, fieldId, getAt, IconButton, Lines, List, LongText, Optional, pathKey, PhotoField, Row, Select, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass, labelClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { CrossIcon, PlusIcon } from "@/ui/icons";
@@ -122,7 +122,7 @@ export function cabBlockKinds(tours: readonly Option[]): readonly BlockKind[] {
       summary: (b: Of<"image">) => shorten(b.caption || b.alt || b.src),
       fields: (path) => (
         <>
-          <Text path={[...path, "src"]} label="Photo address" wide hint="A path such as /media/cabs/…jpg. Uploading new photos comes later." />
+          <PhotoField path={[...path, "src"]} altPath={[...path, "alt"]} />
           <Text path={[...path, "alt"]} label="Description for screen readers" wide />
           <Text path={[...path, "caption"]} label="Caption" optional wide />
         </>

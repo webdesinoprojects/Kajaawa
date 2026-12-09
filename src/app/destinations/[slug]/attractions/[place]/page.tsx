@@ -235,7 +235,7 @@ export default async function AttractionPage({ params }: PageProps<"/destination
                 { name: a.name, item: `${siteConfig.url}${attractionPath(slug, a.slug)}` },
               ].map((c, i) => ({ "@type": "ListItem", position: i + 1, ...c })),
             },
-            { "@type": "TouristAttraction", name: a.name, description: d?.about[0] ?? a.text, image: `${siteConfig.url}${a.image.src}`, url: `${siteConfig.url}${attractionPath(slug, a.slug)}` },
+            { "@type": "TouristAttraction", name: a.name, description: d?.about[0] ?? a.text, image: new URL(a.image.src, siteConfig.url).href, url: `${siteConfig.url}${attractionPath(slug, a.slug)}` },
           ],
         }}
       />

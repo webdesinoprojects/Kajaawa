@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
-import { boxConfig } from "@/content/cab-booking";
+
 import { getDestination, getHubCabs, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
 import { destinationPath, destinationSectionPath } from "@/content/destinations/slugs";
 import { resolveSitePath } from "@/content/routes";
-import { BookingBox } from "@/features/cab-booking/components/booking-box";
+import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { CabsOverview } from "@/features/cab-booking/components/cabs-overview";
 import { DestinationHero } from "@/features/destinations/components/destination-hero";
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
@@ -100,7 +100,7 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
           Book a cab in {name}
         </h2>
         <Suspense fallback={<div className="h-48 rounded-2xl bg-cloud" />}>
-          <BookingBox config={boxConfig()} />
+          <SiteBookingBox />
         </Suspense>
       </section>
 

@@ -2,7 +2,8 @@
  * What the results page hands the Review booking screen. Worked out on the
  * server (fares, terms), plain data so it crosses to the browser.
  */
-import type { CabQuote } from "@/content/cab-booking";
+import type { CabTrip } from "@/features/bookings/bookings.schema";
+import type { CabQuote } from "./server/fare-engine";
 
 export type { CabQuote };
 
@@ -13,6 +14,8 @@ export type TravellerKind = "outstation" | "airport-pickup" | "airport-drop" | "
 
 export type ReviewTrip = {
   kind: TravellerKind;
+  /** The trip as the booking API takes it (what was searched; never a price). */
+  booking: CabTrip;
   /** "Outstation One Way Trip", "Airport Pickup", "Hourly Rental · 4 Hrs 40 Km". */
   label: string;
   from: string;

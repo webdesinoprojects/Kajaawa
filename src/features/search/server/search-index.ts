@@ -1,5 +1,7 @@
 import "server-only";
-import cabBooking from "@/content/cab-booking/data.json";
+import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
+import { blogPath } from "@/content/blog/slugs";
+import { listBlogCards } from "@/features/blog/server/blog.service";
 import { cabPath } from "@/content/cabs/slugs";
 import { getCabIndexPage, getCabPage, listLiveCabSlugs } from "@/features/cabs/server/cab-pages.service";
 import { getDestination, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
@@ -81,8 +83,13 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
     console.error("[search] Could not read cab pages for the search index:", error);
   }
 
-  for (const p of cabBooking.packages) {
-    entries.push({ t: p.title, u: `/taxi-packages/${p.slug}/`, k: "Taxi package", x: `${slugWords(p.slug)} taxi cab` });
+  // Taxi packages live in the database too.
+  try {
+    for (const p of (await getCabFares()).catalog.packages) {
+      entries.push({ t: p.title, u: `/taxi-packages/${p.slug}/`, k: "Taxi package", x: `${slugWords(p.slug)} taxi cab` });
+    }
+  } catch (error) {
+    console.error("[search] Could not read taxi packages for the search index:", error);
   }
 
   // Old-site pages that moved into the database (the package lists): if it can't be read,
@@ -97,13 +104,23 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
     console.error("[search] Could not read pages for the search index:", error);
   }
 
+  // Blog posts: if the database can't be read, search still works without them.
+  try {
+    for (const post of await listBlogCards()) {
+      entries.push({ t: post.title, u: blogPath(post.slug), k: "Blog", x: slugWords(post.slug) });
+    }
+  } catch (error) {
+    console.error("[search] Could not read blog posts for the search index:", error);
+  }
+  entries.push({ t: "Blog", u: "/blog/", k: "Blog", x: "travel guides articles" });
+
   // The old-site pages still in JSON.
   for (const url of legacyPageUrls()) {
     const page = await getLegacyPage(url);
     if (!page || page.seo.robots?.includes("noindex")) continue;
     const h1 = page.blocks.find((b) => b.type === "heading" && b.level === 1);
     const title = h1 && "text" in h1 ? h1.text : dropBrand(page.seo.title);
-    const kind: SearchKind = url.startsWith("/places/") ? "Place" : url.startsWith("/blog/") ? "Blog" : "Guide";
+    const kind: SearchKind = url.startsWith("/places/") ? "Place" : "Guide";
     entries.push({ t: title, u: url, k: kind, x: slugWords(url) });
   }
 

@@ -53,7 +53,7 @@ export function TourPicker({ path, tours, label = "Tours" }: { path: Path; tours
   };
 
   return (
-    <div role="group" aria-labelledby={headingId} className="flex flex-col gap-3 sm:col-span-2">
+    <div role="group" aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3 sm:col-span-2">
       <div>
         <p id={headingId} className={labelClass}>
           {label} <span className="font-normal text-moss">({slugs.length})</span>

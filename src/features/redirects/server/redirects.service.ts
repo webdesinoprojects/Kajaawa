@@ -204,7 +204,7 @@ async function checkForSave(raw: unknown, selfId: string | null): Promise<Redire
 /** True when `path` is a page this site serves: a fixed page, or a content record (published or draft). */
 async function isPage(path: string): Promise<boolean> {
   if (servedPaths.has(path)) return true;
-  const m = /^\/(cars|tours|experiences|destinations)\/([^/]+)\/$/.exec(path);
+  const m = /^\/(cars|tours|experiences|destinations|blog)\/([^/]+)\/$/.exec(path);
   if (!m) return false;
   const slug = m[2]!.toLowerCase();
   const db = getDb();
@@ -216,6 +216,8 @@ async function isPage(path: string): Promise<boolean> {
       return !!(await db.tour.findUnique(where));
     case "experiences":
       return !!(await db.experience.findUnique(where));
+    case "blog":
+      return !!(await db.blogPost.findUnique(where));
     default:
       return !!(await db.destination.findUnique(where));
   }

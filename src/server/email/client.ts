@@ -12,6 +12,8 @@ export type EmailClient = {
   from: string;
   /** Who gets new-enquiry emails. */
   adminEmails: string[];
+  /** Who gets new-booking emails: BOOKINGS_EMAIL, else the admin addresses. */
+  bookingEmails: string[];
 };
 
 let cached: { value: EmailClient | null } | undefined;
@@ -20,7 +22,12 @@ export function getEmailClient(): EmailClient | null {
   if (cached) return cached.value;
   const env = getEmailEnv();
   cached = {
-    value: env ? { resend: new Resend(env.RESEND_API_KEY), from: env.EMAIL_FROM, adminEmails: env.ADMIN_EMAIL } : null,
+    value: env ? {
+          resend: new Resend(env.RESEND_API_KEY),
+          from: env.EMAIL_FROM,
+          adminEmails: env.ADMIN_EMAIL,
+          bookingEmails: env.BOOKINGS_EMAIL?.length ? env.BOOKINGS_EMAIL : env.ADMIN_EMAIL,
+        } : null,
   };
   return cached.value;
 }
