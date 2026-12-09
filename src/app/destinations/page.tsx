@@ -1,25 +1,27 @@
 import type { Metadata } from "next";
 import { siteConfig } from "@/config/site";
-import { siteShareImage } from "@/content/home";
+import { getShareImage } from "@/features/settings/server/settings.service";
 import { DESTINATIONS_HEADING, DESTINATIONS_INTRO, DestinationIndex } from "@/features/destinations/components/destination-index";
 import { listDestinationCards, type DestinationCard } from "@/features/destinations/server/destinations.service";
 
 const TITLE = `${DESTINATIONS_HEADING} | ${siteConfig.name}`;
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESTINATIONS_INTRO,
-  alternates: { canonical: "/destinations/" },
-  openGraph: {
-    type: "website",
-    url: "/destinations/",
-    siteName: siteConfig.name,
+export async function generateMetadata(): Promise<Metadata> {
+  return {
     title: TITLE,
     description: DESTINATIONS_INTRO,
-    images: [siteShareImage],
-    locale: "en_US",
-  },
-};
+    alternates: { canonical: "/destinations/" },
+    openGraph: {
+      type: "website",
+      url: "/destinations/",
+      siteName: siteConfig.name,
+      title: TITLE,
+      description: DESTINATIONS_INTRO,
+      images: [await getShareImage()],
+      locale: "en_US",
+    },
+  };
+}
 
 /**
  * /destinations/: the header's "Destinations" link. Every published destination as a

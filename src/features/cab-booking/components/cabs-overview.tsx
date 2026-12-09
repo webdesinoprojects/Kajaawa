@@ -3,15 +3,16 @@
  * routes, sightseeing taxi packages, airport transfers and hourly rentals.
  */
 import Link from "next/link";
-import { getCatalog, packageFrom, slabLabel } from "@/content/cab-booking";
+import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
+import { packageFrom, slabLabel } from "@/features/cab-booking/server/fare-engine";
 import { formatInr } from "@/features/experiences/format";
 import { ArrowUpRightIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
 import { PackageCard } from "./package-card";
 import { PACKAGES_PATH, routeSearchHref } from "../search";
 
-export function CabsOverview() {
-  const { routes, transfers, hourly, settings, packages } = getCatalog();
+export async function CabsOverview() {
+  const { routes, transfers, hourly, settings, packages } = (await getCabFares()).catalog;
   const minFare = (fares: { fare: number }[]) => Math.min(...fares.map((f) => f.fare));
 
   return (

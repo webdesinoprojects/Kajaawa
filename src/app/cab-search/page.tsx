@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { airportQuotes, boxConfig, cabSettings, findRoute, getCatalog, hourlyQuotes, outstationQuotes, slabLabel, type CabQuote } from "@/content/cab-booking";
+import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
+import { slabLabel, type CabFares, type CabQuote } from "@/features/cab-booking/server/fare-engine";
+import { takenCabs } from "@/features/bookings/server/bookings.service";
 import type { BoxInitial } from "@/features/cab-booking/components/booking-box";
 import { OtherServices } from "@/features/cab-booking/components/other-services";
 import { ResultsView } from "@/features/cab-booking/components/results-view";
 import { CabBlocks } from "@/features/cabs/components/cab-blocks";
 import { getCabPage } from "@/features/cabs/server/cab-pages.service";
 import type { ReviewTrip, TravellerKind } from "@/features/cab-booking/cab-booking.types";
-import { clock, defaultPickup, instant, pickupProblem, returnProblem, toWhen, tripDays, whenLabel, type When } from "@/features/cab-booking/rules";
+import type { CabTrip } from "@/features/bookings/bookings.schema";
+import { clock, defaultPickup, instant, pickupProblem, returnProblem, toWhen, tripDates, tripDays, whenLabel, type When } from "@/features/cab-booking/rules";
 import { parseSearch } from "@/features/cab-booking/search";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 
@@ -34,8 +37,9 @@ export default function CabSearchPage({ searchParams }: PageProps<"/cab-search">
 
 async function Results({ searchParams }: { searchParams: PageProps<"/cab-search">["searchParams"] }) {
   const parsed = parseSearch(await searchParams);
-  const s = cabSettings();
-  const config = boxConfig();
+  const fares = await getCabFares();
+  const s = fares.settings;
+  const config = fares.boxConfig();
   // Fares and date checks depend on "now". Partial Prefetching renders ahead of time with
   // the search params available, and Next.js forbids reading the clock there, so wait for
   // the real request first. Everything below runs per request, never ahead of time.
@@ -43,6 +47,9 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
   const now = clock();
   // Links from route cards carry no date: start from the default pickup (tomorrow, 9 AM).
   const q = parsed.pickup.date ? parsed : { ...parsed, pickup: defaultPickup(s, now) };
+  // The same fares with this trip's days' bookings taken off the stock, so a cab that is
+  // fully booked shows "sold out" (read fresh: bookings change every minute).
+  const live = await getCabFares(await takenCabs(tripDates(q.pickup, q.service === "outstation" && q.trip === "round" ? q.ret : null)));
 
   const errors: string[] = [];
   const pickupOk = !!instant(q.pickup);
@@ -63,10 +70,17 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
   // The route's own page (its write-up, fare tables, FAQs), shown under the cabs.
   let routeDetail: { slug: string; from: string; id: string } | null = null;
   let tripBase: { kind: TravellerKind; label: string; from: string; to: string; places: string[]; dropNote?: string } | null = null;
+  // What the Review sheet sends to the booking API: the search itself (the server prices it again).
+  const booking: CabTrip =
+    q.service === "outstation"
+      ? { service: "outstation", trip: q.trip, from: q.from, to: q.to, pickup: q.pickup, ...(q.trip === "round" && q.ret ? { return: q.ret } : {}) }
+      : q.service === "airport"
+        ? { service: "airport", dir: q.dir, from: q.from, to: q.to, pickup: q.pickup }
+        : { service: "hourly", city: q.city, slab: q.slab, pickup: q.pickup };
 
   if (q.service === "outstation") {
     initial = { tab: "outstation", trip: q.trip, from: q.from, to: q.to, ...(pickupOk ? { pickup: q.pickup } : {}), ret: q.ret };
-    const route = q.from && q.to ? findRoute(q.from, q.to) : null;
+    const route = q.from && q.to ? fares.findRoute(q.from, q.to) : null;
     summary = {
       title: `${route?.from ?? q.from} → ${route?.to ?? q.to}`,
       chip: q.trip === "round" ? "Round Trip" : "One Way",
@@ -78,14 +92,14 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
       banner = [route.distanceKm ? `Distance ${route.distanceKm.toLocaleString("en-IN")} km` : "", route.duration].filter(Boolean).join(" | ") + (q.trip === "round" ? " (each way)" : "");
       const days = q.trip === "round" && q.ret && instant(q.ret) ? tripDays(q.pickup, q.ret) : 1;
       if (days > 1) daysNote = `Round trip over ${days} days. The cab stays with you until your return.`;
-      quotes = outstationQuotes(route, { trip: q.trip, pickup: q.pickup, ret: q.ret });
+      quotes = live.outstationQuotes(route, { trip: q.trip, pickup: q.pickup, ret: q.ret });
       if (route.page) routeDetail = { slug: route.page, from: route.from, id: route.id };
       tripBase = { kind: "outstation", label: q.trip === "round" ? "Outstation Round Trip" : "Outstation One Way Trip", from: route.from, to: route.to, places: [route.from, route.to] };
     }
   } else if (q.service === "airport") {
     initial = { tab: "airport", dir: q.dir, from: q.from, to: q.to, ...(pickupOk ? { pickup: q.pickup } : {}) };
     summary = { title: `${q.from} → ${q.to}`, chip: "Airport", when: `${q.dir === "from" ? "Pickup from Airport" : "Drop to Airport"}${when ? ` · ${when}` : ""}` };
-    const found = q.from && q.to ? airportQuotes(q.dir, q.from, q.to, q.pickup) : null;
+    const found = q.from && q.to ? live.airportQuotes(q.dir, q.from, q.to, q.pickup) : null;
     if (!q.from || !q.to) errors.push("Please enter where the trip starts and ends.");
     else if (!found) missing = `We do not have an online fare for ${q.from} to ${q.to} yet, but we can still arrange your cab.`;
     else {
@@ -96,9 +110,10 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
     }
   } else {
     initial = { tab: "hourly", city: q.city, slab: q.slab, ...(pickupOk ? { pickup: q.pickup } : {}) };
-    const found = q.slab ? hourlyQuotes(q.slab, q.city, q.pickup) : null;
+    const found = q.slab ? live.hourlyQuotes(q.slab, q.city, q.pickup) : null;
     summary = { title: found ? slabLabel(found.slab) : "Hourly Rental", chip: "Hourly", when: [q.city, when].filter(Boolean).join(" · ") };
     if (!q.city) errors.push("Please enter the city for your pickup.");
+    else if (!fares.serves(q.city)) missing = `We do not have an online fare for an hourly rental in ${q.city} yet, but we can still arrange your cab.`;
     else if (!found) missing = "Please choose an hourly package.";
     else {
       banner = `Hourly rental · ${found.slab.hours} hrs / ${found.slab.km} km included`;
@@ -107,7 +122,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
     }
   }
 
-  const trip: ReviewTrip | null = tripBase && pickupOk ? reviewTrip(tripBase, q.pickup, when) : null;
+  const trip: ReviewTrip | null = tripBase && pickupOk ? reviewTrip(fares, { ...tripBase, booking }, q.pickup, when) : null;
 
   const detail = routeDetail ? await getCabPage(routeDetail.slug) : null;
   // Its write-up without the page's title (the results already name the route).
@@ -143,8 +158,8 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
 const POLICY_LABEL = { inclusions: "Inclusions", exclusions: "Exclusions", cab: "Cab details", cancellation: "Cancellation policy", luggage: "Luggage", other: "Other" } as const;
 
 /** Terms and notices for the Review booking screen (default set; location-wise sets come with the admin). */
-function reviewTrip(base: { kind: TravellerKind; label: string; from: string; to: string; dropNote?: string }, pickup: When, when: string): ReviewTrip {
-  const { settings: s, terms } = getCatalog();
+function reviewTrip(fares: CabFares, base: { kind: TravellerKind; booking: CabTrip; label: string; from: string; to: string; dropNote?: string }, pickup: When, when: string): ReviewTrip {
+  const { settings: s, terms } = fares.catalog;
   const at = instant(pickup);
   const cancel = s.freeCancelHours && at ? toWhen(new Date(at.getTime() - s.freeCancelHours * 3_600_000)) : null;
   const cancelLabel = cancel ? whenLabel(cancel, false) : "";
@@ -157,6 +172,7 @@ function reviewTrip(base: { kind: TravellerKind; label: string; from: string; to
     .filter((p) => p.items.length);
   return {
     kind: base.kind,
+    booking: base.booking,
     label: base.label,
     from: base.from,
     to: base.to,

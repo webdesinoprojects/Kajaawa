@@ -12,6 +12,7 @@
 import { createContext, use, useId, useState } from "react";
 import { inputClass, labelClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import { useConfirm } from "./confirm-dialog";
+import { PhotoButtons } from "@/features/media/components/photo-buttons";
 import { ChevronDownIcon, CrossIcon, PlusIcon } from "@/ui/icons";
 
 export type Path = readonly (string | number)[];
@@ -331,7 +332,7 @@ export function List<T>({
   };
 
   return (
-    <div role="group" aria-labelledby={headingId} className="flex flex-col gap-3 sm:col-span-2">
+    <div role="group" aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3 sm:col-span-2">
       <div>
         <p id={headingId} className={labelClass}>
           {label} <span className="font-normal text-moss">({items.length})</span>
@@ -441,10 +442,8 @@ export function Optional<T>({ path, label, make, nullable, children }: { path: P
   );
 }
 
-/** A photo: its address and description, with a small preview. */
-export function ImageFields({ path, label = "Photo" }: { path: Path; label?: string }) {
-  const { data } = useEditor();
-  const src = getAt(data, [...path, "src"]) as string | undefined;
+/** The small preview beside a photo's boxes. */
+function PhotoRow({ src, children }: { src: string | null | undefined; children: React.ReactNode }) {
   return (
     <div className="grid gap-4 sm:col-span-2 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
       <div className="aspect-[4/3] w-26 overflow-clip rounded-lg border border-ink/10 bg-fog">
@@ -454,11 +453,50 @@ export function ImageFields({ path, label = "Photo" }: { path: Path; label?: str
           <img src={src} alt="" className="size-full object-cover" />
         ) : null}
       </div>
-      <div className="grid gap-4">
-        <Text path={[...path, "src"]} label={`${label} address`} hint="A path such as /media/experiences/…jpg. Uploading new photos comes later." />
-        <Text path={[...path, "alt"]} label="Description for screen readers" />
-      </div>
+      <div className="grid min-w-0 gap-4">{children}</div>
     </div>
+  );
+}
+
+const PHOTO_HINT = "Choose or upload a photo, or type an address such as /media/…jpg.";
+
+/**
+ * One photo address: gallery and upload buttons, and the box to type it. `altPath`:
+ * where the photo's description goes, filled in from the gallery when it has one.
+ */
+export function PhotoField({ path, altPath, label = "Photo", hint, nullable }: { path: Path; altPath?: Path; label?: string; hint?: string; nullable?: boolean }) {
+  const { data, set, disabled } = useEditor();
+  const src = getAt(data, path) as string | null | undefined;
+  return (
+    <PhotoRow src={src}>
+      <PhotoButtons
+        disabled={disabled}
+        onPick={(photo) => {
+          set(path, photo.url);
+          if (altPath && photo.alt) set(altPath, photo.alt);
+        }}
+      />
+      <Text path={path} label={`${label} address`} nullable={nullable} hint={hint ? `${PHOTO_HINT} ${hint}` : PHOTO_HINT} />
+    </PhotoRow>
+  );
+}
+
+/** A photo: its address and description, with a small preview. */
+export function ImageFields({ path, label = "Photo" }: { path: Path; label?: string }) {
+  const { data, set, disabled } = useEditor();
+  const src = getAt(data, [...path, "src"]) as string | undefined;
+  return (
+    <PhotoRow src={src}>
+      <PhotoButtons
+        disabled={disabled}
+        onPick={(photo) => {
+          set([...path, "src"], photo.url);
+          if (photo.alt) set([...path, "alt"], photo.alt);
+        }}
+      />
+      <Text path={[...path, "src"]} label={`${label} address`} hint={PHOTO_HINT} />
+      <Text path={[...path, "alt"]} label="Description for screen readers" />
+    </PhotoRow>
   );
 }
 

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { boxConfig, getCatalog, packageFrom, packageLocations } from "@/content/cab-booking";
-import { BookingBox } from "@/features/cab-booking/components/booking-box";
+import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
+import { packageFrom } from "@/features/cab-booking/server/fare-engine";
+import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { PackageCard } from "@/features/cab-booking/components/package-card";
 import { packagesHref } from "@/features/cab-booking/search";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
@@ -47,8 +48,9 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
   const sp = await searchParams;
   const loc = typeof sp.loc === "string" ? sp.loc : "";
   const days = typeof sp.days === "string" ? Number(sp.days) || 0 : 0;
-  const { packages } = getCatalog();
-  const locations = packageLocations();
+  const fares = await getCabFares();
+  const { packages } = fares.catalog;
+  const locations = fares.packageLocations();
   // One location's packages at a time (the searched one, else the first); the others are listed as regions to tap.
   const current = locations.find((l) => l.id === loc) ?? locations[0];
   const others = locations.filter((l) => l !== current);
@@ -58,7 +60,7 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
   return (
     <>
       <div className="wrap pt-8">
-        <BookingBox config={boxConfig()} initial={{ tab: "sightseeing", loc, days }} />
+        <SiteBookingBox initial={{ tab: "sightseeing", loc, days }} />
       </div>
       <div className="wrap flex flex-col gap-16 pt-16 pb-24 md:gap-20 md:pt-20 md:pb-32">
         {current ? (

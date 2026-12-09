@@ -3,9 +3,10 @@
 /**
  * The booking core: 01 package → 02 travellers, a live price summary,
  * and the selected package's details (itinerary, stays, what's in it).
- * Nothing is charged online yet: "Book now" opens the enquiry popup with the
- * selection filled in. The pick is shared (selection-store) so the price ticket,
- * the phone bar and the popup show it. Online payment plugs in at `onBook` later.
+ * "Book now" with a price opens the online booking drawer (paid in full through
+ * Cashfree, BOOKING_AND_PAYMENT.md 7f); a group size that needs a quote opens the
+ * enquiry popup with the selection filled in. The pick is shared (selection-store)
+ * so the price ticket, the phone bar, the drawer and the popup show it.
  */
 import * as Tabs from "@radix-ui/react-tabs";
 import Image from "next/image";
@@ -15,15 +16,18 @@ import { ArrowRightIcon, CheckIcon, GridIcon, MinusIcon, PlusIcon, StarIcon } fr
 import { Lightbox } from "./experience-gallery";
 import { formatInr, plural } from "../format";
 import { ItineraryTimeline } from "./itinerary-timeline";
-import { prefillBooking, setPackageSelection, type PackageSelection } from "./selection-store";
+import { bookOrEnquire, setPackageSelection, type PackageSelection } from "./selection-store";
+import { ExperienceBooking } from "./experience-booking";
 import { PER_UNIT_MAX, groupRange, initialSelection, optionFor, quote, type Selection } from "../pricing";
 
 type PackagePickerProps = {
+  /** The experience's page address, sent to the booking API. */
+  experienceSlug: string;
   experienceTitle: string;
   packages: ExperiencePackage[];
 };
 
-export function PackagePicker({ experienceTitle, packages }: PackagePickerProps) {
+export function PackagePicker({ experienceSlug, experienceTitle, packages }: PackagePickerProps) {
   const uid = useId();
   const [active, setActive] = useState(0);
   const pkg = packages[active] ?? packages[0];
@@ -58,6 +62,8 @@ export function PackagePicker({ experienceTitle, packages }: PackagePickerProps)
     compareAt: q.compareAt ?? null,
     travellers: q.travellers ? plural(q.travellers, "person", "people") : "no travellers yet",
     message,
+    packageId: pkg.id,
+    selection,
   };
   const snapshotKey = JSON.stringify(snapshot);
 
@@ -68,14 +74,15 @@ export function PackagePicker({ experienceTitle, packages }: PackagePickerProps)
   useEffect(() => () => setPackageSelection(null), []);
 
   // "Book now" on a card: counts as a pick, and fills the form right away.
-  const onBook = () => {
+  const onBook = (e: React.MouseEvent) => {
     setPicked(true);
     setPackageSelection(snapshot);
-    prefillBooking();
+    bookOrEnquire(e);
   };
 
   return (
     <section id="packages" aria-labelledby="packages-title" className="scroll-mt-32 md:scroll-mt-36 bg-cloud py-20 md:py-28">
+      <ExperienceBooking experienceSlug={experienceSlug} experienceTitle={experienceTitle} />
       <div className="wrap flex flex-col gap-12">
         <h2 id="packages-title" data-motion="lines" className="font-display text-title font-bold tracking-[-0.03em]">
           Choose your package
@@ -95,6 +102,7 @@ export function PackagePicker({ experienceTitle, packages }: PackagePickerProps)
                     checked={i === active}
                     onChange={() => choosePackage(i)}
                     bookHref="#enquiry"
+                    bookOnline={q.total != null}
                     onBook={onBook}
                   />
                 ))}
@@ -161,10 +169,12 @@ type PackageOptionProps = {
   onChange: () => void;
   /** Where "Book now" goes (only the selected card shows it). */
   bookHref: string;
-  onBook: () => void;
+  onBook: (e: React.MouseEvent) => void;
+  /** The pick has a price: "Book now" opens the online booking, not the enquiry popup. */
+  bookOnline: boolean;
 };
 
-function PackageOption({ pkg, name, checked, onChange, bookHref, onBook }: PackageOptionProps) {
+function PackageOption({ pkg, name, checked, onChange, bookHref, onBook, bookOnline }: PackageOptionProps) {
   const cheapest = pkg.priceOptions.reduce((a, b) => (b.price < a.price ? b : a));
   const from = pkg.pricingMode === "per-unit" ? "per person" : `for ${cheapest.label}`;
   return (
@@ -201,6 +211,7 @@ function PackageOption({ pkg, name, checked, onChange, bookHref, onBook }: Packa
             href={bookHref}
             {...(bookHref.startsWith("#") ? {} : { target: "_blank", rel: "noreferrer noopener" })}
             onClick={onBook}
+            data-book-online={bookOnline ? "" : undefined}
             className="group/book inline-flex shrink-0 cursor-pointer items-center gap-3 rounded-full bg-mandarin py-1.5 pr-1.5 pl-5 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px"
           >
             Book now

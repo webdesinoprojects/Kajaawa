@@ -1,0 +1,81 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import type { z } from "zod";
+import homeSnapshot from "@/content/home.snapshot.json";
+import { contactLinks } from "@/content/settings/contact";
+import { defaultHome, defaultSite, defaultToursIndex } from "@/content/settings/defaults";
+import { homeSchema, SETTING_KEYS, siteSchema, toursIndexSchema, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "@/content/settings/schema";
+import { getDb } from "@/server/db/prisma";
+
+/**
+ * The home page, the /tours/ page's text and the site-wide settings, from
+ * `content_settings`. Website reads are cached ("use cache") and tagged; the admin
+ * expires the tag on every save, and the cache refreshes itself every hour.
+ *
+ * The site settings are read by the footer, floating buttons and forms on every page.
+ * If a setting is missing, or the database can't be read, the old site's values
+ * (content/settings/defaults.ts) are shown, so no page ever fails for it. A failed read
+ * is not cached.
+ */
+
+/** Cache tags. */
+export const SITE_TAG = "site-settings";
+export const HOME_TAG = "home-settings";
+
+async function readSetting(key: string, tag: string): Promise<unknown> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(tag);
+  const row = await getDb().contentSetting.findUnique({ where: { key }, select: { content: true } });
+  return row?.content ?? null;
+}
+
+/** Not cached: for code that runs outside the website (the job worker). */
+async function readSettingFresh(key: string): Promise<unknown> {
+  const row = await getDb().contentSetting.findUnique({ where: { key }, select: { content: true } });
+  return row?.content ?? null;
+}
+
+async function setting<T>(key: string, tag: string, schema: z.ZodType<T>, fallback: T, fresh = false): Promise<T> {
+  let stored: unknown;
+  try {
+    stored = fresh ? await readSettingFresh(key) : await readSetting(key, tag);
+  } catch (error) {
+    console.error(`[settings] Could not read "${key}"; showing the old site's values:`, error);
+    return fallback;
+  }
+  if (stored === null) return fallback;
+  const parsed = schema.safeParse(stored);
+  if (parsed.success) return parsed.data;
+  console.error(`[settings] "${key}" fails its check; showing the old site's values:`, parsed.error.issues[0]);
+  return fallback;
+}
+
+export const getSiteSettings = (): Promise<SiteSettings> => setting(SETTING_KEYS.site, SITE_TAG, siteSchema, defaultSite);
+export const getHomeSettings = (): Promise<HomeSettings> => setting(SETTING_KEYS.home, HOME_TAG, homeSchema, defaultHome);
+export const getToursIndexSettings = (): Promise<ToursIndexSettings> => setting(SETTING_KEYS.toursIndex, HOME_TAG, toursIndexSchema, defaultToursIndex);
+
+/**
+ * The default share photo, for pages with none of their own. The old site's photo also
+ * gives its size, as that page did.
+ */
+export async function getShareImage(): Promise<{ url: string; alt: string; width?: number; height?: number }> {
+  const { shareImage } = await getSiteSettings();
+  const { hero } = homeSnapshot;
+  return { url: shareImage.src, alt: shareImage.alt, ...(shareImage.src === hero.src && { width: hero.width, height: hero.height }) };
+}
+
+/**
+ * The contact details, read fresh (no cache). For the job worker (`npm run worker`),
+ * which runs outside Next.js, where the cached read is not available.
+ */
+export async function getFreshContact() {
+  const site = await setting(SETTING_KEYS.site, SITE_TAG, siteSchema, defaultSite, true);
+  return { ...contactLinks(site), details: site.contact };
+}
+
+/** The contact details and the links made from them. */
+export async function getContact() {
+  const site = await getSiteSettings();
+  return { ...contactLinks(site), details: site.contact };
+}

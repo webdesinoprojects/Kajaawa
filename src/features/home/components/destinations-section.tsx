@@ -1,33 +1,32 @@
 import Image from "next/image";
 import { resolveSitePath } from "@/content/routes";
-import { home, type DestinationGroup } from "@/content/home";
+import type { DestinationGroup } from "@/content/home";
+import type { HomeSettings } from "@/content/settings/schema";
 import type { PageCategory } from "@/content/pages/categories";
+import { hiddenPagePaths } from "@/features/pages/components/legacy-page-view";
 import { listPageCards } from "@/features/pages/server/pages.service";
+import { getHomeSettings } from "@/features/settings/server/settings.service";
 import { ArrowUpRightIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
 import { RippleTile } from "@/features/tours/components/tour-card";
 
 /**
- * The three guide sections, from the database (MOVE_PLAN.md 13.3, agreed with the client
- * 7 Dec 2026): every published page of each kind, in its order (Meghalaya, Shillong,
- * then the rest), each card the page's hero photo and title. A guide published or
- * unpublished in the admin appears or disappears here by itself.
+ * The three guide sections, from the database (MOVE_PLAN.md 13.3): every published page
+ * of each kind, in its order (Meghalaya, Shillong, then the rest), each card the page's
+ * hero photo and title. Their section titles are in the home settings.
  */
-const GUIDE_SECTIONS: { title: string; category: PageCategory }[] = [
-  { title: "Suggested Tourism", category: "tourism" },
-  { title: "Places to Visit", category: "places_to_visit" },
-  { title: "Things to Do", category: "things_to_do" },
+const GUIDE_SECTIONS: { key: keyof HomeSettings["guideTitles"]; category: PageCategory }[] = [
+  { key: "tourism", category: "tourism" },
+  { key: "placesToVisit", category: "places_to_visit" },
+  { key: "thingsToDo", category: "things_to_do" },
 ];
 
-/** The live site's fixed lists these sections replace: the first takes their place, the other goes. */
-const REPLACED = { at: "Suggested Tourism", dropped: "Suggested Things to do in Meghalaya" };
-
 /** The guide sections as link groups; none (logged) if the database can't be read. */
-async function guideGroups(): Promise<DestinationGroup[]> {
+async function guideGroups(titles: HomeSettings["guideTitles"]): Promise<DestinationGroup[]> {
   try {
     const lists = await Promise.all(GUIDE_SECTIONS.map((g) => listPageCards(g.category)));
     return GUIDE_SECTIONS.map((g, i) => ({
-      title: g.title,
+      title: titles[g.key],
       items: lists[i]!.map((card) => ({ title: card.title, href: card.path, image: card.image })),
     })).filter((g) => g.items.length > 0);
   } catch (error) {
@@ -37,18 +36,17 @@ async function guideGroups(): Promise<DestinationGroup[]> {
 }
 
 /**
- * The homepage's link lists (tourism guides, places to visit, things to do, packages,
- * camping, honeymoon, Arunachal), each as a row of photo cards. The guide sections come
- * from the database; the others are the live site's, word for word, until the home page
- * moves into the admin.
+ * The home page's link rows, each a row of photo cards: first the guide sections, then
+ * the rows from the home settings (packages, camping, honeymoon, Arunachal), whose cards
+ * have their own short title and photo (decision 10.39). A card whose page isn't
+ * published is left out, and so is a row left empty (decision 10.3).
  */
 export async function DestinationsSection() {
-  const guides = await guideGroups();
-  const groups = home.destinationGroups.flatMap((group) => {
-    if (group.title === REPLACED.at) return guides;
-    if (group.title === REPLACED.dropped) return [];
-    return [group];
-  });
+  const [{ pageRows, guideTitles }, hidden] = await Promise.all([getHomeSettings(), hiddenPagePaths()]);
+  const rows = pageRows
+    .map((row) => ({ title: row.title, items: row.cards.filter((card) => !hidden.has(card.href)) }))
+    .filter((row) => row.items.length > 0);
+  const groups: DestinationGroup[] = [...(await guideGroups(guideTitles)), ...rows];
 
   return (
     <section aria-label="Destinations" className="flex flex-col gap-20 py-24 md:gap-28 md:py-32">

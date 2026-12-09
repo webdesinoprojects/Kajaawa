@@ -3,13 +3,15 @@ import { resolveSitePath } from "@/content/routes";
 import { archiveLabels, tourArchive } from "@/content/tour-archive";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
+import { getToursIndexSettings } from "@/features/settings/server/settings.service";
 import { ArchiveCard } from "./archive-card";
 import { listTourCards } from "../server/tours.service";
 import { ArchiveGrid } from "./archive-grid";
 
 /** "Our Tours" listing — shared by /tours/ and the /tours/page/<n>/ URLs (which repeat it, as on the live site). */
 export async function TourArchiveView() {
-  const { heading, perPage, loadMoreLabel } = tourArchive;
+  const { perPage, loadMoreLabel } = tourArchive;
+  const { heading } = await getToursIndexSettings();
   const cards = await listTourCards();
 
   return (

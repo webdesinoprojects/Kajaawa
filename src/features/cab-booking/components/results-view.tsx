@@ -8,7 +8,7 @@
  */
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import type { BoxConfig } from "@/content/cab-booking";
+import type { BoxConfig } from "../server/fare-engine";
 import { PhoneIcon } from "@/ui/icons";
 import { BookingBox, type BoxInitial } from "./booking-box";
 import { CabRow } from "./cab-rows";

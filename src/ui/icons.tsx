@@ -346,6 +346,7 @@ export const socialIcons: Record<string, (props: IconProps) => React.JSX.Element
   facebook: FacebookIcon,
   twitter: TwitterIcon,
   instagram: InstagramIcon,
+  youtube: YoutubeIcon,
 };
 
 /** Door with an arrow out: log out. */
@@ -390,6 +391,63 @@ export function KeyIcon(props: IconProps) {
   return (
     <Svg {...props}>
       <path d="M8 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h9M18 12v3M21 12v2" />
+    </Svg>
+  );
+}
+
+/** A framed photo with a sun and hills: the admin's photo Gallery. */
+export function PhotoIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6" />
+      <circle cx="16" cy="9" r="1.5" />
+    </Svg>
+  );
+}
+
+/** An arrow up into a tray: upload. */
+export function UploadIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5" />
+    </Svg>
+  );
+}
+
+/** A pen: writing (the admin's Blog). */
+export function PenIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />
+    </Svg>
+  );
+}
+
+/** A house: the admin's Home page screen. */
+export function HomeIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6" />
+    </Svg>
+  );
+}
+
+/** Sliders: the admin's Site settings. */
+export function SlidersIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="10" cy="17" r="2" />
+    </Svg>
+  );
+}
+
+/** A screen with a play mark: YouTube. */
+export function YoutubeIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M3 6h18v12H3zM10 9l5 3-5 3z" />
     </Svg>
   );
 }

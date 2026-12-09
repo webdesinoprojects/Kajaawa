@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
-import { tourSchema, type Tour } from "@/content/tours/schema";
+import { formatAmount, tourSchema, type Tour } from "@/content/tours/schema";
 import { tourPath } from "@/content/tours/slugs";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
@@ -121,14 +121,14 @@ export async function tourTitle(slug: string): Promise<string | null> {
 }
 
 function toCard(tour: Tour): TourListCard {
-  const first = tour.price.tiers.find((t) => t.amount.trim() !== "");
+  const first = tour.price.tiers.find((t) => t.amount != null);
   return {
     slug: tour.slug,
     href: tourPath(tour.slug),
     title: tour.title,
     image: tour.card.image,
     duration: tour.duration?.value ?? "",
-    ...(first && { price: { label: CARD_PRICE_LABEL, amount: first.amount, unit: first.unit } }),
+    ...(first && { price: { label: CARD_PRICE_LABEL, amount: formatAmount(first.amount!), unit: first.unit } }),
     includes: tour.card.includes,
     ...(tour.card.route && { route: tour.card.route }),
     ...(tour.card.summary && { summary: tour.card.summary }),
@@ -349,6 +349,12 @@ async function findById(id: string): Promise<StoredTour> {
 
 const titleOf = (t: StoredTour) => String((t.content as { title?: unknown } | null)?.title ?? t.slug);
 
+/** The first priced tier, written as "38,750"; "" when none. */
+function firstPrice(tiers: { amount?: unknown }[]): string {
+  const first = tiers.find((p) => typeof p?.amount === "number");
+  return first ? formatAmount(first.amount as number) : "";
+}
+
 function toRow(t: StoredTour): AdminTourRow {
   const c = (t.content ?? {}) as Partial<Tour>;
   return {
@@ -357,7 +363,7 @@ function toRow(t: StoredTour): AdminTourRow {
     title: titleOf(t),
     status: statusOf(t.status),
     duration: typeof c.duration?.value === "string" ? c.duration.value : "",
-    price: Array.isArray(c.price?.tiers) ? (c.price.tiers.find((p) => typeof p?.amount === "string" && p.amount.trim())?.amount ?? "") : "",
+    price: Array.isArray(c.price?.tiers) ? firstPrice(c.price.tiers) : "",
     sortOrder: t.sortOrder,
     updatedAt: t.updatedAt.toISOString(),
     updatedBy: t.updatedByName,

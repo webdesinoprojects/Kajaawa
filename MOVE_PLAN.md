@@ -852,15 +852,57 @@ save, publish and unpublish is written to the audit log with who did it.
   picked and can be changed on that page; search by file name and description, filters for
   unused and old-site photos, no folders for now; each photo shows who uploaded it and when.
 
+### Made for the Blog (8 Dec 2026)
+
+- **10.33** **The author is a name typed by hand** (e.g. "Kajaawa Team"), not linked to a staff
+  account.
+- **10.34** **No categories or tags for now.** They can be added later without changing posts.
+- **10.2** **Draft preview: included, for blog posts.** A "Preview" link on a draft, visible only
+  to logged-in staff; visitors and search engines never see a draft.
+- **10.12** **"Blog" goes in the header menu now** (Home / Tours / Cabs / Blog). If the client
+  disagrees it is taken out again.
+- **10.35** **Company & legal switch to the Word-style editor as Part C** of the Blog (10.10).
+
+### Made for the home page and site settings (8 Dec 2026)
+
+- **10.36** **The home page keeps its fixed order** (hero, intro, tour rows, Adventure Day Tours,
+  page cards and guide sections, Our Cab Services); it is not a free page builder. Inside
+  each part staff can rename a row, choose and reorder its tours or pages, and add or
+  delete rows. (Tour cards already show each tour's own title, photo and price.)
+- **10.37** **Contact details are edited in one place, by admins only:** Site settings → Contact
+  details (business name, phone, WhatsApp number, email, address). The top bar, the floating
+  buttons, Contact Us, the footer, the booking box and Google's business data all read it.
+  The screen warns that it must match the Google Business listing. Phone numbers written
+  inside page text stay as written.
+- **10.38** **Header menu and the footer's two link groups stay fixed in code** (they are tied
+  to the site's sections and to the 8 fixed pages, and the menu is fitted to phone width).
+  **Social links and the copyright line are editable** in Site settings. Before building,
+  check that a change to anything in the shared header, footer or top bar shows on every
+  page without the errors met with destinations; if not, say so before going another way.
+- **10.39** **Page cards on the home page keep their own short title and photo** ("Explore our Tour
+  Packages", "Our Camping Tours", "Our Honeymoon Listings", "Explore our Arunachal Tour
+  Packages"). Staff choose the page; the card's title and photo start filled from the page
+  and can be changed. A card whose page is unpublished is hidden.
+- **10.40** **Top of the home page:** the headline is editable as 4 short lines (about 18
+  letters each; each line keeps its own look and animation); the 3 hero photos, the 2 intro
+  photos (gallery or upload, with descriptions) and the intro text are editable. The
+  background film stays a fixed file (10.31).
+- **10.41** **A new "Home page" permission section** (View / Edit) covers the home page screen and
+  the /tours/ page's heading, intro and search text. Site settings (10.37, 10.38) stay
+  admin-only.
+- **10.42** **Smaller points:** "Our Cab Services" links are editable (pick cab pages, change the
+  link text; unpublished ones hidden). The 3 guide sections' titles are editable; their cards
+  stay automatic. The home page's search title and description are editable. The home
+  enquiry form stays fixed (labels are tied to its checks and shared with other pages).
+  `/tours/`: heading and search text editable; "Load More" and 9 per load stay fixed (the
+  old `/tours/page/2/`…`/10/` addresses depend on them). The default share photo is in Site
+  settings (admins). Short card titles (10.21) stay open.
+
 ### Still open
 
-- **10.2** **Draft preview:** a "Preview" link for drafts, visible only to logged-in staff.
-   Suggested for later, not in this move.
 - **10.21** **Short card titles on the home page:** the guide cards show each guide's main
    title, some long ("Meghalaya Tourism: An Ideal Travel Guide"). Option: a separate short
    card title per guide. Not decided.
-- **10.12** **"Blog" in the header menu:** add it once there are a few posts (suggested), and
-    with the client's approval.
 
 ---
 
@@ -1256,7 +1298,10 @@ The places pages (phase 5) are on hold until image uploads are done (decided 7 D
 
 ### 13.1 Image uploads and the gallery (Cloudinary)
 
-Decided 7 Dec 2026 (decisions 10.11 and 10.27–10.32). Nothing built yet.
+Decided 7 Dec 2026 (decisions 10.11 and 10.27–10.32). **Part A built 8 Dec 2026** (the 310 old
+photos are listed in the test database) and checked in the browser the same day. Not tried: an
+iPhone HEIC file, and a login without Gallery → Edit. **Part B built 8 Dec 2026:** the two
+buttons are on every photo field; upload, pick, save and show on the site were checked on a tour.
 
 Needed by the Blog editor, and useful everywhere. Today every photo field in the admin is a
 text box for a path such as `/media/tours/umiam-lake.jpg`, and the photos are files in the
@@ -1324,12 +1369,12 @@ A real blog with its own table and screens, replacing the 2 old blog pages.
 **Visitors:**
 - `/blog/`: a grid of cards, newest first (cover photo, title, short summary, date,
   reading time), with the blog's intro text above.
-- `/blog/<slug>/`: the article (cover photo, title, date, author, content, suggested
-  tours at the end).
+- `/blog/<slug>/`: the article (cover photo, title, date, author (a typed name, 10.33),
+  content, suggested tours at the end).
 - RSS feed at `/feed/` with dates, the sitemap, site search, Google article structured
   data (`BlogPosting`).
-- **"Blog" in the header menu** (Home / Tours / Cabs / Blog), once there are a few posts
-  and the client agrees (decision 10.12).
+- **"Blog" in the header menu** (Home / Tours / Cabs / Blog), added now; taken out again if
+  the client disagrees (decision 10.12).
 
 **Admin → Blog:**
 - List of posts with draft / published filters.
@@ -1338,6 +1383,8 @@ A real blog with its own table and screens, replacing the 2 old blog pages.
   italic, lists, quotes, links, tables, **images anywhere in the text with a caption**,
   and a "tour card" button that drops a linked tour card into the post.
 - Save as draft or publish; a published post appears on `/blog/` and in the feed at once.
+- **Preview** link on drafts, for logged-in staff only (10.2).
+- No categories or tags for now (10.34).
 
 **Stored:** a `blog_posts` table (slug, title, summary, cover photo, body, author,
 published date, status, SEO). The body is saved as Tiptap's structured content (JSON),
@@ -1351,11 +1398,78 @@ stop reading the JSON.
 
 **Company & legal** switch to the same Word-style editor (decision 10.10).
 
+**Built in three parts, with a review stop after each** (decided 8 Dec 2026):
+- **Part A, database and website:** the `blog_posts` table, importing the old post, `/blog/`,
+  the post page, the feed, sitemap, search, Google article data, "Blog" in the header menu.
+  Done when the old post looks as today but comes from the database.
+  **Built 8 Dec 2026.** Dropped from the old post: the date line and "Categories blog". The
+  /blog/ page's "Wait for awesome travel blog content…" line and its 5 links sit under the
+  posts. A post with no chosen tours suggests the first 6 of /tours/. On phones under 360px
+  wide the header has no room for "Blog".
+- **Part B, admin:** Admin → Blog list, the Tiptap editor (photos with captions, tour cards),
+  draft / publish / preview, the `blog` permission section, history, and the gallery's
+  "where it is used" check covering posts. Needs the Tiptap packages installed (owner).
+  **Built 8 Dec 2026** (Admin → Blog; preview at `<admin>/blog-preview/<id>/`; only drafts can
+  be deleted). The /blog/ page's own intro text is not editable in the admin yet.
+- **Part C, Company & legal** move to the same editor (10.35).
+  **Built 8 Dec 2026.** Their text is `content.body` (the editor's content) instead of blocks;
+  checked identical on the website before and after. These 4 pages can no longer get FAQ,
+  button, card or tour-row blocks (they had none); single tour cards can be added.
+
 ### 13.3 Home and site settings
 
-Into `content_settings` (keys such as `home`, `site.chrome`, `tours.archive`): home page
-sections, header menu, top bar, footer, contact details, enquiry labels, `/tours/` page
-settings, each with its own admin screen.
+Decided 8 Dec 2026 (decisions 10.36–10.42). **Both parts built the same day.**
+
+Today the home page, the shared header, top bar and footer, the business details and the
+/tours/ page's text are fixed in files (`home.snapshot.json`, `business.ts`,
+`tour-archive.json`, and photos and the headline in the components). Contact details are
+typed in three places (`business.ts`, the home file's top bar, the cab booking file).
+
+**What becomes editable**
+
+| Screen | Who | What |
+|---|---|---|
+| **Admin → Home page** | `home` permission (10.41) | Headline (4 short lines), text under it, 3 hero photos, intro text and its 2 photos (10.40); the tour rows: rename, choose and reorder tours, add or delete rows, and Adventure Day Tours (10.36); the page-card rows with their own card title and photo (10.39); the 3 guide section titles; "Our Cab Services" links; the home page's search text (10.42) |
+| **Admin → Home page → /tours/ page** | `home` permission | Heading and search text (10.42) |
+| **Admin → Site settings** | Admins only | Contact details: name, phone, WhatsApp, email, address, with the Google listing warning (10.37); social links and the copyright line (10.38); the default share photo (10.42) |
+
+**Stays fixed in code:** the home page's order of parts (10.36), the header menu and the
+footer's two link groups (10.38), the background film (10.40), the home enquiry form, and
+"Load More" with 9 per load on /tours/ (10.42).
+
+**Stored:** `content_settings` rows, each with its own zod schema: `home` (the home page),
+`tours.index` (the /tours/ page text) and `site` (contact details, social links, copyright,
+share photo). Tour rows store tour slugs; page-card rows store the page address plus the
+card's own title and photo; cab links store the cab page slug plus the link text. Cards and
+links to anything unpublished are hidden (10.3).
+
+**Built in two parts, with a review stop after each:**
+
+#### Part A: database and website
+- Check first (10.38): the header, top bar, footer and floating buttons are in every page's
+  shared frame, and reading the database there once caused errors on pages with an address
+  in them (destinations, 5 Dec 2026). Find a way for a settings change to show on every page
+  without those errors; if there is none, stop and say so.
+- zod schemas for `home`, `tours.index` and `site`; the import fills them from today's files
+  (home rows turned into tour slugs and page addresses; the headline, photos and contact
+  details taken from the code and files where they are typed today).
+- The home page, `/tours/`, the header, top bar, footer, floating buttons, Contact Us, the
+  booking box's phone and WhatsApp, and Google's business data read them.
+- Done when: every page looks exactly as before (compared before and after), with the content
+  from the database; type check, lint and `npm run build` pass.
+- **Built 8 Dec 2026.** The header check passed: on Next 16.4.6 the shared footer and buttons
+  read the database, and a change showed everywhere at once with no errors (production build
+  and `next dev`), so the rule from 5 Dec ("the shared shell must not read the database") no
+  longer applies to cached reads. 17 pages compared identical before and after. The header
+  itself did not need to change. If a setting can't be read, the old site's values show.
+
+#### Part B: admin screens
+- `home` permission section, audit entries, Admin → Home page (with the /tours/ page) and
+  Admin → Site settings (admins only).
+- Done when: a change on each screen shows on the website at once, and staff without the
+  permission can't open them; type check, lint and `npm run build` pass.
+- **Built 8 Dec 2026.** Admin → Home page (with the /tours/ page) and Admin → Site settings;
+  a save on each showed on the website at once. Staff need the new "Home page" permission.
 
 **The three guide sections on the home page.** Today the home page has two guide
 sections with fixed lists: "Suggested Tourism" (4 tourism guides mixed with 6

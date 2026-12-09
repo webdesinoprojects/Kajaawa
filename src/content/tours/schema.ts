@@ -74,9 +74,21 @@ const mainSection = z.discriminatedUnion("kind", [
 export type MainSection = z.infer<typeof mainSection>;
 export const MAIN_SECTION_KINDS = ["includes", "highlights", "itinerary", "hotels", "generic"] as const satisfies readonly MainSection["kind"][];
 
-/** One price, as text: { name: "Standard", amount: "38,750", unit: "per person" }. */
-const priceTier = z.object({ name: z.string().max(100).optional(), amount: z.string().max(40), unit: z.string().max(100) });
+/**
+ * One price: { name: "Standard", amount: 38750, unit: "per person" }, in whole rupees
+ * (a number since 9 Dec 2026, so tours can be paid online). null = not priced yet; it
+ * isn't shown. `formatAmount()` writes it as "38,750".
+ */
+const priceTier = z.object({
+  name: z.string().max(100).optional(),
+  amount: z.number({ error: "Enter the price as a number." }).int("Whole rupees only.").min(1, "Enter a price above 0.").max(10_000_000, "That price looks too high.").nullable(),
+  unit: z.string().max(100),
+});
 export type PriceTier = z.infer<typeof priceTier>;
+
+const rupees = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+/** 38750 → "38,750" (Indian grouping, without the ₹ sign). */
+export const formatAmount = (amount: number) => rupees.format(amount);
 
 const travellerMax = z.number().int().min(1).max(100).nullable();
 

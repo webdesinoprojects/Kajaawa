@@ -4,37 +4,29 @@
  * them only when the Google listing changes.
  */
 import { siteConfig } from "@/config/site";
-
-export const business = {
-  name: "Kajaawa Tours and Cabs",
-  street: "Lumdiengjri Road, Garikhana",
-  city: "Shillong",
-  region: "Meghalaya",
-  postalCode: "793002",
-  country: "IN",
-  phone: "+91-6033114867",
-} as const;
+import type { SiteSettings } from "@/content/settings/schema";
 
 export const businessId = `${siteConfig.url}/#business`;
 
-/** schema.org LocalBusiness node; reference it elsewhere with `{ "@id": businessId }`. */
-export function businessLd(logo: string, email: string) {
+
+/** The Google listing's data, from the contact details in the site settings. */
+export function businessLd(logo: string, contact: SiteSettings["contact"]) {
   return {
     "@type": "TravelAgency",
     "@id": businessId,
-    name: business.name,
+    name: contact.name,
     url: `${siteConfig.url}/`,
     logo,
     image: logo,
-    email,
-    telephone: business.phone,
+    email: contact.email,
+    telephone: contact.phone,
     address: {
       "@type": "PostalAddress",
-      streetAddress: business.street,
-      addressLocality: business.city,
-      addressRegion: business.region,
-      postalCode: business.postalCode,
-      addressCountry: business.country,
+      streetAddress: contact.street,
+      addressLocality: contact.city,
+      addressRegion: contact.region,
+      postalCode: contact.postalCode,
+      addressCountry: contact.country,
     },
     areaServed: ["Meghalaya", "Assam", "Arunachal Pradesh"],
   };

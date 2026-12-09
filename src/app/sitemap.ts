@@ -6,6 +6,8 @@ import { listLiveCabSlugs } from "@/features/cabs/server/cab-pages.service";
 import { listLivePagePaths } from "@/features/pages/server/pages.service";
 import { cabPath } from "@/content/cabs/slugs";
 import { tourPath } from "@/content/tours/slugs";
+import { blogPath } from "@/content/blog/slugs";
+import { listLiveBlogSlugs } from "@/features/blog/server/blog.service";
 
 /**
  * /sitemap.xml: every page the old site listed, at the same URLs. The old Yoast
@@ -37,7 +39,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch (error) {
     console.error("[sitemap] Could not read pages:", error);
   }
-  return [...servedPaths, ...tours, ...cabs, ...pages]
+  let posts: string[] = [];
+  try {
+    posts = (await listLiveBlogSlugs()).map(blogPath);
+  } catch (error) {
+    console.error("[sitemap] Could not read blog posts:", error);
+  }
+  return [...servedPaths, ...tours, ...cabs, ...pages, ...posts]
     .filter((path) => !NOT_INDEXED.test(path))
     .sort()
     .map((path) => ({ url: `${siteConfig.url}${path}` }));

@@ -7,13 +7,21 @@ import { NAV_ITEMS, type NavId, type NavItem, type ShellUser } from "../admin-na
 const ACCESS: Partial<Record<NavId, { permission: Permission } | { role: Role }>> = {
   enquiries: { permission: "enquiries:view" },
   "cab-enquiries": { permission: "cab_enquiries:view" },
+  // Bookings share the cab enquiries permission (decided 9 Dec 2026).
+  bookings: { permission: "cab_enquiries:view" },
   experiences: { permission: "experiences:view" },
   destinations: { permission: "destinations:view" },
   tours: { permission: "tours:view" },
+  blog: { permission: "blog:view" },
+  "home-page": { permission: "home:view" },
   "cab-pages": { permission: "cab_pages:view" },
+  "cab-fares": { permission: "cab_fares:view" },
+  "taxi-packages": { permission: "cab_fares:view" },
   pages: { permission: "pages:view" },
   "company-pages": { permission: "pages:view" },
+  // gallery: every logged-in staff member (decision 10.28), so no rule.
   redirects: { permission: "redirects:view" },
+  "site-settings": { role: "admin" },
   staff: { role: "admin" },
   activity: { role: "admin" },
 };

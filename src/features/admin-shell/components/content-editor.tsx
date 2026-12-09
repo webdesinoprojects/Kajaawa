@@ -16,9 +16,10 @@
  *   PUT  <api><id>/        { [bodyKey]: data, version }    → save
  *   PATCH <api><id>/status/ { status }                     → publish / unpublish
  *
- * `single`: a record the site has exactly one of (the /cars/ page, the cab form's
- * options). It is always live: no draft, no Publish button, and it is saved with
+ * `single`: an always-live record (the /cars/ page, the cab form's options, one cab
+ * route): no draft, no Publish button, and it is saved with
  *   PUT <api>              { [bodyKey]: data, version }
+ * where <api> is the record's own address (a new one is POSTed to <api>).
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -66,6 +67,8 @@ export type ContentEditorProps<T extends object> = {
   sections: readonly EditorSection[];
   /** Words for field names in the error list ("listings" → "Tour listing"). */
   names: Record<string, string>;
+  /** A page that shows the saved draft as the website would; offered while it is a draft. */
+  previewPath?: (id: string) => string;
   /** A record that stays published (the fixed company and legal pages): no pill, no Publish button. */
   fixed?: boolean;
   /**
@@ -85,10 +88,11 @@ export function ContentEditor<T extends object>(props: ContentEditorProps<T>) {
   );
 }
 
-function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, canEdit, sections, names, fixed = false, beforeUnpublish, children }: ContentEditorProps<T>) {
+function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, canEdit, sections, names, fixed = false, previewPath, beforeUnpublish, children }: ContentEditorProps<T>) {
   const router = useRouter();
   const confirm = useConfirm();
   const isNew = initial === null;
+  const addLabel = single ? "Add" : "Add as draft";
   const [data, setData] = useState<T>(() => initial?.data ?? blank());
   const [saved, setSaved] = useState<T>(data);
   const [version, setVersion] = useState(initial?.version ?? "");
@@ -233,6 +237,15 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
                 View on site <ArrowUpRightIcon />
               </a>
             ) : null}
+            {!isNew && previewPath && pubStatus === "draft" ? (
+              dirty ? (
+                <span className="text-[0.85rem] text-moss">Save to preview</span>
+              ) : (
+                <a href={previewPath(initial.id)} target="_blank" rel="noopener noreferrer" className={`${secondaryButton} h-10 px-4 text-[0.9rem]`}>
+                  Preview <ArrowUpRightIcon />
+                </a>
+              )
+            ) : null}
             {canEdit && !isNew && !single && !fixed ? (
               <button
                 type="button"
@@ -248,7 +261,7 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
             {canEdit ? (
               <button type="button" onClick={save} disabled={busy || (!dirty && !isNew)} className={`${primaryButton} h-10 px-5`}>
                 {status.kind === "saving" ? <span aria-hidden="true" className={spinner} /> : null}
-                {status.kind === "saving" ? "Saving…" : isNew ? "Add as draft" : "Save"}
+                {status.kind === "saving" ? "Saving…" : isNew ? addLabel : "Save"}
               </button>
             ) : null}
           </div>
@@ -306,7 +319,7 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
             <div className="flex flex-wrap items-center gap-3">
               <button type="button" onClick={save} disabled={busy} className={primaryButton}>
                 {status.kind === "saving" ? <span aria-hidden="true" className={spinner} /> : null}
-                Add as draft
+                {addLabel}
               </button>
               <Link href={adminPath} className={secondaryButton}>
                 Cancel

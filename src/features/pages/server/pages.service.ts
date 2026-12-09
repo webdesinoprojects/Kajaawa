@@ -1,12 +1,15 @@
 import "server-only";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { getLegacyPage, legacyPageUrls } from "@/content/pages";
+import { blogPath } from "@/content/blog/slugs";
 import { cabPath } from "@/content/cabs/slugs";
+import { tourCardSlugs } from "@/content/blog/schema";
 import { FIXED_PAGE_CATEGORIES, isMovedCategory, type PageCategory } from "@/content/pages/categories";
 import { PAGE_PATH_PATTERN, pageSchema, type Page } from "@/content/pages/schema";
 import { servedPaths } from "@/content/served-paths";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
+import { BLOG_TAG } from "@/features/blog/server/blog.service";
 import { CAB_PAGES_TAG } from "@/features/cabs/server/cab-pages.service";
 import { REDIRECTS_TAG } from "@/features/redirects/server/redirects.service";
 import type { Prisma } from "@/generated/prisma/client";
@@ -19,6 +22,7 @@ import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "@/server/utils/api-error";
 import type { ListQuery, Paged } from "@/server/utils/list-query";
 import homeSnapshot from "@/content/home.snapshot.json";
+import { getHomeSettings } from "@/features/settings/server/settings.service";
 import {
   checkPage,
   createPageSchema,
@@ -88,13 +92,14 @@ export async function listLivePagePaths(): Promise<string[]> {
 export async function listHiddenPagePaths(): Promise<string[]> {
   "use cache";
   cacheLife("hours");
-  cacheTag(PAGES_TAG, CAB_PAGES_TAG);
+  cacheTag(PAGES_TAG, CAB_PAGES_TAG, BLOG_TAG);
   const db = getDb();
-  const [pages, cabs] = await Promise.all([
+  const [pages, cabs, posts] = await Promise.all([
     db.page.findMany({ where: { status: { not: "published" } }, select: { path: true } }),
     db.cabPage.findMany({ where: { status: { not: "published" } }, select: { slug: true } }),
+    db.blogPost.findMany({ where: { status: { not: "published" } }, select: { slug: true } }),
   ]);
-  return [...pages.map((r) => r.path), ...cabs.map((r) => cabPath(r.slug))];
+  return [...pages.map((r) => r.path), ...cabs.map((r) => cabPath(r.slug)), ...posts.map((r) => blogPath(r.slug))];
 }
 
 /** Published pages of one category, in order: their title, address and hero photo. */
@@ -421,13 +426,24 @@ export async function cabPageBacklinks(user: SessionUser, id: string): Promise<P
   return backlinksTo(cabPath(cab.slug), null);
 }
 
-/** Pages (database, drafts too, and still in JSON) and the home page whose links point at `target`. */
+/** Who links to a blog post, for its "unpublish anyway?" warning. */
+export async function blogPostBacklinks(user: SessionUser, id: string): Promise<PageBacklinks> {
+  if (!hasPermission(user, "blog:view")) throw ApiError.forbidden();
+  if (!isUuid(id)) throw ApiError.notFound("No blog post with this id.");
+  const post = await getDb().blogPost.findUnique({ where: { id }, select: { slug: true } });
+  if (!post) throw ApiError.notFound("No blog post with this id.");
+  return backlinksTo(blogPath(post.slug), null);
+}
+
+/** Pages (database, drafts too, and still in JSON), blog posts and the home page whose links point at `target`. */
 async function backlinksTo(target: string, exceptId: string | null): Promise<PageBacklinks> {
   const linksHere = (value: unknown) => JSON.stringify(value).includes(`"href":${JSON.stringify(target)}`);
 
   const pages: { path: string; title: string }[] = [];
   const rows = await getDb().page.findMany({ where: exceptId ? { id: { not: exceptId } } : {}, select: { path: true, title: true, content: true } });
   for (const r of rows) if (linksHere(r.content)) pages.push({ path: r.path, title: r.title });
+  const posts = await getDb().blogPost.findMany({ select: { slug: true, title: true, content: true } });
+  for (const r of posts) if (linksHere(r.content)) pages.push({ path: blogPath(r.slug), title: r.title });
   for (const url of legacyPageUrls()) {
     const legacy = await getLegacyPage(url);
     if (!legacy || !linksHere(legacy.blocks)) continue;
@@ -435,7 +451,8 @@ async function backlinksTo(target: string, exceptId: string | null): Promise<Pag
     pages.push({ path: url, title: h1 && "text" in h1 ? h1.text : legacy.seo.title });
   }
   pages.sort((a, b) => a.path.localeCompare(b.path));
-  return { pages, home: linksHere(home) };
+  // The home page's cards and cab links (edited in the admin) and the footer's fixed links.
+  return { pages, home: linksHere(await getHomeSettings()) || linksHere(home.footer) };
 }
 
 // ─── Admin helpers ───────────────────────────────────────────────────────────
@@ -452,8 +469,8 @@ function refreshPages(): void {
 async function checkPageForSave(raw: unknown, message?: string): Promise<Page> {
   const checked = checkPage(raw);
   if (!checked.ok) throw ApiError.validation(checked.fields, message);
-  const blocks = checked.value.blocks;
-  const slugs = [...new Set(blocks.flatMap((b) => (b.type === "tours" ? b.slugs : [])))];
+  const { blocks, body } = checked.value;
+  const slugs = [...new Set([...blocks.flatMap((b) => (b.type === "tours" ? b.slugs : [])), ...(body ? tourCardSlugs(body.content) : [])])];
   if (slugs.length) {
     const found = new Set((await getDb().tour.findMany({ where: { slug: { in: slugs } }, select: { slug: true } })).map((t) => t.slug));
     const broken: Record<string, string> = {};
@@ -463,6 +480,8 @@ async function checkPageForSave(raw: unknown, message?: string): Promise<Page> {
         if (!found.has(slug)) broken[`blocks.${i}.slugs.${j}`] = `No tour with the address "${slug}".`;
       });
     });
+    const missingCard = body && tourCardSlugs(body.content).find((slug) => !found.has(slug));
+    if (missingCard) broken.body = `No tour with the address "${missingCard}". Remove its card and choose again.`;
     if (Object.keys(broken).length) throw ApiError.validation(broken, message ?? "Some tours on this page don't exist.");
   }
   return checked.value;

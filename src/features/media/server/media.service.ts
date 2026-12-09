@@ -1,0 +1,182 @@
+import "server-only";
+import { recordAudit, diffFields } from "@/features/audit/server/audit.service";
+import type { SessionUser } from "@/features/auth/server/auth.service";
+import { issueFields } from "@/features/experiences/experiences-admin.schema";
+import { hasPermission } from "@/server/auth/permissions";
+import { isUuid } from "@/server/db/ids";
+import { containsAny } from "@/server/db/paged-list";
+import { getDb } from "@/server/db/prisma";
+import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
+import { deleteFromCloudinary, uploadToCloudinary } from "@/server/media/cloudinary";
+import { photoKindOf } from "@/server/media/image-file";
+import { ApiError } from "@/server/utils/api-error";
+import type { ListQuery, Paged } from "@/server/utils/list-query";
+import { GALLERY_PAGE_SIZE, MAX_PHOTO_BYTES, nameFromFile, PHOTO_TYPES_TEXT, saveMediaSchema, thumbnailUrl, type MediaFilter } from "../media-admin.schema";
+import type { AdminMedia, AdminMediaDetail } from "../media-admin.types";
+import { findPhotoUses } from "./media-usage";
+
+/**
+ * The photo gallery (PostgreSQL `media`; uploaded files are on Cloudinary). Every
+ * function takes the logged-in user. Any staff member may list and upload (decision
+ * 10.28); renaming, describing and deleting need gallery:edit.
+ */
+
+type StoredMedia = {
+  id: string;
+  kind: "upload" | "old_site";
+  url: string;
+  publicId: string | null;
+  fileName: string;
+  alt: string;
+  width: number | null;
+  height: number | null;
+  bytes: number | null;
+  uploadedByName: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+/**
+ * One page of the gallery, newest first. Tabs: all, uploaded, old-site, not used
+ * (uploads no content uses). Search: name or description.
+ *
+ * `countUses: false` (the editors' photo picker) skips reading all content to find where
+ * photos are used; `usedCount` and the "unused" count are then 0.
+ */
+export async function listMedia(query: ListQuery<MediaFilter>, { countUses = true } = {}): Promise<Paged<AdminMedia>> {
+  const db = getDb();
+  const needUses = countUses || query.status === "unused";
+  const uses = needUses ? await findPhotoUses() : new Map<string, never[]>();
+  const unused = { kind: "upload" as const, url: { notIn: [...uses.keys()] } };
+  const filter = query.status === "uploaded" ? { kind: "upload" as const } : query.status === "old_site" ? { kind: "old_site" as const } : query.status === "unused" ? unused : {};
+  const where = { ...filter, ...containsAny(query.q, ["fileName", "alt"]) };
+
+  const [rows, total, uploaded, oldSite, notUsed] = await Promise.all([
+    db.media.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (query.page - 1) * GALLERY_PAGE_SIZE, take: GALLERY_PAGE_SIZE }),
+    db.media.count({ where }),
+    db.media.count({ where: { kind: "upload" } }),
+    db.media.count({ where: { kind: "old_site" } }),
+    needUses ? db.media.count({ where: unused }) : 0,
+  ]);
+
+  return {
+    items: rows.map((row) => toAdmin(row, uses.get(row.url)?.length ?? 0)),
+    total,
+    page: query.page,
+    pageCount: Math.max(1, Math.ceil(total / GALLERY_PAGE_SIZE)),
+    counts: { all: uploaded + oldSite, uploaded, old_site: oldSite, unused: notUsed },
+  };
+}
+
+/** One photo with the list of places it is used, or 404. */
+export async function getMedia(id: string): Promise<AdminMediaDetail> {
+  const row = await findById(id);
+  const uses = (await findPhotoUses()).get(row.url) ?? [];
+  return { ...toAdmin(row, uses.length), uses };
+}
+
+/**
+ * Adds one photo: checks its size and its real type (from its bytes), sends it to
+ * Cloudinary, then saves the row. If saving fails the file is removed again.
+ */
+export async function uploadMedia(user: SessionUser, file: File): Promise<AdminMedia> {
+  const refuse = (message: string) => ApiError.validation({ file: message }, message);
+  if (file.size === 0) throw refuse("This file is empty.");
+  if (file.size > MAX_PHOTO_BYTES) throw refuse(`Over ${MAX_PHOTO_BYTES / 1024 / 1024} MB. Make the photo smaller and try again.`);
+  const kind = photoKindOf(new Uint8Array(await file.slice(0, 4096).arrayBuffer()));
+  if (!kind) throw refuse(`Not a photo the gallery takes. Use ${PHOTO_TYPES_TEXT}.`);
+
+  const stored = await uploadToCloudinary(file, file.name || "photo", kind === "heic");
+  let row: StoredMedia;
+  try {
+    row = await getDb().media.create({
+      data: {
+        kind: "upload",
+        url: stored.url,
+        publicId: stored.publicId,
+        fileName: nameFromFile(file.name),
+        width: stored.width,
+        height: stored.height,
+        bytes: stored.bytes || null,
+        uploadedById: user.id,
+        uploadedByName: user.name.slice(0, 80),
+      },
+    });
+  } catch (error) {
+    await deleteFromCloudinary(stored.publicId).catch((cleanup: unknown) => console.error(`[media] ${stored.publicId} is on Cloudinary but not in the gallery:`, cleanup));
+    throw error;
+  }
+
+  await recordAudit(user, { action: "media.upload", target: { type: "media", id: row.id, label: row.fileName } });
+  return toAdmin(row, 0);
+}
+
+/** Changes a photo's name and default description. `version` must match, or 409. */
+export async function updateMedia(user: SessionUser, id: string, raw: unknown): Promise<AdminMediaDetail> {
+  if (!hasPermission(user, "gallery:edit")) throw ApiError.forbidden();
+  const body = saveMediaSchema.safeParse(raw);
+  if (!body.success) throw ApiError.validation(issueFields(body.error));
+  const before = await findById(id);
+
+  try {
+    const row = await getDb().media.update({
+      where: { id: before.id, updatedAt: new Date(body.data.version) },
+      data: { fileName: body.data.fileName, alt: body.data.alt, updatedById: user.id, updatedByName: user.name.slice(0, 80) },
+    });
+    const changes = diffFields(before, row, ["fileName", "alt"]);
+    if (changes.length) await recordAudit(user, { action: "media.update", target: { type: "media", id, label: row.fileName }, changes });
+  } catch (error) {
+    if (isPrismaError(error, PRISMA_ERRORS.notFound)) {
+      throw ApiError.conflict("Someone else changed this photo after you opened it. Reload the page, then make your change again.");
+    }
+    throw error;
+  }
+  return getMedia(id);
+}
+
+/** Deletes an uploaded photo for good, from Cloudinary too. Refused while it is used (decision 10.29). */
+export async function deleteMedia(user: SessionUser, id: string): Promise<void> {
+  if (!hasPermission(user, "gallery:edit")) throw ApiError.forbidden();
+  const row = await findById(id);
+  if (row.kind === "old_site" || !row.publicId) throw ApiError.conflict("Old site photos can't be deleted.");
+  const uses = (await findPhotoUses()).get(row.url) ?? [];
+  if (uses.length) {
+    throw ApiError.conflict(`This photo is used in ${uses.length === 1 ? "1 place" : `${uses.length} places`}: ${uses.map((u) => u.label).join(", ")}. Take it out of there first.`);
+  }
+
+  // Cloudinary first: if that fails the photo stays in the gallery and can be tried again.
+  await deleteFromCloudinary(row.publicId);
+  try {
+    await getDb().media.delete({ where: { id: row.id } });
+  } catch (error) {
+    if (isPrismaError(error, PRISMA_ERRORS.notFound)) return;
+    throw error;
+  }
+  await recordAudit(user, { action: "media.delete", target: { type: "media", id, label: row.fileName } });
+}
+
+async function findById(id: string): Promise<StoredMedia> {
+  if (!isUuid(id)) throw ApiError.notFound("No photo with this id.");
+  const row = await getDb().media.findUnique({ where: { id } });
+  if (!row) throw ApiError.notFound("No photo with this id.");
+  return row;
+}
+
+function toAdmin(row: StoredMedia, usedCount: number): AdminMedia {
+  return {
+    id: row.id,
+    kind: row.kind,
+    url: row.url,
+    thumbnail: thumbnailUrl(row.url),
+    fileName: row.fileName,
+    alt: row.alt,
+    width: row.width,
+    height: row.height,
+    bytes: row.bytes,
+    uploadedBy: row.uploadedByName,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    version: row.updatedAt.toISOString(),
+    usedCount,
+  };
+}

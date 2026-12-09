@@ -8,7 +8,7 @@
  */
 import type { PageBlock } from "@/content/pages/schema";
 import { BlockList, shorten, type BlockKind } from "@/features/admin-shell/components/block-editor";
-import { FieldShell, fieldId, getAt, Lines, List, Row, Text, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { FieldShell, fieldId, getAt, Lines, List, PhotoField, Row, Text, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass } from "@/features/admin-shell/components/ui";
 import { cabBlockKinds } from "@/features/cabs/components/editor/cab-blocks";
 import { TourPicker } from "./tour-picker";
@@ -59,7 +59,7 @@ export function pageBlockKinds(tours: readonly Option[]): readonly BlockKind[] {
                   <Text path={[...p, "title"]} label="Title" placeholder="Shillong Tour Packages" />
                   <Text path={[...p, "href"]} label="Address" placeholder="/shillong-tour-packages/" />
                 </Row>
-                <Text path={[...p, "image"]} label="Photo address" nullable wide hint="A path such as /media/pages/…jpg. Empty shows a plain placeholder." />
+                <PhotoField path={[...p, "image"]} nullable hint="Empty shows a plain placeholder." />
               </>
             )}
           </List>
@@ -100,7 +100,7 @@ export function pageBlockKinds(tours: readonly Option[]): readonly BlockKind[] {
                   <Text path={[...p, "name"]} label="Name" placeholder="Hatchback" />
                   <Text path={[...p, "price"]} label="Price" placeholder="₹2,500" />
                 </Row>
-                <Text path={[...p, "image"]} label="Photo address" nullable wide />
+                <PhotoField path={[...p, "image"]} nullable />
                 <Lines path={[...p, "lines"]} label="Extras" rows={3} />
                 <Text path={[...p, "cta"]} label="Button text" />
               </>

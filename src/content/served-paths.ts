@@ -3,6 +3,7 @@
  * WordPress site). Kept free of server-only imports so both the route resolver
  * and `src/proxy.ts` can use it. Add a path group here when its pages are rebuilt.
  */
+import { isBlogPostPath } from "./blog/slugs";
 import cabBooking from "./cab-booking/data.json";
 import tourArchive from "./tour-archive.json";
 import { isCabPath } from "./cabs/slugs";
@@ -23,10 +24,12 @@ export const servedPaths: ReadonlySet<string> = new Set<string>([
   "/taxi-packages/",
   // Every published destination as a card (app/destinations/page.tsx).
   "/destinations/",
+  // Every published blog post as a card (app/blog/page.tsx).
+  "/blog/",
   ...cabBooking.packages.map((p) => `/taxi-packages/${p.slug}/`),
-  // Every remaining page of the old site still read from JSON (guides, taxi pages,
-  // about/contact/legal, /places/, the blog). Pages of a moved category are in the database.
-  ...pageIndex.pages.filter((p) => !movedLegacyPaths.has(p.url)).map((p) => p.url),
+  // Every remaining page of the old site still read from JSON (/places/). Pages of a moved
+  // category and the blog are in the database.
+  ...pageIndex.pages.filter((p) => !movedLegacyPaths.has(p.url) && !p.url.startsWith("/blog/")).map((p) => p.url),
 ]);
 
 /**
@@ -40,6 +43,7 @@ export const servedPaths: ReadonlySet<string> = new Set<string>([
 export const isServedPath = (path: string) =>
   servedPaths.has(path) ||
   movedLegacyPaths.has(path) ||
+  isBlogPostPath(path) ||
   isTourPath(path) ||
   isExperiencePath(path) ||
   isDestinationPath(path) ||

@@ -108,6 +108,20 @@ export function returnProblem(pickup: When, ret: When, s: CabSettings, now = Dat
   return null;
 }
 
+/**
+ * The days a trip takes its cab (whole days, India time): the pickup day, and for a
+ * round trip every day through the return. Empty when the pickup date is not real.
+ */
+export function tripDates(pickup: When, ret?: When | null): string[] {
+  const valid = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(`${d}T12:00:00Z`));
+  if (!valid(pickup.date)) return [];
+  const last = ret && valid(ret.date) && ret.date > pickup.date ? ret.date : pickup.date;
+  const days = [pickup.date];
+  // A year at most: a longer "trip" is a typo, and the rules refuse it anyway.
+  while (days[days.length - 1]! < last && days.length < 366) days.push(addDays(days[days.length - 1]!, 1));
+  return days;
+}
+
 /** Calendar days a round trip spans (same day = 1). */
 export const tripDays = (pickup: When, ret: When) => Math.max(1, daysBetween(pickup.date, ret.date) + 1);
 
@@ -127,3 +141,12 @@ export const whenLabel = (w: When, withYear = true) => `${dateLabel(w.date, with
 
 /** City names compared loosely (case and spaces). */
 export const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
+
+/** One direction between two places, to find the same route or transfer however it was typed. */
+export const pairKey = (from: string, to: string) => `${norm(from)}|${norm(to)}`;
+
+/** The service area a place belongs to (exact name, or the city as a whole word inside it). */
+export function areaOfPlace<A extends { cities: string[] }>(areas: A[], place: string): A | undefined {
+  const p = norm(place);
+  return areas.find((a) => a.cities.some((c) => norm(c) === p || new RegExp(`(^|[^a-z0-9])${norm(c).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(p)));
+}

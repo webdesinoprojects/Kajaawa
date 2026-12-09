@@ -6,14 +6,27 @@
 export const AUDIT_ACTIONS = [
   "enquiry.update",
   "cab_enquiry.update",
+  /** Completed, cancelled, team note, a payment problem handled, an email sent again (the changes say which). */
+  "booking.update",
   "experience.create",
   "experience.update",
   "destination.create",
   "destination.update",
   "tour.create",
   "tour.update",
+  "blog_post.create",
+  /** Saved, published or unpublished (a `status` change says which). */
+  "blog_post.update",
+  "blog_post.delete",
   "cab_page.create",
   "cab_page.update",
+  /** A cab type, route, airport transfer, hourly package or service area (the label says which). */
+  "cab_fare.create",
+  "cab_fare.update",
+  "cab_fare.delete",
+  "taxi_package.create",
+  "taxi_package.update",
+  "taxi_package.delete",
   "page.create",
   /** Content saved, or published / unpublished (a "status" change). */
   "page.update",
@@ -24,6 +37,12 @@ export const AUDIT_ACTIONS = [
   "redirect.create",
   "redirect.update",
   "redirect.delete",
+  /** A photo added to the gallery (uploaded in the Gallery or from a form). */
+  "media.upload",
+  /** A photo's name or description changed. */
+  "media.update",
+  /** A photo deleted from the gallery (and from Cloudinary). */
+  "media.delete",
   "staff.create",
   "staff.update",
   "staff.password_reset",
@@ -34,6 +53,7 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export const AUDIT_TARGET_TYPES = [
   "enquiry",
   "cab_enquiry",
+  "booking",
   "staff",
   "experience",
   "destination",
@@ -42,6 +62,10 @@ export const AUDIT_TARGET_TYPES = [
   "page",
   "redirect",
   "content_setting",
+  "media",
+  "blog_post",
+  "cab_fare",
+  "taxi_package",
 ] as const;
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
 

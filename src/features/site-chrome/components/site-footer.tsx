@@ -1,11 +1,14 @@
 import { resolveSitePath } from "@/content/routes";
 import { home } from "@/content/home";
+import { getSiteSettings } from "@/features/settings/server/settings.service";
 import { socialIcons } from "@/ui/icons";
 
-const NETWORK_NAMES: Record<string, string> = { facebook: "Facebook", twitter: "Twitter", instagram: "Instagram" };
+const NETWORK_NAMES: Record<string, string> = { facebook: "Facebook", twitter: "Twitter", instagram: "Instagram", youtube: "YouTube" };
 
-export function SiteFooter() {
+export async function SiteFooter() {
   const { footer, brand } = home;
+  // The links to our own pages are fixed; the social links and copyright line are site settings.
+  const { social, copyright } = await getSiteSettings();
 
   return (
     <footer className="relative overflow-clip bg-river-deep text-cloud">
@@ -27,7 +30,7 @@ export function SiteFooter() {
 
 
         <FooterColumn title={footer.followUs.title} inline>
-          {footer.followUs.links.map((link) => {
+          {social.map((link) => {
             const Icon = socialIcons[link.network];
             const name = NETWORK_NAMES[link.network] ?? link.network;
             return (
@@ -53,7 +56,7 @@ export function SiteFooter() {
         >
           {brand.name}
         </p>
-        <p className="label text-cloud/60">{footer.copyright}</p>
+        <p className="label text-cloud/60">{copyright}</p>
       </div>
     </footer>
   );

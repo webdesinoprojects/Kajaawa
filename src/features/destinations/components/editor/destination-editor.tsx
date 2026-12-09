@@ -14,7 +14,7 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { destinationPath } from "@/content/destinations/slugs";
 import { destinationSchema, type Destination } from "@/content/destinations/schema";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { Choices, ImageFields, Lines, List, LongText, NumberField, Optional, Row, Select, Text, Toggle, type Path } from "@/features/admin-shell/components/form-kit";
+import { Choices, ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Row, Select, Text, Toggle, type Path } from "@/features/admin-shell/components/form-kit";
 import { issueFields } from "../../destinations-admin.schema";
 import type { AdminDestination } from "../../destinations-admin.types";
 import { blankDestination, newAttraction, newCab, newImage, newListing, newReview, newSectionPage, newTheme, newTravelInfo } from "./blanks";
@@ -131,7 +131,7 @@ export function DestinationEditor({
               </List>
               <Optional path={["hero", "video"]} label="Has a background film" make={() => ({ src: "", poster: "" })}>
                 <Text path={["hero", "video", "src"]} label="Film address" wide hint="A muted, looping film. The photos stay as the fallback." />
-                <Text path={["hero", "video", "poster"]} label="Poster photo address" wide />
+                <PhotoField path={["hero", "video", "poster"]} label="Poster photo" />
               </Optional>
             </EditorSectionCard>
 

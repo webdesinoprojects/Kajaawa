@@ -1,4 +1,5 @@
 import "server-only";
+import { CAB_FARE_SETTING_KEYS } from "@/content/cab-booking/schema";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { hasPermission, type Permission } from "@/server/auth/permissions";
 import { isUuid } from "@/server/db/ids";
@@ -88,24 +89,36 @@ export async function listAudit(user: SessionUser, query: ListQuery<AuditTargetT
 const VIEW_PERMISSION: Partial<Record<AuditTargetType, Permission>> = {
   enquiry: "enquiries:view",
   cab_enquiry: "cab_enquiries:view",
+  booking: "cab_enquiries:view",
   experience: "experiences:view",
   destination: "destinations:view",
   tour: "tours:view",
+  blog_post: "blog:view",
   cab_page: "cab_pages:view",
   page: "pages:view",
   redirect: "redirects:view",
-  // Every setting today belongs to the cab pages (the /cars/ page, the cab form). When the
-  // home page and site settings move in, decide this by the setting's key instead.
-  content_setting: "cab_pages:view",
+  cab_fare: "cab_fares:view",
+  taxi_package: "cab_fares:view",
+  // Single settings are decided by their key (settingPermission).
+  // Every staff member can open the gallery, so its history needs no permission (see auditFor).
 };
+
+/** What may see a single setting's history; undefined = admins only (the site settings). */
+async function settingPermission(id: string): Promise<Permission | undefined> {
+  const key = isUuid(id) ? (await getDb().contentSetting.findUnique({ where: { id }, select: { key: true } }))?.key : undefined;
+  if (key && (Object.values(CAB_FARE_SETTING_KEYS) as string[]).includes(key)) return "cab_fares:view";
+  if (key?.startsWith("cabs.")) return "cab_pages:view";
+  if (key === "home" || key === "tours.index") return "home:view";
+  return undefined;
+}
 
 /**
  * The history of one record (newest first, up to 30). The user must be allowed
  * to see that record: enquiries need view access, staff need the admin role.
  */
 export async function auditFor(user: SessionUser, type: AuditTargetType, id: string): Promise<AuditEntry[]> {
-  const permission = VIEW_PERMISSION[type];
-  const allowed = permission ? hasPermission(user, permission) : user.role === "admin";
+  const permission = type === "content_setting" ? await settingPermission(id) : VIEW_PERMISSION[type];
+  const allowed = type === "media" || (permission ? hasPermission(user, permission) : user.role === "admin");
   if (!allowed) throw ApiError.forbidden();
   if (!isUuid(id)) return [];
   const rows = await getDb().auditLog.findMany({

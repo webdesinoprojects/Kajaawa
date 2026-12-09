@@ -1,11 +1,15 @@
 import { resolveSitePath } from "@/content/routes";
-import { home } from "@/content/home";
+import { hiddenPagePaths } from "@/features/pages/components/legacy-page-view";
+import { getHomeSettings } from "@/features/settings/server/settings.service";
 import { ArrowUpRightIcon } from "@/ui/icons";
 import { FlapText } from "./flap-text";
 
 /** "Our Cab Services" as a departure board: one row per route, flips on hover. */
-export function CabServicesSection() {
-  const { cabServices } = home;
+export async function CabServicesSection() {
+  const [{ cabServices }, hidden] = await Promise.all([getHomeSettings(), hiddenPagePaths()]);
+  // A route whose page isn't published is left out (decision 10.3).
+  const routes = cabServices.links.filter((route) => !hidden.has(route.href));
+  if (!routes.length) return null;
 
   return (
     <section id="cabs" aria-labelledby="cabs-title" className="scroll-mt-24 bg-ink py-24 text-cloud md:py-36">
@@ -19,7 +23,7 @@ export function CabServicesSection() {
         </h2>
 
         <ul className="grid border-t border-white/12 lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-6 lg:gap-x-12">
-          {cabServices.items.map((route) => (
+          {routes.map((route) => (
             <li key={route.href} className="border-b border-white/12">
               <a
                 href={resolveSitePath(route.href)}

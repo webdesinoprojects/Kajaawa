@@ -1,10 +1,10 @@
 import Image from "next/image";
-import { business } from "@/content/business";
-import { home } from "@/content/home";
 import { FIXED_PAGE_CATEGORIES } from "@/content/pages/categories";
 import type { Page, PageBlock } from "@/content/pages/schema";
 import { resolveSitePath } from "@/content/routes";
 import { shortDuration } from "@/content/tours/slugs";
+import { PostBody } from "@/features/blog/components/post-body";
+import { getContact } from "@/features/settings/server/settings.service";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { RippleTile, TourCard } from "@/features/tours/components/tour-card";
 import { liveTourCardsBySlug, type TourListCard } from "@/features/tours/server/tours.service";
@@ -46,13 +46,15 @@ export async function PageView({ page }: { page: Page }) {
       />
 
       <article className="wrap flex flex-col gap-6 py-14 md:py-20">
+        {/* Company and legal pages are written in the Word-style editor; the others in blocks. */}
+        {page.body ? <PostBody doc={page.body} /> : null}
         {blocks.map((block, i) => (
           <Block key={i} block={block} index={i} />
         ))}
         {page.path === "/contact-us/" ? <ContactDetails /> : null}
       </article>
 
-      <JsonLd data={pageStructuredData({ path: page.path, title: page.title, fallbackTitle: page.seo.title, faqs })} />
+      <JsonLd data={await pageStructuredData({ path: page.path, title: page.title, fallbackTitle: page.seo.title, faqs })} />
     </SiteShell>
   );
 }
@@ -61,14 +63,14 @@ export async function PageView({ page }: { page: Page }) {
 const longDate = (iso: string) => new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(iso));
 
 /**
- * Contact Us: the business's name, phone, email and address, from the site's own details
- * (business.ts, which must match the Google listing) and not typed into the page.
+ * Contact Us: the business's name, phone, email and address, from the site settings
+ * (they must match the Google listing) and not typed into the page.
  */
-function ContactDetails() {
-  const { call, email } = home.contact;
+async function ContactDetails() {
+  const { call, email, details: business } = await getContact();
   const rows = [
     { label: "Name", value: business.name },
-    { label: "Sales/Support", value: business.phone, href: call.href },
+    { label: "Sales/Support", value: call.value, href: call.href },
     { label: "Email", value: email.value, href: email.href },
     { label: "Address", value: `${business.street}, ${business.city}, ${business.region} ${business.postalCode}` },
   ];

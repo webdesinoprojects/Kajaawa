@@ -6,7 +6,9 @@
  * Tiers are native radio inputs styled as a segmented control.
  */
 import { useId, useState } from "react";
-import type { PriceTier } from "@/content/tours/schema";
+import { formatAmount, type PriceTier } from "@/content/tours/schema";
+import { TOUR_PART_PERCENT } from "@/features/bookings/bookings.schema";
+import { TourBooking } from "./tour-booking";
 import { ArrowRightIcon, WhatsAppIcon } from "@/ui/icons";
 
 type BookingCardProps = {
@@ -14,10 +16,15 @@ type BookingCardProps = {
   note?: string;
   enquireLabel: string;
   whatsapp: { href: string; label: string; value: string };
+  /** What the online booking needs; the tour's page address, title and traveller limits. */
+  booking: { slug: string; title: string; adultsMax: number | null; childrenMax: number | null };
 };
 
-export function BookingCard({ tiers, note, enquireLabel, whatsapp }: BookingCardProps) {
+export function BookingCard({ tiers: all, note, enquireLabel, whatsapp, booking }: BookingCardProps) {
+  // A tier with no price yet isn't shown. Its place in the full list is kept: the booking names the price by it.
+  const tiers = all.flatMap((t, index) => (t.amount != null ? [{ ...t, index }] : []));
   const [active, setActive] = useState(0);
+  const [bookingOpen, setBookingOpen] = useState(false);
   const groupId = useId();
   const tier = tiers[active];
   const named = tiers.length > 1 && tiers.every((t) => t.name);
@@ -52,15 +59,34 @@ export function BookingCard({ tiers, note, enquireLabel, whatsapp }: BookingCard
 
       {tier ? (
         <p className="flex flex-wrap items-baseline gap-x-2" aria-live="polite">
-          <span key={tier.amount} className="font-display text-[clamp(2.4rem,5vw,3.25rem)] leading-none font-bold tracking-[-0.03em] tabular-nums motion-safe:animate-[fade-in_0.5s_var(--ease-out-expo)]">
+          <span key={tier.amount!} className="font-display text-[clamp(2.4rem,5vw,3.25rem)] leading-none font-bold tracking-[-0.03em] tabular-nums motion-safe:animate-[fade-in_0.5s_var(--ease-out-expo)]">
             <span aria-hidden="true">₹</span>
-            <span className="sr-only">Rupees</span> {tier.amount}
+            <span className="sr-only">Rupees</span> {formatAmount(tier.amount!)}
           </span>
           <span className="text-[0.95rem] text-fog/70">{tier.unit}</span>
         </p>
       ) : null}
 
       <div className="flex flex-col gap-3">
+        {tier ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setBookingOpen(true)}
+              className="group inline-flex cursor-pointer items-center justify-between gap-3 rounded-full bg-mandarin py-2.5 pr-2.5 pl-6 font-display text-[1.05rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px"
+            >
+              Book online
+              <span className="grid size-10 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
+                <ArrowRightIcon />
+              </span>
+            </button>
+            <TourBooking
+              open={bookingOpen}
+              onOpenChange={setBookingOpen}
+              pick={{ slug: booking.slug, title: booking.title, tier: tier.index, tierName: tier.name ?? "", amount: tier.amount!, adultsMax: booking.adultsMax, childrenMax: booking.childrenMax }}
+            />
+          </>
+        ) : null}
         <a
           href="#enquiry"
           className="group inline-flex items-center justify-between gap-3 rounded-full bg-mandarin py-2.5 pr-2.5 pl-6 font-display text-[1.05rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px"
@@ -82,7 +108,11 @@ export function BookingCard({ tiers, note, enquireLabel, whatsapp }: BookingCard
         </a>
       </div>
 
-      {note ? <p className="text-[0.85rem] text-fog/60">{note}</p> : null}
+      {tier ? (
+        <p className="text-[0.85rem] text-fog/60">Book with a {TOUR_PART_PERCENT}% advance; the balance is paid before the trip.</p>
+      ) : note ? (
+        <p className="text-[0.85rem] text-fog/60">{note}</p>
+      ) : null}
     </div>
   );
 }

@@ -11,7 +11,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ADMIN_PATHS } from "@/config/admin";
-import { ArrowRightIcon, CarIcon, ChevronDownIcon, ClockIcon, CrossIcon, DepartIcon, FlagIcon, GridIcon, PinIcon, KeyIcon, LogoutIcon, MailIcon, MenuIcon, PageIcon, ShieldCheckIcon, SteeringIcon, UsersIcon } from "@/ui/icons";
+import { ArrowRightIcon, CalendarCheckIcon, CarIcon, ChevronDownIcon, ClockIcon, CrossIcon, DepartIcon, FlagIcon, GridIcon, HomeIcon, SlidersIcon, PinIcon, KeyIcon, LogoutIcon, MailIcon, MenuIcon, PageIcon, PenIcon, PhotoIcon, RupeeCheckIcon, ShieldCheckIcon, SteeringIcon, UsersIcon, WalletIcon } from "@/ui/icons";
 import type { NavId, NavItem, ShellUser } from "../admin-nav";
 import { ADMIN_API } from "@/config/admin";
 
@@ -19,12 +19,19 @@ const ICONS: Record<NavId, (p: { className?: string }) => React.JSX.Element> = {
   dashboard: GridIcon,
   enquiries: MailIcon,
   "cab-enquiries": CarIcon,
+  bookings: RupeeCheckIcon,
   experiences: FlagIcon,
   destinations: PinIcon,
   tours: DepartIcon,
   "cab-pages": SteeringIcon,
+  "cab-fares": WalletIcon,
+  "taxi-packages": CalendarCheckIcon,
   pages: PageIcon,
   "company-pages": ShieldCheckIcon,
+  blog: PenIcon,
+  "home-page": HomeIcon,
+  "site-settings": SlidersIcon,
+  gallery: PhotoIcon,
   redirects: ArrowRightIcon,
   staff: UsersIcon,
   activity: ClockIcon,
@@ -128,6 +135,12 @@ function Sidebar({ nav, pathname, locked, onNavigate }: { nav: NavItem[]; pathna
                 {active ? <span aria-hidden="true" className="absolute inset-y-2 left-0 w-0.75 rounded-full bg-jade" /> : null}
                 <Icon className={`text-[1.15rem] ${active ? "text-jade" : ""}`} />
                 {item.label}
+                {item.badge ? (
+                  <span className="ml-auto rounded-full bg-alert px-2 py-0.5 font-mono text-[0.72rem] font-semibold text-white tabular-nums">
+                    {item.badge}
+                    <span className="sr-only"> need attention</span>
+                  </span>
+                ) : null}
               </Link>
             </li>
           );

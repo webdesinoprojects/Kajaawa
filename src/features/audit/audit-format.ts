@@ -12,6 +12,8 @@ const FIELD_LABELS: Record<string, string> = {
   permissions: "access",
   active: "active",
   path: "address",
+  fileName: "name",
+  alt: "description",
 };
 
 const VALUE_LABELS: Record<string, string> = {
@@ -28,13 +30,16 @@ const VALUE_LABELS: Record<string, string> = {
 
 const SECTION_LABELS: Record<string, string> = {
   enquiries: "Enquiries",
-  cab_enquiries: "Cab enquiries",
+  cab_enquiries: "Cab enquiries & bookings",
   experiences: "Experiences",
   destinations: "Destinations",
   tours: "Tours",
+  blog: "Blog",
   cab_pages: "Cab pages",
+  cab_fares: "Cab fares & packages",
   pages: "Pages",
   redirects: "Redirects",
+  gallery: "Gallery",
 };
 
 const value = (v: string | null) => (v === null || v === "" ? "empty" : (VALUE_LABELS[v] ?? v));
@@ -60,6 +65,14 @@ export function describeAction(entry: AuditEntry): string {
       return `updated ${t}'s enquiry`;
     case "cab_enquiry.update":
       return `updated the cab enquiry ${t}`;
+    case "booking.update": {
+      const status = entry.changes.find((c) => c.field === "status");
+      if (status?.after === "cancelled") return `cancelled the booking ${t}`;
+      if (status?.after === "completed") return `marked the booking ${t} completed`;
+      if (entry.changes.some((c) => c.field === "payment problem")) return `marked a payment problem on ${t} as handled`;
+      if (entry.changes.some((c) => c.field === "email")) return `sent an email again for ${t}`;
+      return `updated the booking ${t}`;
+    }
     case "destination.create":
       return `added the destination ${t}`;
     case "destination.update": {
@@ -84,6 +97,26 @@ export function describeAction(entry: AuditEntry): string {
       if (status?.after === "draft") return `unpublished the cab page ${t}`;
       return `edited the cab page ${t}`;
     }
+    case "cab_fare.create":
+      return `added the ${t}`;
+    case "cab_fare.update": {
+      const active = entry.changes.find((c) => c.field === "active");
+      if (active?.after === "false") return `hid the ${t}`;
+      if (active?.after === "true") return `showed the ${t} again`;
+      return `changed the ${t}`;
+    }
+    case "cab_fare.delete":
+      return `removed the ${t}`;
+    case "taxi_package.create":
+      return `added the taxi package ${t}`;
+    case "taxi_package.update": {
+      const status = entry.changes.find((c) => c.field === "status");
+      if (status?.after === "published") return `published the taxi package ${t}`;
+      if (status?.after === "draft") return `unpublished the taxi package ${t}`;
+      return `edited the taxi package ${t}`;
+    }
+    case "taxi_package.delete":
+      return `deleted the taxi package ${t}`;
     case "page.create":
       return `added the page ${t}`;
     case "page.update": {
@@ -102,6 +135,22 @@ export function describeAction(entry: AuditEntry): string {
       return `changed the redirect from ${t}`;
     case "redirect.delete":
       return `removed the redirect from ${t}`;
+    case "blog_post.create":
+      return `added the blog post ${t}`;
+    case "blog_post.update": {
+      const status = entry.changes.find((c) => c.field === "status");
+      if (status?.after === "published") return `published the blog post ${t}`;
+      if (status?.after === "draft") return `unpublished the blog post ${t}`;
+      return `edited the blog post ${t}`;
+    }
+    case "blog_post.delete":
+      return `deleted the blog post ${t}`;
+    case "media.upload":
+      return `added the photo ${t} to the gallery`;
+    case "media.update":
+      return `edited the photo ${t}`;
+    case "media.delete":
+      return `deleted the photo ${t} from the gallery`;
     case "experience.create":
       return `added the experience ${t}`;
     case "experience.update": {

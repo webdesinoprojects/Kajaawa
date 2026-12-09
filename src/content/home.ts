@@ -153,10 +153,3 @@ export const home = {
 } as const;
 
 export type HomeContent = typeof home;
-
-/**
- * The site's link-preview photo (the home page's hero). The root layout uses it; a page
- * that sets its own `openGraph` replaces the layout's, so it must name a photo itself:
- * its own, or this one.
- */
-export const siteShareImage = { url: home.hero.src, width: home.hero.width, height: home.hero.height, alt: home.hero.alt };

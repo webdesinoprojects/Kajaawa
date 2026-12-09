@@ -27,6 +27,8 @@ export function EnquiryDialog({ title, children }: { title: string; children: Re
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const link = (e.target as Element | null)?.closest?.("a[href]");
       if (!(link instanceof HTMLAnchorElement)) return;
+      // An experience's "Book now" with a price opens the online booking instead (its own click handler).
+      if (link.hasAttribute("data-book-online")) return;
       const url = new URL(link.href, location.href);
       if (url.hash !== "#enquiry" || url.origin !== location.origin || url.pathname !== location.pathname) return;
       e.preventDefault();

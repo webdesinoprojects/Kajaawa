@@ -14,10 +14,11 @@ import { tourSchema, type MainSection, type Tour } from "@/content/tours/schema"
 import { tourPath } from "@/content/tours/slugs";
 import { BlockList, InlineText, shorten, type BlockKind } from "@/features/admin-shell/components/block-editor";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { ImageFields, Lines, List, LongText, NumberField, Optional, Row, Select, Text } from "@/features/admin-shell/components/form-kit";
+import { ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Row, Select, Text } from "@/features/admin-shell/components/form-kit";
 import { INCLUDE_ICONS } from "../include-icons";
 import { issueFields } from "../../tours-admin.schema";
 import type { AdminTour, TourOption } from "../../tours-admin.types";
+import { formatAmount } from "@/content/tours/schema";
 import { blankTour, newDay, newFaq, newHotelTier, newImage, newPolicy, newPriceTier, newReview, newSection, newStay } from "./blanks";
 import { TourBlocks } from "./tour-blocks";
 
@@ -188,7 +189,7 @@ export function TourEditor({
             <EditorSectionCard id="seo" title="Search engines" text="What Google and link previews show.">
               <Text path={["seo", "title"]} label="Page title" wide maxLength={70} hint="About 60 characters show in Google." />
               <LongText path={["seo", "description"]} label="Description" rows={3} maxLength={160} hint="About 160 characters at most." />
-              <Text path={["seo", "ogImage"]} label="Share photo address" nullable wide hint="Shown when the link is shared (WhatsApp, Facebook…). Empty uses the first photo below, or the site's photo if there are none." />
+              <PhotoField path={["seo", "ogImage"]} label="Share photo" nullable hint="Shown when the link is shared (WhatsApp, Facebook…). Empty uses the first photo below, or the site's photo if there are none." />
             </EditorSectionCard>
 
             <EditorSectionCard id="photos" title="Photos" text="The photos at the top of the page and in its gallery, in order.">
@@ -198,18 +199,18 @@ export function TourEditor({
             </EditorSectionCard>
 
             <EditorSectionCard id="card" title="Card" text="How the tour looks on /tours/, the home page and in suggestions. Title, duration and price come from this tour.">
-              <Text path={["card", "image"]} label="Card photo address" nullable wide hint="Empty shows a plain placeholder. Often the same as one of the photos above." />
+              <PhotoField path={["card", "image"]} label="Card photo" nullable hint="Empty shows a plain placeholder. Often the same as one of the photos above." />
               <Lines path={["card", "includes"]} label="Icons on the card" rows={4} hint={`Up to 12 short words. These get their own icon: ${ICON_WORDS}.`} />
               <Text path={["card", "route"]} label="Route" optional wide maxLength={200} placeholder="Shillong (1N) Cherrapunji (1N)" hint="Shown on the big cards of the package list pages (/meghalaya-tour-packages/ …)." />
               <LongText path={["card", "summary"]} label="Short description" optional rows={4} maxLength={1500} hint="A few sentences, on the big cards of the package list pages." />
             </EditorSectionCard>
 
             <EditorSectionCard id="prices" title="Prices" text="Shown in the booking box. The first price is the “Starting From” price on the cards.">
-              <List path={["price", "tiers"]} label="Prices" make={newPriceTier} addLabel="Add price" title={(t: { name?: string; amount: string; unit: string }) => `${t.name ? `${t.name}: ` : ""}₹${t.amount || "?"} ${t.unit}`}>
+              <List path={["price", "tiers"]} label="Prices" make={newPriceTier} addLabel="Add price" title={(t: { name?: string; amount: number | null; unit: string }) => `${t.name ? `${t.name}: ` : ""}₹${t.amount ? formatAmount(t.amount) : "?"} ${t.unit}`}>
                 {(p) => (
                   <>
                     <Text path={[...p, "name"]} label="Name" optional placeholder="Standard" />
-                    <Text path={[...p, "amount"]} label="Amount (₹)" placeholder="12,500" hint="As it should read, e.g. 12,500." />
+                    <NumberField path={[...p, "amount"]} label="Amount" prefix="₹" nullable hint="Whole rupees, e.g. 12500. Shown as 12,500. Empty = not shown." />
                     <Text path={[...p, "unit"]} label="Per" placeholder="per person" />
                   </>
                 )}

@@ -10,7 +10,7 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { cabIndexSchema, cabPageSchema, type CabIndexPage, type CabPage } from "@/content/cabs/schema";
 import { cabPath } from "@/content/cabs/slugs";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { LongText, Text } from "@/features/admin-shell/components/form-kit";
+import { LongText, PhotoField, Text } from "@/features/admin-shell/components/form-kit";
 import { unpublishWarning } from "@/features/pages/components/editor/unpublish-warning";
 import { issueFields } from "../../cab-pages-admin.schema";
 import type { AdminCabIndex, AdminCabPage } from "../../cab-pages-admin.types";
@@ -43,7 +43,7 @@ function Fields({ tours, isIndex }: { tours: readonly Option[]; isIndex?: boolea
       </EditorSectionCard>
 
       <EditorSectionCard id="hero" title="Top of the page" text={`The dark panel with the title and the booking form${isIndex ? "" : " (opened on this route when the booking system knows it)"}.`}>
-        <Text path={["heroImage"]} label="Hero photo address" nullable wide hint="Behind the title, darkened. Also the photo in link previews. Empty shows a plain dark panel." />
+        <PhotoField path={["heroImage"]} label="Hero photo" nullable hint="Behind the title, darkened. Also the photo in link previews. Empty shows a plain dark panel." />
       </EditorSectionCard>
 
       <EditorSectionCard id="article" title="Article" text="Everything under the booking form, top to bottom. Fares come from the booking system, not from here.">

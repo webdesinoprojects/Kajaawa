@@ -6,23 +6,28 @@
  * bar at the bottom on phones), and two dialogs:
  *  - Book Now: name, phone, email, adults, children, pickup point, travel date
  *    and pickup time, full or part (30%) payment. More adults than seats asks
- *    for a bigger cab or a custom trip.
+ *    for a bigger cab or a custom trip. Pay saves the booking (the server prices it),
+ *    holds the cab for every day of the package and opens Cashfree's checkout; the
+ *    balance of a part payment is paid to the driver at pickup (BOOKING_AND_PAYMENT.md 7f).
  *  - Customize Package: what they want to change, sent to us on WhatsApp.
- * Both open as drawers. Payments are not connected yet, so Book Now ends with
- * Call / WhatsApp.
+ * Both open as drawers.
  */
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 import type { CabSettings, Vehicle } from "@/content/cab-booking/schema";
+import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
 import { formatInr } from "@/features/experiences/format";
 import { PhoneIcon, WhatsAppIcon } from "@/ui/icons";
 import { CarArt } from "./car-art";
 import { Drawer, DRAWER_BODY } from "./drawer";
 import { ChoiceField, useNow, WhenField } from "./fields";
-import { defaultPickup, pickupProblem, serviceHoursMessage, whenLabel, type When } from "../rules";
+import { defaultPickup, pickupProblem, serviceHoursMessage, type When } from "../rules";
 
 export type PackageOption = { vehicle: Vehicle; price: number; part: number };
 
 type Props = {
+  /** The package's page address, sent to the booking API. */
+  slug: string;
   title: string;
   badge: string;
   start: string;
@@ -32,7 +37,7 @@ type Props = {
   children: React.ReactNode;
 };
 
-export function PackageBooking({ title, badge, start, options, settings, children }: Props) {
+export function PackageBooking({ slug, title, badge, start, options, settings, children }: Props) {
   const [picked, setPicked] = useState(options[0]?.vehicle.id ?? "");
   const [dialog, setDialog] = useState<null | "book" | "custom">(null);
   const opt = options.find((o) => o.vehicle.id === picked) ?? options[0];
@@ -133,7 +138,7 @@ export function PackageBooking({ title, badge, start, options, settings, childre
 
       <Drawer open={dialog !== null} onOpenChange={(o) => !o && setDialog(null)} tall={dialog === "book"} title={dialog === "custom" ? "Customize this package" : "Book now"}>
         {dialog === "book" && opt ? (
-          <BookForm title={title} options={options} picked={opt} onPick={setPicked} settings={s} onCustomize={() => setDialog("custom")} />
+          <BookForm slug={slug} options={options} picked={opt} onPick={setPicked} settings={s} onCustomize={() => setDialog("custom")} />
         ) : dialog === "custom" ? (
           <CustomForm title={title} settings={s} />
         ) : null}
@@ -168,59 +173,62 @@ const validContact = (f: FormData) => {
   return e;
 };
 
-function BookForm({ title, options, picked, onPick, settings: s, onCustomize }: { title: string; options: PackageOption[]; picked: PackageOption; onPick: (id: string) => void; settings: CabSettings; onCustomize: () => void }) {
+/** Form field ← booking API field. */
+const FIELD_OF: Record<string, string> = { "customer.name": "name", "customer.phone": "phone", "customer.email": "email", "customer.pickupAddress": "pickup", pickup: "when", adults: "adults" };
+
+function BookForm({ slug, options, picked, onPick, settings: s, onCustomize }: { slug: string; options: PackageOption[]; picked: PackageOption; onPick: (id: string) => void; settings: CabSettings; onCustomize: () => void }) {
   const now = useNow();
   const [whenPick, setWhen] = useState<When | null>(null);
   const when = whenPick ?? (now ? defaultPickup(s, now) : null);
   const [mode, setMode] = useState<"part" | "full">("part");
   const [adults, setAdults] = useState(2);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [done, setDone] = useState<null | { name: string; summary: string }>(null);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const [hoursMsg, setHoursMsg] = useState(false);
+  const router = useRouter();
+  // One id per attempt: a double click or a retry gets the same booking back.
+  const submissionId = useRef(newSubmissionId());
   const tooMany = adults > picked.vehicle.seats;
   const bigger = options.find((o) => o.vehicle.seats >= adults);
-
-  if (done) {
-    return (
-      <>
-        <div className={`${DRAWER_BODY} flex flex-col gap-4 p-5`}>
-          <p className="font-display text-[1.3rem] font-bold tracking-[-0.02em]">Thanks, {done.name.split(" ")[0]}. One last step.</p>
-          <p className="leading-relaxed text-ink/80">Online payment is being set up, so this package is not booked yet. Send it to us on WhatsApp or call, and we will confirm it straight away.</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <a href={`tel:${s.phone.replace(/[^0-9+]/g, "")}`} className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-ink px-5 py-3.5 font-display font-semibold text-fog">
-              <PhoneIcon />
-              Call {s.phone}
-            </a>
-            {s.whatsapp ? (
-              <a href={waLink(s.whatsapp, done.summary)} target="_blank" rel="noopener" className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-jade px-5 py-3.5 font-display font-semibold text-river-deep">
-                <WhatsAppIcon />
-                Send on WhatsApp
-              </a>
-            ) : null}
-          </div>
-        </div>
-      </>
-    );
-  }
 
   return (
     <form
       noValidate
       className="flex min-h-0 flex-1 flex-col"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
+        if (busy) return;
         const f = new FormData(e.currentTarget);
+        const get = (k: string) => String(f.get(k) ?? "").trim();
         const next = validContact(f);
-        if (!String(f.get("pickup") ?? "").trim()) next.pickup = "Please enter your pickup point.";
+        if (!get("email")) next.email = "Please enter your email address: your booking confirmation goes there.";
+        if (!get("pickup")) next.pickup = "Please enter your pickup point.";
         const problem = when ? pickupProblem(when, "sightseeing", s) : "Please choose a travel date.";
         if (problem) next.when = problem;
         setErrors(next);
+        setFailure(null);
         if (Object.keys(next).length || tooMany || !when) return;
-        const name = String(f.get("name"));
-        setDone({
-          name,
-          summary: `Hello, I want to book ${title} with ${picked.vehicle.name} (${formatInr(picked.price)}), ${whenLabel(when)}, ${adults} adults and ${f.get("children")} children, pickup at ${f.get("pickup")}. Name: ${name}, phone ${f.get("phone")}. ${mode === "part" ? `Part payment (${s.packagePartPercent}%)` : "Full payment"}.`,
+        setBusy(true);
+        const result = await startCheckout({
+          kind: "taxi_package",
+          submissionId: submissionId.current,
+          package: slug,
+          vehicle: picked.vehicle.id,
+          payMode: mode,
+          pickup: when,
+          adults,
+          children: Number(get("children")) || 0,
+          customer: { name: get("name"), phone: get("phone"), email: get("email"), pickupAddress: get("pickup") },
         });
+        if (result.kind === "redirecting") return;
+        if (result.kind === "paid") return void router.push(`/booking/${result.ref}/`);
+        if (result.newAttempt) submissionId.current = newSubmissionId();
+        const mapped: Record<string, string> = {};
+        for (const [k, v] of Object.entries(result.fields)) if (FIELD_OF[k]) mapped[FIELD_OF[k]] = v;
+        setErrors(mapped);
+        setFailure(result.message);
+        setBusy(false);
       }}
     >
       <div className={`${DRAWER_BODY} grid content-start gap-3 p-5 sm:grid-cols-2`}>
@@ -234,7 +242,7 @@ function BookForm({ title, options, picked, onPick, settings: s, onCustomize }: 
         </div>
         <Input label="Your name" name="name" required autoComplete="name" error={errors.name} />
         <Input label="Phone" name="phone" type="tel" placeholder="+91" required autoComplete="tel" error={errors.phone} />
-        <Input label="Email (for your receipt)" name="email" type="email" wide autoComplete="email" error={errors.email} />
+        <Input label="Email (for your confirmation)" name="email" type="email" required wide autoComplete="email" error={errors.email} />
         <Input label="Adults" name="adults" type="number" min={1} max={40} value={adults} onChange={(e) => setAdults(Math.max(1, Number(e.target.value) || 1))} />
         <Input label="Children" name="children" type="number" min={0} max={20} defaultValue={0} />
         {tooMany ? (
@@ -268,12 +276,20 @@ function BookForm({ title, options, picked, onPick, settings: s, onCustomize }: 
               <span className="font-mono font-semibold tabular-nums">{formatInr(m === "part" ? picked.part : picked.price)}</span>
             </label>
           ))}
-          {mode === "part" ? <span className="text-[0.8rem] text-moss">Pay {s.packagePartPercent}% now to confirm; the balance before the trip starts.</span> : null}
+          {mode === "part" ? <span className="text-[0.8rem] text-moss">Pay {s.packagePartPercent}% now to confirm; the balance to the driver at pickup.</span> : null}
         </fieldset>
       </div>
       <div className="border-t border-ink/10 p-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom, 0px))" }}>
-        <button type="submit" disabled={tooMany} className="w-full cursor-pointer rounded-xl bg-mandarin px-6 py-3.5 font-display font-semibold text-ink transition-transform hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-40">
-          Pay {formatInr(mode === "part" ? picked.part : picked.price)}
+        {failure ? (
+          <p role="alert" className="mb-3 rounded-xl border border-alert/30 bg-alert/5 px-4 py-3 text-[0.9rem] leading-relaxed">
+            {failure}{" "}
+            <a href={`tel:${s.phone.replace(/[^0-9+]/g, "")}`} className="font-semibold underline underline-offset-4">
+              Call {s.phone}
+            </a>
+          </p>
+        ) : null}
+        <button type="submit" disabled={tooMany || busy} aria-busy={busy} className="w-full cursor-pointer rounded-xl bg-mandarin px-6 py-3.5 font-display font-semibold text-ink transition-transform hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-40">
+          {busy ? "Opening payment…" : `Pay ${formatInr(mode === "part" ? picked.part : picked.price)}`}
         </button>
       </div>
     </form>

@@ -105,7 +105,7 @@ export default async function ExperiencePage({ params }: PageProps<"/experiences
           </div>
         </div>
 
-        <PackagePicker experienceTitle={experience.title} packages={experience.packages} />
+        <PackagePicker experienceSlug={experience.slug} experienceTitle={experience.title} packages={experience.packages} />
 
         <div className="wrap py-20 md:py-28 lg:grid lg:grid-cols-12 lg:gap-10">
           <div className="flex min-w-0 flex-col gap-20 md:gap-28 lg:col-span-7">

@@ -11,29 +11,50 @@ export type NavId =
   | "dashboard"
   | "enquiries"
   | "cab-enquiries"
+  | "bookings"
   | "experiences"
   | "destinations"
   | "tours"
   | "cab-pages"
+  | "cab-fares"
+  | "taxi-packages"
   | "pages"
   | "company-pages"
+  | "blog"
+  | "home-page"
+  | "site-settings"
+  | "gallery"
   | "redirects"
   | "staff"
   | "activity";
 
-export type NavItem = { id: NavId; label: string; href: string; ready: boolean };
+export type NavItem = {
+  id: NavId;
+  label: string;
+  href: string;
+  ready: boolean;
+  /** A red count beside the label (e.g. bookings that need attention); hidden when 0 or absent. */
+  badge?: number;
+};
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { id: "dashboard", label: "Dashboard", href: ADMIN_PATHS.home, ready: true },
   { id: "enquiries", label: "Enquiries", href: ADMIN_PATHS.enquiries, ready: true },
   { id: "cab-enquiries", label: "Cab enquiries", href: ADMIN_PATHS.cabEnquiries, ready: true },
+  { id: "bookings", label: "Bookings", href: ADMIN_PATHS.bookings, ready: true },
   { id: "experiences", label: "Experiences", href: ADMIN_PATHS.experiences, ready: true },
   { id: "destinations", label: "Destinations", href: ADMIN_PATHS.destinations, ready: true },
   { id: "tours", label: "Tours", href: ADMIN_PATHS.tours, ready: true },
   { id: "cab-pages", label: "Cab pages", href: ADMIN_PATHS.cabPages, ready: true },
+  { id: "cab-fares", label: "Cab fares", href: ADMIN_PATHS.cabFares, ready: true },
+  { id: "taxi-packages", label: "Taxi packages", href: ADMIN_PATHS.taxiPackages, ready: true },
   { id: "pages", label: "Pages", href: ADMIN_PATHS.pages, ready: true },
   { id: "company-pages", label: "Company & legal", href: ADMIN_PATHS.companyPages, ready: true },
+  { id: "blog", label: "Blog", href: ADMIN_PATHS.blog, ready: true },
+  { id: "home-page", label: "Home page", href: ADMIN_PATHS.homePage, ready: true },
+  { id: "gallery", label: "Gallery", href: ADMIN_PATHS.gallery, ready: true },
   { id: "redirects", label: "Redirects", href: ADMIN_PATHS.redirects, ready: true },
+  { id: "site-settings", label: "Site settings", href: ADMIN_PATHS.siteSettings, ready: true },
   { id: "staff", label: "Staff", href: ADMIN_PATHS.staff, ready: true },
   { id: "activity", label: "Activity", href: ADMIN_PATHS.activity, ready: true },
 ];

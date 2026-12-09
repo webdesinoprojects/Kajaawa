@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
-import { home, siteShareImage } from "@/content/home";
+import { home } from "@/content/home";
+import { getContact, getShareImage } from "@/features/settings/server/settings.service";
 import type { Tour } from "@/content/tours/schema";
 import { tourPath } from "@/content/tours/slugs";
 import { EnquiryDialog } from "@/features/enquiry/components/enquiry-dialog";
@@ -52,7 +53,7 @@ export async function generateMetadata({ params }: PageProps<"/tours/[slug]">): 
       siteName: siteConfig.name,
       title: tour.seo.title,
       description: tour.seo.description,
-      images: [share ? { url: share } : siteShareImage],
+      images: [share ? { url: share } : await getShareImage()],
       locale: "en_US",
     },
     twitter: { card: "summary_large_image" },
@@ -60,6 +61,7 @@ export async function generateMetadata({ params }: PageProps<"/tours/[slug]">): 
 }
 
 export default async function TourPage({ params }: PageProps<"/tours/[slug]">) {
+  const contact = await getContact();
   const tour = await getTour((await params).slug);
   if (!tour) notFound();
   const related = tour.related ? await getTourCards(tour.related.slugs.filter((s) => s !== tour.slug)) : [];
@@ -79,7 +81,8 @@ export default async function TourPage({ params }: PageProps<"/tours/[slug]">) {
             tiers={tour.price.tiers}
             note={tour.price.note}
             enquireLabel={tour.price.enquireLabel || home.enquiry.stickyButtonLabel}
-            whatsapp={{ href: home.enquiry.whatsappHref, label: home.contact.whatsapp.label, value: home.contact.whatsapp.value }}
+            whatsapp={{ href: contact.whatsappQueryHref, label: contact.whatsapp.label, value: contact.whatsapp.value }}
+            booking={{ slug: tour.slug, title: tour.title, adultsMax: tour.enquiry.adultsMax, childrenMax: tour.enquiry.childrenMax }}
           />
         </aside>
 
@@ -151,7 +154,7 @@ function structuredData(tour: Tour, crumbs: { label: string; href: string }[]) {
  * search results. Ratings come only from the reviews printed on this page.
  */
 function tripLd(tour: Tour, url: string) {
-  const prices = tour.price.tiers.map((t) => Number(t.amount.replace(/[^0-9.]/g, ""))).filter((n) => n > 0);
+  const prices = tour.price.tiers.flatMap((t) => (t.amount != null ? [t.amount] : []));
   const reviews = tour.reviews?.items.filter((r) => r.rating > 0) ?? [];
   return {
     "@type": ["Product", "TouristTrip"],
@@ -159,7 +162,7 @@ function tripLd(tour: Tour, url: string) {
     name: tour.title,
     description: tour.seo.description,
     url,
-    image: tour.gallery.slice(0, 6).map((g) => `${siteConfig.url}${g.src}`),
+    image: tour.gallery.slice(0, 6).map((g) => new URL(g.src, siteConfig.url).href),
     brand: { "@type": "Brand", name: siteConfig.name },
     ...(tour.duration && { additionalProperty: { "@type": "PropertyValue", name: tour.duration.label, value: tour.duration.value } }),
     ...(prices.length && {
