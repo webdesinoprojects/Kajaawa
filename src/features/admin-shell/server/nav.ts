@@ -10,6 +10,10 @@ const ACCESS: Partial<Record<NavId, { permission: Permission } | { role: Role }>
   experiences: { permission: "experiences:view" },
   destinations: { permission: "destinations:view" },
   tours: { permission: "tours:view" },
+  "cab-pages": { permission: "cab_pages:view" },
+  pages: { permission: "pages:view" },
+  "company-pages": { permission: "pages:view" },
+  redirects: { permission: "redirects:view" },
   staff: { role: "admin" },
   activity: { role: "admin" },
 };

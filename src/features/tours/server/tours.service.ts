@@ -61,6 +61,10 @@ export type TourListCard = {
   price?: { label: string; amount: string; unit: string };
   /** Short words with icons: "Breakfast", "Sightseeing"… */
   includes: string[];
+  /** The stops ("Shillong (1N) Cherrapunji (1N)"), for the big package-list cards. */
+  route?: string;
+  /** A few sentences, for the big package-list cards. */
+  summary?: string;
 };
 
 /** Shown before a card's price. */
@@ -126,6 +130,8 @@ function toCard(tour: Tour): TourListCard {
     duration: tour.duration?.value ?? "",
     ...(first && { price: { label: CARD_PRICE_LABEL, amount: first.amount, unit: first.unit } }),
     includes: tour.card.includes,
+    ...(tour.card.route && { route: tour.card.route }),
+    ...(tour.card.summary && { summary: tour.card.summary }),
   };
 }
 

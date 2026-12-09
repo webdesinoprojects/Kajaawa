@@ -6,7 +6,7 @@ import type { BoxInitial } from "@/features/cab-booking/components/booking-box";
 import { OtherServices } from "@/features/cab-booking/components/other-services";
 import { ResultsView } from "@/features/cab-booking/components/results-view";
 import { CabBlocks } from "@/features/cabs/components/cab-blocks";
-import { getCabPage } from "@/content/cabs";
+import { getCabPage } from "@/features/cabs/server/cab-pages.service";
 import type { ReviewTrip, TravellerKind } from "@/features/cab-booking/cab-booking.types";
 import { clock, defaultPickup, instant, pickupProblem, returnProblem, toWhen, tripDays, whenLabel, type When } from "@/features/cab-booking/rules";
 import { parseSearch } from "@/features/cab-booking/search";
@@ -110,8 +110,8 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
   const trip: ReviewTrip | null = tripBase && pickupOk ? reviewTrip(tripBase, q.pickup, when) : null;
 
   const detail = routeDetail ? await getCabPage(routeDetail.slug) : null;
-  // Its write-up without the page's own H1 (the results already name the route).
-  const body = detail ? detail.blocks.filter((bl) => !(bl.type === "heading" && bl.level === 1)) : [];
+  // Its write-up without the page's title (the results already name the route).
+  const body = detail ? detail.blocks : [];
 
   return (
     <>

@@ -4,10 +4,11 @@
  * and `src/proxy.ts` can use it. Add a path group here when its pages are rebuilt.
  */
 import cabBooking from "./cab-booking/data.json";
-import cabIndex from "./cabs/index.json";
 import tourArchive from "./tour-archive.json";
+import { isCabPath } from "./cabs/slugs";
 import { isDestinationPath } from "./destinations/slugs";
 import { isExperiencePath } from "./experiences/slugs";
+import { movedLegacyPaths } from "./pages/categories";
 import pageIndex from "./pages/index.json";
 import { isTourPath } from "./tours/slugs";
 
@@ -23,15 +24,23 @@ export const servedPaths: ReadonlySet<string> = new Set<string>([
   // Every published destination as a card (app/destinations/page.tsx).
   "/destinations/",
   ...cabBooking.packages.map((p) => `/taxi-packages/${p.slug}/`),
-  ...cabIndex.slugs.map((s) => `/cars/${s}/`),
-  // Every remaining page of the old site (guides, package lists, taxi pages, about/contact/legal, /places/).
-  ...pageIndex.pages.map((p) => p.url),
+  // Every remaining page of the old site still read from JSON (guides, taxi pages,
+  // about/contact/legal, /places/, the blog). Pages of a moved category are in the database.
+  ...pageIndex.pages.filter((p) => !movedLegacyPaths.has(p.url)).map((p) => p.url),
 ]);
 
 /**
- * Tours, experiences and destinations come from the database and can be added at any
- * time, so every /tours/<slug>/, /experiences/<slug>/ and destination page path counts
- * as served (the proxy 404s the ones that aren't published). The sitemap lists the
- * published tours itself and leaves experiences and destinations out for now (sample content).
+ * Tours, experiences, destinations and cab pages come from the database and can be added
+ * at any time, so every /tours/<slug>/, /experiences/<slug>/, destination page and
+ * /cars/<slug>/ path counts as served (the proxy 404s the ones that aren't published).
+ * So do the old-site pages that moved into the database (the proxy asks which are
+ * published). The sitemap lists the published tours, cab pages and moved pages itself and
+ * leaves experiences and destinations out for now (sample content).
  */
-export const isServedPath = (path: string) => servedPaths.has(path) || isTourPath(path) || isExperiencePath(path) || isDestinationPath(path);
+export const isServedPath = (path: string) =>
+  servedPaths.has(path) ||
+  movedLegacyPaths.has(path) ||
+  isTourPath(path) ||
+  isExperiencePath(path) ||
+  isDestinationPath(path) ||
+  isCabPath(path);

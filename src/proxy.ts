@@ -2,11 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_BASE, ADMIN_PATHS, ADMIN_SESSION_COOKIE } from "@/config/admin";
 import { legacyUrl } from "@/config/site";
 import cabBooking from "@/content/cab-booking/data.json";
-import cabIndex from "@/content/cabs/index.json";
-import cabRedirects from "@/content/cabs/redirects.json";
 import { liveDestinationSections } from "@/content/destinations/slugs";
-import { isServedPath } from "@/content/served-paths";
-import { isLiveSlug } from "@/server/content/live-slugs";
+import { PAGE_PATH_PATTERN } from "@/content/pages/categories";
+import { isServedPath, servedPaths } from "@/content/served-paths";
+import { isLiveSlug, redirectFor, type RedirectTarget } from "@/server/content/live-slugs";
 import tourArchive from "@/content/tour-archive.json";
 import mediaManifest from "@/content/media-manifest.json";
 import wpIds from "@/content/wp-ids.json";
@@ -17,11 +16,9 @@ import wpIds from "@/content/wp-ids.json";
  *  - a real 404 status for unknown slugs (prerendered pages stream their shell
  *    before a page could call notFound(), which would leave a 200).
  */
-const knownCabs = new Set(cabIndex.slugs);
 const knownPackages = new Set<string>(cabBooking.packages.map((p) => p.slug));
 const liveSections = new Set<string>(liveDestinationSections);
 const lastPagedUrl = tourArchive.lastPagedUrl;
-const redirects = new Map<string, string>(cabRedirects.map((r) => [r.from, r.to]));
 
 const media = mediaManifest as Record<string, string>;
 
@@ -41,17 +38,20 @@ function wordpressTarget(pathname: string): string | null {
   return null;
 }
 
-/** Same redirects as the live site. Returns a site path, or null. */
-function redirectTarget(pathname: string): string | null {
+/**
+ * Same redirects as the live site, plus those added in the admin (the `redirects`
+ * table, read through the app). Returns a site path or web address with its status, or null.
+ */
+async function redirectTarget(request: NextRequest, pathname: string): Promise<RedirectTarget | null> {
   const wp = wordpressTarget(pathname);
-  if (wp) return wp;
-  const exact = redirects.get(pathname.endsWith("/") ? pathname : `${pathname}/`);
-  if (exact) return exact;
+  if (wp) return { to: wp, status: 301 };
+  const stored = await redirectFor(pathname.endsWith("/") ? pathname : `${pathname}/`, internalOrigin(request));
+  if (stored) return stored;
   const paged = pathname.match(/^\/tours\/page\/(\d+)\/?$/);
   if (!paged) return null;
   const n = Number(paged[1]);
-  if (n === 1) return "/tours/";
-  if (String(n) !== paged[1] && n >= 2 && n <= lastPagedUrl) return `/tours/page/${n}/`;
+  if (n === 1) return { to: "/tours/", status: 301 };
+  if (String(n) !== paged[1] && n >= 2 && n <= lastPagedUrl) return { to: `/tours/page/${n}/`, status: 301 };
   return null;
 }
 
@@ -65,7 +65,8 @@ async function isKnown(request: NextRequest, pathname: string): Promise<boolean>
   // Tours live in the database; the proxy asks the app which are published.
   if (tour) return isLiveSlug("tours", tour[1]!, internalOrigin(request));
   const cab = pathname.match(/^\/cars\/([^/]+)\/?$/);
-  if (cab) return knownCabs.has(cab[1]);
+  // Cab pages live in the database; the proxy asks the app which are published.
+  if (cab) return isLiveSlug("cabs", cab[1]!, internalOrigin(request));
   const experience = pathname.match(/^\/experiences\/([^/]+)\/?$/);
   // Experiences live in the database; the proxy asks the app which are published.
   if (experience) return isLiveSlug("experiences", experience[1], internalOrigin(request));
@@ -75,9 +76,11 @@ async function isKnown(request: NextRequest, pathname: string): Promise<boolean>
   // Destinations and their attractions live in the database too.
   if (place) return isLiveSlug("attractions", `${place[1]}/${place[2]}`, internalOrigin(request));
   // Top-level pages and /places/*: only the old site's pages (and this app's own routes) exist.
+  // Those still in JSON are known here; those in the database (MOVE_PLAN.md) are asked about.
   if (/^\/[^/.]+\/?$/.test(pathname) || /^\/(places|blog)\/[^/]+\/?$/.test(pathname)) {
     const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
-    return isServedPath(path) || path === "/feed/";
+    if (path === "/feed/" || servedPaths.has(path)) return true;
+    return isLiveSlug("pages", path, internalOrigin(request));
   }
   const destination = pathname.match(/^\/destinations\/([^/]+)(?:\/([^/]+))?\/?$/);
   if (destination) {
@@ -132,12 +135,19 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const to = redirectTarget(pathname);
-  if (to) {
-    // Pages not rebuilt yet still live on WordPress; send visitors there instead of a 404.
-    // Files (photos, sitemap) and rebuilt pages are served here.
-    const target = isServedPath(to) || /\.[a-z0-9]+$/i.test(to) ? publicUrl(request, to) : new URL(legacyUrl(to));
-    return NextResponse.redirect(target, 301);
+  const redirect = await redirectTarget(request, pathname);
+  if (redirect) {
+    const { to, status } = redirect;
+    // A full web address goes there as it is. Pages not rebuilt yet still live on
+    // WordPress; send visitors there instead of a 404. Files (photos, sitemap), rebuilt
+    // pages, and pages in the database (e.g. one moved to a new address in the admin)
+    // are served here.
+    const local =
+      isServedPath(to) ||
+      /\.[a-z0-9]+$/i.test(to) ||
+      (PAGE_PATH_PATTERN.test(to) && (await isLiveSlug("pages", to, internalOrigin(request))));
+    const target = /^https?:\/\//i.test(to) ? new URL(to) : local ? publicUrl(request, to) : new URL(legacyUrl(to));
+    return NextResponse.redirect(target, status);
   }
 
   if (!(await isKnown(request, pathname))) {

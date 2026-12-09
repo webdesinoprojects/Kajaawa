@@ -28,6 +28,15 @@ import { Rail } from "@/ui/rail";
  */
 export const instant = false;
 
+/**
+ * The whole page is static, and an address that has no fresh copy (one published after
+ * the build, or one whose data an admin save just expired) waits for its page to be
+ * generated. Without this, Next serves the route's generic shell filled from data
+ * captured at build time while it regenerates in the background, so the first visitor
+ * after a save sees the old content (see plan.md, 7 Dec 2026, stale content).
+ */
+export const ensureStatic = "navigation";
+
 export async function generateStaticParams() {
   // Published destinations are built ahead; one published later renders on its first visit.
   return (await listLiveDestinationSlugs()).map((slug) => ({ slug }));
@@ -137,7 +146,7 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
         <section className="pt-20 md:pt-28">
           <Rail label={`Best ${name} travel itineraries`} heading={{ id: "itin-title", title: `Best ${name} travel itineraries` }}>
             {itineraries.map((it) => (
-              <div key={it.title} className="w-[80vw] max-w-[21rem] shrink-0 snap-start sm:w-[21rem]">
+              <div key={it.title} className="w-[80vw] max-w-84 shrink-0 snap-start sm:w-84">
                 <ItineraryCard itinerary={it} />
               </div>
             ))}

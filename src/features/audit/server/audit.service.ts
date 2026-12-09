@@ -1,6 +1,6 @@
 import "server-only";
 import type { SessionUser } from "@/features/auth/server/auth.service";
-import { hasPermission } from "@/server/auth/permissions";
+import { hasPermission, type Permission } from "@/server/auth/permissions";
 import { isUuid } from "@/server/db/ids";
 import { pagedList } from "@/server/db/paged-list";
 import { getDb } from "@/server/db/prisma";
@@ -84,23 +84,28 @@ export async function listAudit(user: SessionUser, query: ListQuery<AuditTargetT
   });
 }
 
+/** What a user needs to read a record's history. Missing (staff) = the admin role. */
+const VIEW_PERMISSION: Partial<Record<AuditTargetType, Permission>> = {
+  enquiry: "enquiries:view",
+  cab_enquiry: "cab_enquiries:view",
+  experience: "experiences:view",
+  destination: "destinations:view",
+  tour: "tours:view",
+  cab_page: "cab_pages:view",
+  page: "pages:view",
+  redirect: "redirects:view",
+  // Every setting today belongs to the cab pages (the /cars/ page, the cab form). When the
+  // home page and site settings move in, decide this by the setting's key instead.
+  content_setting: "cab_pages:view",
+};
+
 /**
  * The history of one record (newest first, up to 30). The user must be allowed
  * to see that record: enquiries need view access, staff need the admin role.
  */
 export async function auditFor(user: SessionUser, type: AuditTargetType, id: string): Promise<AuditEntry[]> {
-  const allowed =
-    type === "enquiry"
-      ? hasPermission(user, "enquiries:view")
-      : type === "cab_enquiry"
-        ? hasPermission(user, "cab_enquiries:view")
-        : type === "experience"
-          ? hasPermission(user, "experiences:view")
-          : type === "destination"
-            ? hasPermission(user, "destinations:view")
-            : type === "tour"
-              ? hasPermission(user, "tours:view")
-              : user.role === "admin";
+  const permission = VIEW_PERMISSION[type];
+  const allowed = permission ? hasPermission(user, permission) : user.role === "admin";
   if (!allowed) throw ApiError.forbidden();
   if (!isUuid(id)) return [];
   const rows = await getDb().auditLog.findMany({

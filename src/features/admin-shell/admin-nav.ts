@@ -7,7 +7,19 @@
  */
 import { ADMIN_PATHS } from "@/config/admin";
 
-export type NavId = "dashboard" | "enquiries" | "cab-enquiries" | "experiences" | "destinations" | "tours" | "staff" | "activity";
+export type NavId =
+  | "dashboard"
+  | "enquiries"
+  | "cab-enquiries"
+  | "experiences"
+  | "destinations"
+  | "tours"
+  | "cab-pages"
+  | "pages"
+  | "company-pages"
+  | "redirects"
+  | "staff"
+  | "activity";
 
 export type NavItem = { id: NavId; label: string; href: string; ready: boolean };
 
@@ -18,6 +30,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "experiences", label: "Experiences", href: ADMIN_PATHS.experiences, ready: true },
   { id: "destinations", label: "Destinations", href: ADMIN_PATHS.destinations, ready: true },
   { id: "tours", label: "Tours", href: ADMIN_PATHS.tours, ready: true },
+  { id: "cab-pages", label: "Cab pages", href: ADMIN_PATHS.cabPages, ready: true },
+  { id: "pages", label: "Pages", href: ADMIN_PATHS.pages, ready: true },
+  { id: "company-pages", label: "Company & legal", href: ADMIN_PATHS.companyPages, ready: true },
+  { id: "redirects", label: "Redirects", href: ADMIN_PATHS.redirects, ready: true },
   { id: "staff", label: "Staff", href: ADMIN_PATHS.staff, ready: true },
   { id: "activity", label: "Activity", href: ADMIN_PATHS.activity, ready: true },
 ];

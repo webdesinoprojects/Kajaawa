@@ -1,0 +1,14 @@
+import { requirePermissionApi } from "@/features/auth/server/guards";
+import { setPageStatus } from "@/features/pages/server/pages.service";
+import { apiSuccess } from "@/server/utils/api-response";
+import { readJsonBody } from "@/server/utils/request";
+import { withErrorHandler } from "@/server/utils/with-error-handler";
+
+type Ctx = { params: Promise<{ id: string }> };
+
+/** PATCH { status: "published" | "draft" }: shows or hides it on the website. Needs pages:edit. */
+export const PATCH = withErrorHandler(async (request: Request, { params }: Ctx) => {
+  const user = await requirePermissionApi(request, "pages:edit");
+  const saved = await setPageStatus(user, (await params).id, await readJsonBody(request));
+  return apiSuccess(saved, saved.status === "published" ? "Published." : "Unpublished.");
+});

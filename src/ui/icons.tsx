@@ -324,6 +324,15 @@ export function GridIcon(props: IconProps) {
   );
 }
 
+/** A page with a folded corner and lines: the admin's Pages section. */
+export function PageIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />
+    </Svg>
+  );
+}
+
 /** Filled star — used only to draw a numeric review rating. */
 export function StarIcon(props: IconProps) {
   return (

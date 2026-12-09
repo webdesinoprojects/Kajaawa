@@ -200,6 +200,8 @@ export function TourEditor({
             <EditorSectionCard id="card" title="Card" text="How the tour looks on /tours/, the home page and in suggestions. Title, duration and price come from this tour.">
               <Text path={["card", "image"]} label="Card photo address" nullable wide hint="Empty shows a plain placeholder. Often the same as one of the photos above." />
               <Lines path={["card", "includes"]} label="Icons on the card" rows={4} hint={`Up to 12 short words. These get their own icon: ${ICON_WORDS}.`} />
+              <Text path={["card", "route"]} label="Route" optional wide maxLength={200} placeholder="Shillong (1N) Cherrapunji (1N)" hint="Shown on the big cards of the package list pages (/meghalaya-tour-packages/ …)." />
+              <LongText path={["card", "summary"]} label="Short description" optional rows={4} maxLength={1500} hint="A few sentences, on the big cards of the package list pages." />
             </EditorSectionCard>
 
             <EditorSectionCard id="prices" title="Prices" text="Shown in the booking box. The first price is the “Starting From” price on the cards.">

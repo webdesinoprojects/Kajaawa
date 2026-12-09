@@ -1,24 +1,31 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
-import { cabIndex } from "@/content/cabs";
 import { CabPageView } from "@/features/cabs/components/cab-page-view";
+import { getCabIndexPage } from "@/features/cabs/server/cab-pages.service";
 
-// Title, description and canonical are the live page's own, byte-exact.
-export const metadata: Metadata = {
-  title: cabIndex.seo.title,
-  description: cabIndex.seo.description,
-  alternates: { canonical: cabIndex.seo.canonical },
-  openGraph: {
-    type: "website",
-    url: cabIndex.seo.canonical,
-    siteName: siteConfig.name,
-    title: cabIndex.seo.title,
-    description: cabIndex.seo.description,
-    ...(cabIndex.heroImage && { images: [{ url: cabIndex.heroImage }] }),
-    locale: "en_US",
-  },
-};
+/** Title and description are the page's own (from the database; the old site's, word for word, on import). */
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await getCabIndexPage();
+  if (!page) return {};
+  return {
+    title: page.seo.title,
+    description: page.seo.description,
+    alternates: { canonical: "/cars/" },
+    openGraph: {
+      type: "website",
+      url: "/cars/",
+      siteName: siteConfig.name,
+      title: page.seo.title,
+      description: page.seo.description,
+      ...(page.heroImage && { images: [{ url: page.heroImage }] }),
+      locale: "en_US",
+    },
+  };
+}
 
-export default function CabsPage() {
-  return <CabPageView page={cabIndex} />;
+export default async function CabsPage() {
+  const page = await getCabIndexPage();
+  if (!page) notFound();
+  return <CabPageView page={page} slug={null} />;
 }

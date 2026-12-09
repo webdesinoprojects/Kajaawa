@@ -1,5 +1,5 @@
 /**
- * For src/proxy.ts only: is this a published content page?
+ * For src/proxy.ts only: is this a published content page? Is this old address redirected?
  *
  * The proxy never touches the database (by design, see proxy.ts), so it asks this
  * app's own /api/content/live-slugs/ route and keeps the answer in memory for
@@ -16,8 +16,12 @@
  * No server-only imports: the proxy is bundled apart from the app.
  */
 
-type Kind = "tours" | "experiences" | "destinations" | "attractions";
+/** "pages" are full addresses ("/meghalaya-tour-packages/"), the rest slugs. */
+type Kind = "tours" | "experiences" | "destinations" | "attractions" | "cabs" | "pages";
 type LiveSlugs = Record<Kind, ReadonlySet<string>>;
+
+/** Where an old address goes, and with which status (301 or 302). */
+export type RedirectTarget = { to: string; status: number };
 
 const REFRESH_MS = 15_000;
 /** "Not found" answers older than this are checked again before a 404. */
@@ -25,9 +29,14 @@ const RECHECK_MS = 2_000;
 const FETCH_TIMEOUT_MS = 3_000;
 
 const store = globalThis as typeof globalThis & {
-  __kajaawaLiveSlugs?: { at: number; slugs: LiveSlugs | null; loading: Promise<void> | null };
+  __kajaawaLiveSlugs?: {
+    at: number;
+    slugs: LiveSlugs | null;
+    redirects: ReadonlyMap<string, RedirectTarget> | null;
+    loading: Promise<void> | null;
+  };
 };
-const state = (store.__kajaawaLiveSlugs ??= { at: 0, slugs: null, loading: null });
+const state = (store.__kajaawaLiveSlugs ??= { at: 0, slugs: null, redirects: null, loading: null });
 
 /**
  * True when `slug` is published, or when that can't be known right now.
@@ -35,7 +44,7 @@ const state = (store.__kajaawaLiveSlugs ??= { at: 0, slugs: null, loading: null 
  */
 export async function isLiveSlug(kind: Kind, slug: string, origin: string): Promise<boolean> {
   const age = Date.now() - state.at;
-  const known = state.slugs?.[kind].has(slug);
+  const known = state.slugs?.[kind]?.has(slug);
   // Not on the list (or no list yet): ask again unless the list is only a moment old, and
   // wait for it, so a page published a moment ago never gets a false 404. Otherwise refresh
   // in the background once the list is old; a page unpublished a moment ago may pass for a
@@ -43,7 +52,21 @@ export async function isLiveSlug(kind: Kind, slug: string, origin: string): Prom
   const due = known ? age > REFRESH_MS : age > RECHECK_MS;
   if (due && !state.loading) state.loading = load(origin);
   if (!known && state.loading) await state.loading;
-  return state.slugs ? state.slugs[kind].has(slug) : true;
+  return state.slugs?.[kind] ? state.slugs[kind].has(slug) : true;
+}
+
+/**
+ * Where the old address `path` (with a trailing slash) is redirected, or null. Every
+ * request asks this first, so a miss never asks the app again: the list loads once
+ * (the first request waits for it) and then refreshes in the background every
+ * REFRESH_MS. A redirect added in the admin works within about that time. If the
+ * list can't be read, nothing is redirected and the page itself decides.
+ */
+export async function redirectFor(path: string, origin: string): Promise<RedirectTarget | null> {
+  const due = !state.redirects || Date.now() - state.at > REFRESH_MS;
+  if (due && !state.loading) state.loading = load(origin);
+  if (!state.redirects && state.loading) await state.loading;
+  return state.redirects?.get(path) ?? null;
 }
 
 async function load(origin: string): Promise<void> {
@@ -53,13 +76,27 @@ async function load(origin: string): Promise<void> {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const body = (await res.json()) as Partial<Record<Kind, unknown>>;
+    const body = (await res.json()) as Partial<Record<Kind | "redirects", unknown>>;
     const set = (kind: Kind) => {
       const list = body[kind];
       if (!Array.isArray(list)) throw new Error("Unexpected answer");
       return new Set(list.filter((s): s is string => typeof s === "string"));
     };
-    state.slugs = { tours: set("tours"), experiences: set("experiences"), destinations: set("destinations"), attractions: set("attractions") };
+    if (!Array.isArray(body.redirects)) throw new Error("Unexpected answer");
+    const redirects = new Map<string, RedirectTarget>();
+    for (const r of body.redirects as unknown[]) {
+      const { from, to, status } = (r ?? {}) as Record<string, unknown>;
+      if (typeof from === "string" && typeof to === "string" && (status === 301 || status === 302)) redirects.set(from, { to, status });
+    }
+    state.slugs = {
+      tours: set("tours"),
+      experiences: set("experiences"),
+      destinations: set("destinations"),
+      attractions: set("attractions"),
+      cabs: set("cabs"),
+      pages: set("pages"),
+    };
+    state.redirects = redirects;
     state.at = Date.now();
   } catch (error) {
     // Keep the last good answer (or none); try again on the next request after a short pause.

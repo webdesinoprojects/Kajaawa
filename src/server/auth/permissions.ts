@@ -29,6 +29,11 @@ export const PERMISSION_SECTIONS = [
   { id: "experiences", label: "Experiences" },
   { id: "destinations", label: "Destinations" },
   { id: "tours", label: "Tours" },
+  /** The /cars/ pages, the /cars/ page itself and the cab booking form's options. */
+  { id: "cab_pages", label: "Cab pages" },
+  /** The old-site pages that moved into the database (package lists first, MOVE_PLAN.md). */
+  { id: "pages", label: "Pages" },
+  { id: "redirects", label: "Redirects" },
 ] as const;
 
 export type Section = (typeof PERMISSION_SECTIONS)[number]["id"];

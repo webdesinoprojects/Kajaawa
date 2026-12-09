@@ -11,6 +11,7 @@ import { tourSlugFromHref } from "@/content/tours/slugs";
 import { BookingBox } from "@/features/cab-booking/components/booking-box";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { Inline } from "@/features/tours/components/content-blocks";
+import { listHiddenPagePaths } from "@/features/pages/server/pages.service";
 import { liveTourCardsBySlug } from "@/features/tours/server/tours.service";
 import { RippleTile, TourCard } from "@/features/tours/components/tour-card";
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon, ClockIcon } from "@/ui/icons";
@@ -23,81 +24,136 @@ import { Rail } from "@/ui/rail";
  * The first H1 (or, where the old page had none, its first heading) opens the hero.
  */
 export async function LegacyPageView({ page: original }: { page: LegacyPage }) {
-  const page = await withoutUnpublishedTours(original);
+  const page = await withoutUnpublishedLinks(original);
   const titleIndex = page.blocks.findIndex((b) => b.type === "heading" && b.level === 1);
   const firstHeading = titleIndex >= 0 ? titleIndex : page.blocks.findIndex((b) => b.type === "heading");
   const titleBlock = firstHeading >= 0 ? (page.blocks[firstHeading] as Extract<PageBlock, { type: "heading" }>) : null;
   // Blocks before the title (e.g. the taxi pages' badges) follow right after the hero.
   const body = page.blocks.filter((_, i) => i !== firstHeading);
-  const TitleTag = titleBlock && titleBlock.level === 1 ? "h1" : "h2";
   const isCab = page.template === "cab-template";
+  const faqs = page.blocks.flatMap((b) => (b.type === "faq" ? b.items : []));
 
   return (
     <SiteShell section={isCab ? "/cars/" : "/tours/"} dockAction={isCab ? null : undefined} taxiLinks>
-      <section className="wrap pt-[calc(var(--header-h)+1.25rem)] md:pt-[calc(var(--header-h)+2rem)]">
-        <div className="relative isolate overflow-clip rounded-2xl bg-river-deep px-5 py-10 text-cloud sm:px-8 md:px-12 md:py-16">
-          {page.hero ? (
-            <div aria-hidden="true" className="absolute inset-0 -z-10">
-              <Image src={page.hero.src} alt="" fill preload sizes="100vw" className="object-cover" />
-              <div className="absolute inset-0 bg-[linear-gradient(100deg,rgb(8_44_41/0.9)_0%,rgb(8_44_41/0.7)_50%,rgb(8_44_41/0.35)_100%)]" />
-            </div>
-          ) : null}
-          <nav aria-label="Breadcrumb" className="mb-5">
-            <ol className="flex flex-wrap items-center gap-2 label text-cloud/70">
-              <li className="flex items-center gap-2">
-                <Link href="/" className="hover:text-cloud">
-                  Home
-                </Link>
-                <span aria-hidden="true">/</span>
-              </li>
-              <li aria-current="page" className="text-cloud">
-                {titleBlock?.text ?? page.seo.title}
-              </li>
-            </ol>
-          </nav>
-          {titleBlock ? (
-            <TitleTag className="max-w-[22ch] font-display text-[clamp(2.1rem,5vw,4.25rem)] leading-[0.98] font-bold tracking-[-0.04em]">{titleBlock.text}</TitleTag>
-          ) : null}
-          {isCab ? (
-            <div id="book" className="mt-8 scroll-mt-28 text-ink">
-              <Suspense fallback={<div className="h-48 rounded-2xl bg-fog/90" />}>
-                <BookingBox config={boxConfig()} sticky />
-              </Suspense>
-            </div>
-          ) : null}
-        </div>
-      </section>
+      <PageHero
+        title={titleBlock?.text ?? null}
+        titleTag={titleBlock && titleBlock.level === 1 ? "h1" : "h2"}
+        crumb={titleBlock?.text ?? page.seo.title}
+        heroImage={page.hero?.src ?? null}
+        bookingBox={isCab}
+      />
 
       <article className="wrap flex flex-col gap-6 py-14 md:py-20">
         <Blocks blocks={body} />
       </article>
 
-      <JsonLd data={structuredData(page, titleBlock?.text ?? null)} />
+      <JsonLd data={pageStructuredData({ path: page.url, title: titleBlock?.text ?? null, fallbackTitle: page.seo.title, faqs })} />
     </SiteShell>
   );
 }
 
 /**
- * These pages keep their own card text until they move into the database; only
- * cards for tours that aren't published are left out (so no card leads to a 404),
- * and a card group with none left is hidden.
+ * The top of every old-site page: photo, breadcrumb (Home / title), the title, and on the
+ * taxi pages the cab booking box. Shared by the pages still in JSON and the ones in the
+ * database (page-view.tsx), so both look the same.
  */
-async function withoutUnpublishedTours(page: LegacyPage): Promise<LegacyPage> {
-  if (!page.blocks.some((b) => b.type === "cards")) return page;
-  const live = await liveTourCardsBySlug();
+export function PageHero({
+  title,
+  titleTag = "h1",
+  crumb,
+  heroImage,
+  bookingBox,
+  note,
+}: {
+  title: string | null;
+  titleTag?: "h1" | "h2";
+  crumb: string;
+  heroImage: string | null;
+  bookingBox: boolean;
+  /** A short line under the title ("Last updated …" on the legal pages). */
+  note?: string;
+}) {
+  const TitleTag = titleTag;
+  return (
+    <section className="wrap pt-[calc(var(--header-h)+1.25rem)] md:pt-[calc(var(--header-h)+2rem)]">
+      <div className="relative isolate overflow-clip rounded-2xl bg-river-deep px-5 py-10 text-cloud sm:px-8 md:px-12 md:py-16">
+        {heroImage ? (
+          <div aria-hidden="true" className="absolute inset-0 -z-10">
+            <Image src={heroImage} alt="" fill preload sizes="100vw" className="object-cover" />
+            <div className="absolute inset-0 bg-[linear-gradient(100deg,rgb(8_44_41/0.9)_0%,rgb(8_44_41/0.7)_50%,rgb(8_44_41/0.35)_100%)]" />
+          </div>
+        ) : null}
+        <nav aria-label="Breadcrumb" className="mb-5">
+          <ol className="flex flex-wrap items-center gap-2 label text-cloud/70">
+            <li className="flex items-center gap-2">
+              <Link href="/" className="hover:text-cloud">
+                Home
+              </Link>
+              <span aria-hidden="true">/</span>
+            </li>
+            <li aria-current="page" className="text-cloud">
+              {crumb}
+            </li>
+          </ol>
+        </nav>
+        {title ? (
+          <TitleTag className="max-w-[22ch] font-display text-[clamp(2.1rem,5vw,4.25rem)] leading-[0.98] font-bold tracking-[-0.04em]">{title}</TitleTag>
+        ) : null}
+        {note ? <p className="mt-4 label text-cloud/70">{note}</p> : null}
+        {bookingBox ? (
+          <div id="book" className="mt-8 scroll-mt-28 text-ink">
+            <Suspense fallback={<div className="h-48 rounded-2xl bg-fog/90" />}>
+              <BookingBox config={boxConfig()} sticky />
+            </Suspense>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * These pages keep their own card text until they move into the database. Cards for
+ * tours that aren't published are left out (so no card leads to a 404), and so are
+ * cards and link-list items that point to a moved page that isn't published
+ * (decision 10.3); a card group with none left is hidden.
+ */
+async function withoutUnpublishedLinks(page: LegacyPage): Promise<LegacyPage> {
+  if (!page.blocks.some((b) => b.type === "cards" || b.type === "list")) return page;
+  const [live, hidden] = await Promise.all([liveTourCardsBySlug(), hiddenPagePaths()]);
   const blocks = page.blocks.flatMap<PageBlock>((block) => {
+    if (block.type === "list") {
+      const items = block.items.filter((item) => !isHiddenLinkItem(item, hidden));
+      return items.length ? [{ ...block, items }] : [];
+    }
     if (block.type !== "cards") return [block];
     const items = block.items.filter((item) => {
       const slug = tourSlugFromHref(item.href);
-      return !slug || live.has(slug);
+      return slug ? live.has(slug) : !(item.href && hidden.has(item.href));
     });
     return items.length ? [{ ...block, items }] : [];
   });
   return { ...page, blocks };
 }
 
-const PROSE = "mx-auto w-full max-w-[46rem]";
-const WIDE = "mx-auto w-full max-w-[72rem]";
+/** Addresses of moved pages that aren't published; empty (logged) if the database can't be read. */
+export async function hiddenPagePaths(): Promise<ReadonlySet<string>> {
+  try {
+    return new Set(await listHiddenPagePaths());
+  } catch (error) {
+    console.error("[pages] Could not read unpublished pages; their links stay:", error);
+    return new Set();
+  }
+}
+
+/** A link-list item that is only a link to an unpublished page ("Shillong Tour Packages"). */
+export function isHiddenLinkItem(item: { href?: string; text: string }[], hidden: ReadonlySet<string>): boolean {
+  const links = item.filter((run) => run.text.trim() !== "");
+  return links.length > 0 && links.every((run) => run.href !== undefined && hidden.has(run.href));
+}
+
+export const PROSE = "mx-auto w-full max-w-[46rem]";
+export const WIDE = "mx-auto w-full max-w-[72rem]";
 
 /** Renders blocks in order; a heading right before a card group becomes that group's title row. */
 function Blocks({ blocks }: { blocks: PageBlock[] }) {
@@ -121,7 +177,7 @@ function cardKind(items: PageCard[]): "package" | "car" | "rail" {
   return "rail";
 }
 
-function Heading({ level, text, id }: { level: number; text: string; id?: string }) {
+export function Heading({ level, text, id }: { level: number; text: string; id?: string }) {
   if (level <= 2)
     return (
       <h2 id={id} className={`${PROSE} mt-10 font-display text-title font-semibold tracking-[-0.02em] first:mt-0`}>
@@ -133,7 +189,8 @@ function Heading({ level, text, id }: { level: number; text: string; id?: string
   return <h5 className={`${PROSE} mt-2 font-display text-[1.1rem] font-semibold`}>{text}</h5>;
 }
 
-function BlockView({ block, index }: { block: PageBlock; index: number }) {
+/** One block of an old-site page. Text, lists, tables, photos, FAQs and buttons look the same on the database pages (page-view.tsx). */
+export function BlockView({ block, index }: { block: PageBlock; index: number }) {
   switch (block.type) {
     case "heading":
       return <Heading level={block.level} text={block.text} />;
@@ -220,7 +277,7 @@ function priceParts(price: string) {
   return { label: m[1]!.trim(), amount: m[2]!.replace(/^₹\s*/, "").trim(), unit: m[3]!.trim() };
 }
 
-function CardRail({ items, title, level = 2, id }: { items: PageCard[]; title?: string; level?: number; id: string }) {
+export function CardRail({ items, title, level = 2, id }: { items: PageCard[]; title?: string; level?: number; id: string }) {
   const rail = (
     <Rail label={title ?? "Tours"} heading={title ? { id, title } : undefined}>
       {items.map((item, i) => {
@@ -315,7 +372,7 @@ function PackageList({ items }: { items: PageCard[] }) {
 }
 
 /** Cab cards on the taxi pages ("Hatchback", price, extras, "Book Now" → enquiry). */
-function CarCards({ items }: { items: PageCard[] }) {
+export function CarCards({ items }: { items: PageCard[] }) {
   return (
     <ul className={`${WIDE} grid gap-4 sm:grid-cols-2 lg:grid-cols-4`}>
       {items.map((item, i) => (
@@ -391,8 +448,19 @@ function Table({ caption, head, rows }: { caption?: string; head: PageTableCell[
 
 const shillongTaxiPages = new Set(["/shillong-taxi/", "/shillong-airport-taxi/", "/shillong-sightseeing-taxi/"]);
 
-function structuredData(page: LegacyPage, title: string | null) {
-  const url = `${siteConfig.url}${page.url}`;
+/** Breadcrumb, FAQ and (Shillong taxi pages) business details for Google. Shared with the database pages. */
+export function pageStructuredData({
+  path,
+  title,
+  fallbackTitle,
+  faqs,
+}: {
+  path: string;
+  title: string | null;
+  fallbackTitle: string;
+  faqs: { question: string; answer: { text: string }[] }[];
+}) {
+  const url = `${siteConfig.url}${path}`;
   const graph: object[] = [
     {
       "@type": "BreadcrumbList",
@@ -403,17 +471,16 @@ function structuredData(page: LegacyPage, title: string | null) {
     },
   ];
   // The Shillong taxi pages carry the Google Business Profile details (local SEO).
-  if (shillongTaxiPages.has(page.url)) {
+  if (shillongTaxiPages.has(path)) {
     const business = businessLd(`${siteConfig.url}${home.brand.logo}`, home.contact.email.value);
     graph.push(business, {
       "@type": "TaxiService",
-      name: title ?? page.seo.title,
+      name: title ?? fallbackTitle,
       url,
       areaServed: "Shillong",
       provider: { "@id": business["@id"] },
     });
   }
-  const faqs = page.blocks.flatMap((b) => (b.type === "faq" ? b.items : []));
   if (faqs.length) {
     graph.push({
       "@type": "FAQPage",

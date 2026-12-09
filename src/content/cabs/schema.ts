@@ -1,0 +1,178 @@
+/**
+ * Cab content data model: the contract between the database, the admin and the cab pages.
+ *
+ * - A cab route page (/cars/<slug>/) is stored in the `cab_pages` table as `content`
+ *   (everything in `cabPageSchema` except the slug).
+ * - The /cars/ page itself (`cabIndexSchema`) and the cab booking form's options
+ *   (`cabFormSchema`) are single records in `content_settings`, under the keys in
+ *   `CAB_SETTING_KEYS`.
+ *
+ * Zod checks each of them on every admin save, in the import script, and again on
+ * every read. Safe for the browser (the admin editor uses it too).
+ */
+import { z } from "zod";
+import { TOUR_SLUG_PATTERN } from "@/content/tours/schema";
+import { CAB_SLUG_PATTERN } from "./slugs";
+
+const cabSlug = z.string().max(120).regex(CAB_SLUG_PATTERN, "Use lower-case letters, numbers and dashes only.");
+const tourSlug = z.string().min(1).max(120).regex(TOUR_SLUG_PATTERN, "Use lower-case letters, numbers and dashes only.");
+
+/** Links inside cab text: our own pages, web pages, phone and email. Nothing else (no `javascript:`). */
+const link = z
+  .string()
+  .min(1)
+  .max(2000)
+  .refine((href) => /^(?:\/|#|https?:\/\/|mailto:|tel:)/i.test(href), "Start the link with /, https://, mailto: or tel:.");
+
+/** A piece of text in a paragraph, list item or FAQ answer, optionally bold or a link. */
+const inlineRun = z.object({ text: z.string().max(5000), bold: z.boolean().optional(), href: link.optional() });
+export type CabInlineRun = z.infer<typeof inlineRun>;
+
+const span = z.number().int().min(1).max(20).optional();
+const cell = z.object({ text: z.string().max(1000), colSpan: span, rowSpan: span });
+export type CabTableCell = z.infer<typeof cell>;
+
+/** One block of the page's article, in order. */
+const block = z.discriminatedUnion("type", [
+  /** Level 2 or 3 (the page's own h1 is `title`). */
+  z.object({ type: z.literal("heading"), level: z.number().int().min(2).max(4), text: z.string().trim().min(1).max(300) }),
+  z.object({ type: z.literal("p"), content: z.array(inlineRun) }),
+  z.object({ type: z.literal("list"), ordered: z.boolean(), items: z.array(z.array(inlineRun)) }),
+  z.object({
+    type: z.literal("table"),
+    caption: z.string().max(300).optional(),
+    head: z.array(z.array(cell)),
+    rows: z.array(z.array(cell)),
+  }),
+  z.object({ type: z.literal("image"), src: z.string().min(1).max(500), alt: z.string().max(300), caption: z.string().max(300).optional() }),
+  z.object({
+    type: z.literal("faq"),
+    items: z.array(z.object({ question: z.string().trim().min(1).max(500), answer: z.array(inlineRun) })),
+  }),
+  z.object({
+    type: z.literal("links"),
+    title: z.string().max(200).optional(),
+    items: z.array(z.object({ label: z.string().trim().min(1).max(200), href: link })),
+  }),
+  /**
+   * A rail of tour cards, by tour slug, in order. Each card's title, photo, duration and
+   * price come from the tour itself, so a card can't disagree with its page (the old
+   * site's "cards" block held copies). Unpublished tours are left out on the website.
+   */
+  z.object({ type: z.literal("tours"), title: z.string().max(200).optional(), slugs: z.array(tourSlug).max(24) }),
+  /** "Popular routes": columns of stop names. */
+  z.object({
+    type: z.literal("routes"),
+    columns: z.array(z.object({ title: z.string().max(200), stops: z.array(z.string().max(200)) })),
+  }),
+  /** Numbered sample trips with their days. */
+  z.object({
+    type: z.literal("trips"),
+    items: z.array(
+      z.object({
+        number: z.string().max(20),
+        title: z.string().max(300),
+        duration: z.string().max(100),
+        days: z.array(z.object({ marker: z.string().max(60), title: z.string().max(300), text: z.string().max(5000) })),
+        route: z.object({ label: z.string().max(100), text: z.string().max(1000) }).optional(),
+      }),
+    ),
+  }),
+]);
+export type CabBlock = z.infer<typeof block>;
+export const CAB_BLOCK_TYPES = [
+  "heading",
+  "p",
+  "list",
+  "table",
+  "image",
+  "faq",
+  "links",
+  "tours",
+  "routes",
+  "trips",
+] as const satisfies readonly CabBlock["type"][];
+
+/** What every cab page and the /cars/ page have in common. */
+const pageFields = {
+  seo: z.object({
+    title: z.string().trim().min(1).max(200),
+    description: z.string().max(500),
+  }),
+  /** The page's h1, shown in the hero and the breadcrumb. */
+  title: z.string().trim().min(1).max(200),
+  /** Hero photo, also the link-preview photo; null shows the plain hero. */
+  heroImage: z.string().max(500).nullable(),
+  blocks: z.array(block),
+};
+
+/** A tour can be in the same rail only once. */
+function checkBlocks(blocks: CabBlock[], ctx: z.RefinementCtx): void {
+  blocks.forEach((b, i) => {
+    if (b.type !== "tours") return;
+    const seen = new Set<string>();
+    b.slugs.forEach((slug, j) => {
+      if (seen.has(slug)) ctx.addIssue({ code: "custom", path: ["blocks", i, "slugs", j], message: "Already in the list." });
+      seen.add(slug);
+    });
+  });
+}
+
+/** A cab route page: /cars/<slug>/. */
+export const cabPageSchema = z.object({ slug: cabSlug, ...pageFields }).superRefine((page, ctx) => checkBlocks(page.blocks, ctx));
+export type CabPage = z.infer<typeof cabPageSchema>;
+
+/** The /cars/ page. */
+export const cabIndexSchema = z.object(pageFields).superRefine((page, ctx) => checkBlocks(page.blocks, ctx));
+export type CabIndexPage = z.infer<typeof cabIndexSchema>;
+
+/**
+ * One drop-down of the cab booking form. Each option may appear once. `max` is the
+ * column size of the saved enquiry (prisma/schema.prisma, `CabEnquiry`).
+ */
+const choice = (max: number) =>
+  z.object({
+    placeholder: z.string().max(100),
+    options: z
+      .array(z.string().trim().min(1).max(max))
+      .min(1)
+      .max(500)
+      .superRefine((options, ctx) => {
+        const seen = new Set<string>();
+        options.forEach((o, i) => {
+          if (seen.has(o)) ctx.addIssue({ code: "custom", path: [i], message: "Already in the list." });
+          seen.add(o);
+        });
+      }),
+  });
+
+/**
+ * The cab booking form, the same on every cab page. The cab enquiry check
+ * (`makeCabEnquirySchema`) only accepts values from these options.
+ */
+export const cabFormSchema = z.object({
+  pickup: choice(100),
+  drop: choice(100),
+  /** "08:15 AM" (India time). */
+  time: choice(8),
+  vehicle: choice(100),
+  /** "+91". */
+  countryCodes: z.array(z.string().regex(/^\+\d{1,4}$/, 'Like "+91".')).min(1).max(300),
+  placeholders: z.object({
+    date: z.string().max(100),
+    name: z.string().max(100),
+    email: z.string().max(100),
+    phone: z.string().max(100),
+  }),
+  submitLabel: z.string().trim().min(1).max(60),
+  honeypotLabel: z.string().max(100),
+  dateRule: z.object({
+    minDaysFromToday: z.number().int().min(0).max(365),
+    maxYearsAhead: z.number().int().min(1).max(5),
+    submitFormat: z.string().max(40),
+  }),
+});
+export type CabForm = z.infer<typeof cabFormSchema>;
+
+/** Keys of the cab records in `content_settings`. */
+export const CAB_SETTING_KEYS = { index: "cabs.index", form: "cabs.form" } as const;
