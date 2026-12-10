@@ -109,7 +109,7 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
       />
 
       {topThings.length ? (
-        <section className="pt-20 md:pt-24">
+        <section className="pt-12 md:pt-14">
           <Rail label={`Top ${name} experiences`} heading={{ id: "top-exp-title", title: `Top ${name} experiences`, action: seeAll(experiencesHref, "See all") }}>
             {topThings.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
@@ -121,7 +121,7 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
       ) : null}
 
       {popularTours.length ? (
-        <section className="pt-20 md:pt-24">
+        <section className="pt-12 md:pt-14">
           <Rail label={`Popular ${name} tours`} heading={{ id: "pop-title", title: `Popular ${name} tours`, action: seeAll(toursHref, "See all") }}>
             {popularTours.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
@@ -133,7 +133,7 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
       ) : null}
 
       {/* Every place, with sticky theme filters. */}
-      <section id="places" aria-labelledby="places-title" className="mt-20 scroll-mt-28 bg-cloud pt-20 pb-24 md:mt-28 md:scroll-mt-36 md:pt-28 md:pb-28">
+      <section id="places" aria-labelledby="places-title" className="mt-12 scroll-mt-28 bg-cloud pt-12 pb-14 md:mt-16 md:scroll-mt-36 md:pt-16 md:pb-16">
         <div className="wrap pb-6">
           <h2 id="places-title" className="font-display text-title font-bold tracking-[-0.03em]">
             {name} tourist places
@@ -143,7 +143,7 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
       </section>
 
       {itineraries.length ? (
-        <section className="pt-20 md:pt-28">
+        <section className="pt-12 md:pt-16">
           <Rail label={`Best ${name} travel itineraries`} heading={{ id: "itin-title", title: `Best ${name} travel itineraries` }}>
             {itineraries.map((it) => (
               <div key={it.title} className="w-[80vw] max-w-84 shrink-0 snap-start sm:w-84">
@@ -154,12 +154,12 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
         </section>
       ) : null}
 
-      <div className="pt-20 md:pt-28">
+      <div className="pt-12 md:pt-16">
         <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={destination.reviews} />
       </div>
 
       {destination.info ? (
-        <section aria-labelledby="info-title" className="bg-cloud py-20 md:py-28">
+        <section aria-labelledby="info-title" className="bg-cloud py-12 md:py-16">
           <div className="wrap flex flex-col gap-10">
             <h2 id="info-title" className="font-display text-title font-bold tracking-[-0.03em]">
               Important information about {name}
@@ -170,7 +170,7 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
       ) : null}
 
       {destination.guides.length ? (
-        <section className="pt-20 md:pt-28">
+        <section className="pt-12 md:pt-16">
           <Rail label={`${name} travel guide`} heading={{ id: "guides-title", title: `${name} travel guide`, action: seeAll(`${overview}#handbook`, "See all") }}>
             {destination.guides.map((g) => (
               <div key={g.title} className={RAIL_ITEM}>
@@ -182,7 +182,7 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
       ) : null}
 
       {moreTours.length ? (
-        <section className="pt-20 md:pt-28">
+        <section className="pt-12 md:pt-16">
           <Rail label={`More ${name} tours`} heading={{ id: "more-title", title: `More ${name} tours` }}>
             {moreTours.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
@@ -200,7 +200,7 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
       <WhyChoose why={destination.why} />
 
       {tagGroups.length ? (
-        <div className="wrap py-20 md:py-24">
+        <div className="wrap py-12 md:py-14">
           <TagGroups groups={tagGroups} title={`More from ${name}`} />
         </div>
       ) : null}

@@ -2,18 +2,20 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { home } from "@/content/home";
-import { getContact, getShareImage } from "@/features/settings/server/settings.service";
+import { destinationPathForRegion } from "@/content/destinations/slugs";
+import { experiencePath } from "@/content/experiences/slugs";
+import { resolveSitePath } from "@/content/routes";
+import { getShareImage } from "@/features/settings/server/settings.service";
 import type { Tour } from "@/content/tours/schema";
 import { tourPath } from "@/content/tours/slugs";
-import { EnquiryDialog } from "@/features/enquiry/components/enquiry-dialog";
-import { EnquirySection } from "@/features/enquiry/components/enquiry-section";
-import { SiteShell } from "@/features/site-chrome/components/site-shell";
-import { BookingCard } from "@/features/tours/components/booking-card";
-import { Faq, Inclusions, Policies, RelatedTours, Reviews, TourGallery } from "@/features/tours/components/tour-details";
-import { TourHero } from "@/features/tours/components/tour-hero";
-import { MainSectionView } from "@/features/tours/components/tour-sections";
+import { listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
+import { ExperienceCard } from "@/features/experiences/components/experience-card";
+import { ExperiencePageView } from "@/features/experiences/components/experience-page-view";
+import { getExperience, getExperienceCards, listLiveExperienceSlugs } from "@/features/experiences/server/experiences.service";
+import { RelatedTours } from "@/features/tours/components/tour-details";
+import { tourAsExperience } from "@/features/tours/tour-as-experience";
 import { getTour, getTourCards, listLiveTourSlugs } from "@/features/tours/server/tours.service";
-import { JsonLd } from "@/ui/json-ld";
+import { Rail } from "@/ui/rail";
 
 /**
  * The whole page is built from its address (`params`), and each address is prerendered
@@ -31,14 +33,38 @@ export const instant = false;
  */
 export const ensureStatic = "navigation";
 
-/** Every published tour is prerendered at build time; one published later renders on its first visit. */
+/** Every published tour and experience is prerendered at build time; one published later renders on its first visit. */
 export async function generateStaticParams() {
-  return (await listLiveTourSlugs()).map((slug) => ({ slug }));
+  const [tours, experiences] = await Promise.all([listLiveTourSlugs(), listLiveExperienceSlugs()]);
+  return [...new Set([...tours, ...experiences])].map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/tours/[slug]">): Promise<Metadata> {
-  const tour = await getTour((await params).slug);
-  if (!tour) return {};
+  const slug = (await params).slug;
+  const tour = await getTour(slug);
+  if (!tour) {
+    // An experience: same address style, same page design.
+    const experience = await getExperience(slug);
+    if (!experience) return {};
+    const path = experiencePath(experience.slug);
+    return {
+      title: experience.seo.title,
+      description: experience.seo.description,
+      alternates: { canonical: path },
+      // Sample content until real experiences are published.
+      robots: { index: false, follow: true },
+      openGraph: {
+        type: "website",
+        url: path,
+        siteName: siteConfig.name,
+        title: experience.seo.title,
+        description: experience.seo.description,
+        ...(experience.gallery[0] && { images: [{ url: experience.gallery[0].src }] }),
+        locale: "en_US",
+      },
+      twitter: { card: "summary_large_image" },
+    };
+  }
   // Link previews: the tour's share photo, else its first photo, else the site's
   // default (this openGraph replaces the layout's, so it must always name one).
   const share = tour.seo.ogImage ?? tour.gallery[0]?.src;
@@ -60,66 +86,90 @@ export async function generateMetadata({ params }: PageProps<"/tours/[slug]">): 
   };
 }
 
+/**
+ * /tours/<slug>/ is a tour or an experience: both use the same page design (client decision,
+ * 10 Dec 2026). The admin tags which is which; the visitor sees no difference in layout.
+ */
 export default async function TourPage({ params }: PageProps<"/tours/[slug]">) {
-  const contact = await getContact();
-  const tour = await getTour((await params).slug);
-  if (!tour) notFound();
-  const related = tour.related ? await getTourCards(tour.related.slugs.filter((s) => s !== tour.slug)) : [];
+  const slug = (await params).slug;
+  const tour = await getTour(slug);
+  if (!tour) return <ExperienceVariant slug={slug} />;
 
+  const related = tour.related ? await getTourCards(tour.related.slugs.filter((s) => s !== tour.slug)) : [];
   const [homeCrumb, toursCrumb] = home.nav;
   const crumbs = [homeCrumb, toursCrumb].filter(Boolean).map((n) => ({ label: n.label, href: n.href }));
+  const experience = tourAsExperience(tour);
+  const enquiryTitle = tour.enquiry.formTitle || "Send Enquiry";
 
   return (
-    <SiteShell section="/tours/" enquiry={false} taxiLinks>
-      <TourHero tour={tour} crumbs={crumbs} />
-      <TourGallery tour={tour} />
+    <ExperiencePageView
+      experience={experience}
+      crumbs={crumbs}
+      tagGroups={[]}
+      tour={{ slug: tour.slug, title: tour.title, tiers: tour.price.tiers, adultsMax: tour.enquiry.adultsMax, childrenMax: tour.enquiry.childrenMax }}
+      enquiry={{
+        title: enquiryTitle,
+        context: {
+          tourSlug: tour.slug,
+          ...(tour.enquiry.adultsMax && { adultsMax: tour.enquiry.adultsMax }),
+          ...(tour.enquiry.childrenMax && { childrenMax: tour.enquiry.childrenMax }),
+        },
+      }}
+      related={
+        tour.related && related.length ? (
+          <div className="bg-cloud py-14 md:py-18">
+            <RelatedTours title={tour.related.title} cards={related} />
+          </div>
+        ) : null
+      }
+      jsonLd={structuredData(tour, crumbs)}
+    />
+  );
+}
 
-      <div className="wrap grid gap-14 pt-16 pb-24 md:pt-24 lg:grid-cols-12 lg:gap-10">
-        {/* Booking card first on phones, sticky beside the content from lg up. */}
-        <aside className="lg:sticky lg:top-28 lg:order-2 lg:col-span-4 lg:self-start">
-          <BookingCard
-            tiers={tour.price.tiers}
-            note={tour.price.note}
-            enquireLabel={tour.price.enquireLabel || home.enquiry.stickyButtonLabel}
-            whatsapp={{ href: contact.whatsappQueryHref, label: contact.whatsapp.label, value: contact.whatsapp.value }}
-            booking={{ slug: tour.slug, title: tour.title, adultsMax: tour.enquiry.adultsMax, childrenMax: tour.enquiry.childrenMax }}
-          />
-        </aside>
+async function ExperienceVariant({ slug }: { slug: string }) {
+  const experience = await getExperience(slug);
+  if (!experience) notFound();
 
-        <div className="flex min-w-0 flex-col gap-14 lg:order-1 lg:col-span-8">
-          {tour.main.map((section, i) => (
-            <MainSectionView key={`${section.kind}-${i}`} section={section} />
-          ))}
-        </div>
-      </div>
+  const related = await getExperienceCards(experience.related.filter((s) => s !== experience.slug));
+  const crumbs = [
+    { label: "Home", href: "/" },
+    // The region's hub once it is published, else the tours archive.
+    { label: experience.location.region, href: destinationPathForRegion(experience.location.region, await listLiveDestinationSlugs()) ?? "/tours/" },
+  ];
+  const tagGroups = experience.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
+  const url = `${siteConfig.url}${experiencePath(experience.slug)}`;
+  const graph: object[] = [
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [...crumbs.map((c) => ({ name: c.label, item: `${siteConfig.url}${c.href}` })), { name: experience.title, item: url }].map((entry, i) => ({ "@type": "ListItem", position: i + 1, ...entry })),
+    },
+  ];
+  if (experience.faqs.length) {
+    graph.push({ "@type": "FAQPage", url, mainEntity: experience.faqs.map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })) });
+  }
 
-      <div className="wrap flex flex-col gap-20 pb-24 md:gap-28 md:pb-32">
-        {tour.inclusions ? <Inclusions data={tour.inclusions} /> : null}
-        {tour.policies.length ? <Policies sections={tour.policies} /> : null}
-        {tour.reviews ? <Reviews data={tour.reviews} /> : null}
-        {tour.faq ? <Faq data={tour.faq} /> : null}
-      </div>
-
-      {tour.related && related.length ? (
-        <div className="bg-cloud py-24 md:py-32">
-          <RelatedTours title={tour.related.title} cards={related} />
-        </div>
-      ) : null}
-
-      <EnquiryDialog title={tour.enquiry.formTitle || "Send Enquiry"}>
-        <EnquirySection
-          title={tour.enquiry.formTitle || undefined}
-          inDialog
-          context={{
-            tourSlug: tour.slug,
-            ...(tour.enquiry.adultsMax && { adultsMax: tour.enquiry.adultsMax }),
-            ...(tour.enquiry.childrenMax && { childrenMax: tour.enquiry.childrenMax }),
-          }}
-        />
-      </EnquiryDialog>
-
-      <JsonLd data={structuredData(tour, crumbs)} />
-    </SiteShell>
+  return (
+    <ExperiencePageView
+      experience={experience}
+      crumbs={crumbs}
+      tagGroups={tagGroups}
+      enquiry={{ title: "Request to book" }}
+      related={
+        related.length ? (
+          <section aria-labelledby="related-title" className="flex flex-col gap-10 bg-cloud py-12 md:py-16">
+            <Rail label="Related experiences" heading={{ id: "related-title", title: "You might also like" }}>
+              {related.map((card) => (
+                <div key={card.slug} className="w-[58vw] max-w-[16rem] shrink-0 snap-start sm:w-[16rem]">
+                  <ExperienceCard card={card} sizes="(min-width: 640px) 256px, 58vw" />
+                </div>
+              ))}
+            </Rail>
+          </section>
+        ) : null
+      }
+      jsonLd={{ "@context": "https://schema.org", "@graph": graph }}
+    />
   );
 }
 

@@ -2,20 +2,21 @@
 
 /**
  * Reviews: overall score, per-aspect bars, star distribution, and the list,
- * newest first. Phones: every review in a sideways-swipe row. Tablet up: a list,
- * four at a time.
+ * newest first. One tidy stacked list on every screen: the first few, then "Show more"
+ * adds the next ones right under the last one shown (the page doesn't jump).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Experience } from "@/content/experiences/schema";
 import { formatMonthYear, plural } from "../format";
+import { ClampedText } from "@/ui/clamped-text";
 import { RatingStars } from "./rating-stars";
 
-const PAGE = 4;
+const PAGE = 3;
 
 export function ExperienceReviews({ rating, reviews }: { rating: Experience["rating"]; reviews: Experience["reviews"] }) {
   const [shown, setShown] = useState(PAGE);
-  // "Show more" must not send the reader back to the first review (client note):
-  // the first newly shown review is brought into view and focused.
+  // "Show more" must not send the reader back to the first review (client note): the new
+  // reviews start right under the last one shown, and the first new one is focused (no scroll).
   const listRef = useRef<HTMLUListElement>(null);
   const firstNew = useRef(-1);
   useEffect(() => {
@@ -24,13 +25,7 @@ export function ExperienceReviews({ rating, reviews }: { rating: Experience["rat
     firstNew.current = -1;
     if (!el) return;
     el.focus({ preventScroll: true });
-    const top = el.getBoundingClientRect().top + window.scrollY - (document.querySelector("header")?.getBoundingClientRect().height ?? 0) - 80;
-    // Instant: the list has just changed shape (phones: swipe row → stacked list), so a
-    // smooth scroll would start from the old layout and land in the wrong place.
-    window.scrollTo({ top, behavior: "instant" });
   }, [shown]);
-  // After "Show more", phones show the reviews as a stacked list (as shops do), not a swipe row.
-  const expanded = shown > PAGE;
   const sorted = useMemo(() => [...reviews].sort((a, b) => b.date.localeCompare(a.date)), [reviews]);
   const distribution = [5, 4, 3, 2, 1].map((stars) => ({ stars, count: reviews.filter((r) => r.rating === stars).length }));
 
@@ -86,17 +81,13 @@ export function ExperienceReviews({ rating, reviews }: { rating: Experience["rat
         <div className="flex min-w-0 flex-col gap-6">
           <ul
             ref={listRef}
-            className={
-              expanded
-                ? "flex flex-col gap-3 md:gap-0"
-                : "scrollbar-none relative -mx-(--gutter-x) flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-(--gutter-x) px-(--gutter-x) pb-1 md:mx-0 md:flex-col md:gap-0 md:overflow-visible md:px-0 md:pb-0"
-            }
+            className="flex flex-col gap-3 md:gap-0"
           >
             {sorted.map((r, i) => (
               <li
                 key={`${r.name}-${r.date}`}
                 tabIndex={-1}
-                className={`flex shrink-0 snap-start flex-col gap-3 rounded-xl bg-cloud p-5 md:w-auto md:rounded-none md:border-t md:border-ink/10 md:bg-transparent md:px-0 md:py-6 md:first:border-t-0 md:first:pt-0 focus:outline-none ${expanded ? "w-full" : "w-[85%]"} ${i >= shown ? "hidden" : ""}`}
+                className={`flex w-full flex-col gap-3 rounded-xl bg-cloud p-4 md:rounded-none md:border-t md:border-ink/10 md:bg-transparent md:px-0 md:py-6 md:first:border-t-0 md:first:pt-0 focus:outline-none ${i >= shown ? "hidden" : ""}`}
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
@@ -117,7 +108,7 @@ export function ExperienceReviews({ rating, reviews }: { rating: Experience["rat
                   </span>
                 </div>
                 {r.packageName ? <span className="label text-moss">{r.packageName}</span> : null}
-                <p className="max-w-[68ch] leading-relaxed">{r.text}</p>
+                <ClampedText text={r.text} className="max-w-[68ch] leading-relaxed" />
               </li>
             ))}
           </ul>
@@ -129,7 +120,7 @@ export function ExperienceReviews({ rating, reviews }: { rating: Experience["rat
                 firstNew.current = shown;
                 setShown((n) => n + PAGE);
               }}
-              className="cursor-pointer self-center rounded-full border border-ink/25 px-6 py-3 font-display font-medium transition-colors hover:bg-ink hover:text-fog md:self-start"
+              className="w-full cursor-pointer rounded-full border border-ink/25 px-6 py-3 font-display font-medium transition-colors hover:bg-ink hover:text-fog active:scale-[0.98] md:w-auto md:self-start"
             >
               Show more reviews ({sorted.length - shown})
             </button>

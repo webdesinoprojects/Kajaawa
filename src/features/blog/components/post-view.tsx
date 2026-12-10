@@ -33,7 +33,7 @@ export async function BlogPostView({ post, notice }: { post: BlogPost; /** A lin
         note={`${formatBlogDate(post.publishedOn)} · ${post.author} · ${readingMinutes(post.body)} min read`}
       />
 
-      <article className="wrap flex flex-col gap-6 py-14 md:py-20">
+      <article className="wrap flex flex-col gap-6 py-10 md:py-12">
         <PostBody doc={post.body} />
       </article>
 
@@ -49,7 +49,7 @@ async function SuggestedTours({ slugs }: { slugs: string[] }) {
   const cards = chosen.length ? chosen : all.slice(0, DEFAULT_TOURS);
   if (!cards.length) return null;
   return (
-    <div className="pb-14 md:pb-20">
+    <div className="pb-10 md:pb-12">
       <Rail label="Suggested Tour Packages" heading={{ id: "suggested-tours", title: "Suggested Tour Packages" }}>
         {cards.map((card) => (
           <TourCard

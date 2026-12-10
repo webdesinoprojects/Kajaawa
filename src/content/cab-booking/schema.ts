@@ -78,6 +78,8 @@ const pkg = z.object({
   itinerary: z.array(z.object({ title: z.string(), text: z.string() })),
   inclusions: z.array(z.string()),
   exclusions: z.array(z.string()),
+  /** Off: the page takes enquiries only (no "Book now"); for custom packages quoted by hand. */
+  onlineBooking: z.boolean().default(true),
   /** Price per cab for the whole trip. */
   prices: z.array(z.object({ vehicle: z.string(), price: z.number().int().positive() })),
 });
@@ -118,7 +120,8 @@ export const catalogSchema = z
     routes: z.array(route),
     transfers: z.array(transfer),
     hourly: z.array(hourly),
-    locations: z.array(z.object({ id: z.string(), name: z.string() })),
+    /** `image`: the photo on the "Taxi packages in other places" card (the first package's cover when empty). */
+    locations: z.array(z.object({ id: z.string(), name: z.string(), image: z.string().nullish() })),
     packages: z.array(pkg),
     areas: z.array(z.object({ name: z.string(), cities: z.array(z.string()), stock: z.record(z.string(), z.number().int().nonnegative()) })),
     /** How the booking box opens on a /cars/<slug>/ page that is not an outstation route (airport, hourly…). */

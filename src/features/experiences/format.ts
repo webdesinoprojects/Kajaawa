@@ -5,10 +5,13 @@ const inr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 /** "₹24,600" — Indian digit grouping. */
 export const formatInr = (amount: number) => `₹${inr.format(Math.round(amount))}`;
 
+/** A price for display; a tour with no price yet shows "On request" instead of ₹0. */
+export const formatPrice = (amount: number) => (amount > 0 ? formatInr(amount) : "On request");
+
 const monthYear = new Intl.DateTimeFormat("en-IN", { month: "short", year: "numeric", timeZone: "UTC" });
 
 /** "Oct 2026" from "2026-10-28". */
-export const formatMonthYear = (iso: string) => monthYear.format(new Date(`${iso}T00:00:00Z`));
+export const formatMonthYear = (iso: string) => (iso ? monthYear.format(new Date(`${iso}T00:00:00Z`)) : "");
 
 /** Percentage saved, rounded down so we never overstate a discount. */
 export const savingPercent = (price: number, compareAt?: number) =>

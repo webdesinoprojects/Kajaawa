@@ -27,6 +27,14 @@ export function ExperienceCard({ card, sizes = "(min-width: 1024px) 28vw, 80vw" 
           {card.duration.label}
         </span>
         <div className="mt-auto flex items-end justify-between gap-3 pt-1">
+          <span className="flex flex-col items-start">
+            <span className="text-[0.75rem] text-moss">From</span>
+            <span className="font-mono font-semibold tabular-nums">
+              {card.compareAt && card.compareAt > card.fromPrice ? <s className="mr-2 text-[0.8rem] font-normal text-moss">{formatInr(card.compareAt)}</s> : null}
+              {formatInr(card.fromPrice)}
+            </span>
+            <span className="text-[0.7rem] text-moss">{card.fromUnit}</span>
+          </span>
           {card.rating.count ? (
             <span className="flex items-center gap-1 text-[0.9rem]">
               <StarIcon className="text-mandarin" />
@@ -36,14 +44,6 @@ export function ExperienceCard({ card, sizes = "(min-width: 1024px) 28vw, 80vw" 
           ) : (
             <span />
           )}
-          <span className="flex flex-col items-end">
-            <span className="text-[0.75rem] text-moss">From</span>
-            <span className="font-mono font-semibold tabular-nums">
-              {card.compareAt && card.compareAt > card.fromPrice ? <s className="mr-2 text-[0.8rem] font-normal text-moss">{formatInr(card.compareAt)}</s> : null}
-              {formatInr(card.fromPrice)}
-            </span>
-            <span className="text-[0.7rem] text-moss">{card.fromUnit}</span>
-          </span>
         </div>
       </div>
     </article>

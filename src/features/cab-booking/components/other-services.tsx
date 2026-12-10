@@ -8,7 +8,7 @@ import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import { formatInr } from "@/features/experiences/format";
 import { ArrowUpRightIcon, CarIcon, ClockIcon, DepartIcon } from "@/ui/icons";
 import { norm } from "../rules";
-import { routeSearchHref } from "../search";
+import { airportSearchHref, hourlySearchHref, routeSearchHref } from "../search";
 
 export async function OtherServices({ city, exclude }: { city: string; exclude: string }) {
   const { routes, transfers, hourly, settings } = (await getCabFares()).catalog;
@@ -27,7 +27,8 @@ export async function OtherServices({ city, exclude }: { city: string; exclude: 
       .map((t) => ({
         title: `${t.airport} transfer`,
         text: `${city} ⇄ airport · ${t.duration} · from ${formatInr(minOf(t.fares.flatMap((f) => [f.pickup, f.drop].filter((n): n is number => !!n))))}`,
-        href: "/cars/#book",
+        // Opens the airport search with the trip already filled in: this city to the airport.
+        href: airportSearchHref("to", t.area, t.airport),
         icon: <DepartIcon />,
       })),
     ...(settings.hourlyCities.some((c) => norm(c) === norm(city))
@@ -35,7 +36,7 @@ export async function OtherServices({ city, exclude }: { city: string; exclude: 
           {
             title: `Local hourly rental in ${city}`,
             text: `${hourly.length} packages, ${Math.min(...hourly.map((h) => h.hours))} to ${Math.max(...hourly.map((h) => h.hours))} hours, from ${formatInr(minOf(hourly.flatMap((h) => h.fares.map((f) => f.fare))))}`,
-            href: "/cars/#book",
+            href: hourlySearchHref(city, [...hourly].sort((a, b) => a.hours - b.hours)[0]?.id),
             icon: <ClockIcon />,
           },
         ]
@@ -44,7 +45,7 @@ export async function OtherServices({ city, exclude }: { city: string; exclude: 
   if (!items.length) return null;
 
   return (
-    <section aria-labelledby="other-title" className="mx-2 rounded-2xl bg-river-deep py-16 text-fog md:mx-4 md:py-20">
+    <section aria-labelledby="other-title" className="mx-2 rounded-2xl bg-river-deep py-10 text-fog md:mx-4 md:py-12">
       <div className="wrap flex flex-col gap-8">
         <h2 id="other-title" className="font-display text-title font-bold tracking-[-0.03em]">
           Other taxi services from {city}

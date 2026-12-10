@@ -14,8 +14,9 @@ import { tourSchema, type MainSection, type Tour } from "@/content/tours/schema"
 import { tourPath } from "@/content/tours/slugs";
 import { BlockList, InlineText, shorten, type BlockKind } from "@/features/admin-shell/components/block-editor";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Row, Select, Text } from "@/features/admin-shell/components/form-kit";
+import { ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Row, Select, Text, Toggle } from "@/features/admin-shell/components/form-kit";
 import { INCLUDE_ICONS } from "../include-icons";
+import { IncludeIconPicker } from "./include-icon-picker";
 import { issueFields } from "../../tours-admin.schema";
 import type { AdminTour, TourOption } from "../../tours-admin.types";
 import { formatAmount } from "@/content/tours/schema";
@@ -200,7 +201,7 @@ export function TourEditor({
 
             <EditorSectionCard id="card" title="Card" text="How the tour looks on /tours/, the home page and in suggestions. Title, duration and price come from this tour.">
               <PhotoField path={["card", "image"]} label="Card photo" nullable hint="Empty shows a plain placeholder. Often the same as one of the photos above." />
-              <Lines path={["card", "includes"]} label="Icons on the card" rows={4} hint={`Up to 12 short words. These get their own icon: ${ICON_WORDS}.`} />
+              <IncludeIconPicker path={["card", "includes"]} label="Icons on the card" hint="Click an icon to show it on the tour's card; click again to remove it." />
               <Text path={["card", "route"]} label="Route" optional wide maxLength={200} placeholder="Shillong (1N) Cherrapunji (1N)" hint="Shown on the big cards of the package list pages (/meghalaya-tour-packages/ …)." />
               <LongText path={["card", "summary"]} label="Short description" optional rows={4} maxLength={1500} hint="A few sentences, on the big cards of the package list pages." />
             </EditorSectionCard>
@@ -217,6 +218,7 @@ export function TourEditor({
               </List>
               <Text path={["price", "note"]} label="Note under the prices" optional wide placeholder="Package price may vary at the time of booking." />
               <Text path={["price", "enquireLabel"]} label="Button text" optional hint="Empty uses the site's usual button text." />
+              <Toggle path={["price", "onlineBooking"]} label="Book online" hint="On: customers can pay the advance online with “Book online”. Off: the page only takes enquiries (for custom tours you quote by hand)." />
             </EditorSectionCard>
 
             <EditorSectionCard id="page" title="Page sections" text="The main part of the page, top to bottom: overview, what's included, highlights, itinerary, hotels and any other text.">

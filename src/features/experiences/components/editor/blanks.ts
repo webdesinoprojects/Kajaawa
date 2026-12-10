@@ -23,6 +23,7 @@ export const newPackage = (): ExperiencePackage => ({
   chips: [],
   pricingMode: "group",
   askGroupSize: true,
+  onlineBooking: true,
   priceOptions: [newPriceOption()],
   itinerary: [newDay()],
   hotels: [],

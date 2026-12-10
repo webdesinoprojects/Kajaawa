@@ -9,8 +9,8 @@ export async function IntroSection() {
   const [, statement, ...details] = intro;
 
   return (
-    <section aria-label="About Kajaawa" className="py-24 md:py-36">
-      <div className="wrap grid gap-16 md:grid-cols-12">
+    <section aria-label="About Kajaawa" className="py-14 md:py-20">
+      <div className="wrap grid gap-10 md:grid-cols-12">
         <p
           data-motion="words"
           className="font-display text-lead font-medium tracking-[-0.02em] md:col-span-10 lg:col-span-9"
@@ -23,7 +23,7 @@ export async function IntroSection() {
             {introPhotos.map((photo, i) => (
               <div
                 key={i}
-                className={`relative aspect-[3/4] flex-1 overflow-clip ${LEAF} ${i === 1 ? "mt-16" : ""}`}
+                className={`relative aspect-[3/4] flex-1 overflow-clip ${LEAF} ${i === 1 ? "mt-10" : ""}`}
               >
                 <div data-speed={i === 0 ? 0.12 : -0.12} className="absolute -inset-y-[12%] inset-x-0">
                   <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 768px) 16vw, 1px" className="object-cover" />

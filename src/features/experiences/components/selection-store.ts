@@ -13,6 +13,8 @@ export type PackageSelection = {
   packageName: string;
   /** Null when the group size needs a custom quote. */
   total: number | null;
+  /** Can be booked and paid online: priced, and the package's "Book online" switch is on. Otherwise it is a query. */
+  bookable: boolean;
   compareAt: number | null;
   travellers: string;
   /** Ready-made enquiry message for the form. */
@@ -57,7 +59,7 @@ export function prefillBooking() {
  * goes to the enquiry form, filled in.
  */
 export function bookOrEnquire(e?: { preventDefault: () => void }) {
-  if (current && current.total != null) {
+  if (current && current.bookable) {
     e?.preventDefault();
     window.dispatchEvent(new CustomEvent(EXPERIENCE_BOOK_EVENT));
     return;

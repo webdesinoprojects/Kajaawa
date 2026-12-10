@@ -13,7 +13,7 @@ export async function SiteFooter() {
   return (
     <footer className="relative overflow-clip bg-river-deep text-cloud">
       {/* Extra bottom room on phones so the contact dock never covers the last links. */}
-      <div className="wrap grid gap-12 pt-20 pb-36 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:pb-16">
+      <div className="wrap grid gap-12 pt-12 pb-20 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:pb-10">
         <p className="font-display text-title font-semibold text-jade" data-motion="lines">
           {brand.name}
         </p>
@@ -49,7 +49,7 @@ export async function SiteFooter() {
         </FooterColumn>
       </div>
 
-      <div className="wrap flex flex-wrap items-end justify-between gap-4 pb-28 md:pb-10">
+      <div className="wrap flex flex-wrap items-end justify-between gap-4 pb-16 md:pb-10">
         <p
           aria-hidden="true"
           className="pointer-events-none -mb-[0.18em] font-display text-[22vw] leading-none font-extrabold tracking-[-0.05em] text-white/[0.06] select-none md:text-[17vw]"

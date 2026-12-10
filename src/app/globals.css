@@ -25,13 +25,13 @@
   --font-mono: var(--font-martian), ui-monospace, "Cascadia Mono", Menlo, monospace;
 
   /* 10.2vw keeps the longest line ("Service Provider") inside a 343px phone column. */
-  --text-hero: clamp(2.25rem, 10.2vw, 11rem);
+  --text-hero: clamp(2rem, 8.6vw, 8rem);
   --text-hero--line-height: 0.88;
-  --text-display: clamp(2.4rem, 6.4vw, 6.25rem);
+  --text-display: clamp(2rem, 4.8vw, 4.25rem);
   --text-display--line-height: 0.95;
-  --text-title: clamp(1.6rem, 3vw, 2.75rem);
+  --text-title: clamp(1.4rem, 2.3vw, 2.1rem);
   --text-title--line-height: 1.05;
-  --text-lead: clamp(1.35rem, 2.6vw, 2.5rem);
+  --text-lead: clamp(1.15rem, 2vw, 1.75rem);
   --text-lead--line-height: 1.18;
   --text-label: 0.6875rem;
   --text-label--line-height: 1.4;
@@ -53,19 +53,21 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
-    /* No page scrollbar on the whole site (public and admin). The page still
-       scrolls with the wheel, trackpad, touch and keyboard. */
-    scrollbar-width: none;
-  }
-
-  html::-webkit-scrollbar {
-    display: none;
+    /* The page scrollbar is visible again (client request, 10 Dec 2026): the browser's
+       normal bar, so visitors can see how long the page is and drag it. */
+    scrollbar-width: auto;
+    scrollbar-color: auto;
   }
 
   /* Smaller scrolling areas (popups, long lists, text boxes) keep a thin, quiet bar. */
   * {
     scrollbar-width: thin;
     scrollbar-color: rgb(0 0 0 / 0.18) transparent;
+  }
+
+  html {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
   }
 
   body {
@@ -212,6 +214,51 @@
 @layer components {
   .mist {
     animation: drift 18s ease-in-out infinite alternate;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Touch screens have no hover, so every card that reacts to the mouse  */
+/* (`group` / `group/card` links) reacts to a press instead: the card   */
+/* sinks a little, its photo zooms, and arrows nudge. Zero specificity  */
+/* for the transitions so a card's own classes still win.               */
+/* ------------------------------------------------------------------ */
+@layer base {
+  @media (hover: none) {
+    :where(a.group, a[class~="group/card"]) {
+      transition: transform 0.3s var(--ease-out-expo);
+      -webkit-tap-highlight-color: transparent;
+    }
+    :where(a.group, a[class~="group/card"]) :where(img, svg) {
+      transition-property: scale, translate, transform;
+      transition-duration: 0.5s;
+      transition-timing-function: var(--ease-out-expo);
+    }
+  }
+}
+
+@layer components {
+  @media (hover: none) {
+    a:is(.group, [class~="group/card"]):active {
+      transform: scale(0.97);
+    }
+    a:is(.group, [class~="group/card"]):active img {
+      scale: 1.07;
+    }
+    a:is(.group, [class~="group/card"]):active svg {
+      translate: 2px -2px;
+    }
+  }
+}
+
+/* Every submit button sinks when pressed, so a click always shows. */
+@layer base {
+  :where(button[type="submit"]):not(:disabled) {
+    transition-property: scale, translate, box-shadow, background-color, color, opacity;
+    transition-duration: 0.18s;
+  }
+  :where(button[type="submit"]):not(:disabled):active {
+    scale: 0.97;
   }
 }
 

@@ -174,7 +174,7 @@ export default async function AttractionPage({ params }: PageProps<"/destination
       </div>
 
       {visiting.length ? (
-        <section className="pt-20 md:pt-28">
+        <section className="pt-12 md:pt-16">
           <Rail label={`Tours that visit ${a.name}`} heading={{ id: "visit-title", title: `Tours and experiences that visit ${a.name}` }}>
             {visiting.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
@@ -186,7 +186,7 @@ export default async function AttractionPage({ params }: PageProps<"/destination
       ) : null}
 
       {others.length ? (
-        <section className="pt-20 md:pt-28">
+        <section className="pt-12 md:pt-16">
           <Rail
             label={`More places to visit in ${name}`}
             heading={{

@@ -109,7 +109,7 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
       <ExploreWays name={name} ways={ways} />
 
       {popular.length ? (
-        <section aria-labelledby="popular-title" className="flex flex-col gap-8 pt-24 md:pt-32">
+        <section aria-labelledby="popular-title" className="flex flex-col gap-8 pt-14 md:pt-18">
           <Rail label={`Top ${name} tours`} heading={{ id: "popular-title", title: `Top ${name} tours`, action: seeAll(toursHref, "See all") }}>
             {popular.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
@@ -127,7 +127,7 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
       {/* One pale band: facts, then the practical information. */}
       <GoodToKnow name={name} facts={destination.facts} />
       {destination.info ? (
-        <section aria-labelledby="info-title" className={`bg-cloud pb-20 md:pb-28 ${destination.facts.length ? "" : "pt-20 md:pt-28"}`}>
+        <section aria-labelledby="info-title" className={`bg-cloud pb-12 md:pb-16 ${destination.facts.length ? "" : "pt-12 md:pt-16"}`}>
           <div className="flex flex-col gap-10">
             <SectionHead id="info-title" title="Essential travel information" />
             <div className="wrap">
@@ -140,7 +140,7 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
       <Handbook name={name} guides={destination.guides} />
 
       {cabs.length ? (
-        <section id="cabs" aria-labelledby="cabs-title" className="flex scroll-mt-28 flex-col gap-8 py-24 md:scroll-mt-36 md:py-32">
+        <section id="cabs" aria-labelledby="cabs-title" className="flex scroll-mt-28 flex-col gap-8 py-14 md:scroll-mt-36 md:py-18">
           <ThemedList
             rail
             heading={{ id: "cabs-title", title: `Cabs in ${name}`, action: seeAll(destinationSectionPath(destination.slug, "cabs"), "See all") }}
@@ -161,7 +161,7 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
       <WhyChoose why={destination.why} />
 
       {tagGroups.length ? (
-        <div className="wrap py-20 md:py-24">
+        <div className="wrap py-12 md:py-14">
           <TagGroups groups={tagGroups} title={`Explore ${name}`} />
         </div>
       ) : null}

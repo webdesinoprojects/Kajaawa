@@ -9,6 +9,8 @@ import { getContact } from "@/features/settings/server/settings.service";
 import type { LegacyPage, PageBlock, PageCard, PageTableCell } from "@/content/pages";
 import { resolveSitePath } from "@/content/routes";
 import { tourSlugFromHref } from "@/content/tours/slugs";
+import { taxiPageBox } from "@/content/cab-booking/taxi-pages";
+import type { BoxInitial } from "@/features/cab-booking/components/booking-box";
 import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { Inline } from "@/features/tours/components/content-blocks";
@@ -42,9 +44,10 @@ export async function LegacyPageView({ page: original }: { page: LegacyPage }) {
         crumb={titleBlock?.text ?? page.seo.title}
         heroImage={page.hero?.src ?? null}
         bookingBox={isCab}
+        bookingInitial={isCab ? taxiPageBox(page.url) : undefined}
       />
 
-      <article className="wrap flex flex-col gap-6 py-14 md:py-20">
+      <article className="wrap flex flex-col gap-6 py-10 md:py-12">
         <Blocks blocks={body} />
       </article>
 
@@ -64,6 +67,7 @@ export function PageHero({
   crumb,
   heroImage,
   bookingBox,
+  bookingInitial,
   note,
 }: {
   title: string | null;
@@ -71,13 +75,15 @@ export function PageHero({
   crumb: string;
   heroImage: string | null;
   bookingBox: boolean;
+  /** Where the booking box opens (a taxi page's place), if the page names one. */
+  bookingInitial?: BoxInitial;
   /** A short line under the title ("Last updated …" on the legal pages). */
   note?: string;
 }) {
   const TitleTag = titleTag;
   return (
     <section className="wrap pt-[calc(var(--header-h)+1.25rem)] md:pt-[calc(var(--header-h)+2rem)]">
-      <div className="relative isolate overflow-clip rounded-2xl bg-river-deep px-5 py-10 text-cloud sm:px-8 md:px-12 md:py-16">
+      <div className="relative isolate overflow-clip rounded-2xl bg-river-deep px-5 py-10 text-cloud sm:px-8 md:px-12 md:py-10">
         {heroImage ? (
           <div aria-hidden="true" className="absolute inset-0 -z-10">
             <Image src={heroImage} alt="" fill preload sizes="100vw" className="object-cover" />
@@ -104,7 +110,7 @@ export function PageHero({
         {bookingBox ? (
           <div id="book" className="mt-8 scroll-mt-28 text-ink">
             <Suspense fallback={<div className="h-48 rounded-2xl bg-fog/90" />}>
-              <SiteBookingBox sticky />
+              <SiteBookingBox initial={bookingInitial} sticky />
             </Suspense>
           </div>
         ) : null}

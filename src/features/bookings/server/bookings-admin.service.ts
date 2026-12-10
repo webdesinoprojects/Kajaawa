@@ -168,6 +168,7 @@ export async function getBooking(user: SessionUser, rawRef: string): Promise<Adm
       updatedAt: true,
       payments: { orderBy: { createdAt: "asc" } },
       emails: { orderBy: { createdAt: "asc" } },
+      customer: { select: { email: true, name: true, phone: true, createdAt: true, lastLoginAt: true, _count: { select: { bookings: true } } } },
     },
   });
   if (!b) throw ApiError.notFound("No booking with this reference.");
@@ -189,6 +190,16 @@ export async function getBooking(user: SessionUser, rawRef: string): Promise<Adm
     notes: b.notes,
     adminNote: b.adminNote,
     statusNote: b.statusNote,
+    account: b.customer
+      ? {
+          email: b.customer.email,
+          name: b.customer.name,
+          phone: b.customer.phone,
+          since: b.customer.createdAt.toISOString(),
+          lastLoginAt: b.customer.lastLoginAt?.toISOString() ?? null,
+          bookings: b.customer._count.bookings,
+        }
+      : null,
     details: {
       service: d.service,
       return: d.return,

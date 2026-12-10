@@ -8,7 +8,7 @@
  */
 import type { FromPrice } from "@/features/experiences/pricing";
 import { ArrowRightIcon } from "@/ui/icons";
-import { formatInr, plural, savingPercent } from "../format";
+import { formatPrice as formatInr, plural, savingPercent } from "../format";
 import { bookOrEnquire, usePackageSelection } from "./selection-store";
 import { SmoothAnchor } from "./smooth-anchor";
 
@@ -65,15 +65,15 @@ export function PriceTicket({ from, packageCount }: { from: FromPrice; packageCo
           </span>
         )}
         {picked ? (
-          <a href="#enquiry" onClick={bookOrEnquire} data-book-online={picked.total != null ? "" : undefined} className={BUTTON}>
-            Book now
+          <a href="#enquiry" onClick={bookOrEnquire} data-book-online={picked.bookable ? "" : undefined} className={BUTTON}>
+            {picked.bookable ? "Book now" : "Send query"}
             <span className={ARROW}>
               <ArrowRightIcon />
             </span>
           </a>
         ) : (
           <SmoothAnchor href="#packages" className={BUTTON}>
-            Book now
+            Select package
             <span className={ARROW}>
               <ArrowRightIcon />
             </span>

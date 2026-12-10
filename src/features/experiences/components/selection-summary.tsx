@@ -6,7 +6,7 @@
  * lowest price.
  */
 import type { FromPrice } from "@/features/experiences/pricing";
-import { formatInr } from "../format";
+import { formatPrice as formatInr } from "../format";
 import { usePackageSelection } from "./selection-store";
 
 export function SelectionSummary({ experienceTitle, from }: { experienceTitle: string; from: FromPrice }) {

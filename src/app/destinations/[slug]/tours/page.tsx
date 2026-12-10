@@ -115,7 +115,7 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
       />
 
       {popular.length ? (
-        <section aria-labelledby="popular-title" className="flex flex-col gap-10 pt-20 pb-20 md:pt-24 md:pb-28">
+        <section aria-labelledby="popular-title" className="flex flex-col gap-10 pt-12 pb-12 md:pt-14 md:pb-16">
           <Rail label={`Popular ${name} tours`} heading={{ id: "popular-title", title: `Popular ${name} tours` }}>
             {popular.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
@@ -126,7 +126,7 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
         </section>
       ) : null}
 
-      <section id="tours" aria-labelledby="tours-title" className="scroll-mt-28 bg-cloud pt-20 pb-24 md:scroll-mt-36 md:pt-28 md:pb-32">
+      <section id="tours" aria-labelledby="tours-title" className="scroll-mt-28 bg-cloud pt-12 pb-14 md:scroll-mt-36 md:pt-16 md:pb-18">
         <div className="wrap pb-8">
           <h2 id="tours-title" className="font-display text-title font-bold tracking-[-0.03em]">
             {name} tour packages
@@ -136,7 +136,7 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
       </section>
 
       {experiences.length ? (
-        <section id="experiences" aria-labelledby="experiences-title" className="flex scroll-mt-28 md:scroll-mt-36 flex-col gap-10 pt-24 pb-20 md:pt-32 md:pb-28">
+        <section id="experiences" aria-labelledby="experiences-title" className="flex scroll-mt-28 md:scroll-mt-36 flex-col gap-10 pt-14 pb-12 md:pt-18 md:pb-16">
           <Rail label={`Top ${name} experiences`} heading={{ id: "experiences-title", title: `Top ${name} experiences`, action: <SmoothAnchor href="#tours" className="inline-flex shrink-0 items-center font-display font-semibold whitespace-nowrap underline decoration-mandarin decoration-2 underline-offset-[6px]">
                 See all
               </SmoothAnchor> }}>
@@ -154,7 +154,7 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
       <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={destination.reviews} />
 
       {destination.info ? (
-        <section aria-labelledby="info-title" className="bg-cloud py-20 md:py-28">
+        <section aria-labelledby="info-title" className="bg-cloud py-12 md:py-16">
           <div className="flex flex-col gap-10">
             <SectionHead id="info-title" title={`Important information about ${name}`} />
             <div className="wrap">
@@ -165,7 +165,7 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
       ) : null}
 
       {itineraries.length ? (
-        <section aria-labelledby="itineraries-title" className="flex flex-col gap-10 pt-20 md:pt-28">
+        <section aria-labelledby="itineraries-title" className="flex flex-col gap-10 pt-12 md:pt-16">
           <Rail label={`${name} travel itineraries`} heading={{ id: "itineraries-title", title: `${name} travel itineraries` }}>
             {itineraries.map((it) => (
               <div key={it.title} className="w-[80vw] max-w-[21rem] shrink-0 snap-start sm:w-[21rem]">
@@ -177,7 +177,7 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
       ) : null}
 
       {destination.guides.length ? (
-        <section aria-labelledby="guides-title" className="flex flex-col gap-10 py-20 md:py-28">
+        <section aria-labelledby="guides-title" className="flex flex-col gap-10 py-12 md:py-16">
           <Rail label={`${name} travel guide`} heading={{ id: "guides-title", title: `${name} travel guide`, action: seeAll(`${overview}#handbook`, "See all") }}>
             {destination.guides.map((g) => (
               <div key={g.title} className={RAIL_ITEM}>
@@ -188,7 +188,7 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
         </section>
       ) : null}
 
-      <section aria-labelledby="recommended-title" className="flex flex-col gap-10 pb-20 md:pb-28">
+      <section aria-labelledby="recommended-title" className="flex flex-col gap-10 pb-12 md:pb-16">
         <Rail label={`Recommended ${name} tours`} heading={{ id: "recommended-title", title: `Recommended ${name} tours` }}>
           {recommended.map((l) => (
             <div key={l.id} className={RAIL_ITEM}>
@@ -205,7 +205,7 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
       <WhyChoose why={destination.why} />
 
       {tagGroups.length ? (
-        <div className="wrap py-20 md:py-24">
+        <div className="wrap py-12 md:py-14">
           <TagGroups groups={tagGroups} title={`More from ${name}`} />
         </div>
       ) : null}

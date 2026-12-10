@@ -12,8 +12,8 @@ export async function CabServicesSection() {
   if (!routes.length) return null;
 
   return (
-    <section id="cabs" aria-labelledby="cabs-title" className="scroll-mt-24 bg-ink py-24 text-cloud md:py-36">
-      <div className="wrap flex flex-col gap-14 md:gap-20">
+    <section id="cabs" aria-labelledby="cabs-title" className="scroll-mt-24 bg-ink py-14 text-cloud md:py-20">
+      <div className="wrap flex flex-col gap-10 md:gap-12">
         <h2
           id="cabs-title"
           data-motion="lines"

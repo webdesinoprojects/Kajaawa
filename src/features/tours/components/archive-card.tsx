@@ -3,6 +3,7 @@ import type { TourListCard } from "../server/tours.service";
 import { ArrowRightIcon, ArrowUpRightIcon, ClockIcon } from "@/ui/icons";
 import { LEAF } from "@/ui/shape";
 import { includeIcon } from "./include-icons";
+import { EnquireLink } from "./enquire-link";
 import { RippleTile } from "./tour-card";
 
 /** One card of the "Our Tours" listing, built from the tour itself. Button labels are the listing's own. */
@@ -69,13 +70,13 @@ export function ArchiveCard({
         ) : null}
 
         <div className="mt-auto grid grid-cols-2 gap-2 pt-1">
-          <a
-            href={`${href}#enquiry`}
+          <EnquireLink
+            title={card.title}
             className="inline-flex items-center justify-center gap-2 rounded-full bg-mandarin px-4 py-2.5 font-display text-[0.95rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px"
           >
             {labels.query}
             <ArrowRightIcon className="text-[0.95rem]" />
-          </a>
+          </EnquireLink>
           <a
             href={href}
             className="inline-flex items-center justify-center gap-2 rounded-full border border-ink/20 px-4 py-2.5 font-display text-[0.95rem] font-semibold transition-colors hover:border-ink hover:bg-ink hover:text-fog"

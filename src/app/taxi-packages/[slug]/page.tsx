@@ -80,7 +80,7 @@ export default async function TaxiPackagePage({ params }: PageProps<"/taxi-packa
         <PackageGallery title={p.title} photos={p.gallery.length ? p.gallery : [p.cover]} />
 
         <div className="pt-4">
-          <PackageBooking slug={p.slug} title={p.title} badge={durationBadge(p)} start={p.start} options={options} settings={fares.settings}>
+          <PackageBooking slug={p.slug} title={p.title} badge={durationBadge(p)} start={p.start} options={options} settings={fares.settings} onlineBooking={p.onlineBooking}>
             <section aria-labelledby="about-title" className="flex flex-col gap-4">
               <h2 id="about-title" className="font-display text-[1.6rem] font-bold tracking-[-0.02em]">
                 About this package
@@ -150,7 +150,7 @@ export default async function TaxiPackagePage({ params }: PageProps<"/taxi-packa
       </div>
 
       {more.length ? (
-        <section aria-labelledby="more-title" className="flex flex-col gap-8 pt-24 pb-24 md:pt-32 md:pb-32">
+        <section aria-labelledby="more-title" className="flex flex-col gap-8 pt-14 pb-14 md:pt-18 md:pb-18">
           <div className="wrap">
             <h2 id="more-title" className="font-display text-title font-bold tracking-[-0.03em]">
               More {home} packages
@@ -158,14 +158,14 @@ export default async function TaxiPackagePage({ params }: PageProps<"/taxi-packa
           </div>
           <Rail label={`More ${home} packages`}>
             {more.map((o) => (
-              <div key={o.slug} className="w-[72vw] max-w-[18rem] shrink-0 snap-start sm:w-[17.5rem]">
+              <div key={o.slug} className="w-[41vw] max-w-[12rem] shrink-0 snap-start sm:w-[17.5rem] sm:max-w-none">
                 <PackageCard pkg={o} from={packageFrom(o)} />
               </div>
             ))}
           </Rail>
         </section>
       ) : (
-        <div className="pb-24" />
+        <div className="pb-14" />
       )}
     </SiteShell>
   );

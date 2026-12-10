@@ -21,18 +21,25 @@ export type CheckoutResult =
       fields: Record<string, string>;
       /** True when nothing was booked, so the next try needs a new submission id. */
       newAttempt: boolean;
+      /** The customer isn't logged in any more (401): the form asks for the email code again. */
+      needsLogin?: boolean;
     };
 
 export const newSubmissionId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}`);
 
 const failed = (message: string, newAttempt: boolean, fields: Record<string, string> = {}): CheckoutResult => ({ kind: "failed", message, newAttempt, fields });
 
-export async function startCheckout(body: unknown): Promise<CheckoutResult> {
+/**
+ * `url`: `POST /api/bookings/` makes the booking; `/api/account/bookings/<ref>/pay/` is
+ * "Pay now" for a booking already held (My bookings). Both answer the same way.
+ */
+export async function startCheckout(body: unknown, url = "/api/bookings/"): Promise<CheckoutResult> {
   try {
-    const res = await fetch("/api/bookings/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const json = (await res.json().catch(() => null)) as BookingReply | null;
     if (!res.ok || !json?.ok) {
       const error = json && !json.ok ? json.error : null;
+      if (res.status === 401) return { kind: "failed", message: "Please verify your email again: we'll send you a new code.", fields: {}, newAttempt: true, needsLogin: true };
       return failed(error?.message ?? "Something went wrong. Please try again, or call us.", true, error?.fields ?? {});
     }
     const booking = json.data;

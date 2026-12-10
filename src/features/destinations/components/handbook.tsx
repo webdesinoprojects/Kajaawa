@@ -20,7 +20,7 @@ export function Handbook({ name, guides }: { name: string; guides: Guide[] }) {
   const go = (step: number) => setIndex((i) => (i + step + guides.length) % guides.length);
 
   return (
-    <section id="handbook" aria-labelledby="handbook-title" className="wrap scroll-mt-28 md:scroll-mt-36 flex flex-col gap-10 pt-24 md:pt-32">
+    <section id="handbook" aria-labelledby="handbook-title" className="wrap scroll-mt-28 md:scroll-mt-36 flex flex-col gap-10 pt-14 md:pt-18">
       <h2 id="handbook-title" className="font-display text-title font-bold tracking-[-0.03em]">
         {name} handbook
       </h2>

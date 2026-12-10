@@ -1,0 +1,109 @@
+import type { ReactNode } from "react";
+import type { Experience } from "@/content/experiences/schema";
+import { EnquiryDialog } from "@/features/enquiry/components/enquiry-dialog";
+import { EnquirySection } from "@/features/enquiry/components/enquiry-section";
+import { BookingDockButton } from "@/features/experiences/components/booking-dock-button";
+import { ExperienceGallery } from "@/features/experiences/components/experience-gallery";
+import { ExperienceHero } from "@/features/experiences/components/experience-hero";
+import { ExperienceReviews } from "@/features/experiences/components/experience-reviews";
+import { ExperienceFaq, GoodToKnow, Inclusions, KeyFacts, Overview } from "@/features/experiences/components/experience-sections";
+import { PackagePicker, type TourBookingInfo } from "@/features/experiences/components/package-picker";
+import { PriceTicket } from "@/features/experiences/components/price-ticket";
+import { SectionNav, type SectionLink } from "@/features/experiences/components/section-nav";
+import { SelectionSummary } from "@/features/experiences/components/selection-summary";
+import { StickyTicket } from "@/features/experiences/components/sticky-ticket";
+import { TagGroups } from "@/features/experiences/components/tag-groups";
+import { fromPrice } from "@/features/experiences/pricing";
+import { SiteShell } from "@/features/site-chrome/components/site-shell";
+import { JsonLd } from "@/ui/json-ld";
+
+/**
+ * The page every tour and every experience uses (client decision, 10 Dec 2026: one design,
+ * one address style, /tours/<slug>/). `tour` is set when the page is a tour: its "Book now"
+ * opens the tour booking (30% advance) instead of the experience booking (paid in full).
+ */
+export function ExperiencePageView({
+  experience,
+  crumbs,
+  related,
+  tagGroups,
+  tour,
+  enquiry,
+  jsonLd,
+}: {
+  experience: Experience;
+  crumbs: { label: string; href: string }[];
+  /** The rail of similar tours / experiences under the page, already built. */
+  related?: ReactNode;
+  tagGroups: { title: string; links: { label: string; href: string }[] }[];
+  tour?: TourBookingInfo;
+  enquiry: { title: string; context?: { tourSlug: string; adultsMax?: number; childrenMax?: number } };
+  jsonLd: object;
+}) {
+  const from = fromPrice(experience);
+  return (
+    <SiteShell section={tour ? "/tours/" : "/destinations/"} dockAction={<BookingDockButton />} enquiry={false} taxiLinks={Boolean(tour)}>
+      <ExperienceHero experience={experience} crumbs={crumbs} />
+      <ExperienceGallery photos={experience.gallery} title={experience.title} />
+      <KeyFacts facts={experience.facts} />
+      <SectionNav links={sectionLinks(experience)} />
+
+      {/*
+        Price ticket: desktop only (lg up), pinned in a right-hand column for the whole
+        content (overview → FAQ). Once a package is picked the ticket shows it, with "Book now".
+      */}
+      <div className="relative">
+        <StickyTicket>
+          <PriceTicket from={from} packageCount={experience.packages.length} />
+        </StickyTicket>
+
+        <div className="wrap py-10 md:py-14 lg:grid lg:grid-cols-12 lg:gap-10">
+          <div className="min-w-0 lg:col-span-7">
+            <Overview experience={experience} noun={tour ? "tour" : "experience"} />
+          </div>
+        </div>
+
+        <PackagePicker experienceSlug={experience.slug} experienceTitle={experience.title} packages={experience.packages} tour={tour} />
+
+        <div className="wrap py-12 md:py-16 lg:grid lg:grid-cols-12 lg:gap-10">
+          <div className="flex min-w-0 flex-col gap-12 md:gap-16 lg:col-span-7">
+            <Inclusions includes={experience.includes} excludes={experience.excludes} />
+            <GoodToKnow experience={experience} />
+            <ExperienceReviews rating={experience.rating} reviews={experience.reviews} />
+            <ExperienceFaq faqs={experience.faqs} />
+          </div>
+        </div>
+      </div>
+
+      {related}
+
+      {tagGroups.length ? (
+        <div className="wrap py-12 md:py-14">
+          <TagGroups groups={tagGroups} />
+        </div>
+      ) : null}
+
+      {/* The enquiry form opens as a popup from "Send query", "Request to book" and "Send Enquiry". */}
+      <EnquiryDialog title={enquiry.title}>
+        <EnquirySection title={enquiry.title} inDialog context={enquiry.context} summary={<SelectionSummary experienceTitle={experience.title} from={from} />} />
+      </EnquiryDialog>
+
+      <JsonLd data={jsonLd} />
+    </SiteShell>
+  );
+}
+
+/** Only sections this page actually has. */
+function sectionLinks(e: Experience): SectionLink[] {
+  const links: (SectionLink | false)[] = [
+    { id: "overview", label: "Overview" },
+    { id: "packages", label: "Packages" },
+    { id: "itinerary", label: "Itinerary" },
+    e.packages.some((p) => p.hotels.length > 0) && { id: "stays", label: "Stays" },
+    (e.includes.length > 0 || e.excludes.length > 0) && { id: "included", label: "What’s included" },
+    (e.importantInfo.length > 0 || e.notSuitableFor.length > 0 || Boolean(e.meetingPoint)) && { id: "know", label: "Good to know" },
+    (e.reviews.length > 0 || e.rating.count > 0) && { id: "reviews", label: "Reviews" },
+    e.faqs.length > 0 && { id: "faq", label: "FAQ" },
+  ];
+  return links.filter((l): l is SectionLink => Boolean(l));
+}

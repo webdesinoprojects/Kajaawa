@@ -17,7 +17,7 @@ export function TourCollections({ collections }: { collections: TourCollection[]
   const [active, setActive] = useState(collections[0]?.title ?? "");
 
   return (
-    <Tabs.Root value={active} onValueChange={setActive} className="flex flex-col gap-12">
+    <Tabs.Root value={active} onValueChange={setActive} className="flex flex-col gap-5 md:gap-6">
       <div className="wrap">
         <Tabs.List
           aria-label="Tour packages"
@@ -27,7 +27,7 @@ export function TourCollections({ collections }: { collections: TourCollection[]
             <Tabs.Trigger
               key={collection.title}
               value={collection.title}
-              className="shrink-0 rounded-full px-4 py-2.5 font-display text-[1.05rem] font-medium whitespace-nowrap text-moss transition-colors hover:text-ink data-[state=active]:bg-ink data-[state=active]:text-fog md:px-5 md:text-[1.2rem]"
+              className="shrink-0 rounded-full px-4 py-2 font-display text-[0.95rem] font-medium whitespace-nowrap text-moss transition-colors hover:text-ink data-[state=active]:bg-ink data-[state=active]:text-fog md:px-4 md:text-[1.05rem]"
             >
               {collection.title}
             </Tabs.Trigger>

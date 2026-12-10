@@ -112,6 +112,8 @@ export const tourSchema = z
       note: z.string().max(500).optional(),
       /** Button text; empty uses the site default. */
       enquireLabel: z.string().max(60).optional(),
+      /** Off: the page takes enquiries only (no "Book online"); for custom tours quoted by hand. */
+      onlineBooking: z.boolean().default(true),
     }),
     inclusions: z
       .object({

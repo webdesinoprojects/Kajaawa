@@ -33,6 +33,12 @@ export const servedPaths: ReadonlySet<string> = new Set<string>([
 ]);
 
 /**
+ * The customer's own pages (CUSTOMER_ACCOUNTS.md). Served by this app but kept apart from
+ * `servedPaths`, which feeds the sitemap: these are never listed or indexed.
+ */
+export const accountPaths: ReadonlySet<string> = new Set<string>(["/account/", "/account/login/", "/account/details/"]);
+
+/**
  * Tours, experiences, destinations and cab pages come from the database and can be added
  * at any time, so every /tours/<slug>/, /experiences/<slug>/, destination page and
  * /cars/<slug>/ path counts as served (the proxy 404s the ones that aren't published).
@@ -42,6 +48,7 @@ export const servedPaths: ReadonlySet<string> = new Set<string>([
  */
 export const isServedPath = (path: string) =>
   servedPaths.has(path) ||
+  accountPaths.has(path) ||
   movedLegacyPaths.has(path) ||
   isBlogPostPath(path) ||
   isTourPath(path) ||

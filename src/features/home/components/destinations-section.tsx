@@ -49,7 +49,7 @@ export async function DestinationsSection() {
   const groups: DestinationGroup[] = [...(await guideGroups(guideTitles)), ...rows];
 
   return (
-    <section aria-label="Destinations" className="flex flex-col gap-20 py-24 md:gap-28 md:py-32">
+    <section aria-label="Destinations" className="flex flex-col gap-12 py-14 md:gap-16 md:py-18">
       {groups.map((group, g) => (
         <Rail key={group.title} label={group.title} heading={{ id: `dest-group-${g}`, title: group.title }}>
           {group.items.map((item) => (

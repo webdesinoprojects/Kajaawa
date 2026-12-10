@@ -3,7 +3,7 @@ import { ADMIN_BASE, ADMIN_PATHS, ADMIN_SESSION_COOKIE } from "@/config/admin";
 import { legacyUrl } from "@/config/site";
 import { liveDestinationSections } from "@/content/destinations/slugs";
 import { PAGE_PATH_PATTERN } from "@/content/pages/categories";
-import { isServedPath, servedPaths } from "@/content/served-paths";
+import { accountPaths, isServedPath, servedPaths } from "@/content/served-paths";
 import { isLiveSlug, redirectFor, type RedirectTarget } from "@/server/content/live-slugs";
 import tourArchive from "@/content/tour-archive.json";
 import mediaManifest from "@/content/media-manifest.json";
@@ -61,7 +61,8 @@ async function isKnown(request: NextRequest, pathname: string): Promise<boolean>
   }
   const tour = pathname.match(/^\/tours\/([^/]+)\/?$/);
   // Tours live in the database; the proxy asks the app which are published.
-  if (tour) return isLiveSlug("tours", tour[1]!, internalOrigin(request));
+  // Experiences share this address style (/tours/<slug>/), so either kind counts.
+  if (tour) return (await isLiveSlug("tours", tour[1]!, internalOrigin(request))) || isLiveSlug("experiences", tour[1]!, internalOrigin(request));
   const cab = pathname.match(/^\/cars\/([^/]+)\/?$/);
   // Cab pages live in the database; the proxy asks the app which are published.
   if (cab) return isLiveSlug("cabs", cab[1]!, internalOrigin(request));
@@ -81,7 +82,7 @@ async function isKnown(request: NextRequest, pathname: string): Promise<boolean>
   // Those still in JSON are known here; those in the database (MOVE_PLAN.md) are asked about.
   if (/^\/[^/.]+\/?$/.test(pathname) || /^\/places\/[^/]+\/?$/.test(pathname)) {
     const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
-    if (path === "/feed/" || servedPaths.has(path)) return true;
+    if (path === "/feed/" || servedPaths.has(path) || accountPaths.has(path)) return true;
     return isLiveSlug("pages", path, internalOrigin(request));
   }
   const destination = pathname.match(/^\/destinations\/([^/]+)(?:\/([^/]+))?\/?$/);

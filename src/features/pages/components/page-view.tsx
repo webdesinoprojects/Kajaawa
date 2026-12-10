@@ -1,3 +1,4 @@
+import { taxiPageBox } from "@/content/cab-booking/taxi-pages";
 import Image from "next/image";
 import { FIXED_PAGE_CATEGORIES } from "@/content/pages/categories";
 import type { Page, PageBlock } from "@/content/pages/schema";
@@ -42,10 +43,11 @@ export async function PageView({ page }: { page: Page }) {
         crumb={page.title}
         heroImage={page.hero?.src ?? null}
         bookingBox={taxi}
+        bookingInitial={taxi ? taxiPageBox(page.path) : undefined}
         note={page.lastUpdated && `Last updated ${longDate(page.lastUpdated)}`}
       />
 
-      <article className="wrap flex flex-col gap-6 py-14 md:py-20">
+      <article className="wrap flex flex-col gap-6 py-10 md:py-12">
         {/* Company and legal pages are written in the Word-style editor; the others in blocks. */}
         {page.body ? <PostBody doc={page.body} /> : null}
         {blocks.map((block, i) => (

@@ -4,28 +4,47 @@
  */
 import Link from "next/link";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
-import { packageFrom, slabLabel } from "@/features/cab-booking/server/fare-engine";
+import {
+  packageFrom,
+  slabLabel,
+} from "@/features/cab-booking/server/fare-engine";
 import { formatInr } from "@/features/experiences/format";
 import { ArrowUpRightIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
 import { PackageCard } from "./package-card";
-import { PACKAGES_PATH, routeSearchHref } from "../search";
+import {
+  PACKAGES_PATH,
+  airportSearchHref,
+  hourlySearchHref,
+  routeSearchHref,
+} from "../search";
 
-export async function CabsOverview() {
-  const { routes, transfers, hourly, settings, packages } = (await getCabFares()).catalog;
-  const minFare = (fares: { fare: number }[]) => Math.min(...fares.map((f) => f.fare));
+export async function CabsOverview({ afterPackages }: { /** Shown between the sightseeing packages and the airport / hourly sections. */ afterPackages?: React.ReactNode } = {}) {
+  const { routes, transfers, hourly, settings, packages } = (
+    await getCabFares()
+  ).catalog;
+  const minFare = (fares: { fare: number }[]) =>
+    Math.min(...fares.map((f) => f.fare));
 
   return (
     <>
-      <section aria-labelledby="routes-title" className="wrap flex flex-col gap-8 pt-20 md:pt-28">
-        <h2 id="routes-title" className="font-display text-title font-bold tracking-[-0.03em]">
+      <section
+        aria-labelledby="routes-title"
+        className="wrap flex flex-col gap-8 pt-12 md:pt-16"
+      >
+        <h2
+          id="routes-title"
+          className="font-display text-title font-bold tracking-[-0.03em]"
+        >
           Popular outstation routes
         </h2>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {routes.map((r) => (
             <li key={r.id}>
               <Link
-                href={r.page ? `/cars/${r.page}/` : routeSearchHref(r.from, r.to)}
+                href={
+                  r.page ? `/cars/${r.page}/` : routeSearchHref(r.from, r.to)
+                }
                 className="group flex h-full flex-col gap-4 rounded-xl border border-ink/10 bg-fog p-5 transition-[border-color,translate] duration-300 ease-out-expo hover:-translate-y-px hover:border-ink/30"
               >
                 <span className="flex items-center justify-between gap-3">
@@ -40,7 +59,9 @@ export async function CabsOverview() {
                   </span>
                   <span className="flex flex-col items-end">
                     <span className="text-[0.75rem] text-moss">from</span>
-                    <span className="font-mono text-[1.15rem] font-semibold tabular-nums">{formatInr(Math.min(...r.fares.map((f) => f.oneWay)))}</span>
+                    <span className="font-mono text-[1.15rem] font-semibold tabular-nums">
+                      {formatInr(Math.min(...r.fares.map((f) => f.oneWay)))}
+                    </span>
                   </span>
                 </span>
               </Link>
@@ -50,21 +71,30 @@ export async function CabsOverview() {
       </section>
 
       {packages.length ? (
-        <section aria-labelledby="pk-title" className="flex flex-col gap-8 pt-20 md:pt-28">
+        <section
+          aria-labelledby="pk-title"
+          className="flex flex-col gap-8 pt-12 md:pt-16"
+        >
           <Rail
             label="Sightseeing taxi packages"
             heading={{
               id: "pk-title",
               title: "Sightseeing taxi packages",
               action: (
-                <Link href={PACKAGES_PATH} className="inline-flex shrink-0 items-center font-display font-semibold whitespace-nowrap underline decoration-mandarin decoration-2 underline-offset-[6px]">
-              See all
-            </Link>
+                <Link
+                  href={PACKAGES_PATH}
+                  className="inline-flex shrink-0 items-center font-display font-semibold whitespace-nowrap underline decoration-mandarin decoration-2 underline-offset-[6px]"
+                >
+                  See all
+                </Link>
               ),
             }}
           >
             {packages.map((p) => (
-              <div key={p.slug} className="w-[72vw] max-w-[18rem] shrink-0 snap-start sm:w-[17.5rem]">
+              <div
+                key={p.slug}
+                className="w-[41vw] max-w-[12rem] shrink-0 snap-start sm:w-[17.5rem] sm:max-w-none"
+              >
                 <PackageCard pkg={p} from={packageFrom(p)} />
               </div>
             ))}
@@ -72,43 +102,78 @@ export async function CabsOverview() {
         </section>
       ) : null}
 
-      <section className="wrap grid gap-16 pt-20 md:pt-28 lg:grid-cols-2 lg:gap-12">
+      {afterPackages}
+
+      <section className="wrap grid gap-10 pt-12 md:pt-16 lg:grid-cols-2 lg:gap-12">
         <div className="flex flex-col gap-6">
-          <h2 className="font-display text-title font-bold tracking-[-0.03em]">Airport transfers</h2>
+          <h2 className="font-display text-title font-bold tracking-[-0.03em]">
+            Airport transfers
+          </h2>
           <ul className="flex flex-col border-b border-ink/12">
             {transfers.map((t) => (
-              <li key={t.id} className="flex items-center justify-between gap-4 border-t border-ink/12 py-4">
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="font-medium">
-                    {t.airport} ⇄ {t.area}
+              <li key={t.id} className="border-t border-ink/12">
+                <Link
+                  href={airportSearchHref("from", t.airport, t.area)}
+                  className="group flex items-center justify-between gap-4 py-4 transition-colors hover:text-river"
+                >
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="font-medium">
+                      {t.airport} ⇄ {t.area}
+                    </span>
+                    <span className="text-[0.85rem] text-moss">
+                      {t.distanceKm} km · {t.duration}
+                    </span>
                   </span>
-                  <span className="text-[0.85rem] text-moss">
-                    {t.distanceKm} km · {t.duration}
+                  <span className="flex shrink-0 flex-col items-end">
+                    <span className="text-[0.72rem] text-moss">from</span>
+                    <span className="font-mono font-semibold whitespace-nowrap tabular-nums">
+                      {formatInr(
+                        Math.min(
+                          ...t.fares.flatMap((f) =>
+                            [f.pickup, f.drop].filter((n): n is number => !!n),
+                          ),
+                        ),
+                      )}
+                    </span>
                   </span>
-                </span>
-                <span className="flex shrink-0 flex-col items-end">
-                  <span className="text-[0.72rem] text-moss">from</span>
-                  <span className="font-mono font-semibold whitespace-nowrap tabular-nums">{formatInr(Math.min(...t.fares.flatMap((f) => [f.pickup, f.drop].filter((n): n is number => !!n))))}</span>
-                </span>
+                </Link>
               </li>
             ))}
           </ul>
         </div>
         <div className="flex flex-col gap-6">
-          <h2 className="font-display text-title font-bold tracking-[-0.03em]">Hourly rentals</h2>
+          <h2 className="font-display text-title font-bold tracking-[-0.03em]">
+            Hourly rentals
+          </h2>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[...hourly]
               .sort((a, b) => a.hours - b.hours)
               .map((h) => (
-                <li key={h.id} className="flex flex-col gap-2 rounded-xl bg-cloud p-4">
-                  <span className="font-display text-[1.05rem] font-semibold">{slabLabel(h)}</span>
-                  <span className="text-[0.85rem] text-moss">
-                    from <span className="font-mono font-semibold text-ink tabular-nums">{formatInr(minFare(h.fares))}</span>
-                  </span>
+                <li key={h.id}>
+                  <Link
+                    href={hourlySearchHref(
+                      settings.hourlyCities[0] ?? "",
+                      h.id,
+                    )}
+                    className="flex h-full flex-col gap-2 rounded-xl bg-cloud p-4 transition-colors hover:bg-ink/8"
+                  >
+                    <span className="font-display text-[1.05rem] font-semibold">
+                      {slabLabel(h)}
+                    </span>
+                    <span className="text-[0.85rem] text-moss">
+                      from{" "}
+                      <span className="font-mono font-semibold text-ink tabular-nums">
+                        {formatInr(minFare(h.fares))}
+                      </span>
+                    </span>
+                  </Link>
                 </li>
               ))}
           </ul>
-          <p className="text-[0.92rem] text-moss">Available in {settings.hourlyCities.join(" and ")}. Choose the Hourly tab above to see every cab.</p>
+          <p className="text-[0.92rem] text-moss">
+            Available in {settings.hourlyCities.join(" and ")}. Choose the
+            Hourly tab above to see every cab.
+          </p>
         </div>
       </section>
     </>

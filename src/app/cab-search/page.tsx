@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 export default function CabSearchPage({ searchParams }: PageProps<"/cab-search">) {
   return (
     <SiteShell section="/cars/" dockAction={null}>
-      <div className="wrap pt-[calc(var(--header-h)+1.5rem)] pb-24 md:pt-[calc(var(--header-h)+3rem)] md:pb-32">
+      <div className="wrap pt-[calc(var(--header-h)+1.5rem)] pb-14 md:pt-[calc(var(--header-h)+3rem)] md:pb-18">
         <h1 className="sr-only">Search cabs</h1>
         <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-cloud" />}>
           <Results searchParams={searchParams} />
@@ -142,7 +142,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
         preselect={q.service === "outstation" ? q.vehicle : undefined}
       />
       {detail && routeDetail ? (
-        <div className="flex flex-col gap-16 pt-16 md:pt-24">
+        <div className="flex flex-col gap-10 pt-16 md:pt-14">
           <article>
             <CabBlocks blocks={body} />
           </article>

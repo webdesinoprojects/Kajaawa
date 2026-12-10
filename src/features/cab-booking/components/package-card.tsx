@@ -11,7 +11,7 @@ import { packagePath } from "../search";
 
 export const durationBadge = (p: Pick<TaxiPackage, "days" | "nights">) => (p.nights ? `${p.nights}N / ${p.days}D` : `${p.days} Day${p.days > 1 ? "s" : ""}`);
 
-export function PackageCard({ pkg, from, sizes = "(min-width: 640px) 280px, 72vw" }: { pkg: TaxiPackage; from: number; sizes?: string }) {
+export function PackageCard({ pkg, from, sizes = "(min-width: 640px) 280px, 46vw" }: { pkg: TaxiPackage; from: number; sizes?: string }) {
   return (
     <article className="group relative flex h-full flex-col gap-3">
       <div className="relative aspect-square overflow-hidden rounded-xl bg-cloud">

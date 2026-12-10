@@ -21,8 +21,8 @@ export function ArchiveGrid({ cards, perPage, loadMoreLabel }: { cards: ReactNod
   };
 
   return (
-    <div className="flex flex-col items-center gap-14">
-      <ul ref={list} className="grid w-full gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="flex flex-col items-center gap-10">
+      <ul ref={list} className="grid w-full gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((card, i) => (
           <li key={i} hidden={i >= visible} data-motion={i < perPage ? "rise" : undefined} className="min-w-0 motion-safe:animate-[fade-in_0.6s_var(--ease-out-expo)]">
             {card}

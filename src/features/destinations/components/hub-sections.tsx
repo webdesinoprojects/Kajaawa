@@ -33,7 +33,7 @@ export function SectionHead({ id, title, action }: { id: string; title: string; 
 export function Attractions({ name, slug, attractions, action }: { name: string; slug: string; attractions: Destination["attractions"]; action?: React.ReactNode }) {
   if (!attractions.length) return null;
   return (
-    <section id="attractions" aria-labelledby="attractions-title" className="scroll-mt-28 md:scroll-mt-36 flex flex-col gap-10 py-20 md:py-28">
+    <section id="attractions" aria-labelledby="attractions-title" className="scroll-mt-28 md:scroll-mt-36 flex flex-col gap-10 py-12 md:py-16">
       <SectionHead id="attractions-title" title={`Top attractions in ${name}`} action={action} />
       <div className="sm:wrap">
       <ol className="scrollbar-none relative flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-(--gutter-x) px-(--gutter-x) pb-1 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
@@ -64,7 +64,7 @@ export function HubReviews({ name, rating, reviewCount, reviews }: { name: strin
   if (!reviews.length) return null;
   const sorted = [...reviews].sort((a, b) => b.date.localeCompare(a.date));
   return (
-    <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-28 bg-river-deep py-20 text-fog md:scroll-mt-36 md:py-28">
+    <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-28 bg-river-deep py-12 text-fog md:scroll-mt-36 md:py-16">
       <div className="wrap grid gap-12 lg:grid-cols-12 lg:gap-10">
         <div className="flex flex-col gap-6 lg:col-span-4">
           <h2 id="reviews-title" className="font-display text-title font-bold tracking-[-0.03em]">
@@ -142,7 +142,7 @@ export function GuideCard({ guide }: { guide: Destination["guides"][number] }) {
 export function FaqWithCallback({ title, faqs, callback }: { title: string; faqs: Destination["faqs"]; callback: Destination["callback"] }) {
   if (!faqs.length && !callback) return null;
   return (
-    <section aria-labelledby="faq-title" className="py-20 md:py-28">
+    <section aria-labelledby="faq-title" className="py-12 md:py-16">
       <div className="wrap grid gap-12 lg:grid-cols-12 lg:gap-10">
         <div className="flex flex-col gap-8 lg:col-span-8">
           <h2 id="faq-title" className="font-display text-title font-bold tracking-[-0.03em]">
@@ -208,7 +208,7 @@ export function Nearby({
   if (!nearby.length) return null;
   if (variant === "arches") return <NearbyArches nearby={nearby} title={title} />;
   return (
-    <section aria-labelledby="nearby-title" className="flex flex-col gap-10 py-20 md:py-28">
+    <section aria-labelledby="nearby-title" className="flex flex-col gap-10 py-12 md:py-16">
       <SectionHead id="nearby-title" title={title} />
       <div className="wrap">
         {/* Phones and tablets: list. */}
@@ -242,7 +242,7 @@ export function Nearby({
 function NearbyArches({ nearby, title }: { nearby: Destination["nearby"]; title: string }) {
   if (!nearby.length) return null;
   return (
-    <section aria-labelledby="nearby-title" className="flex flex-col gap-10 py-20 md:py-28">
+    <section aria-labelledby="nearby-title" className="flex flex-col gap-10 py-12 md:py-16">
       <SectionHead id="nearby-title" title={title} />
       <div className="md:wrap">
       <ul className="scrollbar-none relative flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-(--gutter-x) px-(--gutter-x) pb-1 md:grid md:grid-cols-5 md:overflow-visible md:px-0 md:pb-0">
@@ -274,7 +274,7 @@ const WHY_ICONS = [HeadsetIcon, CarIcon, WalletIcon, ShieldCheckIcon];
 export function WhyChoose({ why }: { why: Destination["why"] }) {
   if (!why.length) return null;
   return (
-    <section aria-labelledby="why-title" className="bg-cloud py-20 md:py-28">
+    <section aria-labelledby="why-title" className="bg-cloud py-12 md:py-16">
       <div className="flex flex-col gap-12">
         <SectionHead id="why-title" title="Planned by people who live here" />
         <div className="sm:wrap">

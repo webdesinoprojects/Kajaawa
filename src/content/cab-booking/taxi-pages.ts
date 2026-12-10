@@ -1,0 +1,18 @@
+import type { BoxInitial } from "@/features/cab-booking/components/booking-box";
+
+/**
+ * How the booking box opens on the taxi pages carried over from the old site (the
+ * "Our Taxi Service" links above the footer). Like a cab page's route, a link to one
+ * of them lands on a box that already knows the place. A page that names one place
+ * (Shillong Taxi Service) fills only that one, so the visitor adds where they go;
+ * a page that names a trip (Guwahati to Shillong, Shillong airport) fills both ends.
+ * Names must match the cities and airports in the fares (Admin → Cab fares).
+ */
+const BOXES: Record<string, BoxInitial> = {
+  "/shillong-taxi/": { tab: "outstation", trip: "oneway", from: "Shillong" },
+  "/shillong-airport-taxi/": { tab: "airport", dir: "from", from: "Shillong Airport (Umroi)", to: "Shillong" },
+  "/shillong-sightseeing-taxi/": { tab: "sightseeing", loc: "shillong" },
+  "/guwahati-to-shillong-cabs/": { tab: "outstation", trip: "oneway", from: "Guwahati", to: "Shillong" },
+};
+
+export const taxiPageBox = (path: string): BoxInitial | undefined => BOXES[path];

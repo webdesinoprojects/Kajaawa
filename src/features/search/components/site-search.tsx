@@ -10,7 +10,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CrossIcon, SearchIcon } from "@/ui/icons";
+import { ArrowRightIcon, CrossIcon, SearchIcon } from "@/ui/icons";
 import { useBackToClose } from "@/ui/use-back-to-close";
 import type { SearchEntry, SearchKind } from "../server/search-index";
 
@@ -78,9 +78,29 @@ function loadIndex(): Promise<Prepared[]> {
   return cache;
 }
 
-export function SiteSearch() {
+/** Start loading the list early (idle, hover, focus) so the drawer opens with results ready. */
+const preload = () => void loadIndex().catch(() => {});
+
+/**
+ * The drawer shows one group at a time. The first group is the default; while the visitor has
+ * not picked one, typing jumps to the first group that has matches.
+ */
+const GROUPS: { id: string; label: string; kinds: SearchKind[]; empty: string }[] = [
+  { id: "destinations", label: "Destinations", kinds: ["Destination", "Attraction", "Place"], empty: "destinations and places" },
+  { id: "tours", label: "Tours", kinds: ["Tour"], empty: "tours" },
+  { id: "cabs", label: "Cabs", kinds: ["Cab", "Taxi package"], empty: "cabs and taxi packages" },
+  { id: "experiences", label: "Experiences", kinds: ["Experience"], empty: "experiences" },
+  { id: "guides", label: "Guides & blog", kinds: ["Guide", "Blog"], empty: "guides and articles" },
+];
+const PREVIEW = 8; // how many to show before the visitor types
+
+export function SiteSearch({ variant = "icon" }: { variant?: "icon" | "bar" }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+    idle(preload);
+  }, []);
   // Phone Back closes the drawer instead of leaving the page.
   useBackToClose(open, () => setOpen(false));
   // A result was opened: close once the new page is showing.
@@ -92,12 +112,28 @@ export function SiteSearch() {
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger
-        aria-label="Search the site"
-        className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-xl transition-colors hover:bg-ink/8 max-[359px]:size-8 max-[359px]:text-lg"
-      >
-        <SearchIcon />
-      </Dialog.Trigger>
+      {variant === "bar" ? (
+        // A wide search bar for the home page: looks like a text box, opens the same drawer.
+        <Dialog.Trigger
+          aria-label="Search the site"
+          onPointerEnter={preload}
+          onFocus={preload}
+          className="group flex h-12 w-full min-w-0 cursor-pointer items-center gap-3 rounded-full border border-ink/15 bg-white/80 pr-1.5 pl-4 text-left shadow-[0_8px_24px_-14px_rgb(8_44_41/0.35)] transition-colors hover:border-river focus-visible:border-river"
+        >
+          <SearchIcon className="shrink-0 text-xl text-moss" />
+          <span className="min-w-0 flex-1 truncate text-[0.95rem] text-moss/80">Search destinations, tours, cabs…</span>
+          <span className="grid h-9 shrink-0 place-items-center rounded-full bg-ink px-4 font-display text-[0.85rem] font-semibold text-fog transition-colors group-hover:bg-river">
+            Search
+          </span>
+        </Dialog.Trigger>
+      ) : (
+        <Dialog.Trigger
+          aria-label="Search the site"
+          className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-xl transition-colors hover:bg-ink/8 max-[399px]:size-9 max-[359px]:size-8 max-[359px]:text-lg"
+        >
+          <SearchIcon />
+        </Dialog.Trigger>
+      )}
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[60] bg-river-deep/55 backdrop-blur-[2px] motion-safe:animate-[fade-in_0.3s_var(--ease-out-expo)]" />
         <Dialog.Content
@@ -117,6 +153,7 @@ function Panel({ current, onClose }: { current: string; onClose: () => void }) {
   const [items, setItems] = useState<Prepared[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<string | null>(null); // a group the visitor chose
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
 
@@ -131,14 +168,34 @@ function Panel({ current, onClose }: { current: string; onClose: () => void }) {
     };
   }, []);
 
-  const results = useMemo(() => (items ? rank(items, query) : []), [items, query]);
-  const suggestions = useMemo(() => (items ? items.filter((i) => i.k === "Destination") : []), [items]);
-  const shown = query.trim() ? results : suggestions;
+  const hasQuery = query.trim().length > 0;
+  const results = useMemo(() => (items && hasQuery ? rank(items, query) : []), [items, query, hasQuery]);
+  const counts = useMemo(
+    () => GROUPS.map((g) => results.filter((r) => g.kinds.includes(r.k)).length),
+    [results],
+  );
+  // Until the visitor picks a group, show the first one that has matches.
+  const autoId = GROUPS[Math.max(0, counts.findIndex((n) => n > 0))].id;
+  const group = GROUPS.find((g) => g.id === (picked ?? (hasQuery ? autoId : GROUPS[0].id))) ?? GROUPS[0];
+  const groupIndex = GROUPS.indexOf(group);
+
+  const shown = useMemo(() => {
+    if (!items) return [];
+    if (hasQuery) return results.filter((r) => group.kinds.includes(r.k));
+    // Nothing typed yet: the group's own list (all destinations, the first few of the rest).
+    const own = items.filter((i) => group.kinds.includes(i.k));
+    return group.id === "destinations" ? own.filter((i) => i.k === "Destination") : own.slice(0, PREVIEW);
+  }, [items, results, group, hasQuery]);
 
   const go = (url: string) => {
     if (url === current) return onClose();
     // Replace the drawer's history entry, so Back from the result returns to this page.
     router.replace(url);
+  };
+
+  const choose = (id: string) => {
+    setPicked(id);
+    setActive(0);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -154,61 +211,96 @@ function Panel({ current, onClose }: { current: string; onClose: () => void }) {
   };
 
   return (
-    <div className="wrap flex min-h-0 flex-col py-4 md:py-6">
-      <div className="flex items-center gap-3">
-        <Dialog.Title className="sr-only">Search</Dialog.Title>
-        <label className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-ink/15 bg-white/70 px-4 focus-within:border-river">
-          <SearchIcon className="shrink-0 text-xl text-moss" />
-          <input
-            autoFocus
-            type="search"
-            enterKeyHint="go"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setActive(0);
-            }}
-            onKeyDown={onKeyDown}
-            placeholder="Search destinations, tours, cabs…"
-            aria-label="Search the site"
-            aria-controls="site-search-results"
-            aria-activedescendant={shown[active] ? `site-search-${active}` : undefined}
-            className="h-13 min-w-0 flex-1 bg-transparent text-[1.05rem] outline-none placeholder:text-moss/70 [&::-webkit-search-cancel-button]:hidden"
-          />
-        </label>
-        <Dialog.Close aria-label="Close search" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-ink/8 text-lg transition-colors hover:bg-ink hover:text-fog">
-          <CrossIcon />
-        </Dialog.Close>
-      </div>
+    <div className="wrap flex min-h-0 flex-col py-4 md:py-5">
+      <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-col">
+        <div className="flex items-center gap-3">
+          <Dialog.Title className="sr-only">Search</Dialog.Title>
+          <label className="flex min-w-0 flex-1 items-center gap-3 rounded-full border border-ink/15 bg-white/70 px-4 focus-within:border-river">
+            <SearchIcon className="shrink-0 text-lg text-moss" />
+            <input
+              autoFocus
+              type="search"
+              enterKeyHint="go"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActive(0);
+              }}
+              onKeyDown={onKeyDown}
+              placeholder="Search destinations, tours, cabs…"
+              aria-label="Search the site"
+              aria-controls="site-search-results"
+              aria-activedescendant={shown[active] ? `site-search-${active}` : undefined}
+              className="h-11 min-w-0 flex-1 bg-transparent text-[1rem] outline-none placeholder:text-moss/70 [&::-webkit-search-cancel-button]:hidden"
+            />
+          </label>
+          <Dialog.Close aria-label="Close search" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-ink/8 text-base transition-colors hover:bg-ink hover:text-fog">
+            <CrossIcon />
+          </Dialog.Close>
+        </div>
 
-      <div className="mt-4 min-h-0 overflow-y-auto overscroll-contain scrollbar-none">
-        {failed ? (
-          <p className="py-6 text-moss">Search isn&apos;t available right now. Please try again.</p>
-        ) : !items ? (
-          <p className="py-6 text-moss">Loading…</p>
-        ) : query.trim() && !results.length ? (
-          <p className="py-6 text-moss">Nothing found for &ldquo;{query.trim()}&rdquo;.</p>
-        ) : (
-          <ul ref={listRef} id="site-search-results" role="listbox" aria-label="Results" className="flex flex-col">
-            {shown.map((r, i) => (
-              <li key={r.u} id={`site-search-${i}`} role="option" aria-selected={i === active}>
-                <a
-                  href={r.u}
-                  onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                    e.preventDefault();
-                    go(r.u);
-                  }}
-                  onMouseEnter={() => setActive(i)}
-                  className={`flex items-center justify-between gap-4 rounded-xl px-4 py-3 transition-colors ${i === active ? "bg-river/10" : ""}`}
-                >
-                  <span className="min-w-0 font-display text-[1rem] leading-snug font-semibold">{r.t}</span>
-                  <span className="shrink-0 text-[0.8rem] text-moss">{r.k}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+        <div role="tablist" aria-label="What to search" className="scrollbar-none -mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-1">
+          {GROUPS.map((g, i) => (
+            <button
+              key={g.id}
+              type="button"
+              role="tab"
+              aria-selected={g.id === group.id}
+              onClick={() => choose(g.id)}
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 font-display text-[0.875rem] font-medium whitespace-nowrap transition-colors ${
+                g.id === group.id ? "bg-ink text-fog" : "bg-ink/6 text-moss hover:bg-ink/12 hover:text-ink"
+              }`}
+            >
+              {g.label}
+              {hasQuery && items ? (
+                <span className={`text-[0.75rem] tabular-nums ${g.id === group.id ? "text-fog/70" : "text-moss/70"}`}>{counts[i]}</span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-3 min-h-0 overflow-y-auto overscroll-contain">
+          {failed ? (
+            <p className="py-6 text-moss">Search isn&apos;t available right now. Please try again.</p>
+          ) : !items ? (
+            <ul aria-label="Loading results" className="flex flex-col gap-2 py-1">
+              {[0, 1, 2, 3].map((n) => (
+                <li key={n} className="h-12 animate-pulse rounded-xl bg-ink/6" />
+              ))}
+            </ul>
+          ) : hasQuery && !shown.length ? (
+            <p className="py-6 text-moss">
+              No {group.empty} found for &ldquo;{query.trim()}&rdquo;.
+              {counts.some((n, i) => n > 0 && i !== groupIndex) ? " Try another tab above." : ""}
+            </p>
+          ) : (
+            <>
+              {!hasQuery ? <p className="label px-1 pb-1 text-moss">{group.id === "destinations" ? "All destinations" : `Popular ${group.label.toLowerCase()}`}</p> : null}
+              <ul ref={listRef} id="site-search-results" role="listbox" aria-label="Results" className="flex flex-col">
+                {shown.map((r, i) => (
+                  <li key={r.u} id={`site-search-${i}`} role="option" aria-selected={i === active}>
+                    <a
+                      href={r.u}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                        e.preventDefault();
+                        go(r.u);
+                      }}
+                      onMouseEnter={() => setActive(i)}
+                      className={`flex items-center justify-between gap-4 rounded-xl px-3 py-2.5 transition-colors ${i === active ? "bg-river/10" : ""}`}
+                    >
+                      <span className="min-w-0">
+                        <span className="block font-display text-[0.975rem] leading-snug font-semibold">{r.t}</span>
+                        {group.kinds.length > 1 ? <span className="block text-[0.78rem] text-moss">{r.k}</span> : null}
+                      </span>
+                      <ArrowRightIcon className={`shrink-0 text-base text-moss transition-opacity ${i === active ? "opacity-100" : "opacity-0"}`} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

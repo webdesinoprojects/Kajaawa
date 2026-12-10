@@ -110,7 +110,7 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
       />
 
       {top.length ? (
-        <section className="pt-20 md:pt-24">
+        <section className="pt-12 md:pt-14">
           <Rail label={`Top ${name} experiences`} heading={{ id: "top-exp-title", title: `Top ${name} experiences` }}>
             {top.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
@@ -122,7 +122,7 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
       ) : null}
 
       {/* Every thing to do, with sticky theme filters. */}
-      <section id="all" aria-labelledby="all-title" className="scroll-mt-28 bg-cloud pt-20 pb-24 md:scroll-mt-36 md:pt-28 md:pb-28">
+      <section id="all" aria-labelledby="all-title" className="scroll-mt-28 bg-cloud pt-12 pb-14 md:scroll-mt-36 md:pt-16 md:pb-16">
         <div className="wrap pb-6">
           <h2 id="all-title" className="font-display text-title font-bold tracking-[-0.03em]">
             Top things to do in {name}
@@ -132,7 +132,7 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
       </section>
 
       {popularTours.length ? (
-        <section className="pt-20 md:pt-28">
+        <section className="pt-12 md:pt-16">
           <Rail label={`Popular ${name} tours`} heading={{ id: "pop-title", title: `Popular ${name} tours`, action: seeAll(toursHref, "See all") }}>
             {popularTours.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
@@ -148,7 +148,7 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
       <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={destination.reviews} />
 
       {itineraries.length ? (
-        <section className="pt-20 md:pt-28">
+        <section className="pt-12 md:pt-16">
           <Rail label={`Best ${name} travel itineraries`} heading={{ id: "itin-title", title: `Best ${name} travel itineraries` }}>
             {itineraries.map((it) => (
               <div key={it.title} className="w-[80vw] max-w-[21rem] shrink-0 snap-start sm:w-[21rem]">
@@ -160,7 +160,7 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
       ) : null}
 
       {destination.info ? (
-        <section aria-labelledby="info-title" className="mt-20 bg-cloud py-20 md:mt-28 md:py-28">
+        <section aria-labelledby="info-title" className="mt-12 bg-cloud py-12 md:mt-16 md:py-16">
           <div className="wrap flex flex-col gap-10">
             <h2 id="info-title" className="font-display text-title font-bold tracking-[-0.03em]">
               Important information about {name}
@@ -171,7 +171,7 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
       ) : null}
 
       {destination.guides.length ? (
-        <section className="pt-20 md:pt-28">
+        <section className="pt-12 md:pt-16">
           <Rail label={`${name} travel guide`} heading={{ id: "guides-title", title: `${name} travel guide`, action: seeAll(`${overview}#handbook`, "See all") }}>
             {destination.guides.map((g) => (
               <div key={g.title} className={RAIL_ITEM}>
@@ -183,7 +183,7 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
       ) : null}
 
       {recommended.length ? (
-        <section className="pt-20 md:pt-28">
+        <section className="pt-12 md:pt-16">
           <Rail label={`Recommended things to do in ${name}`} heading={{ id: "rec-title", title: `Recommended things to do in ${name}` }}>
             {recommended.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
@@ -201,7 +201,7 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
       <WhyChoose why={destination.why} />
 
       {tagGroups.length ? (
-        <div className="wrap py-20 md:py-24">
+        <div className="wrap py-12 md:py-14">
           <TagGroups groups={tagGroups} title={`More from ${name}`} />
         </div>
       ) : null}

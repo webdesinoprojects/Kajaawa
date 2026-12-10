@@ -110,23 +110,14 @@ export function TourCard({ listing, gallery = false, summary = false, rowOnPhone
       </div>
 
       {row ? (
-        // Phones: rating and place on top, title, duration, then "from" price.
+        // Phones: title first, then place, duration, the "from" price, and the rating last.
         <div className="flex min-w-0 flex-1 flex-col gap-1 sm:hidden">
-          <span className="flex min-w-0 items-center gap-1 text-[0.8rem]">
-            {listing.rating.count ? (
-              <>
-                <StarIcon className="shrink-0 text-mandarin" />
-                <span className="font-semibold tabular-nums">{listing.rating.average.toFixed(1)}</span>
-                <span className="text-moss tabular-nums">({listing.rating.count})</span>
-              </>
-            ) : null}
-            {listing.route[0] ? <span className="truncate text-moss">{listing.rating.count ? " · " : ""}{listing.route[0]}</span> : null}
-          </span>
           <h3 className="line-clamp-2 font-display text-[0.98rem] leading-snug font-semibold tracking-[-0.01em]">
             <Link href={href} className="after:absolute after:inset-0 after:z-[5] focus-visible:outline-none group-has-focus-visible/card:underline">
               {listing.title}
             </Link>
           </h3>
+          {listing.route[0] ? <span className="truncate text-[0.8rem] text-moss">{listing.route[0]}</span> : null}
           <span className="inline-flex items-center gap-1.5 text-[0.8rem] text-moss">
             <ClockIcon />
             {listing.durationLabel}
@@ -139,6 +130,13 @@ export function TourCard({ listing, gallery = false, summary = false, rowOnPhone
               {formatInr(price.from)} <span className="font-sans text-[0.7rem] font-normal text-moss">{price.unit}</span>
             </span>
           </span>
+          {listing.rating.count ? (
+            <span className="flex items-center gap-1 pt-0.5 text-[0.8rem]">
+              <StarIcon className="shrink-0 text-mandarin" />
+              <span className="font-semibold tabular-nums">{listing.rating.average.toFixed(1)}</span>
+              <span className="text-moss tabular-nums">({listing.rating.count})</span>
+            </span>
+          ) : null}
         </div>
       ) : null}
 
@@ -164,6 +162,11 @@ export function TourCard({ listing, gallery = false, summary = false, rowOnPhone
           {listing.durationLabel}
         </span>
         <div className={`mt-auto flex items-end justify-between gap-3 ${row ? "pt-1 sm:pt-2" : "pt-2"}`}>
+          <span className="flex flex-col items-start">
+            {price.compareAt && saving ? <s className="font-mono text-[0.78rem] text-moss tabular-nums">{formatInr(price.compareAt)}</s> : null}
+            <span className="font-mono text-[1rem] font-semibold tabular-nums">{formatInr(price.from)}</span>
+            <span className="text-[0.7rem] text-moss">{price.unit}</span>
+          </span>
           {listing.rating.count ? (
             <span className="flex items-center gap-1 text-[0.9rem]">
               <StarIcon className="text-mandarin" />
@@ -173,11 +176,6 @@ export function TourCard({ listing, gallery = false, summary = false, rowOnPhone
           ) : (
             <span />
           )}
-          <span className="flex flex-col items-end">
-            {price.compareAt && saving ? <s className="font-mono text-[0.78rem] text-moss tabular-nums">{formatInr(price.compareAt)}</s> : null}
-            <span className="font-mono text-[1rem] font-semibold tabular-nums">{formatInr(price.from)}</span>
-            <span className="text-[0.7rem] text-moss">{price.unit}</span>
-          </span>
         </div>
       </div>
     </article>

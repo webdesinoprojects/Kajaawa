@@ -8,9 +8,12 @@ import * as Dialog from "@radix-ui/react-dialog";
 import Image from "next/image";
 import { useState } from "react";
 import { ArrowLeftIcon, ArrowRightIcon, CrossIcon, GridIcon } from "@/ui/icons";
+import { useBackToClose } from "@/ui/use-back-to-close";
 
 export function PackageGallery({ title, photos }: { title: string; photos: string[] }) {
   const [at, setAt] = useState<number | null>(null);
+  // Phone Back closes the photo viewer instead of leaving the page.
+  useBackToClose(at !== null, () => setAt(null));
   const go = (step: number) => setAt((i) => (i === null ? i : (i + step + photos.length) % photos.length));
   const shown = photos.slice(0, 5);
 

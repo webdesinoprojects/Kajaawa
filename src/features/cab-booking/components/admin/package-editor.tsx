@@ -3,7 +3,7 @@
 /** Add or change one sightseeing taxi package: draft / published, with a price per cab. */
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { Choices, Lines, List, LongText, NumberField, PhotoField, Text } from "@/features/admin-shell/components/form-kit";
+import { Choices, Lines, List, LongText, NumberField, PhotoField, Text, Toggle } from "@/features/admin-shell/components/form-kit";
 import { issueFields, packageSlugSchema, taxiPackageSchema } from "../../cab-fares-admin.schema";
 import type { AdminTaxiPackage } from "../../cab-fares-admin.types";
 import { packagePath } from "../../search";
@@ -22,12 +22,12 @@ const SECTIONS: readonly EditorSection[] = [
 
 const NAMES: Record<string, string> = {
   excerpt: "Short description", days: "Days", nights: "Nights", start: "Pickup", end: "Drop", locations: "Location", prices: "Price",
-  cover: "Cover photo", gallery: "Photo", about: "About", places: "Places", itinerary: "Day", inclusions: "Included", exclusions: "Not included", sortOrder: "Position",
+  cover: "Cover photo", gallery: "Photo", about: "About", places: "Places", itinerary: "Day", inclusions: "Included", exclusions: "Not included", onlineBooking: "Book online", sortOrder: "Position",
 };
 
 const blank = (): Data => ({
   slug: "", title: "", excerpt: "", about: [], days: 1, nights: 0, start: "", end: "", places: [], locations: [], cover: "", gallery: [],
-  itinerary: [], inclusions: [], exclusions: [], prices: [],
+  itinerary: [], inclusions: [], exclusions: [], onlineBooking: true, prices: [],
 });
 
 export function PackageEditor({ initial, canEdit, cabs, locations }: { initial: AdminTaxiPackage | null; canEdit: boolean; cabs: CabOption[]; locations: { value: string; label: string }[] }) {
@@ -62,6 +62,7 @@ export function PackageEditor({ initial, canEdit, cabs, locations }: { initial: 
             <Text path={["start"]} label="Pickup city" hint="Must be in a service area." />
             <Text path={["end"]} label="Drop city" />
             <Choices path={["locations"]} label="Show under these locations" options={locations} hint="Add new locations in Cab fares → Settings." />
+            <Toggle path={["onlineBooking"]} label="Book online" hint="On: customers pay online with “Book now”. Off: the page only takes queries (“Send query”), for custom packages you quote by hand." />
             <NumberField path={["sortOrder"]} label="Position in lists" optional hint="Smaller comes first. Empty keeps the current place." />
           </EditorSectionCard>
 

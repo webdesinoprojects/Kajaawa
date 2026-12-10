@@ -1,7 +1,8 @@
+import { TourReviewList } from "./tour-review-list";
 import { resolveSitePath } from "@/content/routes";
 import type { GenericSection, Tour } from "@/content/tours/schema";
 import type { TourListCard } from "../server/tours.service";
-import { CheckIcon, ChevronDownIcon, CrossIcon, StarIcon } from "@/ui/icons";
+import { CheckIcon, ChevronDownIcon, CrossIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
 import { ContentBlocks, Inline } from "./content-blocks";
 import { TourCard } from "./tour-card";
@@ -13,7 +14,7 @@ export function TourGallery({ tour }: { tour: Tour }) {
   // The first three photos already open the page; the rail shows the full set.
   if (tour.gallery.length < 4) return null;
   return (
-    <section aria-label={`${tour.title} photos`} className="pt-16 md:pt-24">
+    <section aria-label={`${tour.title} photos`} className="pt-16 md:pt-14">
       <TourPhotos photos={tour.gallery} title={tour.title} />
     </section>
   );
@@ -84,27 +85,7 @@ export function Reviews({ data }: { data: NonNullable<Tour["reviews"]> }) {
       <h2 id="reviews-title" data-motion="lines" className="font-display text-display font-bold tracking-[-0.04em] uppercase">
         {data.title}
       </h2>
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {data.items.map((review) => (
-          <li key={review.name} data-motion="rise" className="flex flex-col gap-4 rounded-tl-[1.75rem] rounded-br-[1.75rem] bg-cloud p-6">
-            <div className="flex items-center gap-3">
-              {/* Initial instead of the reviewer's personal photo. */}
-              <span aria-hidden="true" className="grid size-11 place-items-center rounded-full bg-river font-display text-lg font-semibold text-jade">
-                {review.name.charAt(0)}
-              </span>
-              <div className="flex flex-col">
-                <span className="font-display font-semibold">{review.name}</span>
-                <span className="flex gap-0.5 text-[0.85rem] text-mandarin" role="img" aria-label={`${review.rating} out of 5 stars`}>
-                  {Array.from({ length: review.rating }, (_, i) => (
-                    <StarIcon key={i} />
-                  ))}
-                </span>
-              </div>
-            </div>
-            <p className="text-[0.98rem] leading-relaxed text-moss">{review.text}</p>
-          </li>
-        ))}
-      </ul>
+      <TourReviewList items={data.items} />
     </section>
   );
 }

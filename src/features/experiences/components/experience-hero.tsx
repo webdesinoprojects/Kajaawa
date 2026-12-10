@@ -64,6 +64,7 @@ export function ExperienceHero({ experience, crumbs }: { experience: Experience;
                 </a>
               </li>
             ) : null}
+            {location.name ? (
             <li className="flex items-center gap-2">
               <PinIcon className="text-moss" />
               {locationHref ? (
@@ -76,6 +77,7 @@ export function ExperienceHero({ experience, crumbs }: { experience: Experience;
                 </span>
               )}
             </li>
+            ) : null}
             <li className="flex items-center gap-2">
               <ClockIcon className="text-moss" />
               <span>{duration.label}</span>
