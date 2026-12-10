@@ -31,7 +31,7 @@ export async function CabPageView({ page, slug }: { page: CabIndexPage; slug: st
     <SiteShell section="/cars/" dockAction={null} taxiLinks>
       <section aria-labelledby={title ? "cab-title" : undefined} className="wrap pt-[calc(var(--header-h)+1.5rem)] md:pt-[calc(var(--header-h)+2.5rem)]">
         {/* Inset "window" (like the homepage panorama) so the header always sits on the light page. */}
-        <div className={`relative isolate rounded-tl-[2.5rem] rounded-br-[2.5rem] bg-river-deep px-5 py-10 sm:px-8 md:px-12 md:py-14`}>
+        <div className={`relative isolate rounded-tl-[2.5rem] rounded-br-[2.5rem] bg-river-deep px-5 py-10 sm:px-8 md:px-12 md:py-10`}>
         {page.heroImage ? (
           <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-clip rounded-tl-[2.5rem] rounded-br-[2.5rem]">
             <div data-speed="0.12" className="absolute -inset-y-[10%] inset-x-0">
@@ -83,7 +83,7 @@ export async function CabPageView({ page, slug }: { page: CabIndexPage; slug: st
       {/* The old page's feature strip (Clean & Maintained Cars …) is left out at the client's request. */}
 
       {booking.route ? (
-        <section aria-labelledby="fares-title" className="wrap flex flex-col gap-8 pt-14 md:pt-20">
+        <section aria-labelledby="fares-title" className="wrap flex flex-col gap-8 pt-14 md:pt-12">
           <RouteSummary distanceKm={booking.route.distanceKm} duration={booking.route.duration} from={Math.min(...booking.route.fares.map((f) => f.oneWay))} />
           <h2 id="fares-title" className="font-display text-title font-bold tracking-[-0.03em]">
             {booking.route.from} to {booking.route.to} taxi fare & cab options
@@ -94,12 +94,12 @@ export async function CabPageView({ page, slug }: { page: CabIndexPage; slug: st
         <CabsOverview />
       )}
 
-      <article className="wrap py-16 md:py-24">
+      <article className="wrap py-10 md:py-14">
         <CabBlocks blocks={body} />
       </article>
 
       {booking.route ? (
-        <div className="pb-16 md:pb-24">
+        <div className="pb-10 md:pb-14">
           <OtherServices city={booking.route.from} exclude={booking.route.id} />
         </div>
       ) : null}

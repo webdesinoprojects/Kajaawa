@@ -1,3 +1,4 @@
+import { ContentTypeTag } from "@/features/admin-shell/components/content-type-tag";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -42,7 +43,10 @@ async function TourView({ params }: { params: Promise<{ id: string }> }) {
           <ArrowLeftIcon />
           Tours
         </Link>
-        <h1 className="mt-3 font-display text-[clamp(1.6rem,3vw,2.3rem)] leading-tight font-bold tracking-[-0.03em]">{record.tour.title || record.slug}</h1>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <h1 className="font-display text-[clamp(1.6rem,3vw,2.3rem)] leading-tight font-bold tracking-[-0.03em]">{record.tour.title || record.slug}</h1>
+          <ContentTypeTag kind="tour" />
+        </div>
         <p className="mt-1 mb-6 text-[0.9rem] text-moss">
           Last saved {formatDateTime(record.updatedAt)}
           {record.updatedBy ? ` by ${record.updatedBy}` : " (imported from the JSON files)"}

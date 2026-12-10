@@ -29,16 +29,18 @@ export function CabCard({ cab, tall = false }: { cab: HubCabCard; tall?: boolean
           </a>
         </h3>
         <div className="mt-auto flex items-end justify-between gap-3 pt-1 sm:pt-2">
+          {cab.fare ? (
+            <span className="flex flex-col items-start">
+              <span className="font-mono text-[1.05rem] font-semibold tabular-nums">{formatInr(cab.fare)}</span>
+              <span className="text-[0.7rem] text-moss">starting fare</span>
+            </span>
+          ) : (
+            <span />
+          )}
           <span className="inline-flex items-center gap-1.5 text-[0.88rem] font-medium">
             See fares
             <ArrowRightIcon className="transition-transform duration-500 ease-out-expo group-hover/card:translate-x-1" />
           </span>
-          {cab.fare ? (
-            <span className="flex flex-col items-end">
-              <span className="font-mono text-[1.05rem] font-semibold tabular-nums">{formatInr(cab.fare)}</span>
-              <span className="text-[0.7rem] text-moss">starting fare</span>
-            </span>
-          ) : null}
         </div>
       </div>
     </article>

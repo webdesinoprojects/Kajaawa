@@ -292,6 +292,15 @@ export function ShieldCheckIcon(props: IconProps) {
   );
 }
 
+/** One person: the customer's account (header). */
+export function UserIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c0-4.1 3.4-7 7.5-7s7.5 2.9 7.5 7" />
+    </Svg>
+  );
+}
+
 export function UsersIcon(props: IconProps) {
   return (
     <Svg {...props}>

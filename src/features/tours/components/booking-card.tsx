@@ -17,7 +17,7 @@ type BookingCardProps = {
   enquireLabel: string;
   whatsapp: { href: string; label: string; value: string };
   /** What the online booking needs; the tour's page address, title and traveller limits. */
-  booking: { slug: string; title: string; adultsMax: number | null; childrenMax: number | null };
+  booking: { slug: string; title: string; adultsMax: number | null; childrenMax: number | null; /** Off: enquiries only, no "Book online". */ online: boolean };
 };
 
 export function BookingCard({ tiers: all, note, enquireLabel, whatsapp, booking }: BookingCardProps) {
@@ -68,7 +68,7 @@ export function BookingCard({ tiers: all, note, enquireLabel, whatsapp, booking 
       ) : null}
 
       <div className="flex flex-col gap-3">
-        {tier ? (
+        {tier && booking.online ? (
           <>
             <button
               type="button"

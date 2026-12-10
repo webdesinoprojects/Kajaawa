@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 /**
  * Makes the phone's Back button close a popup / drawer instead of leaving the
@@ -64,12 +64,17 @@ function onPop() {
 
 export function useBackToClose(open: boolean, close: () => void) {
   const closeRef = useRef(close);
-  useEffect(() => {
+  const openRef = useRef(open);
+  /** The popup's effect is currently running (false while its page is hidden or unmounted). */
+  const live = useRef(false);
+  useLayoutEffect(() => {
     closeRef.current = close;
+    openRef.current = open;
   });
 
   useEffect(() => {
     if (!open) return;
+    live.current = true;
     if (!listening) {
       window.addEventListener("popstate", onPop);
       listening = true;
@@ -83,6 +88,15 @@ export function useBackToClose(open: boolean, close: () => void) {
         stack.splice(i, 1);
         schedule();
       }
+      // The page this popup is on was left (a link or search inside it navigated) while it was
+      // still open: Next keeps the old page alive for the Back button, so its popup would still
+      // be open when the visitor comes back. Close it now. (When the popup was closed on purpose
+      // `openRef` is already false by this point, so nothing extra happens.)
+      live.current = false;
+      // After a tick, so React's dev-mode "unmount and remount" check doesn't close a popup that opened with the page.
+      setTimeout(() => {
+        if (!live.current && openRef.current) closeRef.current();
+      });
     };
   }, [open]);
 }

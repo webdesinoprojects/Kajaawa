@@ -115,7 +115,7 @@ export const bookingSettingsEditSchema = z.object({
   airportFreeWait: whole(0, 600),
   hourlyCities: z.array(text(100)).max(50).superRefine(noRepeat<string>((c) => c, "This city is listed twice.")),
   dropNote: optionalText(600),
-  locations: z.array(z.object({ id: slug, name: text(100) })).max(100).superRefine(noRepeat<{ id: string }>((l) => l.id, "This location is listed twice.")),
+  locations: z.array(z.object({ id: slug, name: text(100), image: photo.nullish() })).max(100).superRefine(noRepeat<{ id: string }>((l) => l.id, "This location is listed twice.")),
 });
 
 const terms = z.array(z.tuple([text(300), optionalText(2000)])).max(40);
@@ -139,6 +139,8 @@ export const taxiPackageSchema = z.object({
   itinerary: z.array(z.object({ title: text(200), text: optionalText(3000) })).max(60),
   inclusions: z.array(text(300)).max(40),
   exclusions: z.array(text(300)).max(40),
+  /** Off: the page takes queries only (no "Book now"). */
+  onlineBooking: z.boolean().default(true),
   /** A draft may have none; publishing needs at least one. */
   prices: onePerCab(z.object({ vehicle: cabKey, price: money })),
   sortOrder,

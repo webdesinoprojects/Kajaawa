@@ -40,7 +40,7 @@ export default async function BlogRoute() {
     <SiteShell section="/blog/">
       <PageHero title={index.title} crumb={index.title} heroImage={index.hero?.src ?? null} bookingBox={false} />
 
-      <div className="wrap flex flex-col gap-6 py-14 md:py-20">
+      <div className="wrap flex flex-col gap-6 py-10 md:py-12">
         <PostBody doc={index.intro} />
 
         {posts.length ? (

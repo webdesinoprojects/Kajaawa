@@ -64,3 +64,9 @@ export function packagesHref(loc: string, days: number | null): string {
   const q = p.toString();
   return q ? `${PACKAGES_PATH}?${q}` : PACKAGES_PATH;
 }
+
+/** An airport search with no date yet: the results start from the default pickup. */
+export const airportSearchHref = (dir: "from" | "to", from: string, to: string) => `${SEARCH_PATH}?${new URLSearchParams({ service: "airport", dir, from, to }).toString()}`;
+
+/** An hourly search with no date yet (and the package, when it is known). */
+export const hourlySearchHref = (city: string, slab?: string) => `${SEARCH_PATH}?${new URLSearchParams({ service: "hourly", pa: city, ...(slab ? { pkg: slab } : {}) }).toString()}`;

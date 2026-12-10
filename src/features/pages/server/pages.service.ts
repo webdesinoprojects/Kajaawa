@@ -6,7 +6,7 @@ import { cabPath } from "@/content/cabs/slugs";
 import { tourCardSlugs } from "@/content/blog/schema";
 import { FIXED_PAGE_CATEGORIES, isMovedCategory, type PageCategory } from "@/content/pages/categories";
 import { PAGE_PATH_PATTERN, pageSchema, type Page } from "@/content/pages/schema";
-import { servedPaths } from "@/content/served-paths";
+import { accountPaths, servedPaths } from "@/content/served-paths";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { BLOG_TAG } from "@/features/blog/server/blog.service";
@@ -494,7 +494,7 @@ async function checkPageForSave(raw: unknown, message?: string): Promise<Page> {
  */
 async function checkAddressFree(path: string, ownId: string | null, ownPath?: string): Promise<void> {
   // servedPaths: this app's own routes and the old-site pages still read from JSON.
-  if (servedPaths.has(path)) throw ApiError.validation({ path: "This address is already a page on the website." });
+  if (servedPaths.has(path) || accountPaths.has(path)) throw ApiError.validation({ path: "This address is already a page on the website." });
   const db = getDb();
   const other = await db.page.findUnique({ where: { path }, select: { id: true } });
   if (other && other.id !== ownId) throw ApiError.validation({ path: "A page with this address already exists." });

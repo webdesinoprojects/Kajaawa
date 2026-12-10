@@ -15,8 +15,8 @@ export const DESTINATIONS_INTRO = "Pick a region to see its tours, things to do,
 export function DestinationIndex({ cards }: { cards: DestinationCard[] }) {
   return (
     <SiteShell section="/destinations/" taxiLinks>
-      <section className="wrap pt-[calc(var(--header-h)+3rem)] pb-24 md:pt-[calc(var(--header-h)+5rem)] md:pb-32">
-        <div className="relative mb-14 md:mb-20">
+      <section className="wrap pt-[calc(var(--header-h)+3rem)] pb-14 md:pt-[calc(var(--header-h)+5rem)] md:pb-18">
+        <div className="relative mb-10 md:mb-12">
           <div
             aria-hidden="true"
             className="hero-fade pointer-events-none absolute -top-10 right-0 hidden aspect-square w-[min(36vw,420px)] overflow-clip rounded-full [--delay:200ms] md:block"
@@ -32,7 +32,7 @@ export function DestinationIndex({ cards }: { cards: DestinationCard[] }) {
         </div>
 
         {cards.length ? (
-          <ul className="grid w-full gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid w-full gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {cards.map((card) => (
               <li key={card.slug} data-motion="rise" className="min-w-0">
                 <Card card={card} />

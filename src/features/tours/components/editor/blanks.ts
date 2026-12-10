@@ -12,7 +12,7 @@ export const blankTour = (): Tour => ({
   duration: { label: "Duration", value: "" },
   gallery: [],
   main: [],
-  price: { tiers: [newPriceTier()] },
+  price: { tiers: [newPriceTier()], onlineBooking: true },
   inclusions: { includedLabel: "Included", excludedLabel: "Excluded", included: [], excluded: [] },
   policies: [],
   faq: null,

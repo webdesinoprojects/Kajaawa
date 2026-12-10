@@ -271,6 +271,7 @@ function PackageFields({ path }: { path: Path }) {
         ]}
       />
       <Toggle path={[...path, "askGroupSize"]} label="Ask how many travellers" hint="Off: the cheapest price is used and no number is asked." />
+      <Toggle path={[...path, "onlineBooking"]} label="Book online" hint="On: customers pay online with “Book now”. Off: the button becomes “Send query” and only sends an enquiry (for custom packages you quote by hand)." />
       <List
         path={[...path, "priceOptions"]}
         label="Prices"

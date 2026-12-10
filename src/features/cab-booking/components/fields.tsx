@@ -16,6 +16,7 @@ import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DayPicker } from "react-day-picker";
 import type { CabSettings, Service } from "@/content/cab-booking/schema";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, PhoneIcon } from "@/ui/icons";
+import { BottomSheet, PhoneCalendar, SheetButton, useIsPhone } from "@/ui/calendar-sheet";
 import { useBackToClose } from "@/ui/use-back-to-close";
 import { clock, dateLabel, earliest, lastDate, minutesOf, outsideServiceHours, serviceHoursMessage, timeLabel, timeOf, toWhen, type When } from "../rules";
 
@@ -279,6 +280,9 @@ function WhenPlaceholder({ label, split, hour }: { label: string | [string, stri
 
 function WhenPicker({ label, value, onChange, service, settings, kind = "pickup", after, split = false, onOutOfHours }: WhenProps & { value: When }) {
   const [open, setOpen] = useState<null | "both" | "date" | "time">(null);
+  // Phones: the "date & time" box opens one sheet with two steps.
+  const [step, setStep] = useState<"date" | "time">("date");
+  const phone = useIsPhone();
   const now = useNow();
   const openAs = (which: "both" | "date" | "time") => (next: boolean) => setOpen(next ? which : null);
 
@@ -313,6 +317,77 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
     onChange({ ...value, time: s.time });
     setOpen(null);
   };
+
+  if (phone) {
+    const [dl, tl] = Array.isArray(label) ? label : [label, label];
+    const pickDate = (d: Date) => {
+      onChange({ ...value, date: toIso(d) });
+      if (split) setOpen(null);
+      else setStep("time");
+    };
+    const grid = <PhoneTimeGrid slots={slots} value={value.time} onPick={pickTime} />;
+    const cal = <PhoneCalendar selected={toDate(value.date)} onSelect={pickDate} from={toDate(first)} to={toDate(last)} />;
+    const close = () => setOpen(null);
+    const tab = (which: "date" | "time", head: string, text: string) => (
+      <button
+        type="button"
+        role="tab"
+        aria-selected={step === which}
+        onClick={() => setStep(which)}
+        className={`flex flex-1 cursor-pointer flex-col items-start rounded-xl border px-4 py-2.5 text-left transition-colors ${step === which ? "border-ink bg-ink text-fog" : "border-ink/15 bg-fog"}`}
+      >
+        <span className={`text-[0.75rem] ${step === which ? "text-fog/70" : "text-moss"}`}>{head}</span>
+        <span className="font-display font-semibold">{text}</span>
+      </button>
+    );
+    if (split) {
+      const isDate = open === "date";
+      return (
+        <>
+          <button type="button" className={BOX} onClick={() => setOpen("date")}>
+            <span className={LABEL}>{dl}</span>
+            <span className={VALUE}>{dateLabel(value.date)}</span>
+          </button>
+          <button type="button" className={BOX} onClick={() => setOpen("time")}>
+            <span className={LABEL}>{tl}</span>
+            <span className={VALUE}>{timeLabel(value.time)}</span>
+          </button>
+          <BottomSheet open={open !== null} onOpenChange={(o) => !o && close()} title={isDate ? dl : tl}>
+            {isDate ? cal : grid}
+          </BottomSheet>
+        </>
+      );
+    }
+    return (
+      <>
+        <button
+          type="button"
+          className={BOX}
+          onClick={() => {
+            setStep("date");
+            setOpen("both");
+          }}
+        >
+          <span className={LABEL}>{label as string}</span>
+          <span className={VALUE}>
+            {dateLabel(value.date)} <span className="font-sans font-normal text-moss">· {timeLabel(value.time)}</span>
+          </span>
+        </button>
+        <BottomSheet
+          open={open === "both"}
+          onOpenChange={(o) => !o && close()}
+          title={label as string}
+          footer={<SheetButton onClick={step === "date" ? () => setStep("time") : close}>{step === "date" ? "Next: choose time" : "Done"}</SheetButton>}
+        >
+          <div role="tablist" className="sticky top-0 z-10 -mx-4 mb-3 flex gap-2 bg-cloud px-4 pb-2">
+            {tab("date", "Date", dateLabel(value.date))}
+            {tab("time", "Time", timeLabel(value.time))}
+          </div>
+          {step === "date" ? cal : grid}
+        </BottomSheet>
+      </>
+    );
+  }
 
   const calendar = (
     <DayPicker
@@ -412,6 +487,49 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
+  );
+}
+
+/** Times as big tap targets, grouped by part of the day. Times needing a call show a phone mark. */
+function PhoneTimeGrid({ slots, value, onPick }: { slots: { time: string; soon: boolean; night: boolean }[]; value: string; onPick: (s: { time: string; soon: boolean; night: boolean }) => void }) {
+  const parts = [
+    { name: "Early morning", from: 0, to: 5 },
+    { name: "Morning", from: 5, to: 12 },
+    { name: "Afternoon", from: 12, to: 17 },
+    { name: "Evening", from: 17, to: 21 },
+    { name: "Night", from: 21, to: 24 },
+  ]
+    .map((p) => ({ ...p, items: slots.filter((s) => minutesOf(s.time) >= p.from * 60 && minutesOf(s.time) < p.to * 60) }))
+    .filter((p) => p.items.length);
+  return (
+    <div aria-label="Pickup time" className="flex flex-col gap-4 pb-2">
+      {parts.map((p) => (
+        <section key={p.name} className="flex flex-col gap-2">
+          <h3 className="label text-moss">{p.name}</h3>
+          <ul className="grid grid-cols-3 gap-2">
+            {p.items.map((s) => (
+              <li key={s.time}>
+                <button
+                  type="button"
+                  disabled={s.soon}
+                  aria-pressed={s.time === value}
+                  onClick={() => onPick(s)}
+                  ref={(el) => {
+                    if (el && s.time === value) requestAnimationFrame(() => el.scrollIntoView({ block: "center" }));
+                  }}
+                  className={`flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border py-3 font-mono text-[0.92rem] tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-25 ${
+                    s.time === value ? "border-mandarin bg-mandarin font-semibold text-ink" : s.night ? "border-ink/10 bg-fog text-moss active:bg-ink/10" : "border-ink/15 bg-fog active:bg-ink/10"
+                  }`}
+                >
+                  {timeLabel(s.time)}
+                  {s.night && !s.soon ? <PhoneIcon className="text-[0.8em]" /> : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 }
 

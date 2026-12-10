@@ -179,6 +179,7 @@ async function BookingView({ params }: { params: Promise<{ ref: string }> }) {
             <div className="mt-5">
               <ContactActions phone={b.phone} email={b.email} subject={`Your booking ${b.ref}: ${b.title}, ${formatIsoDay(b.pickupDate)}`} />
             </div>
+            <AccountBox account={b.account} />
           </Section>
 
           <Section title="Payments">
@@ -334,6 +335,42 @@ function Timeline({ b }: { b: AdminBooking }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/**
+ * The customer account behind the booking (CUSTOMER_ACCOUNTS.md, Phase 7, option A: no
+ * separate Customers list). View only: staff never change a customer's login.
+ */
+function AccountBox({ account }: { account: AdminBooking["account"] }) {
+  if (!account) {
+    return (
+      <p className="mt-5 border-t border-ink/10 pt-4 text-[0.85rem] text-moss">
+        Booked as a guest, before customer accounts. It joins the customer’s account when they log in with this email.
+      </p>
+    );
+  }
+  const own = [account.name, account.phone ? `+91 ${account.phone}` : null].filter(Boolean).join(" · ");
+  const others = account.bookings - 1;
+  return (
+    <div className="mt-5 border-t border-ink/10 pt-4">
+      <h3 className="text-[0.82rem] text-moss">Customer account</h3>
+      <p className="mt-1 text-[0.95rem]">
+        <span className="break-all">{account.email}</span>
+        <span className="text-moss"> · logged in by email code</span>
+      </p>
+      <p className="mt-0.5 text-[0.85rem] text-moss">
+        {own ? `Their own details: ${own}. ` : ""}Account since {formatDateTime(new Date(account.since))}
+        {account.lastLoginAt ? `, last login ${formatDateTime(new Date(account.lastLoginAt))}` : ""}.
+      </p>
+      {others > 0 ? (
+        <Link href={`${ADMIN_PATHS.bookings}?status=all&q=${encodeURIComponent(account.email)}`} className="mt-2 inline-block text-[0.9rem] font-medium text-river underline underline-offset-4 hover:text-ink">
+          All {account.bookings} bookings of this customer
+        </Link>
+      ) : (
+        <p className="mt-2 text-[0.85rem] text-moss">This is their only booking.</p>
+      )}
+    </div>
   );
 }
 

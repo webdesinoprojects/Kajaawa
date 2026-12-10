@@ -59,8 +59,16 @@ export type BookingCreated = {
 
 const callUs = async () => `Please call us on ${(await getContact()).call.value}.`;
 
-export async function createBooking(raw: unknown, clientKey: string): Promise<BookingCreated> {
-  // 1. The input. Only what the customer chose; no price.
+/** Who is booking: the logged-in customer (CUSTOMER_ACCOUNTS.md, Phase 4). */
+export type BookingCustomer = { id: string; email: string };
+
+export async function createBooking(raw: unknown, clientKey: string, customer: BookingCustomer): Promise<BookingCreated> {
+  // 1. The input. Only what the customer chose; no price. The email is always the login
+  //    email (decided 10 Dec 2026): whatever the browser sent is replaced before the check.
+  if (typeof raw === "object" && raw !== null) {
+    const body = raw as { customer?: unknown };
+    body.customer = { ...(typeof body.customer === "object" && body.customer !== null ? body.customer : {}), email: customer.email };
+  }
   const kind = typeof raw === "object" && raw !== null ? (raw as { kind?: unknown }).kind : undefined;
   const parsed = (kind === "taxi_package" ? createPackageBookingSchema : kind === "experience" ? createExperienceBookingSchema : kind === "tour" ? createTourBookingSchema : createCabBookingSchema).safeParse(raw);
   if (!parsed.success) throw ApiError.validation(issueFields(parsed.error));
@@ -69,7 +77,7 @@ export async function createBooking(raw: unknown, clientKey: string): Promise<Bo
 
   // 2. Already saved (double click, or a retry after a lost reply): the same answer again.
   const existing = await db.booking.findUnique({ where: { submissionId: input.submissionId } });
-  if (existing) return startPayment(existing, true);
+  if (existing) return startPayment(ownBooking(existing, customer), true);
 
   // Without Cashfree a hold could never be paid: don't take one.
   if (!getCashfreeEnv()) throw ApiError.serviceUnavailable(`Online payment isn't available right now. ${await callUs()}`);
@@ -126,6 +134,7 @@ export async function createBooking(raw: unknown, clientKey: string): Promise<Bo
           data: {
             ref,
             submissionId: input.submissionId,
+            customerId: customer.id,
             kind: "kind" in input ? input.kind : "cab",
             details: sale.details,
             pickupDate: sale.details.pickup.date,
@@ -156,7 +165,7 @@ export async function createBooking(raw: unknown, clientKey: string): Promise<Bo
       if (isPrismaError(error, PRISMA_ERRORS.uniqueViolation)) {
         // The same submission saved by a parallel request: answer as a repeat.
         const same = await db.booking.findUnique({ where: { submissionId: input.submissionId } });
-        if (same) return startPayment(same, true);
+        if (same) return startPayment(ownBooking(same, customer), true);
         continue; // the reference was taken: try another
       }
       if (isDatabaseDown(error)) throw ApiError.serviceUnavailable(`We couldn't save your booking just now. ${await callUs()}`);
@@ -164,6 +173,23 @@ export async function createBooking(raw: unknown, clientKey: string): Promise<Bo
     }
   }
   throw new Error("Could not find a free booking reference after 5 tries.");
+}
+
+/**
+ * "Pay now" from My bookings (CUSTOMER_ACCOUNTS.md, Phase 6): the payment page again for the
+ * customer's own booking that is still held, the same way a repeated submission gets it.
+ * Another customer's booking, or an unknown ref → 404. No longer payable → `payment: null`.
+ */
+export async function resumeBookingPayment(ref: string, customerId: string): Promise<BookingCreated> {
+  const booking = await getDb().booking.findFirst({ where: { ref: ref.trim().toUpperCase(), customerId } });
+  if (!booking) throw ApiError.notFound("No booking with this reference in your account.");
+  return startPayment(booking, true);
+}
+
+/** A repeated submission only ever answers the customer who made it (never another's payment page). */
+function ownBooking<T extends { customerId: string | null }>(booking: T, customer: BookingCustomer): T {
+  if (booking.customerId !== customer.id) throw ApiError.conflict("This booking was started by someone else. Reload the page and try again.");
+  return booking;
 }
 
 type SavedBooking = {
@@ -380,6 +406,7 @@ async function pricePackage(input: CreatePackageBooking, now: number) {
 
   const pkg = fares.packageBySlug(input.package);
   if (!pkg) return refuse("package", `This package isn't available online any more. ${await callUs()}`);
+  if (!pkg.onlineBooking) return refuse("package", `This package is booked through an enquiry. ${await callUs()}`);
   if (!instant(input.pickup)) refuse("pickup", "That travel date and time is not valid.");
   const problem = pickupProblem(input.pickup, "sightseeing", s, now);
   if (problem) refuse("pickup", problem);
@@ -446,6 +473,7 @@ async function priceExperience(input: CreateExperienceBooking, now: number) {
   const experience = parsed.data;
   const pkg = experience.packages.find((p) => p.id === input.package);
   if (!pkg) return refuse("package", "This package was just changed. Please reload the page and choose again.");
+  if (!pkg.onlineBooking) return refuse("package", `This package is booked through an enquiry. ${await callUs()}`);
 
   const today = toWhen(new Date(now)).date;
   if (input.date <= today) refuse("date", "Please choose a date from tomorrow.");
@@ -498,6 +526,7 @@ async function priceTour(input: CreateTourBooking, now: number) {
   if (!row || !parsed?.success) return refuse("tour", `This tour can't be booked online right now. ${await callUs()}`);
   const tour = parsed.data;
 
+  if (!tour.price.onlineBooking) return refuse("tour", `This tour is booked through an enquiry. ${await callUs()}`);
   const tier = tour.price.tiers[input.tier];
   if (!tier || tier.amount == null) return refuse("tier", "This price isn't available any more. Please reload the page and choose again.");
   if ((tier.name ?? "") !== input.tierName) return refuse("tier", "The prices on this tour were just changed. Please reload the page and choose again.");

@@ -12,8 +12,12 @@
  *  - Customize Package: what they want to change, sent to us on WhatsApp.
  * Both open as drawers.
  */
+import { PayButton } from "@/ui/pay-button";
+import { revealFirstError } from "@/ui/reveal-error";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { forgetCustomer } from "@/features/account/account-client";
+import { BookingEmail, useBookingAccount, VERIFY_FIRST } from "@/features/account/components/booking-email";
 import type { CabSettings, Vehicle } from "@/content/cab-booking/schema";
 import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
 import { formatInr } from "@/features/experiences/format";
@@ -33,11 +37,13 @@ type Props = {
   start: string;
   options: PackageOption[];
   settings: CabSettings;
+  /** Off: no "Book now"; the package only takes a query ("Send query"). */
+  onlineBooking?: boolean;
   /** Server-rendered package details shown under "Choose your cab". */
   children: React.ReactNode;
 };
 
-export function PackageBooking({ slug, title, badge, start, options, settings, children }: Props) {
+export function PackageBooking({ slug, title, badge, start, options, settings, onlineBooking = true, children }: Props) {
   const [picked, setPicked] = useState(options[0]?.vehicle.id ?? "");
   const [dialog, setDialog] = useState<null | "book" | "custom">(null);
   const opt = options.find((o) => o.vehicle.id === picked) ?? options[0];
@@ -45,8 +51,8 @@ export function PackageBooking({ slug, title, badge, start, options, settings, c
   const tel = `tel:${s.phone.replace(/[^0-9+]/g, "")}`;
 
   return (
-    <div className="grid gap-12 pb-28 lg:grid-cols-12 lg:gap-12 lg:pb-0">
-      <div className="flex min-w-0 flex-col gap-14 lg:col-span-8">
+    <div className="grid gap-12 pb-16 lg:grid-cols-12 lg:gap-12 lg:pb-0">
+      <div className="flex min-w-0 flex-col gap-10 lg:col-span-8">
         {options.length ? (
           <section aria-labelledby="cab-title" className="flex flex-col gap-5">
             <h2 id="cab-title" className="font-display text-[1.6rem] font-bold tracking-[-0.02em]">
@@ -96,15 +102,23 @@ export function PackageBooking({ slug, title, badge, start, options, settings, c
                 <span className="text-[0.8rem] text-fog/60">per cab, for the full trip</span>
               </div>
               <p className="text-[0.88rem] text-fog/75">Pickup: {start}</p>
-              <button type="button" onClick={() => setDialog("book")} className="cursor-pointer rounded-xl bg-mandarin px-5 py-3.5 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px">
-                Book now
-              </button>
+              {onlineBooking ? (
+                <button type="button" onClick={() => setDialog("book")} className="cursor-pointer rounded-xl bg-mandarin px-5 py-3.5 font-display font-semibold text-ink transition-[translate,scale] duration-200 ease-out-expo hover:-translate-y-px active:scale-[0.97]">
+                  Book now
+                </button>
+              ) : null}
             </>
           ) : (
             <p className="text-fog/80">Price on request. Tap Customize Package and we will send you a quote.</p>
           )}
-          <button type="button" onClick={() => setDialog("custom")} className="cursor-pointer rounded-xl border border-fog/30 px-5 py-3.5 font-display font-semibold transition-colors hover:bg-fog hover:text-ink">
-            Customize package
+          <button
+            type="button"
+            onClick={() => setDialog("custom")}
+            className={`cursor-pointer rounded-xl px-5 py-3.5 font-display font-semibold transition-[translate,scale,background-color,color] duration-200 active:scale-[0.97] ${
+              onlineBooking ? "border border-fog/30 hover:bg-fog hover:text-ink" : "bg-mandarin text-ink hover:-translate-y-px"
+            }`}
+          >
+            {onlineBooking ? "Customize package" : "Send query"}
           </button>
           <div className="flex gap-2 border-t border-white/10 pt-4">
             <a href={tel} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-white/[0.06] px-3 py-2.5 text-[0.88rem] font-medium hover:bg-white/10">
@@ -126,18 +140,22 @@ export function PackageBooking({ slug, title, badge, start, options, settings, c
           <span className="truncate text-[0.75rem] text-moss">{opt ? `${opt.vehicle.name} · per cab` : "Price on request"}</span>
           {opt ? <span className="font-mono text-[1.15rem] font-semibold tabular-nums">{formatInr(opt.price)}</span> : null}
         </span>
-        <button type="button" onClick={() => setDialog("custom")} className="cursor-pointer rounded-xl border border-ink/20 px-4 py-3 text-[0.9rem] font-semibold">
-          Customize
+        <button
+          type="button"
+          onClick={() => setDialog("custom")}
+          className={`cursor-pointer rounded-xl px-4 py-3 text-[0.9rem] font-semibold active:scale-[0.97] ${onlineBooking ? "border border-ink/20" : "flex-1 bg-mandarin px-5 font-display text-ink"}`}
+        >
+          {onlineBooking ? "Customize" : "Send query"}
         </button>
-        {opt ? (
+        {opt && onlineBooking ? (
           <button type="button" onClick={() => setDialog("book")} className="cursor-pointer rounded-xl bg-mandarin px-5 py-3 font-display font-semibold text-ink">
             Book now
           </button>
         ) : null}
       </div>
 
-      <Drawer open={dialog !== null} onOpenChange={(o) => !o && setDialog(null)} tall={dialog === "book"} title={dialog === "custom" ? "Customize this package" : "Book now"}>
-        {dialog === "book" && opt ? (
+      <Drawer open={dialog !== null} onOpenChange={(o) => !o && setDialog(null)} tall={dialog === "book"} title={dialog === "custom" ? (onlineBooking ? "Customize this package" : "Send your query") : "Book now"}>
+        {dialog === "book" && opt && onlineBooking ? (
           <BookForm slug={slug} options={options} picked={opt} onPick={setPicked} settings={s} onCustomize={() => setDialog("custom")} />
         ) : dialog === "custom" ? (
           <CustomForm title={title} settings={s} />
@@ -189,11 +207,14 @@ function BookForm({ slug, options, picked, onPick, settings: s, onCustomize }: {
   const router = useRouter();
   // One id per attempt: a double click or a retry gets the same booking back.
   const submissionId = useRef(newSubmissionId());
+  const formRef = useRef<HTMLFormElement>(null);
+  const account = useBookingAccount(formRef);
   const tooMany = adults > picked.vehicle.seats;
   const bigger = options.find((o) => o.vehicle.seats >= adults);
 
   return (
     <form
+      ref={formRef}
       noValidate
       className="flex min-h-0 flex-1 flex-col"
       onSubmit={async (e) => {
@@ -202,13 +223,17 @@ function BookForm({ slug, options, picked, onPick, settings: s, onCustomize }: {
         const f = new FormData(e.currentTarget);
         const get = (k: string) => String(f.get(k) ?? "").trim();
         const next = validContact(f);
-        if (!get("email")) next.email = "Please enter your email address: your booking confirmation goes there.";
+        if (!account.customer) next.email = VERIFY_FIRST;
         if (!get("pickup")) next.pickup = "Please enter your pickup point.";
         const problem = when ? pickupProblem(when, "sightseeing", s) : "Please choose a travel date.";
         if (problem) next.when = problem;
         setErrors(next);
         setFailure(null);
-        if (Object.keys(next).length || tooMany || !when) return;
+        if (Object.keys(next).length || tooMany || !when) {
+          if (Object.keys(next).length) setFailure("Please fill in the highlighted details, then press Pay again.");
+          revealFirstError(e.currentTarget);
+          return;
+        }
         setBusy(true);
         const result = await startCheckout({
           kind: "taxi_package",
@@ -222,13 +247,15 @@ function BookForm({ slug, options, picked, onPick, settings: s, onCustomize }: {
           customer: { name: get("name"), phone: get("phone"), email: get("email"), pickupAddress: get("pickup") },
         });
         if (result.kind === "redirecting") return;
-        if (result.kind === "paid") return void router.push(`/booking/${result.ref}/`);
+        if (result.kind === "paid") return void router.replace(`/booking/${result.ref}/`);
         if (result.newAttempt) submissionId.current = newSubmissionId();
+        if (result.needsLogin) forgetCustomer();
         const mapped: Record<string, string> = {};
         for (const [k, v] of Object.entries(result.fields)) if (FIELD_OF[k]) mapped[FIELD_OF[k]] = v;
         setErrors(mapped);
         setFailure(result.message);
         setBusy(false);
+        if (Object.keys(mapped).length) revealFirstError(formRef.current);
       }}
     >
       <div className={`${DRAWER_BODY} grid content-start gap-3 p-5 sm:grid-cols-2`}>
@@ -242,7 +269,7 @@ function BookForm({ slug, options, picked, onPick, settings: s, onCustomize }: {
         </div>
         <Input label="Your name" name="name" required autoComplete="name" error={errors.name} />
         <Input label="Phone" name="phone" type="tel" placeholder="+91" required autoComplete="tel" error={errors.phone} />
-        <Input label="Email (for your confirmation)" name="email" type="email" required wide autoComplete="email" error={errors.email} />
+        <BookingEmail account={account} error={errors.email} />
         <Input label="Adults" name="adults" type="number" min={1} max={40} value={adults} onChange={(e) => setAdults(Math.max(1, Number(e.target.value) || 1))} />
         <Input label="Children" name="children" type="number" min={0} max={20} defaultValue={0} />
         {tooMany ? (
@@ -288,9 +315,9 @@ function BookForm({ slug, options, picked, onPick, settings: s, onCustomize }: {
             </a>
           </p>
         ) : null}
-        <button type="submit" disabled={tooMany || busy} aria-busy={busy} className="w-full cursor-pointer rounded-xl bg-mandarin px-6 py-3.5 font-display font-semibold text-ink transition-transform hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-40">
-          {busy ? "Opening payment…" : `Pay ${formatInr(mode === "part" ? picked.part : picked.price)}`}
-        </button>
+        <PayButton busy={busy} disabled={tooMany} className="w-full">
+          {`Pay ${formatInr(mode === "part" ? picked.part : picked.price)}`}
+        </PayButton>
       </div>
     </form>
   );

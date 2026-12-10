@@ -13,7 +13,7 @@ export type Way = { label: string; count: number; unit: string; href: string; im
 export function ExploreWays({ name, ways }: { name: string; ways: Way[] }) {
   if (!ways.length) return null;
   return (
-    <section aria-labelledby="ways-title" className="wrap flex flex-col gap-8 pt-20 md:gap-10 md:pt-28">
+    <section aria-labelledby="ways-title" className="wrap flex flex-col gap-8 pt-12 md:gap-10 md:pt-16">
       <h2 id="ways-title" className="font-display text-title font-bold tracking-[-0.03em]">
         Explore {name} your way
       </h2>

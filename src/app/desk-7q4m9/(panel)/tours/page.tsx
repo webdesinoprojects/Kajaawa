@@ -1,3 +1,4 @@
+import { ContentTypeTag } from "@/features/admin-shell/components/content-type-tag";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -98,7 +99,9 @@ function Rows({ items }: { items: AdminTourRow[] }) {
                   >
                     {t.title}
                   </Link>
-                  <p className="font-mono text-[0.8rem] text-moss">/tours/{t.slug}/</p>
+                  <p className="flex flex-wrap items-center gap-2 font-mono text-[0.8rem] text-moss">
+                    <ContentTypeTag kind="tour" />/tours/{t.slug}/
+                  </p>
                 </td>
                 <td className="px-5 py-4 text-moss">{facts(t)}</td>
                 <td className="px-5 py-4 whitespace-nowrap text-moss">
@@ -121,6 +124,9 @@ function Rows({ items }: { items: AdminTourRow[] }) {
               <div className="flex items-start justify-between gap-3">
                 <p className="min-w-0 font-medium">{t.title}</p>
                 <PublishStatusPill status={t.status} />
+              </div>
+              <div className="mt-1.5">
+                <ContentTypeTag kind="tour" />
               </div>
               <p className="mt-2 text-[0.88rem] text-moss">{facts(t)}</p>
               <p className="mt-1 text-[0.8rem] text-moss">Saved {formatDateTime(t.updatedAt)}</p>

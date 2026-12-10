@@ -14,20 +14,33 @@ import { useEffect, useId, useMemo, useState } from "react";
 import type { ExperiencePackage, PackageHotel } from "@/content/experiences/schema";
 import { ArrowRightIcon, CheckIcon, GridIcon, MinusIcon, PlusIcon, StarIcon } from "@/ui/icons";
 import { Lightbox } from "./experience-gallery";
-import { formatInr, plural } from "../format";
+import { formatPrice as formatInr, plural } from "../format";
 import { ItineraryTimeline } from "./itinerary-timeline";
 import { bookOrEnquire, setPackageSelection, type PackageSelection } from "./selection-store";
 import { ExperienceBooking } from "./experience-booking";
+import { TourBookingBridge } from "@/features/tours/components/tour-booking-bridge";
+import type { PriceTier } from "@/content/tours/schema";
 import { PER_UNIT_MAX, groupRange, initialSelection, optionFor, quote, type Selection } from "../pricing";
+
+/** Set when the page is a tour: "Book now" then opens the tour booking (30% advance) for the picked price. */
+export type TourBookingInfo = {
+  slug: string;
+  title: string;
+  /** The tour's full price list: a package's id is "tier-<place in this list>". */
+  tiers: PriceTier[];
+  adultsMax: number | null;
+  childrenMax: number | null;
+};
 
 type PackagePickerProps = {
   /** The experience's page address, sent to the booking API. */
   experienceSlug: string;
   experienceTitle: string;
   packages: ExperiencePackage[];
+  tour?: TourBookingInfo;
 };
 
-export function PackagePicker({ experienceSlug, experienceTitle, packages }: PackagePickerProps) {
+export function PackagePicker({ experienceSlug, experienceTitle, packages, tour }: PackagePickerProps) {
   const uid = useId();
   const [active, setActive] = useState(0);
   const pkg = packages[active] ?? packages[0];
@@ -59,6 +72,7 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages }: Pac
   const snapshot: PackageSelection = {
     packageName: pkg.name,
     total: q.total ?? null,
+    bookable: pkg.onlineBooking && q.total != null,
     compareAt: q.compareAt ?? null,
     travellers: q.travellers ? plural(q.travellers, "person", "people") : "no travellers yet",
     message,
@@ -81,14 +95,14 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages }: Pac
   };
 
   return (
-    <section id="packages" aria-labelledby="packages-title" className="scroll-mt-32 md:scroll-mt-36 bg-cloud py-20 md:py-28">
-      <ExperienceBooking experienceSlug={experienceSlug} experienceTitle={experienceTitle} />
+    <section id="packages" aria-labelledby="packages-title" className="scroll-mt-32 md:scroll-mt-36 bg-cloud py-12 md:py-16">
+      {tour ? <TourBookingBridge tour={tour} /> : <ExperienceBooking experienceSlug={experienceSlug} experienceTitle={experienceTitle} />}
       <div className="wrap flex flex-col gap-12">
         <h2 id="packages-title" data-motion="lines" className="font-display text-title font-bold tracking-[-0.03em]">
           Choose your package
         </h2>
 
-        <div className="grid gap-10 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-14">
+        <div className="grid gap-10 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-10">
           {/* Steps */}
           <div className="flex min-w-0 flex-col gap-10 lg:col-span-7">
             <Step n="01" title="Package type">
@@ -102,7 +116,7 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages }: Pac
                     checked={i === active}
                     onChange={() => choosePackage(i)}
                     bookHref="#enquiry"
-                    bookOnline={q.total != null}
+                    bookOnline={pkg.onlineBooking && q.total != null}
                     onBook={onBook}
                   />
                 ))}
@@ -214,7 +228,7 @@ function PackageOption({ pkg, name, checked, onChange, bookHref, onBook, bookOnl
             data-book-online={bookOnline ? "" : undefined}
             className="group/book inline-flex shrink-0 cursor-pointer items-center gap-3 rounded-full bg-mandarin py-1.5 pr-1.5 pl-5 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px"
           >
-            Book now
+            {bookOnline ? "Book now" : "Send query"}
             <span className="grid size-8 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover/book:translate-x-1">
               <ArrowRightIcon />
             </span>

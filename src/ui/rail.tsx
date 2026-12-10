@@ -92,7 +92,7 @@ export function Rail({ label, children, heading }: { label: string; children: Re
   );
 
   return (
-    <div className={`flex flex-col ${heading ? "gap-8 md:gap-10" : "md:gap-5"}`}>
+    <div className={`flex flex-col ${heading ? "gap-5 md:gap-6" : "md:gap-5"}`}>
       {heading ? (
         <div className="wrap flex items-end justify-between gap-4 md:gap-8">
           <h2 id={heading.id} className="min-w-0 flex-1 font-display text-title font-bold tracking-[-0.03em]">
@@ -150,7 +150,7 @@ function RailButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid size-12 place-items-center rounded-full border border-ink/20 text-xl transition-colors hover:border-ink hover:bg-ink hover:text-fog disabled:pointer-events-none disabled:opacity-30"
+      className="grid size-10 place-items-center rounded-full border border-ink/20 text-lg transition-colors hover:border-ink hover:bg-ink hover:text-fog disabled:pointer-events-none disabled:opacity-30"
     >
       {children}
     </button>

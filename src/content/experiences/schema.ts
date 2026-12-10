@@ -71,6 +71,8 @@ const pkg = z.object({
   /** Ask for the group size (step 02). Off: the cheapest bracket is used and no count is asked. */
   askGroupSize: z.boolean().default(true),
   priceOptions: z.array(priceOption).min(1),
+  /** Off: this package takes enquiries only (the button says "Send query"); for custom packages quoted by hand. */
+  onlineBooking: z.boolean().default(true),
   itinerary: z.array(day).min(1),
   hotels: z.array(hotel).default([]),
 }).superRefine((p, ctx) => {

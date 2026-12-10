@@ -14,8 +14,12 @@
  * After paying, Cashfree sends the customer to `/booking/<ref>/`. Problems (sold out,
  * the price changed, payment couldn't start) are shown here, with Call and WhatsApp.
  */
+import { PayButton } from "@/ui/pay-button";
+import { revealFirstError } from "@/ui/reveal-error";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { forgetCustomer } from "@/features/account/account-client";
+import { BookingEmail, useBookingAccount, VERIFY_FIRST, type BookingAccount } from "@/features/account/components/booking-email";
 import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
 import { formatInr } from "@/features/experiences/format";
 import { CheckIcon, ClockIcon, CrossIcon } from "@/ui/icons";
@@ -29,7 +33,7 @@ type Errors = Partial<Record<string, string>>;
 export type ReviewView = "review" | "policies";
 
 /** A problem from the booking API, shown above the Pay bar. */
-type Failure = { message: string; soldOut?: boolean };
+type Failure = { message: string; soldOut?: boolean; /** Only a missing field: no "call us" links. */ fieldsOnly?: boolean };
 
 /** Form field ← booking API field. */
 const FIELD_OF: Record<string, string> = {
@@ -71,6 +75,8 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
   // One id per attempt: a double click or a retry after a lost answer gets the same
   // booking back. A new one after the server said no (nothing was booked).
   const submissionId = useRef(newSubmissionId());
+  const formRef = useRef<HTMLFormElement>(null);
+  const account = useBookingAccount(formRef);
   const [policyTab, setPolicyTab] = useState(trip.policies[0]?.id ?? "");
 
   const pay = mode === "part" ? quote.part : quote.fare;
@@ -92,11 +98,12 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
     if (f.has("address") && !get("address")) next.address = "Please enter the address.";
     if (!get("name")) next.name = "Please enter your name.";
     if (!/^(\+?91[\s-]?)?[6-9]\d{9}$/.test(get("phone").replace(/[\s-]/g, ""))) next.phone = "Please enter a valid 10-digit mobile number.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(get("email"))) next.email = "Please enter your email address: your booking confirmation goes there.";
+    if (!account.customer) next.email = VERIFY_FIRST;
     setErrors(next);
     setFailure(null);
     if (Object.keys(next).length) {
-      form.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+      setFailure({ message: "Please fill in the highlighted traveller details, then press Pay again.", fieldsOnly: true });
+      revealFirstError(form);
       return;
     }
 
@@ -122,14 +129,15 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
     setBusy(true);
     const result = await startCheckout(body);
     if (result.kind === "redirecting") return;
-    if (result.kind === "paid") return void router.push(`/booking/${result.ref}/`);
+    if (result.kind === "paid") return void router.replace(`/booking/${result.ref}/`);
     if (result.newAttempt) submissionId.current = newSubmissionId();
+    if (result.needsLogin) forgetCustomer();
     const mapped: Errors = {};
     for (const [k, v] of Object.entries(result.fields)) if (FIELD_OF[k]) mapped[FIELD_OF[k]] = v;
     setErrors(mapped);
     setFailure({ message: result.message, soldOut: "vehicle" in result.fields });
     setBusy(false);
-    if (Object.keys(mapped).length) form.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+    if (Object.keys(mapped).length) revealFirstError(form);
   };
 
   const wa = trip.whatsapp
@@ -138,7 +146,7 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
   const tel = `tel:${trip.phone.replace(/[^0-9+]/g, "")}`;
 
   return (
-    <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
+    <form ref={formRef} onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
       <>
           {/* Policies: shown in place of the review (the form stays mounted, so typed details are kept). */}
           {view === "policies" ? (
@@ -230,7 +238,7 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
             <section className="flex flex-col gap-4 rounded-xl bg-fog p-5">
               <h3 className="font-display text-[1.05rem] font-semibold">Traveller details</h3>
               <div className="grid gap-3 sm:grid-cols-2">
-                <TravellerFields trip={trip} errors={errors} />
+                <TravellerFields trip={trip} errors={errors} account={account} />
               </div>
             </section>
           </div>
@@ -238,9 +246,9 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
           {/* Pay bar */}
           <footer className={`border-t border-ink/10 bg-fog px-3 pt-3 md:px-6 ${view === "policies" ? "hidden" : ""}`} style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }}>
             {failure ? (
-              <div role="alert" className="mb-3 flex flex-col gap-2 rounded-xl border border-alert/30 bg-alert/5 px-4 py-3 text-[0.9rem] leading-relaxed">
+              <div role="alert" className="mb-3 flex flex-col gap-2 rounded-xl border border-alert/30 bg-alert/5 px-4 py-2.5 text-[0.88rem] leading-relaxed">
                 <p>{failure.message}</p>
-                <p className="flex flex-wrap gap-x-4 gap-y-1 font-semibold">
+                <p className={`flex flex-wrap gap-x-4 gap-y-1 font-semibold ${failure.fieldsOnly ? "hidden" : ""}`}>
                   {failure.soldOut ? (
                     <button type="button" onClick={onEdit} className="cursor-pointer underline decoration-mandarin decoration-2 underline-offset-4">
                       Choose another cab or date
@@ -276,14 +284,9 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
                   </button>
                 ))}
               </div>
-              <button
-                type="submit"
-                disabled={busy}
-                aria-busy={busy}
-                className="min-w-36 cursor-pointer rounded-xl bg-mandarin px-6 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px disabled:cursor-wait disabled:opacity-70 disabled:hover:translate-y-0 max-sm:w-full max-sm:py-3.5"
-              >
-                {busy ? "Opening payment…" : `Pay ${formatInr(pay)}`}
-              </button>
+              <PayButton busy={busy} className="min-w-36 px-6 py-0 max-sm:w-full max-sm:py-3.5">
+                {`Pay ${formatInr(pay)}`}
+              </PayButton>
             </div>
           </footer>
       </>
@@ -291,7 +294,7 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
   );
 }
 
-function TravellerFields({ trip, errors }: { trip: ReviewTrip; errors: Errors }) {
+function TravellerFields({ trip, errors, account }: { trip: ReviewTrip; errors: Errors; account: BookingAccount }) {
   const address =
     trip.kind === "outstation"
       ? { label: `Pick-up address in ${trip.from}`, placeholder: "House, street, landmark" }
@@ -307,7 +310,7 @@ function TravellerFields({ trip, errors }: { trip: ReviewTrip; errors: Errors })
       {trip.kind.startsWith("airport") ? <Field name="flight" label="Flight number" placeholder="6E 2341" maxLength={12} /> : null}
       <Field name="name" label="Full name" autoComplete="name" required error={errors.name} />
       <Field name="phone" label="Mobile number" type="tel" placeholder="+91" autoComplete="tel" required error={errors.phone} />
-      <Field name="email" label="Email (for your confirmation)" type="email" autoComplete="email" required wide={!trip.kind.startsWith("airport")} error={errors.email} />
+      <BookingEmail account={account} error={errors.email} />
       <Field name="notes" label="Anything we should know?" wide textarea />
     </>
   );

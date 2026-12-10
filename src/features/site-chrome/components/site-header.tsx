@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { resolveSitePath } from "@/content/routes";
 import { home } from "@/content/home";
-import { SiteSearch } from "@/features/search/components/site-search";
+import { AccountButton } from "@/features/account/components/account-button";
 import { HeaderShell } from "./header-shell";
 
 const DESTINATIONS_HOME = "/destinations/";
@@ -23,28 +23,31 @@ export function SiteHeader({ section }: { section: string }) {
 
   return (
     <HeaderShell>
-      <div className="wrap flex h-(--header-h) items-center justify-between gap-2 sm:gap-6">
+      <div className="wrap flex h-(--header-h) items-center justify-between gap-2 max-[359px]:gap-1 sm:gap-6">
         <Link href="/" aria-label={`${brand.name} home`} className="shrink-0">
-          <Image src={brand.logo} alt={brand.name} width={300} height={59} preload className="h-auto w-20 min-[420px]:w-24 sm:w-32" />
+          <Image src={brand.logo} alt={brand.name} width={300} height={59} preload className="h-auto w-16 min-[360px]:w-20 min-[480px]:w-24 md:w-32" />
         </Link>
 
-        <nav aria-label="Primary" className="flex items-center gap-0.5 sm:gap-6">
-          <ul className="flex items-center sm:gap-6">
+        <nav aria-label="Primary" className="flex items-center md:gap-6">
+          <ul className="flex items-center md:gap-6">
             {items.map((item) => (
-              // Phones: the logo is the way home, so "Home" is left out to fit the row. The
-              // narrowest (under 360px) have no room for "Blog" either; search finds it.
-              <li key={item.href} className={item === first ? "max-sm:hidden" : item.href === "/blog/" ? "max-[359px]:hidden" : undefined}>
+              // Phones and small tablets (under 768px): the logo is the way home, so "Home" is
+              // left out to fit the row. Under 480px there is no room for "Blog" next to the
+              // account button either (decided 10 Dec 2026); search and the footer still find it.
+              // Widths measured with the account button: every step fits from 320px up.
+              <li key={item.href} className={item === first ? "max-md:hidden" : item.href === "/blog/" ? "max-[479px]:hidden" : undefined}>
                 <a
                   href={resolveSitePath(item.href)}
                   aria-current={item.href === section || (item === destinations && section.startsWith("/destinations/")) ? (section === "/" ? "page" : "true") : undefined}
-                  className="relative block px-1 py-2 font-display text-[0.8rem] leading-5 font-medium after:absolute after:inset-x-1 min-[420px]:px-1.5 min-[420px]:text-[0.875rem] min-[420px]:after:inset-x-1.5 sm:px-2 sm:text-[0.95rem] sm:after:inset-x-2 after:bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-500 after:ease-out-expo hover:after:scale-x-100 aria-[current]:after:scale-x-100"
+                  className="relative block px-1 py-2 font-display text-[0.8rem] leading-5 font-medium after:absolute after:inset-x-1 max-[359px]:px-0.5 max-[359px]:after:inset-x-0.5 min-[480px]:px-1.5 min-[480px]:text-[0.875rem] min-[480px]:after:inset-x-1.5 md:px-2 md:text-[0.95rem] md:after:inset-x-2 after:bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-500 after:ease-out-expo hover:after:scale-x-100 aria-[current]:after:scale-x-100"
                 >
                   {item.label}
                 </a>
               </li>
             ))}
           </ul>
-          <SiteSearch />
+          {/* Who is logged in is read in the browser: the header stays static (see above). */}
+          <AccountButton />
         </nav>
       </div>
     </HeaderShell>

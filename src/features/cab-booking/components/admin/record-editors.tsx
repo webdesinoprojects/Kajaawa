@@ -3,7 +3,7 @@
 /** The cab booking settings and the booking terms: one record each, always live. */
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { Choices, Lines, List, LongText, NumberField, Text } from "@/features/admin-shell/components/form-kit";
+import { Choices, Lines, List, LongText, NumberField, PhotoField, Text } from "@/features/admin-shell/components/form-kit";
 import { bookingSettingsEditSchema, issueFields, termsEditSchema } from "../../cab-fares-admin.schema";
 import type { AdminFareRecord } from "../../cab-fares-admin.types";
 
@@ -70,7 +70,7 @@ export function BookingSettingsEditor({ initial, canEdit }: { initial: AdminFare
 
           <EditorSectionCard id="places" title="Places and notes">
             <Lines path={["hourlyCities"]} label="Cities with hourly rental" rows={4} hint="Each must be in a service area." />
-            <List<{ id: string; name: string }>
+            <List<{ id: string; name: string; image?: string | null }>
               path={["locations"]}
               label="Taxi package locations"
               hint="A location used by a package can't be removed."
@@ -82,6 +82,7 @@ export function BookingSettingsEditor({ initial, canEdit }: { initial: AdminFare
                 <>
                   <Text path={[...p, "name"]} label="Name" />
                   <Text path={[...p, "id"]} label="Short name" hint="Used in the address: lower-case letters and dashes. Don't change it once packages use it." />
+                  <PhotoField path={[...p, "image"]} label="Card photo" nullable hint="Shown on the “Taxi packages in other places” card. Empty uses the cover photo of this location's first package." />
                 </>
               )}
             </List>

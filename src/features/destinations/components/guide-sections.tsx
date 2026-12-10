@@ -61,7 +61,7 @@ export function GuideHero({ destination, crumbs }: { destination: Destination; c
         <HeroStage
           slides={hero.images}
           video={hero.video}
-          contentClassName="absolute inset-0 flex flex-col items-center justify-end gap-8 px-3 pt-28 pb-3 text-center md:gap-12 md:px-8 md:pb-8"
+          contentClassName="absolute inset-0 flex flex-col items-center justify-end gap-8 px-3 pt-16 pb-3 text-center md:gap-12 md:px-8 md:pb-8"
         >
           <div className="flex flex-1 flex-col items-center justify-center gap-5 md:gap-7">
             <h1
@@ -127,7 +127,7 @@ export function MustVisit({ destination }: { destination: Destination }) {
   const { name, hero, statement } = destination;
   const photos = hero.images.slice(1, 5);
   return (
-    <section aria-labelledby="must-title" className="wrap flex flex-col gap-10 pt-24 md:pt-32">
+    <section aria-labelledby="must-title" className="wrap flex flex-col gap-10 pt-14 md:pt-18">
       <h2 id="must-title" className="font-display text-title font-bold tracking-[-0.03em]">
         What makes {name} a must-visit destination?
       </h2>
@@ -198,7 +198,7 @@ export function PlacesToVisit({
     ),
   }));
   return (
-    <section id="attractions" aria-labelledby="places-title" className="flex scroll-mt-28 flex-col gap-8 pt-24 md:scroll-mt-36 md:pt-32">
+    <section id="attractions" aria-labelledby="places-title" className="flex scroll-mt-28 flex-col gap-8 pt-14 md:scroll-mt-36 md:pt-18">
       {grid ? <SectionHead id="places-title" title={title ?? `Top attractions in ${name}`} action={action} /> : null}
       <ThemedList
         heading={grid ? undefined : { id: "places-title", title: title ?? `Top attractions in ${name}`, action }}
@@ -269,7 +269,7 @@ export function ThingsToDo({
     ),
   }));
   return (
-    <section id="things-to-do" aria-labelledby="todo-title" className="flex scroll-mt-28 flex-col gap-8 pt-24 md:scroll-mt-36 md:pt-32">
+    <section id="things-to-do" aria-labelledby="todo-title" className="flex scroll-mt-28 flex-col gap-8 pt-14 md:scroll-mt-36 md:pt-18">
       <SectionHead id="todo-title" title={title ?? `Top things to do in ${name}`} action={action} />
       <ThemedList
         label={`Things to do in ${name}`}
@@ -289,7 +289,7 @@ export function ThingsToDo({
 export function GoodToKnow({ name, facts }: { name: string; facts: Destination["facts"] }) {
   if (!facts.length) return null;
   return (
-    <section aria-labelledby="facts-title" className="mt-24 rounded-t-[2.5rem] bg-cloud pt-20 pb-20 md:mt-32 md:rounded-t-[4rem] md:pt-28 md:pb-28">
+    <section aria-labelledby="facts-title" className="mt-14 rounded-t-[2.5rem] bg-cloud pt-12 pb-12 md:mt-18 md:rounded-t-[4rem] md:pt-16 md:pb-16">
       <div className="flex flex-col gap-12">
         <SectionHead id="facts-title" title={`Tips and interesting facts about ${name}`} />
         <div className="md:wrap">

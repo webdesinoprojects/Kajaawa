@@ -28,7 +28,7 @@ async function Page() {
   const { call } = await getContact();
   return (
     <SiteShell section="/cars/" dockAction={null}>
-      <div className="wrap max-w-3xl pt-[calc(var(--header-h)+1.5rem)] pb-24 md:pt-[calc(var(--header-h)+3rem)] md:pb-32">
+      <div className="wrap max-w-3xl pt-[calc(var(--header-h)+1.5rem)] pb-14 md:pt-[calc(var(--header-h)+3rem)] md:pb-18">
         <BookingStatusView phone={call.value} />
       </div>
     </SiteShell>

@@ -90,6 +90,20 @@ export type AdminBooking = AdminBookingRow & {
   notes: string | null;
   adminNote: string | null;
   statusNote: string | null;
+  /**
+   * The customer account that made the booking (CUSTOMER_ACCOUNTS.md, Phase 7): view only.
+   * Null for a guest booking not yet joined to an account.
+   */
+  account: {
+    email: string;
+    /** The customer's own name and phone ("My details"); may differ from the booking's traveller. */
+    name: string | null;
+    phone: string | null;
+    since: string;
+    lastLoginAt: string | null;
+    /** How many bookings the account has. */
+    bookings: number;
+  } | null;
   /** The trip as it was sold (route, cab, days, fare lines). */
   details: {
     service: string;

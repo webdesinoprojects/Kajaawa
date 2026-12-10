@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife } from "next/cache";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import { blogPath } from "@/content/blog/slugs";
 import { listBlogCards } from "@/features/blog/server/blog.service";
@@ -33,7 +34,18 @@ export type SearchKind = "Destination" | "Tour" | "Experience" | "Attraction" | 
 const dropBrand = (title: string) => title.replace(/\s*[-|–]\s*Kajaawa\s*$/i, "").trim();
 const slugWords = (url: string) => url.replace(/[/-]+/g, " ").trim();
 
-export async function buildSearchIndex(): Promise<SearchEntry[]> {
+/**
+ * Reading every page title costs a database round trip each, so the finished list is
+ * cached ("use cache") and rebuilt in the background about once an hour. Visitors
+ * never wait for the build, except the very first one after a restart.
+ */
+export async function getSearchIndex(): Promise<SearchEntry[]> {
+  "use cache";
+  cacheLife("hours");
+  return buildSearchIndex();
+}
+
+async function buildSearchIndex(): Promise<SearchEntry[]> {
   const entries: SearchEntry[] = [];
 
   // Destinations first: typing a region or one of its places should offer its page.

@@ -36,6 +36,7 @@ export function DestinationHero({
   title,
   cta = "Browse all tours",
   intro,
+  summary = true,
 }: {
   destination: Destination;
   crumbs: Crumb[];
@@ -52,18 +53,25 @@ export function DestinationHero({
   cta?: string;
   /** Intro paragraphs under the numbers (defaults to the destination's own). */
   intro?: string[];
+  /** The numbers and intro under the stage. Off where the page shows them further down (`HeroSummary`). */
+  summary?: boolean;
 }) {
   const { name, hero } = destination;
-  const days = stats.minDays === stats.maxDays ? `${stats.maxDays} days` : `${stats.minDays}–${stats.maxDays} days`;
 
   return (
-    <section aria-labelledby="destination-title" className="pt-[calc(var(--header-h)+1rem)] md:pt-[calc(var(--header-h)+2.5rem)]">
+    <section
+      aria-labelledby="destination-title"
+      className="pt-[calc(var(--header-h)+1rem)] md:pt-[calc(var(--header-h)+2.5rem)]"
+    >
       <nav aria-label="Breadcrumb" className="wrap pb-4 md:pb-5">
         <ol className="flex flex-wrap items-center gap-2 text-[0.85rem] text-moss">
           {crumbs.map((c) => (
             <li key={c.label} className="flex items-center gap-2">
               {c.href ? (
-                <a href={resolveSitePath(c.href)} className="transition-colors hover:text-ink">
+                <a
+                  href={resolveSitePath(c.href)}
+                  className="transition-colors hover:text-ink"
+                >
                   {c.label}
                 </a>
               ) : (
@@ -85,7 +93,15 @@ export function DestinationHero({
               className="-ml-[0.04em] font-display text-[clamp(3.75rem,15.5vw,15rem)] leading-[0.82] font-bold tracking-[-0.05em] [font-variation-settings:'opsz'_96]"
             >
               <span className="hero-line">
-                <span className={title ? "text-[clamp(2.6rem,8vw,7.5rem)] leading-[0.9] tracking-[-0.045em]" : undefined}>{title ?? name}</span>
+                <span
+                  className={
+                    title
+                      ? "text-[clamp(2.6rem,8vw,7.5rem)] leading-[0.9] tracking-[-0.045em]"
+                      : undefined
+                  }
+                >
+                  {title ?? name}
+                </span>
               </span>
             </h1>
 
@@ -95,19 +111,25 @@ export function DestinationHero({
 
             <div className="hero-fade flex flex-wrap items-center gap-3 [--delay:680ms]">
               {toursHref.startsWith("#") ? (
-                <SmoothAnchor href={toursHref as `#${string}`} className="group inline-flex items-center gap-3 rounded-full bg-mandarin py-2 pr-2 pl-6 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px">
-                {cta}
-                <span className="grid size-10 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
-                  <ArrowRightIcon />
-                </span>
-              </SmoothAnchor>
+                <SmoothAnchor
+                  href={toursHref as `#${string}`}
+                  className="group inline-flex items-center gap-3 rounded-full bg-mandarin py-2 pr-2 pl-6 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px"
+                >
+                  {cta}
+                  <span className="grid size-10 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
+                    <ArrowRightIcon />
+                  </span>
+                </SmoothAnchor>
               ) : (
-                <Link href={toursHref} className="group inline-flex items-center gap-3 rounded-full bg-mandarin py-2 pr-2 pl-6 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px">
-                {cta}
-                <span className="grid size-10 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
-                  <ArrowRightIcon />
-                </span>
-              </Link>
+                <Link
+                  href={toursHref}
+                  className="group inline-flex items-center gap-3 rounded-full bg-mandarin py-2 pr-2 pl-6 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px"
+                >
+                  {cta}
+                  <span className="grid size-10 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
+                    <ArrowRightIcon />
+                  </span>
+                </Link>
               )}
               <a
                 href="#enquiry"
@@ -116,37 +138,71 @@ export function DestinationHero({
                 Talk to a local expert
               </a>
             </div>
-            {tabs ? <div className="hero-fade w-full pt-2 [--delay:820ms]">{tabs}</div> : null}
+            {tabs ? (
+              <div className="hero-fade w-full pt-2 [--delay:820ms]">
+                {tabs}
+              </div>
+            ) : null}
           </div>
         </HeroStage>
       </div>
 
-      <div className="wrap grid gap-12 pt-14 md:pt-20 lg:grid-cols-12 lg:gap-10">
-        {/* The hub in numbers. */}
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-8 self-start lg:col-span-5">
-          <Stat value={String(stats.tours)} label="tours to choose from" />
-          <Stat
-            value={
-              <span className="inline-flex items-center gap-2">
-                {stats.rating.toFixed(1)}
-                <StarIcon className="text-[0.55em] text-mandarin" />
-              </span>
-            }
-            label={`from ${stats.reviews.toLocaleString("en-IN")} reviews`}
-          />
-          <Stat value={days} label="from a few hours to a full loop" />
-          <Stat value={formatInr(stats.fromPrice)} label={`lowest price, ${stats.fromUnit}`} />
-        </dl>
-
-        <div className="lg:col-span-7">
-          <ReadMore lines={5} className="flex max-w-[68ch] flex-col gap-4 text-[1.05rem] leading-relaxed text-ink/85">
-            {(intro ?? hero.intro).map((p) => (
-              <p key={p}>{p}</p>
-            ))}
-          </ReadMore>
-        </div>
-      </div>
+      {summary ? (
+        <HeroSummary destination={destination} stats={stats} intro={intro} />
+      ) : null}
     </section>
+  );
+}
+
+/** The hub in numbers and its intro, with "Read more". Under the stage by default; some pages place it lower. */
+export function HeroSummary({
+  destination,
+  stats,
+  intro,
+  className = "pt-14 md:pt-12",
+}: {
+  destination: Destination;
+  stats: HubStats;
+  intro?: string[];
+  className?: string;
+}) {
+  const { hero } = destination;
+  const days =
+    stats.minDays === stats.maxDays
+      ? `${stats.maxDays} days`
+      : `${stats.minDays}–${stats.maxDays} days`;
+  return (
+    <div className={`wrap grid gap-12 lg:grid-cols-12 lg:gap-10 ${className}`}>
+      {/* The hub in numbers. */}
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-8 self-start lg:col-span-5">
+        <Stat value={String(stats.tours)} label="tours to choose from" />
+        <Stat
+          value={
+            <span className="inline-flex items-center gap-2">
+              {stats.rating.toFixed(1)}
+              <StarIcon className="text-[0.55em] text-mandarin" />
+            </span>
+          }
+          label={`from ${stats.reviews.toLocaleString("en-IN")} reviews`}
+        />
+        <Stat value={days} label="from a few hours to a full loop" />
+        <Stat
+          value={formatInr(stats.fromPrice)}
+          label={`lowest price, ${stats.fromUnit}`}
+        />
+      </dl>
+
+      <div className="lg:col-span-7">
+        <ReadMore
+          lines={5}
+          className="flex max-w-[68ch] flex-col gap-4 text-[1.05rem] leading-relaxed text-ink/85"
+        >
+          {(intro ?? hero.intro).map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+        </ReadMore>
+      </div>
+    </div>
   );
 }
 
@@ -154,7 +210,9 @@ function Stat({ value, label }: { value: React.ReactNode; label: string }) {
   return (
     <div className="flex flex-col gap-2 border-t border-ink/15 pt-4">
       <dt className="sr-only">{label}</dt>
-      <dd className="font-display text-[clamp(2rem,3.4vw,3rem)] leading-none font-bold tracking-[-0.035em] tabular-nums">{value}</dd>
+      <dd className="font-display text-[clamp(2rem,3.4vw,3rem)] leading-none font-bold tracking-[-0.035em] tabular-nums">
+        {value}
+      </dd>
       <dd aria-hidden="true" className="text-[0.9rem] text-moss">
         {label}
       </dd>

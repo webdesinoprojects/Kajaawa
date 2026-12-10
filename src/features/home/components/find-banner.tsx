@@ -1,10 +1,10 @@
 import { ArrowRightIcon } from "@/ui/icons";
 
-/** Phones: "Couldn't find what you're looking for?" banner that opens the enquiry popup. */
+/** "Couldn't find what you're looking for?" banner that opens the enquiry popup. Shown on every screen size. */
 export function FindBanner() {
   return (
-    <div className="wrap pt-12 md:hidden">
-      <a href="#enquiry" className="group flex items-center justify-between gap-4 rounded-xl bg-river p-5 text-fog">
+    <div className="wrap pt-10 md:pt-14">
+      <a href="#enquiry" className="group flex items-center justify-between gap-4 rounded-xl bg-river p-5 text-fog transition-colors hover:bg-river-deep md:px-8 md:py-6">
         <span className="flex flex-col gap-1">
           <span className="font-display text-[1.2rem] leading-tight font-bold tracking-[-0.02em]">Couldn&apos;t find what you&apos;re looking for?</span>
           <span className="text-[0.88rem] text-fog/75">Tell us your plan and we&apos;ll call you back.</span>

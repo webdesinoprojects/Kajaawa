@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
@@ -6,6 +7,8 @@ import { packageFrom } from "@/features/cab-booking/server/fare-engine";
 import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { PackageCard } from "@/features/cab-booking/components/package-card";
 import { packagesHref } from "@/features/cab-booking/search";
+import { RippleTile } from "@/features/tours/components/tour-card";
+import { ArrowUpRightIcon } from "@/ui/icons";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 
 export const metadata: Metadata = {
@@ -62,7 +65,7 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
       <div className="wrap pt-8">
         <SiteBookingBox initial={{ tab: "sightseeing", loc, days }} />
       </div>
-      <div className="wrap flex flex-col gap-16 pt-16 pb-24 md:gap-20 md:pt-20 md:pb-32">
+      <div className="wrap flex flex-col gap-10 pt-16 pb-14 md:gap-12 md:pt-12 md:pb-18">
         {current ? (
           <section id="pk-results" aria-labelledby="pk-results-title" className="flex scroll-mt-[calc(var(--header-h)+1.5rem)] flex-col gap-8">
             <h2 id="pk-results-title" className="font-display text-title font-bold tracking-[-0.03em]">
@@ -84,21 +87,48 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
 
         {others.length ? (
           <section aria-labelledby="pk-regions" className="flex flex-col gap-6">
-            <h2 id="pk-regions" className="font-display text-[1.5rem] font-bold tracking-[-0.02em]">
+            <h2 id="pk-regions" className="font-display text-[1.5rem] font-bold tracking-[-0.02em] md:text-title">
               Taxi packages in other places
             </h2>
-            <ul className="flex flex-wrap gap-2">
-              {others.map((l) => (
-                <li key={l.id}>
-                  <Link
-                    href={`${packagesHref(l.id, null)}#pk-results`}
-                    className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-fog px-4 py-2.5 font-medium transition-colors hover:border-river hover:text-river"
-                  >
-                    {l.name}
-                    <span className="text-[0.8rem] text-moss">{packages.filter((p) => p.locations.includes(l.id)).length}</span>
-                  </Link>
-                </li>
-              ))}
+            <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+              {others.map((l) => {
+                const here = packages.filter((p) => p.locations.includes(l.id));
+                // The location's own photo (Admin → Cab fares → Settings), else its first package's cover.
+                const image = l.image || here.find((p) => p.cover)?.cover || null;
+                return (
+                  <li key={l.id}>
+                    <Link
+                      href={`${packagesHref(l.id, null)}#pk-results`}
+                      className="group relative block aspect-[4/5] overflow-clip rounded-2xl bg-river sm:aspect-[3/4] lg:aspect-[4/5]"
+                    >
+                      {image ? (
+                        <Image
+                          src={image}
+                          alt=""
+                          fill
+                          sizes="(min-width: 1024px) 22vw, (min-width: 768px) 30vw, 46vw"
+                          className="object-cover transition-transform duration-[1.2s] ease-out-expo group-hover:scale-[1.05]"
+                        />
+                      ) : (
+                        <RippleTile />
+                      )}
+                      <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-river-deep/90 via-river-deep/25 to-transparent" />
+                      <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3.5 text-fog sm:p-4">
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span className="font-display text-[1.15rem] leading-tight font-bold tracking-[-0.02em] sm:text-[1.3rem]">{l.name}</span>
+                          <span className="text-[0.82rem] text-fog/85 sm:text-[0.88rem]">
+                            {here.length} <span className="sm:hidden">package{here.length === 1 ? "" : "s"}</span>
+                            <span className="max-sm:hidden">taxi package{here.length === 1 ? "" : "s"} available</span>
+                          </span>
+                        </span>
+                        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-mandarin text-ink transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                          <ArrowUpRightIcon />
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ) : null}

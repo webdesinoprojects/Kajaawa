@@ -38,7 +38,7 @@ function homeCard(card: TourListCard, href: string): TourCollection["items"][num
 export async function ToursSection() {
   const collections = await withLiveTours((await getHomeSettings()).tourRows);
   return (
-    <section id="tours" aria-label="Tour packages" className="scroll-mt-24 pb-24 md:pb-36">
+    <section id="tours" aria-label="Tour packages" className="scroll-mt-24 pb-14 md:pb-20">
       <TourCollections collections={collections} />
     </section>
   );
@@ -49,8 +49,8 @@ export async function DayToursSection() {
   if (!dayTours) return null;
 
   return (
-    <section aria-labelledby="day-tours-title" className="bg-river py-24 text-cloud md:py-36">
-      <div className="wrap flex flex-col gap-14 md:gap-20">
+    <section aria-labelledby="day-tours-title" className="bg-river py-14 text-cloud md:py-20">
+      <div className="wrap flex flex-col gap-10 md:gap-12">
         <h2
           id="day-tours-title"
           data-motion="lines"

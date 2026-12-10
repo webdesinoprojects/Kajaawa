@@ -51,11 +51,11 @@ export function KeyFacts({ facts }: { facts: Experience["facts"] }) {
   );
 }
 
-export function Overview({ experience }: { experience: Experience }) {
+export function Overview({ experience, noun = "experience" }: { experience: Experience; noun?: "tour" | "experience" }) {
   return (
     <section id="overview" aria-labelledby="overview-title" className="scroll-mt-32 md:scroll-mt-36 flex flex-col gap-8">
       <SectionTitle id="overview-title">
-        About this experience
+        About this {noun}
       </SectionTitle>
       <p data-motion="words" className="font-display text-[clamp(1.05rem,1.3vw,1.25rem)] leading-[1.4] font-medium tracking-[-0.01em]">
         {experience.summary}

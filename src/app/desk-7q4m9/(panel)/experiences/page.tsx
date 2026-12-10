@@ -1,3 +1,4 @@
+import { ContentTypeTag } from "@/features/admin-shell/components/content-type-tag";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -99,7 +100,8 @@ function Rows({ items }: { items: AdminExperienceRow[] }) {
                   >
                     <span className="line-clamp-2">{e.title}</span>
                   </Link>
-                  <p className="text-[0.85rem] text-moss">
+                  <p className="flex flex-wrap items-center gap-2 text-[0.85rem] text-moss">
+                    <ContentTypeTag kind="experience" />
                     {[e.location, packages(e.packageCount)].filter(Boolean).join(" · ")}
                   </p>
                 </td>
@@ -124,6 +126,9 @@ function Rows({ items }: { items: AdminExperienceRow[] }) {
               <div className="flex items-start justify-between gap-3">
                 <p className="min-w-0 font-medium">{e.title}</p>
                 <ExperienceStatusPill status={e.status} />
+              </div>
+              <div className="mt-1.5">
+                <ContentTypeTag kind="experience" />
               </div>
               <p className="mt-2 text-[0.88rem] text-moss">
                 {[e.location, packages(e.packageCount), `from ${formatInr(e.fromPrice)}`].filter(Boolean).join(" · ")}

@@ -35,9 +35,9 @@ export async function EnquirySection({ title, context, inDialog = false, summary
     <section
       id="enquiry"
       aria-labelledby="enquiry-title"
-      className={inDialog ? "px-5 pt-5 md:px-8 md:pt-9" : "scroll-mt-24 py-24 md:py-36"}
+      className={inDialog ? "px-5 pt-5 md:px-8 md:pt-9" : "scroll-mt-24 py-14 md:py-20"}
     >
-      <div className={inDialog ? "grid gap-6 lg:grid-cols-12 lg:gap-10" : "wrap grid gap-16 lg:grid-cols-12"}>
+      <div className={inDialog ? "grid gap-6 lg:grid-cols-12 lg:gap-10" : "wrap grid gap-10 lg:grid-cols-12"}>
         <div className={inDialog ? "flex flex-col gap-5 lg:col-span-5" : "flex flex-col gap-10 lg:col-span-5"}>
           <h2
             id="enquiry-title"

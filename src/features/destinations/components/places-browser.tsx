@@ -86,7 +86,7 @@ export function PlacesBrowser({ name, attractions, themes, placesBase }: Props) 
           <span className="font-semibold text-ink tabular-nums">{results.length}</span> {results.length === 1 ? "place" : "places"}
           {picked.length ? "" : ` in ${name}`}
         </p>
-        <ol className="grid gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4">
           {shown.map((a, i) => (
             <li key={a.name}>
               <PlaceCard place={a} number={i + 1} href={`${placesBase}${a.slug}/`} />
@@ -115,14 +115,14 @@ function PlaceCard({ place, number, href }: { place: Destination["attractions"][
   const go = (i: number) => strip.current?.scrollTo({ left: i * strip.current.clientWidth, behavior: "smooth" });
 
   return (
-    <article className="group/card relative flex h-full flex-col gap-3">
-      <h3 className="font-display text-[1.1rem] leading-snug font-semibold tracking-[-0.01em]">
+    <article className="group/card relative flex h-full flex-col gap-2.5">
+      <h3 className="font-display text-[0.98rem] leading-snug font-semibold tracking-[-0.01em] sm:text-[1.05rem]">
         <span className="font-mono text-[0.95rem] text-river tabular-nums">{number}.</span>{" "}
         <Link href={href} className="after:absolute after:inset-0 after:z-[5] focus-visible:outline-none group-has-focus-visible/card:underline">
           {place.name}
         </Link>
       </h3>
-      <div className="relative aspect-square overflow-hidden rounded-xl bg-cloud">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-cloud">
         <div
           ref={strip}
           onScroll={(e) => {
@@ -134,7 +134,7 @@ function PlaceCard({ place, number, href }: { place: Destination["attractions"][
         >
           {photos.map((p) => (
             <Link key={p.src} href={href} tabIndex={-1} aria-hidden="true" draggable={false} className="relative block h-full w-full shrink-0 snap-center snap-always">
-              <Image src={p.src} alt="" fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 45vw, 90vw" className="object-cover transition-[scale] duration-700 ease-out-expo group-hover/card:scale-[1.04]" />
+              <Image src={p.src} alt="" fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 32vw, 46vw" className="object-cover transition-[scale] duration-700 ease-out-expo group-hover/card:scale-[1.04]" />
             </Link>
           ))}
         </div>
@@ -148,8 +148,8 @@ function PlaceCard({ place, number, href }: { place: Destination["attractions"][
           </span>
         ) : null}
       </div>
-      <p className="line-clamp-4 text-[0.92rem] leading-relaxed text-moss">{place.text}</p>
-      <span className="mt-auto inline-flex items-center gap-2 self-start rounded-full bg-cloud px-4 py-2.5 font-display text-[0.9rem] font-semibold transition-colors group-hover/card:bg-ink group-hover/card:text-fog">
+      <p className="line-clamp-3 text-[0.85rem] leading-relaxed text-moss sm:text-[0.9rem]">{place.text}</p>
+      <span className="mt-auto inline-flex items-center gap-1.5 self-start rounded-full bg-cloud px-3.5 py-2 font-display text-[0.82rem] font-semibold sm:gap-2 sm:px-4 sm:py-2.5 sm:text-[0.9rem] transition-colors group-hover/card:bg-ink group-hover/card:text-fog">
         See details
         <ArrowRightIcon className="transition-transform duration-500 ease-out-expo group-hover/card:translate-x-1" />
       </span>

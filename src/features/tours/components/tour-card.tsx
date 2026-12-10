@@ -58,7 +58,7 @@ export function TourCard({ tour, layout, tone = "light", sizes }: TourCardProps)
           </span>
         ) : null}
         {tour.price ? (
-          <p className="mt-auto flex flex-col items-end pt-1">
+          <p className="mt-auto flex flex-col items-start pt-1">
             {tour.priceLabel ? <span className={`text-[0.72rem] ${muted}`}>{tour.priceLabel}</span> : null}
             <span className="font-mono text-[1.05rem] font-semibold tabular-nums">
               <span aria-hidden="true">₹</span>

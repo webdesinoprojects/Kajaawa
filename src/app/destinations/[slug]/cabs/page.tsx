@@ -8,7 +8,7 @@ import { destinationPath, destinationSectionPath } from "@/content/destinations/
 import { resolveSitePath } from "@/content/routes";
 import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { CabsOverview } from "@/features/cab-booking/components/cabs-overview";
-import { DestinationHero } from "@/features/destinations/components/destination-hero";
+import { DestinationHero, HeroSummary } from "@/features/destinations/components/destination-hero";
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
 import { FaqWithCallback, HubReviews, Nearby, WhyChoose } from "@/features/destinations/components/hub-sections";
 import { hubStats } from "@/features/destinations/components/hub-stats";
@@ -83,10 +83,7 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
         cta="Book a cab"
         current="Cabs"
         title={`Cabs in ${name}`}
-        intro={[
-          `Every cab in ${name} comes with a local driver who knows the hill roads: which falls are running, where the traffic builds up and where to stop for lunch.`,
-          "Pick an outstation route, an airport transfer, a day of sightseeing or a cab by the hour. Fares are fixed and shown before you book, with tolls and the driver's allowance included.",
-        ]}
+        summary={false}
         tabs={
           <StickyTabs floating={<DestinationTabs slug={slug} current="cabs" counts={tabCounts(destination)} variant="float" />}>
             <DestinationTabs slug={slug} current="cabs" counts={tabCounts(destination)} variant="glass" />
@@ -95,7 +92,7 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
       />
 
       {/* The booking box (Outstation, Sightseeing, Airport, Hourly). */}
-      <section id="book" aria-labelledby="book-title" className="wrap flex scroll-mt-28 flex-col gap-6 pt-20 md:scroll-mt-36 md:pt-24">
+      <section id="book" aria-labelledby="book-title" className="wrap flex scroll-mt-28 flex-col gap-6 pt-12 md:scroll-mt-36 md:pt-14">
         <h2 id="book-title" className="font-display text-title font-bold tracking-[-0.03em]">
           Book a cab in {name}
         </h2>
@@ -105,7 +102,7 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
       </section>
 
       {cabs.length ? (
-        <section aria-labelledby="routes-cab-title" className="flex flex-col gap-8 pt-20 md:pt-28">
+        <section aria-labelledby="routes-cab-title" className="flex flex-col gap-8 pt-12 md:pt-16">
           <ThemedList
             rail
             heading={{ id: "routes-cab-title", title: `Cab routes in ${name}` }}
@@ -118,9 +115,21 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
       ) : null}
 
       {/* Outstation routes, sightseeing packages, airport transfers, hourly rentals. */}
-      <CabsOverview />
+      <CabsOverview
+        afterPackages={
+          <HeroSummary
+            destination={destination}
+            stats={stats}
+            className="pt-12 md:pt-16"
+            intro={[
+              `Every cab in ${name} comes with a local driver who knows the hill roads: which falls are running, where the traffic builds up and where to stop for lunch.`,
+              "Pick an outstation route, an airport transfer, a day of sightseeing or a cab by the hour. Fares are fixed and shown before you book, with tolls and the driver's allowance included.",
+            ]}
+          />
+        }
+      />
 
-      <div className="pt-20 md:pt-28">
+      <div className="pt-12 md:pt-16">
         <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={destination.reviews} />
       </div>
 
@@ -131,7 +140,7 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
       <WhyChoose why={destination.why} />
 
       {tagGroups.length ? (
-        <div className="wrap py-20 md:py-24">
+        <div className="wrap py-12 md:py-14">
           <TagGroups groups={tagGroups} title={`More from ${name}`} />
         </div>
       ) : null}

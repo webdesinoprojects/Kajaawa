@@ -16,8 +16,8 @@ export async function TourArchiveView() {
 
   return (
     <SiteShell section="/tours/" taxiLinks>
-      <section className="wrap pt-[calc(var(--header-h)+3rem)] pb-24 md:pt-[calc(var(--header-h)+5rem)] md:pb-32">
-        <div className="relative mb-14 md:mb-20">
+      <section className="wrap pt-[calc(var(--header-h)+1.5rem)] pb-14 md:pt-[calc(var(--header-h)+2.5rem)] md:pb-18">
+        <div className="relative mb-6 md:mb-8">
           <div
             aria-hidden="true"
             className="hero-fade pointer-events-none absolute -top-10 right-0 hidden aspect-square w-[min(36vw,420px)] overflow-clip rounded-full [--delay:200ms] md:block"
@@ -26,7 +26,7 @@ export async function TourArchiveView() {
               <span className="absolute top-[14.6%] left-[14.6%] size-2.5 -translate-1/2 rounded-full bg-mandarin" />
             </div>
           </div>
-          <h1 className="hero-line relative font-display text-hero font-bold tracking-[-0.045em] uppercase [font-variation-settings:'opsz'_96]">
+          <h1 className="hero-line relative font-display text-[clamp(2rem,5.5vw,4.25rem)] leading-[0.95] font-bold tracking-[-0.045em] uppercase [font-variation-settings:'opsz'_96]">
             <span>{heading}</span>
           </h1>
         </div>
