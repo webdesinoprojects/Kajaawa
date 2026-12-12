@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
-import { formatAmount, tourSchema, type Tour } from "@/content/tours/schema";
+import { formatAmount, tourSchema, type Tour, upgradeTour } from "@/content/tours/schema";
 import { tourPath } from "@/content/tours/slugs";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
@@ -9,6 +9,7 @@ import { hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
+import { assertTourAddressFree } from "@/server/content/tour-address";
 import { getDb } from "@/server/db/prisma";
 import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "@/server/utils/api-error";
@@ -226,6 +227,7 @@ export async function createTour(user: SessionUser, raw: unknown): Promise<Admin
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const tour = await checkForSave(body.data.tour);
   const { slug, ...content } = tour;
+  await assertTourAddressFree(slug, "tour");
   const db = getDb();
   const sortOrder = body.data.sortOrder ?? ((await db.tour.aggregate({ _max: { sortOrder: true } }))._max.sortOrder ?? 0) + SORT_STEP;
 
@@ -379,7 +381,8 @@ function toAdmin(t: StoredTour): AdminTour {
     slug: t.slug,
     status: statusOf(t.status),
     sortOrder: t.sortOrder,
-    tour: parsed.success ? parsed.data : (raw as Tour),
+    // Converted to today's shape even when it fails, so the form's fields line up.
+    tour: parsed.success ? parsed.data : (upgradeTour(raw) as Tour),
     // The "someone else saved first" check sends this back with the next save.
     version: t.updatedAt.toISOString(),
     createdAt: t.createdAt.toISOString(),

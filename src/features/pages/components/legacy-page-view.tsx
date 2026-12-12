@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";

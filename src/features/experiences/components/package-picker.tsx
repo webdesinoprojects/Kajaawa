@@ -9,7 +9,7 @@
  * so the price ticket, the phone bar, the drawer and the popup show it.
  */
 import * as Tabs from "@radix-ui/react-tabs";
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import { useEffect, useId, useMemo, useState } from "react";
 import type { ExperiencePackage, PackageHotel } from "@/content/experiences/schema";
 import { ArrowRightIcon, CheckIcon, GridIcon, MinusIcon, PlusIcon, StarIcon } from "@/ui/icons";
@@ -72,7 +72,7 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, tour 
   const snapshot: PackageSelection = {
     packageName: pkg.name,
     total: q.total ?? null,
-    bookable: pkg.onlineBooking && q.total != null,
+    bookable: pkg.onlineBooking && Boolean(q.total),
     compareAt: q.compareAt ?? null,
     travellers: q.travellers ? plural(q.travellers, "person", "people") : "no travellers yet",
     message,
@@ -104,7 +104,7 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, tour 
 
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-10">
           {/* Steps */}
-          <div className="flex min-w-0 flex-col gap-10 lg:col-span-7">
+          <div id="packages-options" className="flex min-w-0 flex-col gap-10 lg:col-span-7">
             <Step n="01" title="Package type">
               {/* Phones: a swipe row (next card peeks in). Tablet up: a stacked list. */}
               <div className="scrollbar-none -mx-(--gutter-x) flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-(--gutter-x) px-(--gutter-x) pb-1 md:mx-0 md:flex-col md:overflow-visible md:px-0 md:pb-0">
@@ -116,7 +116,7 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, tour 
                     checked={i === active}
                     onChange={() => choosePackage(i)}
                     bookHref="#enquiry"
-                    bookOnline={pkg.onlineBooking && q.total != null}
+                    bookOnline={pkg.onlineBooking && Boolean(q.total)}
                     onBook={onBook}
                   />
                 ))}
@@ -189,7 +189,8 @@ type PackageOptionProps = {
 };
 
 function PackageOption({ pkg, name, checked, onChange, bookHref, onBook, bookOnline }: PackageOptionProps) {
-  const cheapest = pkg.priceOptions.reduce((a, b) => (b.price < a.price ? b : a));
+  const priced = pkg.priceOptions.filter((o) => o.price > 0);
+  const cheapest = (priced.length ? priced : pkg.priceOptions).reduce((a, b) => (b.price < a.price ? b : a));
   const from = pkg.pricingMode === "per-unit" ? "per person" : `for ${cheapest.label}`;
   return (
     <label className="group relative flex w-[84%] shrink-0 cursor-pointer snap-start flex-col gap-3 rounded-2xl border border-ink/12 bg-fog p-5 transition-[background-color,border-color,color] duration-300 hover:border-ink/40 has-checked:border-ink has-checked:bg-ink has-checked:text-fog has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-mandarin md:w-auto md:p-6">
@@ -205,11 +206,15 @@ function PackageOption({ pkg, name, checked, onChange, bookHref, onBook, bookOnl
             <span className="font-display text-[1.05rem] leading-snug font-semibold md:text-[1.1rem]">{pkg.name}</span>
           </span>
         </span>
-        <span className="flex shrink-0 flex-col items-end text-right">
-          <span className="text-[0.72rem] text-moss group-has-checked:text-fog/60">From</span>
-          <span className="font-mono text-[1.15rem] leading-tight font-semibold tabular-nums md:text-[1.3rem]">{formatInr(cheapest.price)}</span>
-          <span className="text-[0.72rem] text-moss group-has-checked:text-fog/60">{from}</span>
-        </span>
+        {cheapest.price > 0 ? (
+          <span className="flex shrink-0 flex-col items-end text-right">
+            <span className="text-[0.72rem] text-moss group-has-checked:text-fog/60">From</span>
+            <span className="font-mono text-[1.15rem] leading-tight font-semibold tabular-nums md:text-[1.3rem]">{formatInr(cheapest.price)}</span>
+            <span className="text-[0.72rem] text-moss group-has-checked:text-fog/60">{from}</span>
+          </span>
+        ) : (
+          <span className="shrink-0 text-right font-display text-[1rem] font-semibold">Price on request</span>
+        )}
       </span>
       {pkg.summary ? <span className="text-[0.9rem] text-moss group-has-checked:text-fog/70">{pkg.summary}</span> : null}
       <span className="mt-auto flex flex-wrap items-end justify-between gap-3">

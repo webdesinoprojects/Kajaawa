@@ -62,6 +62,7 @@ export function BlockList({
   kinds,
   typeKey = "type",
   noun = "block",
+  outline,
 }: {
   path: Path;
   label: string;
@@ -71,6 +72,11 @@ export function BlockList({
   typeKey?: string;
   /** What one item is called in button labels ("block", "section"). */
   noun?: string;
+  /**
+   * Which blocks are headings, for an outline above a long list: each heading becomes a
+   * button that scrolls to it and opens it, and heading rows stand out in the list.
+   */
+  outline?: (block: Block) => { text: string; level: number } | null;
 }) {
   const { data, set, errors, disabled } = useEditor();
   const blocks = (getAt(data, path) as Block[] | undefined) ?? [];
@@ -80,6 +86,16 @@ export function BlockList({
   // Blocks added in this visit, by position, so they open.
   const [opened, setOpened] = useState<Set<number>>(new Set());
   const listError = errors[pathKey(path)];
+  const itemId = (i: number) => `${headingId}-item-${i}`;
+  const headings = outline ? blocks.flatMap((b, i) => { const h = outline(b); return h ? [{ ...h, i }] : []; }) : [];
+  const jump = (i: number) => {
+    const el = document.getElementById(itemId(i));
+    if (!el) return;
+    const details = el.querySelector("details");
+    if (details) details.open = true;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.querySelector("summary")?.focus({ preventScroll: true });
+  };
 
   // Each change works on the latest list, so quick clicks in a row all count.
   const update = (change: (list: Block[]) => Block[]) => set(path, (current: Block[] | undefined) => change([...(current ?? [])]));
@@ -125,6 +141,27 @@ export function BlockList({
         ) : null}
       </div>
 
+      {headings.length >= 3 ? (
+        <details className="rounded-xl border border-ink/12 bg-fog/40">
+          <summary className="cursor-pointer list-none px-4 py-2.5 text-[0.9rem] font-medium select-none [&::-webkit-details-marker]:hidden">
+            Outline: jump to a heading <span className="font-normal text-moss">({headings.length})</span>
+          </summary>
+          <ol className="flex max-h-80 flex-col gap-0.5 overflow-y-auto border-t border-ink/10 p-2">
+            {headings.map((h) => (
+              <li key={h.i} style={{ paddingLeft: `${Math.max(0, h.level - 2) * 1.25}rem` }}>
+                <button
+                  type="button"
+                  onClick={() => jump(h.i)}
+                  className={`w-full truncate rounded-md px-2 py-1 text-left text-[0.88rem] hover:bg-white ${h.level <= 2 ? "font-medium text-ink" : "text-moss"}`}
+                >
+                  {h.text || <em>Empty heading</em>} <span className="text-[0.75rem] text-moss">· block {h.i + 1}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </details>
+      ) : null}
+
       {blocks.length ? (
         <ol className="flex flex-col gap-2">
           {blocks.map((block, i) => {
@@ -135,13 +172,14 @@ export function BlockList({
             const errorCount = Object.keys(errors).filter((k) => k === key || k.startsWith(`${key}.`)).length;
             const name = kind?.label ?? `Unknown ${noun} “${type}”`;
             const summary = kind ? kind.summary(block as never) : "";
+            const isHeading = Boolean(outline?.(block));
             return (
-              <li key={i}>
+              <li key={i} id={itemId(i)} className="scroll-mt-28">
                 <details open={opened.has(i) || errorCount > 0 || undefined} className="group/block rounded-xl border border-ink/12 bg-white">
                   <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-2.5 select-none hover:bg-fog/50 [&::-webkit-details-marker]:hidden">
                     <ChevronDownIcon className="shrink-0 text-moss transition-transform group-open/block:rotate-180" />
                     <span className="shrink-0 rounded-md bg-fog px-2 py-0.5 text-[0.75rem] font-medium text-river">{name}</span>
-                    <span className="min-w-0 flex-1 truncate text-[0.92rem] text-moss">{summary || <em>Empty</em>}</span>
+                    <span className={`min-w-0 flex-1 truncate text-[0.92rem] ${isHeading ? "font-semibold text-ink" : "text-moss"}`}>{summary || <em>Empty</em>}</span>
                     {errorCount ? <span className="rounded-full bg-alert/10 px-2 py-0.5 text-[0.75rem] font-medium text-alert">{errorCount} to fix</span> : null}
                     {!disabled ? (
                       <span className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.preventDefault()}>

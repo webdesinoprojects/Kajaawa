@@ -12,7 +12,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Popover from "@radix-ui/react-popover";
 import * as Select from "@radix-ui/react-select";
-import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DayPicker } from "react-day-picker";
 import type { CabSettings, Service } from "@/content/cab-booking/schema";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, PhoneIcon } from "@/ui/icons";
@@ -280,11 +280,26 @@ function WhenPlaceholder({ label, split, hour }: { label: string | [string, stri
 
 function WhenPicker({ label, value, onChange, service, settings, kind = "pickup", after, split = false, onOutOfHours }: WhenProps & { value: When }) {
   const [open, setOpen] = useState<null | "both" | "date" | "time">(null);
+  // Draft holds the in-progress date/time until the visitor clicks Done.
+  const [draft, setDraft] = useState<When>(value);
   // Phones: the "date & time" box opens one sheet with two steps.
   const [step, setStep] = useState<"date" | "time">("date");
   const phone = useIsPhone();
   const now = useNow();
-  const openAs = (which: "both" | "date" | "time") => (next: boolean) => setOpen(next ? which : null);
+
+  const startOpen = (which: "both" | "date" | "time") => {
+    setDraft(value);
+    if (which === "both") setStep("date");
+    setOpen(which);
+  };
+  const openAs = (which: "both" | "date" | "time") => (next: boolean) => {
+    if (next) startOpen(which);
+    else setOpen(null);
+  };
+  const confirm = () => {
+    onChange(draft);
+    setOpen(null);
+  };
 
   const first = useMemo(() => {
     const e = toWhen(earliest(settings, now));
@@ -292,20 +307,36 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
   }, [settings, now, after]);
   const last = lastDate(settings, kind, now);
 
-  // Times for the chosen day, each marked usable / too soon / outside hours.
-  const slots = useMemo(() => {
-    const min = toWhen(earliest(settings, now));
-    const out: { time: string; soon: boolean; night: boolean }[] = [];
-    for (let m = 0; m < 1440; m += STEP) {
-      const time = timeOf(m);
-      const soon = value.date < min.date || (value.date === min.date && minutesOf(time) < minutesOf(min.time)) || (after ? value.date === after.date && minutesOf(time) <= minutesOf(after.time) + 60 : false);
-      const night = outsideServiceHours(time, service, settings);
-      // Hourly: outside-hours times are simply not offered.
-      if (night && service === "hourly") continue;
-      out.push({ time, soon, night });
-    }
-    return out;
-  }, [value.date, settings, service, now, after]);
+  const slotsFor = useCallback(
+    (date: string) => {
+      const min = toWhen(earliest(settings, now));
+      const out: { time: string; soon: boolean; night: boolean }[] = [];
+      for (let m = 0; m < 1440; m += STEP) {
+        const time = timeOf(m);
+        const soon = date < min.date || (date === min.date && minutesOf(time) < minutesOf(min.time)) || (after ? date === after.date && minutesOf(time) <= minutesOf(after.time) + 60 : false);
+        const night = outsideServiceHours(time, service, settings);
+        // Hourly: outside-hours times are simply not offered.
+        if (night && service === "hourly") continue;
+        out.push({ time, soon, night });
+      }
+      return out;
+    },
+    [settings, service, now, after],
+  );
+
+  // Times for the draft day, each marked usable / too soon / outside hours.
+  const slots = useMemo(() => slotsFor(draft.date), [draft.date, slotsFor]);
+
+  const pickDateDraft = (d: Date) => {
+    const date = toIso(d);
+    const daySlots = slotsFor(date);
+    const current = daySlots.find((s) => s.time === draft.time);
+    const nextTime =
+      current && !current.soon
+        ? draft.time
+        : (daySlots.find((s) => !s.soon && !s.night) ?? daySlots.find((s) => !s.soon))?.time ?? draft.time;
+    setDraft({ date, time: nextTime });
+  };
 
   const pickTime = (s: { time: string; soon: boolean; night: boolean }) => {
     if (s.soon) return;
@@ -314,19 +345,17 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
       onOutOfHours();
       return;
     }
-    onChange({ ...value, time: s.time });
-    setOpen(null);
+    setDraft((d) => ({ ...d, time: s.time }));
   };
 
   if (phone) {
     const [dl, tl] = Array.isArray(label) ? label : [label, label];
     const pickDate = (d: Date) => {
-      onChange({ ...value, date: toIso(d) });
-      if (split) setOpen(null);
-      else setStep("time");
+      pickDateDraft(d);
+      if (!split) setStep("time");
     };
-    const grid = <PhoneTimeGrid slots={slots} value={value.time} onPick={pickTime} />;
-    const cal = <PhoneCalendar selected={toDate(value.date)} onSelect={pickDate} from={toDate(first)} to={toDate(last)} />;
+    const grid = <PhoneTimeGrid slots={slots} value={draft.time} onPick={pickTime} />;
+    const cal = <PhoneCalendar selected={toDate(draft.date)} onSelect={pickDate} from={toDate(first)} to={toDate(last)} />;
     const close = () => setOpen(null);
     const tab = (which: "date" | "time", head: string, text: string) => (
       <button
@@ -344,15 +373,20 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
       const isDate = open === "date";
       return (
         <>
-          <button type="button" className={BOX} onClick={() => setOpen("date")}>
+          <button type="button" className={BOX} onClick={() => startOpen("date")}>
             <span className={LABEL}>{dl}</span>
             <span className={VALUE}>{dateLabel(value.date)}</span>
           </button>
-          <button type="button" className={BOX} onClick={() => setOpen("time")}>
+          <button type="button" className={BOX} onClick={() => startOpen("time")}>
             <span className={LABEL}>{tl}</span>
             <span className={VALUE}>{timeLabel(value.time)}</span>
           </button>
-          <BottomSheet open={open !== null} onOpenChange={(o) => !o && close()} title={isDate ? dl : tl}>
+          <BottomSheet
+            open={open !== null}
+            onOpenChange={(o) => !o && close()}
+            title={isDate ? dl : tl}
+            footer={<SheetButton onClick={confirm}>Done</SheetButton>}
+          >
             {isDate ? cal : grid}
           </BottomSheet>
         </>
@@ -360,14 +394,7 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
     }
     return (
       <>
-        <button
-          type="button"
-          className={BOX}
-          onClick={() => {
-            setStep("date");
-            setOpen("both");
-          }}
-        >
+        <button type="button" className={BOX} onClick={() => startOpen("both")}>
           <span className={LABEL}>{label as string}</span>
           <span className={VALUE}>
             {dateLabel(value.date)} <span className="font-sans font-normal text-moss">· {timeLabel(value.time)}</span>
@@ -377,11 +404,11 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
           open={open === "both"}
           onOpenChange={(o) => !o && close()}
           title={label as string}
-          footer={<SheetButton onClick={step === "date" ? () => setStep("time") : close}>{step === "date" ? "Next: choose time" : "Done"}</SheetButton>}
+          footer={<SheetButton onClick={step === "date" ? () => setStep("time") : confirm}>{step === "date" ? "Next: choose time" : "Done"}</SheetButton>}
         >
           <div role="tablist" className="sticky top-0 z-10 -mx-4 mb-3 flex gap-2 bg-cloud px-4 pb-2">
-            {tab("date", "Date", dateLabel(value.date))}
-            {tab("time", "Time", timeLabel(value.time))}
+            {tab("date", "Date", dateLabel(draft.date))}
+            {tab("time", "Time", timeLabel(draft.time))}
           </div>
           {step === "date" ? cal : grid}
         </BottomSheet>
@@ -392,16 +419,12 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
   const calendar = (
     <DayPicker
       mode="single"
-      selected={toDate(value.date)}
-      onSelect={(d) => {
-        if (!d) return;
-        onChange({ ...value, date: toIso(d) });
-        if (split) setOpen(null);
-      }}
+      selected={toDate(draft.date)}
+      onSelect={(d) => d && pickDateDraft(d)}
       disabled={[{ before: toDate(first) }, { after: toDate(last) }]}
       startMonth={toDate(first)}
       endMonth={toDate(last)}
-      defaultMonth={toDate(value.date)}
+      defaultMonth={toDate(draft.date)}
       weekStartsOn={0}
       showOutsideDays={false}
       components={{ Chevron: ({ orientation }) => (orientation === "left" ? <ArrowLeftIcon /> : <ArrowRightIcon />) }}
@@ -409,21 +432,21 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
     />
   );
   const times = (
-    <ul aria-label="Pickup time" className="scrollbar-none flex max-h-[19rem] flex-col gap-1 overflow-y-auto pr-1">
+    <ul aria-label="Pickup time" className="scrollbar-none flex max-h-[15.5rem] flex-col gap-1 overflow-y-auto pr-1">
       {slots.map((s) => (
         <li key={s.time}>
           <button
             type="button"
             disabled={s.soon}
-            aria-pressed={s.time === value.time}
+            aria-pressed={s.time === draft.time}
             onClick={() => pickTime(s)}
             ref={(el) => {
               // Bring the chosen time into view inside the list (never scrolls the page).
               const list = el?.closest("ul");
-              if (el && list && s.time === value.time) list.scrollTop = el.offsetTop - list.clientHeight / 2;
+              if (el && list && s.time === draft.time) list.scrollTop = el.offsetTop - list.clientHeight / 2;
             }}
             className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 font-mono text-[0.85rem] tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-25 ${
-              s.time === value.time ? "bg-mandarin text-ink" : s.night ? "text-fog/45 hover:bg-white/5" : "hover:bg-white/10"
+              s.time === draft.time ? "bg-mandarin text-ink" : s.night ? "text-fog/45 hover:bg-white/5" : "hover:bg-white/10"
             }`}
           >
             {timeLabel(s.time)}
@@ -433,7 +456,16 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
       ))}
     </ul>
   );
-  const panel = "z-[70] rounded-2xl bg-ink p-4 text-fog shadow-[0_24px_60px_-20px_rgb(8_44_41/0.6)] motion-safe:animate-[fade-in_0.25s_var(--ease-out-expo)]";
+  const doneButton = (
+    <button
+      type="button"
+      onClick={confirm}
+      className="cursor-pointer rounded-full bg-mandarin px-5 py-2 font-display text-[0.9rem] font-semibold text-ink transition-transform duration-200 hover:-translate-y-px active:scale-[0.97]"
+    >
+      Done
+    </button>
+  );
+  const panel = "z-[70] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto overscroll-contain scrollbar-none rounded-2xl bg-ink p-3.5 text-fog shadow-[0_24px_60px_-20px_rgb(8_44_41/0.6)] motion-safe:animate-[fade-in_0.25s_var(--ease-out-expo)]";
 
   if (split) {
     const [dl, tl] = Array.isArray(label) ? label : [label, label];
@@ -447,8 +479,9 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
             </span>
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content align="start" sideOffset={8} collisionPadding={12} className={panel}>
+            <Popover.Content align="start" sideOffset={8} collisionPadding={12} className={`${panel} flex flex-col gap-3`}>
               {calendar}
+              <div className="flex justify-end border-t border-white/10 pt-3">{doneButton}</div>
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>
@@ -460,8 +493,9 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
             </span>
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content align="start" sideOffset={8} collisionPadding={12} className={`${panel} w-56`}>
+            <Popover.Content align="start" sideOffset={8} collisionPadding={12} className={`${panel} flex w-56 flex-col gap-3`}>
               {times}
+              <div className="flex justify-end border-t border-white/10 pt-3">{doneButton}</div>
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>
@@ -478,11 +512,19 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
         </span>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="start" sideOffset={8} collisionPadding={12} className={`${panel} flex max-w-[calc(100vw-1.5rem)] flex-col gap-4 sm:flex-row`}>
-          {calendar}
-          <div className="flex flex-col gap-2 border-t border-white/10 pt-3 sm:w-40 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
-            <span className="label text-jade">Time</span>
-            {times}
+        <Popover.Content align="start" sideOffset={8} collisionPadding={12} className={`${panel} flex max-w-[calc(100vw-1.5rem)] flex-col gap-3`}>
+          <div className="flex flex-col gap-4 sm:flex-row">
+            {calendar}
+            <div className="flex flex-col gap-2 border-t border-white/10 pt-3 sm:w-40 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
+              <span className="label text-jade">Time</span>
+              {times}
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-3">
+            <span className="text-[0.82rem] text-fog/75">
+              {dateLabel(draft.date)} · {timeLabel(draft.time)}
+            </span>
+            {doneButton}
           </div>
         </Popover.Content>
       </Popover.Portal>

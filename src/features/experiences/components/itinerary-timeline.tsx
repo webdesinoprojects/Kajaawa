@@ -6,7 +6,7 @@
  * Kept compact (client: itinerary was too big): the photo is a thumbnail beside the text.
  */
 import * as Tabs from "@radix-ui/react-tabs";
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import type { ItineraryDay, ItineraryStop } from "@/content/experiences/schema";
 import { BedIcon, CarIcon, CupIcon, FlagIcon } from "@/ui/icons";
 

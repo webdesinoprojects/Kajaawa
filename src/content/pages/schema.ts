@@ -10,6 +10,7 @@
 import { z } from "zod";
 import { blogDocSchema } from "@/content/blog/schema";
 import { TOUR_SLUG_PATTERN } from "@/content/tours/schema";
+import { SERVICES } from "@/content/cab-booking/schema";
 import { FIXED_PAGE_CATEGORIES, GUIDE_CATEGORIES, PAGE_CATEGORIES, PAGE_LAYOUTS, PAGE_PATH_PATTERN } from "./categories";
 
 export { PAGE_PATH_PATTERN };
@@ -137,6 +138,22 @@ export const pageSchema = z
     body: blogDocSchema.optional(),
     /** Legal pages: "Last updated", as YYYY-MM-DD. */
     lastUpdated: z.iso.date().optional(),
+    /**
+     * Taxi pages: what the Cabs search form at the top opens on and fills in. Absent: the
+     * page's old fixed setting (taxi-pages.ts), so pages saved before this keep it.
+     * Names must match the cities and airports in Cab fares; `loc` is a package location id.
+     */
+    bookingBox: z
+      .object({
+        tab: z.enum(SERVICES),
+        trip: z.enum(["oneway", "round"]).optional(),
+        dir: z.enum(["from", "to"]).optional(),
+        from: z.string().trim().min(1).max(100).optional(),
+        to: z.string().trim().min(1).max(100).optional(),
+        city: z.string().trim().min(1).max(100).optional(),
+        loc: z.string().trim().min(1).max(60).optional(),
+      })
+      .optional(),
   })
   .superRefine((page, ctx) => {
     if (page.body && !FIXED_PAGE_CATEGORIES.includes(page.category)) {

@@ -3,7 +3,7 @@
  * attractions and cabs (sections further down). One big tile and three smaller
  * ones, each a photo with its count set large.
  */
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import Link from "next/link";
 import { SmoothAnchor } from "@/features/experiences/components/smooth-anchor";
 import { ArrowUpRightIcon } from "@/ui/icons";

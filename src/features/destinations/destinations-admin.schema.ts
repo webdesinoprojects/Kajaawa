@@ -3,7 +3,7 @@
  * The destination itself is checked by `destinationSchema` (src/content/destinations/schema.ts).
  */
 import { z } from "zod";
-import { destinationSchema, type Destination } from "@/content/destinations/schema";
+import { destinationSchema, type DestinationData } from "@/content/destinations/schema";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 
 export const DESTINATION_STATUS_LIST = ["published", "draft"] as const;
@@ -29,7 +29,7 @@ export const destinationStatusSchema = z.object({ status: z.enum(DESTINATION_STA
  * addresses). Links to other pages are checked separately on the server
  * (destination-references.ts). Field errors are keyed by path, e.g. "attractions.2.slug".
  */
-export function checkDestination(raw: unknown): { ok: true; destination: Destination } | { ok: false; fields: Record<string, string> } {
+export function checkDestination(raw: unknown): { ok: true; destination: DestinationData } | { ok: false; fields: Record<string, string> } {
   const parsed = destinationSchema.safeParse(raw);
   if (parsed.success) return { ok: true, destination: parsed.data };
   return { ok: false, fields: issueFields(parsed.error) };

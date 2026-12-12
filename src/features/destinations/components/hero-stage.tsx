@@ -14,7 +14,7 @@
  *
  * The title, tagline and buttons are passed in as children (server-rendered).
  */
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeftIcon, ArrowRightIcon } from "@/ui/icons";
 

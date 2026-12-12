@@ -7,7 +7,7 @@
 import Link from "next/link";
 import type { Destination } from "@/content/destinations/schema";
 import { resolveSitePath } from "@/content/routes";
-import { formatInr } from "@/features/experiences/format";
+import { formatPrice } from "@/features/experiences/format";
 import { ReadMore } from "@/features/experiences/components/read-more";
 import { SmoothAnchor } from "@/features/experiences/components/smooth-anchor";
 import { ArrowRightIcon, StarIcon } from "@/ui/icons";
@@ -20,7 +20,7 @@ export type HubStats = {
   minDays: number;
   maxDays: number;
   fromPrice: number;
-  fromUnit: "per person" | "per group";
+  fromUnit: string;
 };
 
 /** A breadcrumb step; without `href` it is plain text (no page there yet). */
@@ -176,19 +176,22 @@ export function HeroSummary({
       {/* The hub in numbers. */}
       <dl className="grid grid-cols-2 gap-x-6 gap-y-8 self-start lg:col-span-5">
         <Stat value={String(stats.tours)} label="tours to choose from" />
-        <Stat
-          value={
-            <span className="inline-flex items-center gap-2">
-              {stats.rating.toFixed(1)}
-              <StarIcon className="text-[0.55em] text-mandarin" />
-            </span>
-          }
-          label={`from ${stats.reviews.toLocaleString("en-IN")} reviews`}
-        />
+        {/* No rated tours yet: no rating, rather than "0.0". */}
+        {stats.reviews ? (
+          <Stat
+            value={
+              <span className="inline-flex items-center gap-2">
+                {stats.rating.toFixed(1)}
+                <StarIcon className="text-[0.55em] text-mandarin" />
+              </span>
+            }
+            label={`from ${stats.reviews.toLocaleString("en-IN")} reviews`}
+          />
+        ) : null}
         <Stat value={days} label="from a few hours to a full loop" />
         <Stat
-          value={formatInr(stats.fromPrice)}
-          label={`lowest price, ${stats.fromUnit}`}
+          value={formatPrice(stats.fromPrice)}
+          label={stats.fromPrice > 0 ? `lowest price, ${stats.fromUnit}` : "ask us for a quote"}
         />
       </dl>
 

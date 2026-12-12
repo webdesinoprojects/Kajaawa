@@ -1,17 +1,19 @@
 "use client";
 
 /**
- * The page edit form (the old-site pages in the database, MOVE_PLAN.md): address, title
- * (the h1), search engine fields, hero photo and the page's blocks. The shared frame
+ * The page edit form (the old-site pages in the database, MOVE_PLAN.md, and the company
+ * and legal pages), in two tabs like the other forms: "Page content" in the order of the
+ * live page (the top: title, "Last updated", hero photo; then the content) and
+ * "Settings" (address, kind of page, search engine fields). The shared frame
  * (action bar, save / publish, section menu, error list, leave warning) is ContentEditor;
  * this file lays out the fields, the "Change address" box and the warning shown before
  * a page that others link to is unpublished.
  */
 import { useState } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
-import { FIXED_PAGE_CATEGORIES } from "@/content/pages/categories";
+import { FIXED_PAGE_CATEGORIES, GUIDE_CATEGORIES } from "@/content/pages/categories";
 import { pageSchema, type Page } from "@/content/pages/schema";
-import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
+import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { FieldShell, fieldId, getAt, LongText, Select, Text, useEditor } from "@/features/admin-shell/components/form-kit";
 import { errorBox, inputClass, labelClass, primaryButton, secondaryButton, spinner } from "@/features/admin-shell/components/ui";
 import { CATEGORY_LABELS, issueFields, PAGE_LIST_KINDS } from "../../pages-admin.schema";
@@ -29,17 +31,22 @@ const API = `${ADMIN_API}/pages/`;
 /** The kinds a new page can be: those whose pages are in the database, except the fixed ones. */
 const KINDS = PAGE_LIST_KINDS.map((value) => ({ value, label: CATEGORY_LABELS[value] }));
 
+const TABS: readonly EditorTab[] = [
+  { id: "page", label: "Page content", text: "Sections in the top-to-bottom order of the live page.", href: (path) => path },
+  { id: "settings", label: "Settings", text: "The page address and what search engines show." },
+];
+
 const SECTIONS: readonly EditorSection[] = [
-  { id: "basics", title: "Basics", roots: ["title", "path", "category", "layout", "lastUpdated"] },
-  { id: "seo", title: "Search engines", roots: ["seo"] },
-  { id: "hero", title: "Top of the page", roots: ["hero"] },
-  { id: "content", title: "Content", roots: ["blocks", "body"] },
+  { tab: "page", id: "hero", title: "Top of the page", roots: ["title", "lastUpdated", "hero", "bookingBox"] },
+  { tab: "page", id: "content", title: "Content", roots: ["blocks", "body"] },
+  { tab: "settings", id: "basics", title: "Page address", roots: ["path", "category", "layout"] },
+  { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
 
 const NAMES: Record<string, string> = {
   path: "Address", hero: "Hero photo", description: "Description", robots: "Robots", blocks: "Block", content: "Text",
   items: "Item", head: "Header row", rows: "Row", caption: "Caption", slugs: "Tour", level: "Size", place: "Place",
-  layout: "Cards", body: "Content", price: "Price", lines: "Extras", cta: "Button text", category: "Kind of page",
+  layout: "Cards", body: "Content", bookingBox: "Cabs search form", tab: "Opens on", trip: "Trip", dir: "Direction", from: "Pickup filled in", to: "Drop filled in", city: "City filled in", loc: "Location", price: "Price", lines: "Extras", cta: "Button text", category: "Kind of page",
 };
 
 /** A new page; its kind is chosen on the Add page form. */
@@ -59,7 +66,18 @@ const checkPageData = (data: Page) => {
   return parsed.success ? null : issueFields(parsed.error);
 };
 
-export function PageEditor({ initial, canEdit, tours }: { initial: AdminPage | null; canEdit: boolean; tours: readonly Option[] }) {
+export function PageEditor({
+  initial,
+  canEdit,
+  tours,
+  boxLocations = [],
+}: {
+  initial: AdminPage | null;
+  canEdit: boolean;
+  tours: readonly Option[];
+  /** Taxi pages: the sightseeing locations in Cab fares. */
+  boxLocations?: readonly Option[];
+}) {
   // Fixed (locked) pages stay published and keep their address: no publish buttons, no address change.
   // Company and legal pages also have their own screen and no kind; the 4 taxi pages stay in Pages.
   const fixed = Boolean(initial?.locked);
@@ -75,14 +93,44 @@ export function PageEditor({ initial, canEdit, tours }: { initial: AdminPage | n
       blank={blankPage}
       check={checkPageData}
       canEdit={canEdit}
+      tabs={TABS}
       sections={SECTIONS}
       names={NAMES}
       beforeUnpublish={initial && !fixed ? () => unpublishWarning(`${API}${initial.id}/links/`) : undefined}
     >
       {({ data, isNew, dirty, version }) => (
         <>
-          <EditorSectionCard id="basics" title="Basics">
+          <EditorSectionCard
+            id="hero"
+            title="Top of the page"
+            text={
+              data.category === "taxi"
+                ? "The dark panel with the breadcrumb, the title, the photo behind them and the Cabs search form."
+                : "The dark panel with the breadcrumb, the title and (on legal pages) the “Last updated” date."
+            }
+          >
             <Text path={["title"]} label="Title" wide hint="The big heading on the page (h1) and the breadcrumb." />
+            {data.category === "legal" ? <LastUpdatedField /> : null}
+            {GUIDE_CATEGORIES.includes(data.category) ? (
+              <p className="rounded-xl border border-ink/10 bg-fog/60 p-4 text-[0.9rem] text-moss sm:col-span-2">
+                This guide also has a card on the home page (its guide sections): the card shows this title and the photo below. A guide needs a photo.
+              </p>
+            ) : null}
+            <HeroFields />
+            {data.category === "taxi" ? <TaxiBoxFields locations={boxLocations} /> : null}
+          </EditorSectionCard>
+
+          <EditorSectionCard id="content" title="Content" text="Everything under the title, top to bottom.">
+            {data.path === "/contact-us/" ? (
+              <p className="rounded-xl border border-ink/10 bg-fog/60 p-4 text-[0.9rem] text-moss sm:col-span-2">
+                The name, phone number, email and address are shown under this text automatically, from the site&apos;s business details (they must match the Google listing), so they aren&apos;t edited here.
+              </p>
+            ) : null}
+            {/* Company and legal pages are written like a document; the others block by block. */}
+            {data.body ? <BodyEditor path={["body"]} tours={tours} label="Page text" /> : <PageBlocks path={["blocks"]} tours={tours} />}
+          </EditorSectionCard>
+
+          <EditorSectionCard id="basics" title="Page address" text="Not shown on the page.">
             {isNew ? (
               <Text path={["path"]} label="Address" wide placeholder="/meghalaya-winter-packages/" hint="The whole address, with / at both ends. Small letters, numbers and dashes. Can be changed later (the old one then redirects)." />
             ) : fixed ? (
@@ -92,7 +140,6 @@ export function PageEditor({ initial, canEdit, tours }: { initial: AdminPage | n
             ) : (
               <AddressBox id={initial!.id} path={data.path} version={version} dirty={dirty} canEdit={canEdit} />
             )}
-            {data.category === "legal" ? <LastUpdatedField /> : null}
             {company ? null : isNew ? (
               <Select path={["category"]} label="Kind of page" wide options={KINDS} hint="Where it is listed in the admin and, for guides, on the home page later. Guides need a hero photo. Fixed after adding." />
             ) : (
@@ -105,20 +152,6 @@ export function PageEditor({ initial, canEdit, tours }: { initial: AdminPage | n
           <EditorSectionCard id="seo" title="Search engines" text="What Google and link previews show.">
             <Text path={["seo", "title"]} label="Page title" wide maxLength={70} hint="About 60 characters show in Google." />
             <LongText path={["seo", "description"]} label="Description" rows={3} maxLength={160} hint="About 160 characters at most." />
-          </EditorSectionCard>
-
-          <EditorSectionCard id="hero" title="Top of the page" text="The dark panel with the breadcrumb and the title.">
-            <HeroFields />
-          </EditorSectionCard>
-
-          <EditorSectionCard id="content" title="Content" text="Everything under the title, top to bottom.">
-            {data.path === "/contact-us/" ? (
-              <p className="rounded-xl border border-ink/10 bg-fog/60 p-4 text-[0.9rem] text-moss sm:col-span-2">
-                The name, phone number, email and address are shown under this text automatically, from the site&apos;s business details (they must match the Google listing), so they aren&apos;t edited here.
-              </p>
-            ) : null}
-            {/* Company and legal pages are written like a document; the others block by block. */}
-            {data.body ? <BodyEditor path={["body"]} tours={tours} label="Page text" /> : <PageBlocks path={["blocks"]} tours={tours} />}
           </EditorSectionCard>
         </>
       )}
@@ -255,5 +288,78 @@ function AddressBox({ id, path, version, dirty, canEdit }: { id: string; path: s
         </div>
       ) : null}
     </div>
+  );
+}
+
+const BOX_TABS = [
+  ["outstation", "Outstation"],
+  ["sightseeing", "Sightseeing"],
+  ["airport", "Airport"],
+  ["hourly", "Hourly"],
+] as const;
+
+type TaxiBox = NonNullable<Page["bookingBox"]>;
+
+/**
+ * Taxi pages: what the Cabs search form at the top opens on and fills in, saved with the
+ * page. Place names must match Cab fares (cities, airports), or the form can't price them.
+ */
+function TaxiBoxFields({ locations }: { locations: readonly Option[] }) {
+  const { data, set, disabled } = useEditor();
+  const box = (data as Page).bookingBox;
+  const id = fieldId(["bookingBox", "tab"]);
+  return (
+    <>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <label htmlFor={id} className={labelClass}>
+          Cabs search form opens on
+        </label>
+        <select
+          id={id}
+          value={box?.tab ?? "outstation"}
+          disabled={disabled}
+          onChange={(e) => {
+            const tab = e.target.value as TaxiBox["tab"];
+            set(["bookingBox"], { tab, ...(tab === "airport" ? { dir: "from" } : tab === "outstation" ? { trip: "oneway" } : {}) });
+          }}
+          className={`${inputClass(false)} appearance-auto`}
+        >
+          {BOX_TABS.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <span className="text-[0.85rem] text-moss">What is chosen and filled in when a visitor arrives. Names must match Cab fares.</span>
+      </div>
+      {box?.tab === "outstation" ? (
+        <Select
+          path={["bookingBox", "trip"]}
+          label="Trip"
+          options={[
+            { value: "oneway", label: "One way" },
+            { value: "round", label: "Round trip" },
+          ]}
+        />
+      ) : null}
+      {box?.tab === "airport" ? (
+        <Select
+          path={["bookingBox", "dir"]}
+          label="Direction"
+          options={[
+            { value: "from", label: "Pickup from the airport" },
+            { value: "to", label: "Drop to the airport" },
+          ]}
+        />
+      ) : null}
+      {box?.tab === "outstation" || box?.tab === "airport" ? (
+        <>
+          <Text path={["bookingBox", "from"]} label="Pickup filled in" optional maxLength={100} placeholder={box.tab === "airport" && box.dir !== "to" ? "Shillong Airport (Umroi)" : "Shillong"} />
+          <Text path={["bookingBox", "to"]} label="Drop filled in" optional maxLength={100} hint="Empty: the visitor chooses." />
+        </>
+      ) : null}
+      {box?.tab === "sightseeing" ? <Select path={["bookingBox", "loc"]} label="Location" optional options={locations} /> : null}
+      {box?.tab === "hourly" ? <Text path={["bookingBox", "city"]} label="City filled in" optional maxLength={100} /> : null}
+    </>
   );
 }

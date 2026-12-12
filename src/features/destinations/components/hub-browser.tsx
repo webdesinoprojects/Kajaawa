@@ -28,18 +28,20 @@ const DURATION_LABEL: Record<Duration, string> = { day: "A day or less", short: 
 
 type Props = Pick<Destination, "name" | "categories" | "listings" | "interlude">;
 
-const durationOf = (l: DestinationListing): Duration => (l.days <= 1 ? "day" : l.days <= 3 ? "short" : "long");
+/** null: the tour's duration can't be read, so it only shows without a length filter. */
+const durationOf = (l: DestinationListing): Duration | null => (l.days === null ? null : l.days <= 1 ? "day" : l.days <= 3 ? "short" : "long");
 const filterCount = (f: Filters) => f.themes.length + f.durations.length;
 
 /** Does a tour pass the filters? Returns its theme-hit count (for ordering), or -1 to drop it. */
 function score(l: DestinationListing, f: Filters): number {
   const hits = l.categories.filter((c) => f.themes.includes(c)).length;
   if (f.themes.length && hits === 0) return -1;
-  if (f.durations.length && !f.durations.includes(durationOf(l))) return -1;
+  const duration = durationOf(l);
+  if (f.durations.length && (duration === null || !f.durations.includes(duration))) return -1;
   return hits;
 }
 
-/** Listings arrive in rank order; more theme hits first, rank breaks ties. */
+/** Listings arrive in the picked order; more theme hits first, that order breaks ties. */
 function select(listings: DestinationListing[], f: Filters): DestinationListing[] {
   return listings
     .map((l, i) => ({ l, i, s: score(l, f) }))
@@ -67,7 +69,8 @@ export function HubBrowser({ name, categories, listings, interlude }: Props) {
   const countFor = (f: Filters) => select(listings, f).length;
 
   // Option lists with totals (how many tours carry each option).
-  const themeOptions = categories.map((c) => ({ id: c.id, label: c.label, count: listings.filter((l) => l.categories.includes(c.id)).length }));
+  // Themes no tour carries yet are left out, like empty durations.
+  const themeOptions = categories.map((c) => ({ id: c.id, label: c.label, count: listings.filter((l) => l.categories.includes(c.id)).length })).filter((o) => o.count > 0);
   const durationOptions = (Object.keys(DURATION_LABEL) as Duration[]).map((id) => ({ id, label: DURATION_LABEL[id], count: listings.filter((l) => durationOf(l) === id).length })).filter((o) => o.count > 0);
 
   const backToTop = () =>
@@ -223,7 +226,7 @@ function Cell({ listing, interlude }: { listing: DestinationListing; interlude: 
   return (
     <>
       <li style={{ viewTransitionName: `res-${listing.id.replace(/[^a-zA-Z0-9-]/g, "-")}` }}>
-        <TourCard listing={listing} gallery summary rowOnPhone sizes="(min-width: 1360px) 17vw, (min-width: 1024px) 22vw, (min-width: 768px) 30vw, (min-width: 640px) 45vw, 34vw" />
+        <TourCard listing={listing} gallery rowOnPhone sizes="(min-width: 1360px) 17vw, (min-width: 1024px) 22vw, (min-width: 768px) 30vw, (min-width: 640px) 45vw, 34vw" />
       </li>
       {interlude ? (
         <li style={{ viewTransitionName: "res-interlude" }}>

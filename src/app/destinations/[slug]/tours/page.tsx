@@ -5,7 +5,6 @@ import { siteConfig } from "@/config/site";
 import { getDestination, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
 import type { Destination } from "@/content/destinations/schema";
 import { destinationPath, destinationSectionPath } from "@/content/destinations/slugs";
-import { experiencePath } from "@/content/experiences/slugs";
 import { resolveSitePath } from "@/content/routes";
 import { DestinationHero, type Crumb } from "@/features/destinations/components/destination-hero";
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
@@ -85,7 +84,7 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
   const popular = listings.filter((l) => l.popular);
   const stats = hubStats(destination);
   // Short outings (a day or less) are "experiences".
-  const experiences = listings.filter((l) => l.days === 1);
+  const experiences = destination.outings;
   // Multi-day tours, shortest first, drawn as their route.
   const itineraries = destination.itineraries;
   const overview = destinationPath(destination.slug);
@@ -134,6 +133,7 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
         </div>
         <HubBrowser name={name} categories={destination.categories} listings={listings} interlude={destination.interlude} />
       </section>
+
 
       {experiences.length ? (
         <section id="experiences" aria-labelledby="experiences-title" className="flex scroll-mt-28 md:scroll-mt-36 flex-col gap-10 pt-14 pb-12 md:pt-18 md:pb-16">
@@ -248,7 +248,7 @@ function structuredData(destination: Destination) {
           "@type": "ListItem",
           position: i + 1,
           name: l.title,
-          url: `${siteConfig.url}${experiencePath(l.experience)}`,
+          url: `${siteConfig.url}${l.href}`,
         })),
       },
     ],

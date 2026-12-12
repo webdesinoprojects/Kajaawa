@@ -23,7 +23,7 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { createContext, use, useEffect, useRef, useState } from "react";
 import { ADMIN_PATHS } from "@/config/admin";
 import type { ApiBody } from "@/server/utils/api-response";
 import { ArrowUpRightIcon, CheckIcon } from "@/ui/icons";
@@ -35,8 +35,28 @@ const TIMEOUT_MS = 30_000;
 
 export type PublishStatus = "published" | "draft";
 
-/** One block of the form, and the top-level fields it holds (for error counts). */
-export type EditorSection = { id: string; title: string; roots: readonly string[] };
+/**
+ * One block of the form, and the fields it holds (for error counts): top-level
+ * names ("faqs"), or a deeper path ("hero.intro") for a field shown apart from its
+ * parent; an error belongs to the section with the longest matching root.
+ * `tab`: the tab it sits on, when the form has tabs.
+ */
+export type EditorSection = { id: string; title: string; roots: readonly string[]; tab?: string };
+
+/**
+ * A tab of a long form, usually one page of the website (the main page, its tours
+ * page…), so the sections can follow that page from top to bottom. `href`: that
+ * page's address, for "View this page".
+ */
+export type EditorTab = { id: string; label: string; text?: string; href?: (slug: string) => string };
+
+type TabsCtx = { active: string; open: (tab: string) => void; hidden: (sectionId: string) => boolean; number: (sectionId: string) => number | null };
+const TabsContext = createContext<TabsCtx | null>(null);
+
+/** The open tab, and a way to open another (for "Edit this in the Tours tab" links). Null without tabs. */
+export function useEditorTabs(): Pick<TabsCtx, "active" | "open"> | null {
+  return use(TabsContext);
+}
 
 /** What the API sends back for one record: these fields, plus the data under `bodyKey`. */
 type Saved = { id: string; slug: string; status: PublishStatus; version: string; [key: string]: unknown };
@@ -65,6 +85,8 @@ export type ContentEditorProps<T extends object> = {
   check: (data: T) => Record<string, string> | null;
   canEdit: boolean;
   sections: readonly EditorSection[];
+  /** Tabs over the sections (each section names its `tab`). Without them, one long form. */
+  tabs?: readonly EditorTab[];
   /** Words for field names in the error list ("listings" → "Tour listing"). */
   names: Record<string, string>;
   /** A page that shows the saved draft as the website would; offered while it is a draft. */
@@ -88,7 +110,7 @@ export function ContentEditor<T extends object>(props: ContentEditorProps<T>) {
   );
 }
 
-function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, canEdit, sections, names, fixed = false, previewPath, beforeUnpublish, children }: ContentEditorProps<T>) {
+function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, canEdit, sections, tabs, names, fixed = false, previewPath, beforeUnpublish, children }: ContentEditorProps<T>) {
   const router = useRouter();
   const confirm = useConfirm();
   const isNew = initial === null;
@@ -136,7 +158,38 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
     };
   }, [dirty, confirm, router]);
 
-  const active = useActiveSection(sections.map((s) => s.id));
+  const [tab, setTab] = useState(tabs?.[0]?.id ?? "");
+  const tabOf = (sectionId: string) => sections.find((s) => s.id === sectionId)?.tab;
+  const shown = tabs ? sections.filter((s) => s.tab === tab) : sections;
+  const active = useActiveSection(shown.map((s) => s.id));
+  const navRef = useRef<HTMLElement>(null);
+
+  // A long section menu scrolls on its own; keep the current section in sight.
+  useEffect(() => {
+    const nav = navRef.current;
+    const item = nav?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!nav || !item) return;
+    const top = item.offsetTop;
+    const bottom = top + item.offsetHeight;
+    if (top < nav.scrollTop + 8) nav.scrollTop = top - 8;
+    else if (bottom > nav.scrollTop + nav.clientHeight - 8) nav.scrollTop = bottom - nav.clientHeight + 8;
+  }, [active, tab]);
+  const openTab = (next: string) => {
+    if (next === tab) return;
+    setTab(next);
+    window.scrollTo({ top: 0 });
+  };
+  const tabsCtx: TabsCtx | null = tabs
+    ? {
+        active: tab,
+        open: openTab,
+        hidden: (id) => tabOf(id) !== tab,
+        number: (id) => {
+          const i = shown.findIndex((s) => s.id === id);
+          return i < 0 ? null : i + 1;
+        },
+      }
+    : null;
 
   // `value` may be a function of the current value (see form-kit's Ctx.set).
   const set = (path: Path, value: unknown) => {
@@ -221,7 +274,9 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
   }
 
   const errorKeys = Object.keys(errors);
-  const sectionErrors = (roots: readonly string[]) => errorKeys.filter((k) => roots.includes(k.split(".")[0]!)).length;
+  const sectionErrors = (id: string) => errorKeys.filter((k) => sectionOf(sections, k)?.id === id).length;
+  const tabErrors = (id: string) => sections.filter((s) => s.tab === id).reduce((n, s) => n + sectionErrors(s.id), 0);
+  const currentTab = tabs?.find((t) => t.id === tab);
 
   return (
     <EditorProvider value={{ data, set, errors, disabled: !canEdit || busy }}>
@@ -275,7 +330,7 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
                   Reload (your unsaved changes will be lost)
                 </button>
               ) : null}
-              {errorKeys.length ? <ErrorSummary errors={errors} sections={sections} names={names} /> : null}
+              {errorKeys.length ? <ErrorSummary errors={errors} sections={sections} names={names} openTab={tabs ? (id) => setTab(id) : undefined} /> : null}
             </div>
           ) : null}
           {status.kind === "saved" ? (
@@ -287,11 +342,52 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
         </div>
       </div>
 
+      {tabs ? (
+        <div className="mx-auto mb-6 max-w-6xl">
+          <div role="tablist" aria-label="Parts of the form" className="scrollbar-none -mx-1 flex gap-1 overflow-x-auto border-b border-ink/10 px-1">
+            {tabs.map((t) => {
+              const n = tabErrors(t.id);
+              const on = t.id === tab;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  onClick={() => openTab(t.id)}
+                  className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-[0.95rem] whitespace-nowrap transition-colors ${
+                    on ? "border-mandarin font-semibold text-ink" : "border-transparent text-moss hover:text-ink"
+                  }`}
+                >
+                  {t.label}
+                  {n ? <span className="rounded-full bg-alert/10 px-1.5 text-[0.75rem] font-medium text-alert">{n}</span> : null}
+                </button>
+              );
+            })}
+          </div>
+          {currentTab?.text || (currentTab?.href && !isNew && (single || pubStatus === "published")) ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              {currentTab.text ? <p className="max-w-[70ch] text-[0.9rem] text-moss">{currentTab.text}</p> : <span />}
+              {currentTab.href && !isNew && (single || pubStatus === "published") ? (
+                <a href={currentTab.href(initial.slug)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[0.9rem] font-medium text-river underline underline-offset-4">
+                  View this page <ArrowUpRightIcon />
+                </a>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="mx-auto grid max-w-6xl items-start gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
-        <nav aria-label="Form sections" className="hidden lg:sticky lg:top-36 lg:block">
+        <nav
+          ref={navRef}
+          aria-label="Form sections"
+          className="hidden overscroll-contain lg:sticky lg:top-36 lg:block lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto lg:pr-1 lg:pb-4"
+        >
+          {currentTab ? <p className="px-3 pb-2 text-[0.8rem] font-medium text-moss">{currentTab.label}</p> : null}
           <ul className="flex flex-col gap-0.5 text-[0.92rem]">
-            {sections.map((s) => {
-              const n = sectionErrors(s.roots);
+            {shown.map((s, i) => {
+              const n = sectionErrors(s.id);
               return (
                 <li key={s.id}>
                   <a
@@ -303,7 +399,10 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
                         : "text-moss hover:bg-ink/5 hover:text-ink"
                     }`}
                   >
-                    {s.title}
+                    <span>
+                      {tabs ? <span className="mr-2 font-mono text-[0.75rem] text-moss tabular-nums">{i + 1}</span> : null}
+                      {s.title}
+                    </span>
                     {n ? <span className="rounded-full bg-alert/10 px-1.5 text-[0.75rem] font-medium text-alert">{n}</span> : null}
                   </a>
                 </li>
@@ -313,7 +412,7 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
         </nav>
 
         <div className="flex min-w-0 flex-col gap-6">
-          {children({ data, isNew, dirty, version })}
+          <TabsContext value={tabsCtx}>{children({ data, isNew, dirty, version })}</TabsContext>
 
           {isNew && canEdit ? (
             <div className="flex flex-wrap items-center gap-3">
@@ -343,15 +442,32 @@ export function PublishStatusPill({ status }: { status: PublishStatus }) {
 }
 
 /** One card of the form, with a heading; fields go in a two-column grid. */
-export function EditorSectionCard({ id, title, text, children }: { id: string; title: string; text?: string; children: React.ReactNode }) {
+export function EditorSectionCard({ id, title, text, children }: { id: string; title: string; text?: React.ReactNode; children?: React.ReactNode }) {
+  const tabs = use(TabsContext);
+  const number = tabs?.number(id);
+  // Sections on other tabs stay in the page (hidden), so what was typed in them is kept.
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className={`${card} scroll-mt-40 p-5 sm:p-7`}>
+    <section id={id} hidden={tabs?.hidden(id)} aria-labelledby={`${id}-title`} className={`${card} scroll-mt-40 p-5 sm:p-7`}>
       <h2 id={`${id}-title`} className="font-display text-[1.2rem] font-semibold tracking-[-0.01em]">
+        {number ? <span className="mr-2.5 font-mono text-[0.85rem] font-normal text-moss tabular-nums">{number}</span> : null}
         {title}
       </h2>
-      {text ? <p className="mt-1 text-[0.9rem] text-moss">{text}</p> : null}
-      <div className="mt-6 grid gap-5 sm:grid-cols-2">{children}</div>
+      {text ? <div className="mt-1 text-[0.9rem] text-moss">{text}</div> : null}
+      {children ? <div className="mt-6 grid gap-5 sm:grid-cols-2">{children}</div> : null}
     </section>
+  );
+}
+
+/** A small framed part inside a section ("Best time to visit"), with its own heading. */
+export function EditorSubsection({ title, text, children }: { title: string; text?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-5 rounded-xl border border-ink/10 bg-fog/30 p-4 sm:col-span-2 sm:p-5">
+      <div>
+        <h3 className="font-display text-[1.02rem] font-semibold">{title}</h3>
+        {text ? <p className="mt-0.5 text-[0.86rem] text-moss">{text}</p> : null}
+      </div>
+      <div className="grid gap-5 sm:grid-cols-2">{children}</div>
+    </div>
   );
 }
 
@@ -397,6 +513,21 @@ function useActiveSection(ids: string[]): string {
 
 /* ----------------------------------------------------------- Error summary */
 
+/** The section an error key ("hero.intro.2") belongs to: the one with the longest root it starts with. */
+function sectionOf(sections: readonly EditorSection[], key: string): EditorSection | undefined {
+  let best: EditorSection | undefined;
+  let length = -1;
+  for (const s of sections) {
+    for (const root of s.roots) {
+      if ((key === root || key.startsWith(`${root}.`)) && root.length > length) {
+        best = s;
+        length = root.length;
+      }
+    }
+  }
+  return best;
+}
+
 /** Field names every content type shares. Each type adds its own. */
 const COMMON_NAMES: Record<string, string> = {
   title: "Title", slug: "Address", seo: "Search engines", name: "Name", href: "Link", label: "Label", summary: "Summary",
@@ -415,14 +546,22 @@ function readablePath(key: string, names: Record<string, string>): string {
 }
 
 /** The first problems, each a button that jumps to its field (opening closed items). */
-function ErrorSummary({ errors, sections, names }: { errors: Record<string, string>; sections: readonly EditorSection[]; names: Record<string, string> }) {
+function ErrorSummary({ errors, sections, names, openTab }: { errors: Record<string, string>; sections: readonly EditorSection[]; names: Record<string, string>; openTab?: (tab: string) => void }) {
   const entries = Object.entries(errors);
   const jump = (key: string) => {
     const segments = key.split(".");
+    // On a form with tabs, open the field's tab first, then find it once it shows.
+    const tab = sectionOf(sections, key)?.tab;
+    if (openTab && tab) {
+      openTab(tab);
+      requestAnimationFrame(() => requestAnimationFrame(() => reveal(segments)));
+    } else reveal(segments);
+  };
+  const reveal = (segments: string[]) => {
     // The field itself, or the nearest list or section that has an id.
     let el: HTMLElement | null = null;
     for (let n = segments.length; n > 0 && !el; n--) el = document.getElementById(fieldId(segments.slice(0, n)));
-    el ??= document.getElementById(sections.find((s) => s.roots.includes(segments[0]!))?.id ?? sections[0]?.id ?? "");
+    el ??= document.getElementById(sectionOf(sections, segments.join("."))?.id ?? sections[0]?.id ?? "");
     if (!el) return;
     for (let d = el.closest("details"); d; d = d.parentElement?.closest("details") ?? null) d.open = true;
     el.scrollIntoView({ block: "center", behavior: "smooth" });

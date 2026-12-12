@@ -6,6 +6,7 @@ import { formatDateTime } from "@/features/admin-shell/format";
 import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { requirePermission } from "@/features/auth/server/guards";
 import { getPageAdmin, pageLinkOptions } from "@/features/pages/server/pages.service";
+import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import { hasPermission } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
@@ -18,13 +19,16 @@ import { PageEditor } from "./page-editor";
 export async function PageEditScreen({ params, area }: { params: Promise<{ id: string }>; area: "pages" | "company" }) {
   const user = await requirePermission("pages:view");
   const { id } = await params;
-  const [record, options] = await Promise.all([
+  const [record, options, fares] = await Promise.all([
     getPageAdmin(user, id).catch((error: unknown) => {
       if (error instanceof ApiError && error.statusCode === 404) notFound();
       throw error;
     }),
     pageLinkOptions(user),
+    getCabFares(),
   ]);
+  // Taxi pages: the sightseeing locations their Cabs search form can open on.
+  const boxLocations = fares.packageLocations().map((l) => ({ value: l.id, label: l.name }));
   const own = FIXED_PAGE_CATEGORIES.includes(record.page.category) ? "company" : "pages";
   if (own !== area) redirect(`${own === "company" ? ADMIN_PATHS.companyPages : ADMIN_PATHS.pages}${record.id}/`);
 
@@ -43,7 +47,7 @@ export async function PageEditScreen({ params, area }: { params: Promise<{ id: s
       </div>
 
       {/* The editor keeps its own state after a save (it gets the saved record back), so it isn't remounted. */}
-      <PageEditor key={record.id} initial={record} canEdit={hasPermission(user, "pages:edit")} tours={options.tours} />
+      <PageEditor key={record.id} initial={record} canEdit={hasPermission(user, "pages:edit")} tours={options.tours} boxLocations={boxLocations} />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <HistoryPanel user={user} type="page" id={record.id} />

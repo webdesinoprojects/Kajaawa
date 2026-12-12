@@ -1,5 +1,6 @@
 import { taxiPageBox } from "@/content/cab-booking/taxi-pages";
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
+import { EnquireLink } from "@/features/tours/components/enquire-link";
 import { FIXED_PAGE_CATEGORIES } from "@/content/pages/categories";
 import type { Page, PageBlock } from "@/content/pages/schema";
 import { resolveSitePath } from "@/content/routes";
@@ -43,7 +44,7 @@ export async function PageView({ page }: { page: Page }) {
         crumb={page.title}
         heroImage={page.hero?.src ?? null}
         bookingBox={taxi}
-        bookingInitial={taxi ? taxiPageBox(page.path) : undefined}
+        bookingInitial={taxi ? (page.bookingBox ?? taxiPageBox(page.path)) : undefined}
         note={page.lastUpdated && `Last updated ${longDate(page.lastUpdated)}`}
       />
 
@@ -168,6 +169,7 @@ function TourRail({ cards, title, id }: { cards: TourListCard[]; title?: string;
               image: card.image,
               ...(card.duration && { duration: shortDuration(card.duration) }),
               ...(card.price && { price: card.price.amount, priceLabel: card.price.label, priceUnit: card.price.unit }),
+              priceOnRequest: !card.price,
             }}
           />
         ))}
@@ -224,12 +226,19 @@ function PackageCards({ cards, place }: { cards: TourListCard[]; place?: string 
                   {card.price.unit ? <span className="text-[0.75rem] text-moss">{card.price.unit}</span> : null}
                 </p>
               ) : (
-                <span />
+                <p className="font-display text-[1.15rem] font-semibold">Price on request</p>
               )}
-              <span className="relative z-10 inline-flex shrink-0 items-center gap-2 rounded-xl bg-ink px-4 py-2.5 font-display text-[0.92rem] font-semibold text-fog">
-                View Details
-                <ArrowRightIcon />
-              </span>
+              {card.price ? (
+                <span className="relative z-10 inline-flex shrink-0 items-center gap-2 rounded-xl bg-ink px-4 py-2.5 font-display text-[0.92rem] font-semibold text-fog">
+                  View Details
+                  <ArrowRightIcon />
+                </span>
+              ) : (
+                <EnquireLink title={card.title} className="relative z-10 shrink-0 inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-mandarin px-4 py-2 font-display text-[0.9rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px">
+                  Send query
+                  <ArrowRightIcon />
+                </EnquireLink>
+              )}
             </div>
           </div>
         </li>

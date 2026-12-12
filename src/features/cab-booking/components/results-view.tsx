@@ -58,7 +58,7 @@ export function ResultsView({ summary, box, errors, missing, banner, daysNote, q
         {errors.length ? null : (
           <button type="button" onClick={() => setModify(true)} className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 font-display text-[0.92rem] font-semibold text-river transition-colors hover:bg-river/10">
             <PencilIcon />
-            Edit
+            Modify Search
           </button>
         )}
       </div>

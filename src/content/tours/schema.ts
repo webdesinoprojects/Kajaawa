@@ -56,33 +56,25 @@ const itineraryDay = z.object({
 });
 export type ItineraryDay = z.infer<typeof itineraryDay>;
 
-/** e.g. "Standard": the hotels used at each stop. */
-const hotelTier = z.object({
-  name: z.string().max(100),
-  stays: z.array(z.object({ place: z.string().max(200), names: z.string().max(1000) })),
-});
-export type HotelTier = z.infer<typeof hotelTier>;
-
-/** The page's main sections, in order. */
-const mainSection = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("includes"), title: z.string().max(200), items: z.array(z.string().max(200)) }),
-  z.object({ kind: z.literal("highlights"), title: z.string().max(200), items: z.array(z.string().max(1000)) }),
-  z.object({ kind: z.literal("itinerary"), title: z.string().max(200), days: z.array(itineraryDay) }),
-  z.object({ kind: z.literal("hotels"), title: z.string().max(200), tiers: z.array(hotelTier) }),
-  genericSection,
-]);
-export type MainSection = z.infer<typeof mainSection>;
-export const MAIN_SECTION_KINDS = ["includes", "highlights", "itinerary", "hotels", "generic"] as const satisfies readonly MainSection["kind"][];
+/** Where the package stays at one stop: { place: "Shillong", names: "Hotel Blue Pine / Similar" }. */
+const stay = z.object({ place: z.string().max(200), names: z.string().max(1000) });
+export type TourStay = z.infer<typeof stay>;
 
 /**
- * One price: { name: "Standard", amount: 38750, unit: "per person" }, in whole rupees
- * (a number since 9 Dec 2026, so tours can be paid online). null = not priced yet; it
- * isn't shown. `formatAmount()` writes it as "38,750".
+ * One package: { name: "Standard", amount: 38750, unit: "per person", stays: […] }, in
+ * whole rupees (a number since 9 Dec 2026, so tours can be paid online). null = not
+ * priced yet (the page shows it as a package to ask about). `formatAmount()` writes the
+ * amount as "38,750". Each package has its own hotels; the day plan is the tour's one
+ * itinerary, shown in every package. Bookings name a package by its place in this list.
  */
 const priceTier = z.object({
   name: z.string().max(100).optional(),
+  /** A few words on this package's card ("Tent stay with dinner and breakfast"). */
+  description: z.string().max(300).optional(),
   amount: z.number({ error: "Enter the price as a number." }).int("Whole rupees only.").min(1, "Enter a price above 0.").max(10_000_000, "That price looks too high.").nullable(),
   unit: z.string().max(100),
+  /** The hotels of this package, one per stop. */
+  stays: z.array(stay).default([]),
 });
 export type PriceTier = z.infer<typeof priceTier>;
 
@@ -92,7 +84,90 @@ export const formatAmount = (amount: number) => rupees.format(amount);
 
 const travellerMax = z.number().int().min(1).max(100).nullable();
 
-export const tourSchema = z
+/**
+ * Turns a tour saved before 12 Dec 2026 (and the old site's tour files) into today's
+ * shape. Then the page's parts were one reorderable list (`main`: includes, highlights,
+ * itinerary, hotels and free text) plus `policies`, and hotels were a separate list
+ * joined to the prices by name. Now (client decisions, 12 Dec 2026):
+ * - highlights, overview and itinerary are fields of their own;
+ * - each package (price) carries its own hotels: matched by name, else by position when
+ *   the counts agree, else a single hotel list goes to every package; hotels with no
+ *   price become packages to ask about;
+ * - the other free-text sections and the policies are one "Good to know" list (an
+ *   untitled section continues the one before it);
+ * - the "Package Includes" section is dropped: the card's icons show on the page (its
+ *   words fill the card's icons when the card has none).
+ * Data already in today's shape is returned unchanged. Pure, safe for the browser.
+ */
+export function upgradeTour(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || !Array.isArray((raw as { main?: unknown }).main)) return raw;
+  type Generic = { kind: "generic"; title: string; blocks: unknown[] };
+  type Section = { kind: string; title?: string; items?: string[]; days?: unknown[]; tiers?: { name: string; stays: unknown[] }[]; blocks?: unknown[] };
+  const { main, policies, ...rest } = raw as Record<string, unknown> & { main: Section[]; policies?: Generic[] };
+  const key = (s: string | undefined) => (s ?? "").trim().toLowerCase();
+
+  // Free text: an untitled section continues the one before it.
+  const generic: Generic[] = [];
+  for (const s of main) {
+    if (s.kind !== "generic") continue;
+    const prev = generic.at(-1);
+    if (!s.title?.trim() && prev) prev.blocks = [...prev.blocks, ...(s.blocks ?? [])];
+    else generic.push({ kind: "generic", title: s.title ?? "", blocks: [...(s.blocks ?? [])] });
+  }
+  const overview = generic.find((g) => /overview/i.test(g.title)) ?? generic[0];
+
+  const price = { ...((rest.price as Record<string, unknown>) ?? {}) } as { tiers?: Record<string, unknown>[] };
+  const tiers = (price.tiers ?? []).map((t) => ({ ...t }));
+  // On some old pages the first hotel group lost its name ("Standard") and took its first
+  // stay as the name instead ("Shillong: Hotel Blue Pine/ Similar"): put the stay back.
+  const rawHotels = main.find((s) => s.kind === "hotels")?.tiers ?? [];
+  const named = new Set(rawHotels.map((h) => key(h.name)));
+  const hotels = rawHotels.map((h) => {
+    const lost = /^([^:]{2,40}):\s*(.+)$/.exec(h.name);
+    if (!lost || tiersHaveName(key(h.name))) return h;
+    return { name: named.has("standard") ? "Package" : "Standard", stays: [{ place: lost[1]!.trim(), names: lost[2]!.trim() }, ...h.stays] };
+  });
+  function tiersHaveName(name: string) {
+    return ((price.tiers ?? []) as { name?: string }[]).some((t) => key(t.name) === name);
+  }
+  if (hotels.length && tiers.length) {
+    // By name first; the groups left over go to the packages left over, in order (all of
+    // them when the counts agree); a single group goes to every package.
+    const used = new Set<number>();
+    const pickOf = tiers.map((t) => {
+      const i = hotels.findIndex((h, n) => !used.has(n) && key(h.name) === key(t.name as string));
+      if (i >= 0) used.add(i);
+      return i;
+    });
+    const spare = hotels.map((_, n) => n).filter((n) => !used.has(n));
+    tiers.forEach((t, i) => {
+      let pick = pickOf[i]!;
+      if (pick < 0 && hotels.length === 1) pick = 0;
+      else if (pick < 0 && spare.length) pick = spare.shift()!;
+      t.stays = pick >= 0 ? hotels[pick]!.stays : [];
+    });
+  } else if (hotels.length) {
+    for (const h of hotels) tiers.push({ name: h.name, amount: null, unit: "per person", stays: h.stays });
+  }
+
+  const card = { ...((rest.card as Record<string, unknown>) ?? {}) } as { includes?: string[] };
+  const includeWords = main.find((s) => s.kind === "includes")?.items ?? [];
+  if (!card.includes?.length && includeWords.length) card.includes = includeWords.slice(0, 12);
+
+  return {
+    ...rest,
+    card,
+    price: { ...price, tiers },
+    highlights: main.filter((s) => s.kind === "highlights").flatMap((s) => s.items ?? []),
+    overview: overview?.blocks ?? [],
+    itinerary: main.find((s) => s.kind === "itinerary")?.days ?? [],
+    goodToKnow: [...generic.filter((g) => g !== overview), ...(policies ?? [])],
+  };
+}
+
+export const tourSchema = z.preprocess(
+  upgradeTour,
+  z
   .object({
     slug: tourSlug,
     seo: z.object({
@@ -105,34 +180,33 @@ export const tourSchema = z
     /** { label: "Duration", value: "5 Days / 4 Nights" }; null hides it. */
     duration: z.object({ label: z.string().max(100), value: z.string().max(100) }).nullable(),
     gallery: z.array(image),
-    main: z.array(mainSection),
-    /** The first tier is the "Starting from" price on the tour's card. */
+    /** Overview: the numbered list under the intro summary (`card.summary`). */
+    highlights: z.array(z.string().max(1000)).default([]),
+    /** Overview: the text under the highlights. */
+    overview: z.array(block).default([]),
+    /** The day plan, shown inside every package. */
+    itinerary: z.array(itineraryDay).default([]),
+    /** The packages ("Standard", "Deluxe"…). The first priced one is the "Starting from" price on the cards. */
     price: z.object({
       tiers: z.array(priceTier),
-      note: z.string().max(500).optional(),
-      /** Button text; empty uses the site default. */
-      enquireLabel: z.string().max(60).optional(),
       /** Off: the page takes enquiries only (no "Book online"); for custom tours quoted by hand. */
       onlineBooking: z.boolean().default(true),
     }),
     inclusions: z
       .object({
-        includedLabel: z.string().max(100),
-        excludedLabel: z.string().max(100),
         included: z.array(z.string().max(1000)),
         excluded: z.array(z.string().max(1000)),
       })
       .nullable(),
-    policies: z.array(genericSection),
+    /** "Good to know": headed notes (getting there, cancellation, payment…), in order. */
+    goodToKnow: z.array(genericSection).default([]),
     faq: z
       .object({
-        title: z.string().max(200),
         items: z.array(z.object({ question: z.string().min(1).max(500), answer: z.array(inlineRun) })),
       })
       .nullable(),
     reviews: z
       .object({
-        title: z.string().max(200),
         items: z.array(
           z.object({ name: z.string().min(1).max(100), rating: z.number().int().min(0).max(5), text: z.string().max(5000) }),
         ),
@@ -153,6 +227,17 @@ export const tourSchema = z
       route: z.string().trim().min(1).max(200).optional(),
       /** A few sentences, on the big cards of the package list pages. */
       summary: z.string().trim().min(1).max(1500).optional(),
+      /**
+       * The tour's star rating, typed by hand ("★ 4.8 (126)"), shown on its cards and at
+       * the top of its page (client decision, 12 Dec 2026: one rating everywhere). The
+       * reviews list on the page doesn't change it. Absent = no stars.
+       */
+      rating: z
+        .object({
+          average: z.number({ error: "Enter the stars as a number." }).min(0, "From 0 to 5.").max(5, "From 0 to 5."),
+          count: z.number({ error: "Enter a whole number." }).int("Whole numbers only.").min(0, "0 or more."),
+        })
+        .optional(),
     }),
     /** "Suggested Tour Packages": other tours, by slug, in order. Null hides the section. */
     related: z
@@ -170,5 +255,6 @@ export const tourSchema = z
       else if (seen.has(slug)) ctx.addIssue({ code: "custom", path: ["related", "slugs", i], message: "Already in the list." });
       seen.add(slug);
     });
-  });
+  }),
+);
 export type Tour = z.infer<typeof tourSchema>;

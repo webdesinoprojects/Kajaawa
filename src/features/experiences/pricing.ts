@@ -74,7 +74,8 @@ export function fromPrice(experience: Pick<Experience, "packages">): FromPrice {
   let best: FromPrice | null = null;
   for (const pkg of experience.packages) {
     for (const option of pkg.priceOptions) {
-      if (best && option.price >= best.price) continue;
+      // An option with no price never becomes the "from" price.
+      if (option.price <= 0 || (best && option.price >= best.price)) continue;
       const unit = pkg.pricingMode === "per-unit" || option.guests.max === 1 ? "per person" : "per group";
       best = { price: option.price, compareAt: option.compareAt, unit };
     }

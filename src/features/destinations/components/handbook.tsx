@@ -6,7 +6,7 @@
  * with previous/next to move through them. Tap-driven only.
  * The posts are not written yet, so nothing links out.
  */
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import { useState } from "react";
 import type { Destination } from "@/content/destinations/schema";
 import { ArrowLeftIcon, ArrowRightIcon, ClockIcon } from "@/ui/icons";

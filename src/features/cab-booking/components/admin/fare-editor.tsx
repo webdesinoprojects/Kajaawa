@@ -123,7 +123,18 @@ export function FareEditor({ kind, initial, canEdit, options }: { kind: FareKind
                 {before ? <RenameWarning before={[before.from as string, before.to as string]} after={[now.from ?? "", now.to ?? ""]} /> : null}
                 <NumberField path={["distanceKm"]} label="Distance (km)" />
                 <Text path={["duration"]} label="Duration" placeholder="3 hrs" />
-                <Select path={["page"]} label="Cab page for this route" optional options={options.cabPages} hint="Its article shows under the search results." />
+                <Select
+                  path={["page"]}
+                  label="Cab page for this route"
+                  optional
+                  options={options.cabPages}
+                  hint="Its article shows under the search results. It is also the card destinations show for this route (on every destination whose places include the pickup or drop city)."
+                />
+                {!now.page ? (
+                  <p className="text-[0.85rem] text-alert sm:col-span-2">
+                    No cab page: this route still shows in the routes list on destination Cabs pages, but gets no card there, because a card needs a page to open. Add a cab page in Cab pages, then pick it here.
+                  </p>
+                ) : null}
                 <Position />
               </EditorSectionCard>
               <EditorSectionCard id="fares" title="Fares">

@@ -24,7 +24,7 @@ export function BookingBoxCard({ pageId, initial, version, route, canEdit }: { p
   const router = useRouter();
   const [box, setBox] = useState<Box | null>(initial);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; text: string; conflict?: boolean } | null>(null);
 
   const change = (next: Box | null) => {
     setBox(next);
@@ -45,8 +45,13 @@ export function BookingBoxCard({ pageId, initial, version, route, canEdit }: { p
       });
       const reply = (await res.json()) as ApiBody;
       if (!reply.ok && reply.error.code === "UNAUTHORIZED") window.location.assign(ADMIN_PATHS.login);
-      setMessage(reply.ok ? { ok: true, text: "Saved. The page shows the change now." } : { ok: false, text: reply.error.message });
-      if (reply.ok) router.refresh();
+      if (reply.ok) {
+        setMessage({ ok: true, text: "Saved. The page shows the change now." });
+        router.refresh();
+      } else {
+        const firstField = reply.error.fields ? Object.values(reply.error.fields)[0] : undefined;
+        setMessage({ ok: false, text: firstField ?? reply.error.message, conflict: reply.error.code === "CONFLICT" });
+      }
     } catch {
       setMessage({ ok: false, text: "Couldn't reach the server. Nothing was saved. Try again." });
     }
@@ -63,15 +68,15 @@ export function BookingBoxCard({ pageId, initial, version, route, canEdit }: { p
   return (
     <section aria-labelledby="box-title" className={`${card} p-5 sm:p-7`}>
       <h2 id="box-title" className="font-display text-[1.2rem] font-semibold tracking-[-0.01em]">
-        Booking box
+        Cabs search form (pre-fill)
       </h2>
       {route ? (
         <p className="mt-2 text-moss">
-          This page belongs to the route <strong className="text-ink">{route}</strong>, so its booking box opens on that route. Change this in Cab fares → Routes.
+          This page belongs to the route <strong className="text-ink">{route}</strong>, so its Cabs search form opens on that route. Change this in Cab fares → Routes.
         </p>
       ) : (
         <>
-          <p className="mt-1 text-[0.9rem] text-moss">What the box at the top of this page has chosen and filled in when a visitor arrives.</p>
+          <p className="mt-1 text-[0.9rem] text-moss">What the Cabs search form at the top of this page has chosen and filled in when a visitor arrives.</p>
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
               <span className={labelClass}>Opens on</span>
@@ -107,12 +112,21 @@ export function BookingBoxCard({ pageId, initial, version, route, canEdit }: { p
           </div>
           <div className="mt-5 flex flex-col items-start gap-3">
             <div role="status" aria-live="polite" className="empty:hidden">
-              {message ? <p className={message.ok ? successBox : errorBox}>{message.text}</p> : null}
+              {message ? (
+                <div className={message.ok ? successBox : errorBox}>
+                  <p>{message.text}</p>
+                  {message.conflict ? (
+                    <button type="button" className="mt-2 font-semibold underline" onClick={() => window.location.reload()}>
+                      Reload (your unsaved changes will be lost)
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
             {canEdit ? (
               <button type="button" onClick={() => void save()} disabled={busy} className={secondaryButton}>
                 {busy ? <span aria-hidden="true" className={spinner} /> : null}
-                Save booking box
+                Save search form
               </button>
             ) : null}
           </div>

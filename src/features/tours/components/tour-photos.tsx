@@ -4,7 +4,7 @@
  * The tour's photo rail. Tapping a photo opens it full screen (the same viewer as
  * the experience pages: swipe / arrows, thumbnails, Back closes it).
  */
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import { useState } from "react";
 import { Lightbox } from "@/features/experiences/components/experience-gallery";
 import { Rail } from "@/ui/rail";

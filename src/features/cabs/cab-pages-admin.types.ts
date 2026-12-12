@@ -16,11 +16,21 @@ export type AdminCabPageRow = {
 };
 
 /** One cab page, for the edit screen. */
+/**
+ * How the Cabs search form at the top of a cab page opens (the `booking_prefill` column).
+ * Null: as on /cars/ (Outstation, nothing filled in). A page linked to a route in Cab
+ * fares opens on that route whatever is set here.
+ */
+export type CabBookingBox = { tab: "outstation" | "sightseeing" | "airport" | "hourly"; dir?: "from" | "to"; from?: string; to?: string; city?: string };
+
+/** What the cab page form edits: the page, plus its booking box (saved with the same Save). */
+export type CabPageForm = CabPage & { bookingBox: CabBookingBox | null };
+
 export type AdminCabPage = {
   id: string;
   slug: string;
   status: AdminCabPageStatus;
-  page: CabPage;
+  page: CabPageForm;
   /** Send back on save; a save is refused if the record changed since. */
   version: string;
   createdAt: string;

@@ -1,11 +1,10 @@
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { destinationPath, destinationToursPath } from "@/content/destinations/slugs";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { ArrowRightIcon, ArrowUpRightIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
-import { LEAF } from "@/ui/shape";
 import type { DestinationCard } from "../server/destinations.service";
 
 export const DESTINATIONS_HEADING = "Destinations";
@@ -76,7 +75,7 @@ function Card({ card }: { card: DestinationCard }) {
   const facts = [plural(card.tourCount, "tour"), plural(card.attractionCount, "attraction")].filter(Boolean).join(" · ");
   return (
     <article className="group flex h-full flex-col">
-      <Link href={href} tabIndex={-1} aria-hidden="true" className={`relative block aspect-[4/3] overflow-clip bg-river ${LEAF}`}>
+      <Link href={href} tabIndex={-1} aria-hidden="true" className="relative block aspect-square overflow-clip rounded-xl bg-river">
         <Image
           src={card.image.src}
           alt=""
@@ -92,7 +91,7 @@ function Card({ card }: { card: DestinationCard }) {
             {card.name}
           </Link>
         </h2>
-        <p className="text-[0.98rem] leading-relaxed text-moss">{card.tagline}</p>
+        <p className="line-clamp-2 text-[0.98rem] leading-relaxed text-moss sm:min-h-[2lh]">{card.tagline}</p>
         {facts ? <p className="font-mono text-[0.8rem] text-moss tabular-nums">{facts}</p> : null}
 
         <div className="mt-auto grid grid-cols-2 gap-2 pt-2">

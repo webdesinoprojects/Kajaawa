@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Short screens (laptops with display scaling, small windows): a square photo plus the sticky
+   bars leaves no room for the price, so card photos get shorter there. */
+@custom-variant short (@media (min-width: 640px) and (max-height: 760px));
+
 /*
  * Design tokens — see docs/design.md.
  * Layout concept: full-bleed bands moving fog → river → slate, one fluid inner gutter.

@@ -5,7 +5,6 @@ import { siteConfig } from "@/config/site";
 import { getDestination, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
 import type { Destination } from "@/content/destinations/schema";
 import { destinationPath, destinationSectionPath } from "@/content/destinations/slugs";
-import { experiencePath } from "@/content/experiences/slugs";
 import { resolveSitePath } from "@/content/routes";
 import { DestinationHero } from "@/features/destinations/components/destination-hero";
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
@@ -73,8 +72,8 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
   const overview = destinationPath(slug);
   const toursHref = destinationSectionPath(slug, "tours");
   const stats = hubStats(destination);
-  // Day outings are "things to do"; listings arrive in rank order (the admin's ranking).
-  const things = listings.filter((l) => l.days === 1);
+  // The picked things to do (experiences and short tours), in the admin's order.
+  const things = destination.outings;
   const top = [...things].sort((a, b) => b.rating.average - a.rating.average || b.rating.count - a.rating.count).slice(0, 6);
   const recommended = [...things].reverse();
   const popularTours = listings.filter((l) => l.popular);
@@ -236,7 +235,7 @@ function structuredData(destination: Destination, things: Destination["listings"
       {
         "@type": "ItemList",
         url,
-        itemListElement: things.map((l, i) => ({ "@type": "ListItem", position: i + 1, name: l.title, url: `${siteConfig.url}${experiencePath(l.experience)}` })),
+        itemListElement: things.map((l, i) => ({ "@type": "ListItem", position: i + 1, name: l.title, url: `${siteConfig.url}${l.href}` })),
       },
     ],
   };

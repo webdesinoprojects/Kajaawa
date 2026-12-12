@@ -1,6 +1,8 @@
 /**
  * The /cars/ page's booking sections, under the booking box: popular outstation
  * routes, sightseeing taxi packages, airport transfers and hourly rentals.
+ * `places`: only what starts or ends at one of these (a destination's Cabs page);
+ * a section with nothing left is left out. Without it, everything.
  */
 import Link from "next/link";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
@@ -10,6 +12,7 @@ import {
 } from "@/features/cab-booking/server/fare-engine";
 import { formatInr } from "@/features/experiences/format";
 import { ArrowUpRightIcon } from "@/ui/icons";
+import { cabsForPlaces } from "../cab-places";
 import { Rail } from "@/ui/rail";
 import { PackageCard } from "./package-card";
 import {
@@ -19,15 +22,25 @@ import {
   routeSearchHref,
 } from "../search";
 
-export async function CabsOverview({ afterPackages }: { /** Shown between the sightseeing packages and the airport / hourly sections. */ afterPackages?: React.ReactNode } = {}) {
-  const { routes, transfers, hourly, settings, packages } = (
-    await getCabFares()
-  ).catalog;
+export async function CabsOverview({
+  afterPackages,
+  places,
+}: {
+  /** Shown between the sightseeing packages and the airport / hourly sections. */
+  afterPackages?: React.ReactNode;
+  places?: readonly string[];
+} = {}) {
+  const catalog = (await getCabFares()).catalog;
+  const { hourly } = catalog;
+  const { routes, transfers, packages, hourlyCities } = places?.length
+    ? cabsForPlaces(catalog, places)
+    : { ...catalog, hourlyCities: catalog.settings.hourlyCities };
   const minFare = (fares: { fare: number }[]) =>
     Math.min(...fares.map((f) => f.fare));
 
   return (
     <>
+      {routes.length ? (
       <section
         aria-labelledby="routes-title"
         className="wrap flex flex-col gap-8 pt-12 md:pt-16"
@@ -69,6 +82,7 @@ export async function CabsOverview({ afterPackages }: { /** Shown between the si
           ))}
         </ul>
       </section>
+      ) : null}
 
       {packages.length ? (
         <section
@@ -104,7 +118,9 @@ export async function CabsOverview({ afterPackages }: { /** Shown between the si
 
       {afterPackages}
 
-      <section className="wrap grid gap-10 pt-12 md:pt-16 lg:grid-cols-2 lg:gap-12">
+      {transfers.length || hourlyCities.length ? (
+      <section className={`wrap grid gap-10 pt-12 md:pt-16 lg:gap-12 ${transfers.length && hourlyCities.length ? "lg:grid-cols-2" : ""}`}>
+        {transfers.length ? (
         <div className="flex flex-col gap-6">
           <h2 className="font-display text-title font-bold tracking-[-0.03em]">
             Airport transfers
@@ -141,6 +157,8 @@ export async function CabsOverview({ afterPackages }: { /** Shown between the si
             ))}
           </ul>
         </div>
+        ) : null}
+        {hourlyCities.length ? (
         <div className="flex flex-col gap-6">
           <h2 className="font-display text-title font-bold tracking-[-0.03em]">
             Hourly rentals
@@ -152,7 +170,7 @@ export async function CabsOverview({ afterPackages }: { /** Shown between the si
                 <li key={h.id}>
                   <Link
                     href={hourlySearchHref(
-                      settings.hourlyCities[0] ?? "",
+                      hourlyCities[0] ?? "",
                       h.id,
                     )}
                     className="flex h-full flex-col gap-2 rounded-xl bg-cloud p-4 transition-colors hover:bg-ink/8"
@@ -171,11 +189,13 @@ export async function CabsOverview({ afterPackages }: { /** Shown between the si
               ))}
           </ul>
           <p className="text-[0.92rem] text-moss">
-            Available in {settings.hourlyCities.join(" and ")}. Choose the
+            Available in {hourlyCities.join(" and ")}. Choose the
             Hourly tab above to see every cab.
           </p>
         </div>
+        ) : null}
       </section>
+      ) : null}
     </>
   );
 }

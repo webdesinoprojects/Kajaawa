@@ -145,6 +145,22 @@ export default async function TaxiPackagePage({ params }: PageProps<"/taxi-packa
                 </ul>
               </div>
             </section>
+
+            {p.notes.length ? (
+              <section aria-labelledby="note-title" className="flex flex-col gap-4">
+                <h2 id="note-title" className="font-display text-[1.6rem] font-bold tracking-[-0.02em]">
+                  Please note
+                </h2>
+                <dl className="flex flex-col gap-5 rounded-2xl border border-ink/10 bg-cloud p-5 md:p-6">
+                  {p.notes.map((n, i) => (
+                    <div key={i} className="flex flex-col gap-1">
+                      <dt className="font-display text-[1.08rem] font-bold tracking-[-0.01em]">{n.heading}</dt>
+                      <dd className="max-w-[65ch] leading-relaxed whitespace-pre-line text-moss">{n.text}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ) : null}
           </PackageBooking>
         </div>
       </div>

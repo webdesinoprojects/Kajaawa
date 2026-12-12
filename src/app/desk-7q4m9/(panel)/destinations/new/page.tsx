@@ -32,7 +32,7 @@ async function NewDestination() {
         <h1 className="mt-3 font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Add destination</h1>
         <p className="mt-2 mb-6 text-moss">It&apos;s saved as a draft. Publish it from its page when it&apos;s ready.</p>
       </div>
-      <DestinationEditor initial={null} canEdit experiences={options.experiences} cabPages={options.cabPages} />
+      <DestinationEditor initial={null} canEdit tours={options.tours} experiences={options.experiences} cabPages={options.cabPages} cabPlaces={options.cabPlaces} />
     </div>
   );
 }

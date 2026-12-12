@@ -6,11 +6,11 @@
  * theme chips that show a count each. Picked chips move to the front; tap again
  * or Clear to unpick. Nothing changes in the URL. 32 at a time, then "See more".
  */
-import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { BlurImage as Image } from "@/ui/blur-image";
 import type { Destination } from "@/content/destinations/schema";
-import { ArrowRightIcon, CheckIcon, CrossIcon } from "@/ui/icons";
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, CrossIcon } from "@/ui/icons";
 
 const PAGE = 32;
 
@@ -86,7 +86,7 @@ export function PlacesBrowser({ name, attractions, themes, placesBase }: Props) 
           <span className="font-semibold text-ink tabular-nums">{results.length}</span> {results.length === 1 ? "place" : "places"}
           {picked.length ? "" : ` in ${name}`}
         </p>
-        <ol className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4">
+        <ol className="grid grid-cols-1 gap-x-3 gap-y-10 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4">
           {shown.map((a, i) => (
             <li key={a.name}>
               <PlaceCard place={a} number={i + 1} href={`${placesBase}${a.slug}/`} />
@@ -112,17 +112,16 @@ function PlaceCard({ place, number, href }: { place: Destination["attractions"][
   const photos = [place.image, ...place.images];
   const [index, setIndex] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
-  const go = (i: number) => strip.current?.scrollTo({ left: i * strip.current.clientWidth, behavior: "smooth" });
+  const go = (i: number) => {
+    const el = strip.current;
+    if (!el) return;
+    const next = (i + photos.length) % photos.length;
+    el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
+  };
 
   return (
-    <article className="group/card relative flex h-full flex-col gap-2.5">
-      <h3 className="font-display text-[0.98rem] leading-snug font-semibold tracking-[-0.01em] sm:text-[1.05rem]">
-        <span className="font-mono text-[0.95rem] text-river tabular-nums">{number}.</span>{" "}
-        <Link href={href} className="after:absolute after:inset-0 after:z-[5] focus-visible:outline-none group-has-focus-visible/card:underline">
-          {place.name}
-        </Link>
-      </h3>
-      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-cloud">
+    <article className="group/card relative flex h-full flex-col gap-2.5 short:gap-2">
+      <div className="relative order-2 aspect-[4/3] overflow-hidden rounded-xl bg-cloud sm:order-1 short:aspect-[16/9]">
         <div
           ref={strip}
           onScroll={(e) => {
@@ -132,24 +131,40 @@ function PlaceCard({ place, number, href }: { place: Destination["attractions"][
           }}
           className={`scrollbar-none absolute inset-0 z-[6] flex ${photos.length > 1 ? "snap-x snap-mandatory overflow-x-auto overscroll-x-contain" : "overflow-clip"}`}
         >
-          {photos.map((p) => (
+          {photos.map((p, i) => (
             <Link key={p.src} href={href} tabIndex={-1} aria-hidden="true" draggable={false} className="relative block h-full w-full shrink-0 snap-center snap-always">
-              <Image src={p.src} alt="" fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 32vw, 46vw" className="object-cover transition-[scale] duration-700 ease-out-expo group-hover/card:scale-[1.04]" />
+              <Image src={p.src} alt="" fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 32vw, 92vw" loading={i <= index + 1 ? "eager" : "lazy"} className="object-cover transition-[scale] duration-700 ease-out-expo group-hover/card:scale-[1.04]" />
             </Link>
           ))}
         </div>
         {photos.length > 1 ? (
-          <span className="absolute inset-x-0 bottom-3 z-20 flex justify-center gap-1.5">
-            {photos.map((p, i) => (
-              <button key={p.src} type="button" aria-label={`Photo ${i + 1} of ${photos.length}`} aria-pressed={i === index} onClick={() => go(i)} className="grid size-4 cursor-pointer place-items-center">
-                <span className={`block rounded-full bg-fog transition-all duration-300 ${i === index ? "h-1.5 w-4" : "size-1.5 opacity-60"}`} />
+          <>
+            <span className="absolute inset-x-0 bottom-3 z-20 flex justify-center gap-1.5">
+              {photos.map((p, i) => (
+                <button key={p.src} type="button" aria-label={`Photo ${i + 1} of ${photos.length}`} aria-pressed={i === index} onClick={() => go(i)} className="grid size-4 cursor-pointer place-items-center">
+                  <span className={`block rounded-full bg-fog transition-all duration-300 ${i === index ? "h-1.5 w-4" : "size-1.5 opacity-60"}`} />
+                </button>
+              ))}
+            </span>
+            <span className="pointer-events-none absolute inset-x-2.5 top-1/2 z-20 hidden -translate-y-1/2 justify-between opacity-0 transition-opacity duration-300 group-hover/card:opacity-100 md:flex">
+              <button type="button" aria-label="Previous photo" onClick={() => go(index - 1)} className="pointer-events-auto grid size-8 cursor-pointer place-items-center rounded-full bg-fog/90 text-ink backdrop-blur transition-colors hover:bg-fog">
+                <ArrowLeftIcon />
               </button>
-            ))}
-          </span>
+              <button type="button" aria-label="Next photo" onClick={() => go(index + 1)} className="pointer-events-auto grid size-8 cursor-pointer place-items-center rounded-full bg-fog/90 text-ink backdrop-blur transition-colors hover:bg-fog">
+                <ArrowRightIcon />
+              </button>
+            </span>
+          </>
         ) : null}
       </div>
-      <p className="line-clamp-3 text-[0.85rem] leading-relaxed text-moss sm:text-[0.9rem]">{place.text}</p>
-      <span className="mt-auto inline-flex items-center gap-1.5 self-start rounded-full bg-cloud px-3.5 py-2 font-display text-[0.82rem] font-semibold sm:gap-2 sm:px-4 sm:py-2.5 sm:text-[0.9rem] transition-colors group-hover/card:bg-ink group-hover/card:text-fog">
+      <h3 className="order-1 line-clamp-2 font-display text-[0.98rem] leading-snug font-semibold tracking-[-0.01em] sm:order-2 sm:min-h-[2lh] sm:text-[1.05rem]">
+        <span className="font-mono text-[0.95rem] text-river tabular-nums">{number}.</span>{" "}
+        <Link href={href} className="after:absolute after:inset-0 after:z-[5] focus-visible:outline-none group-has-focus-visible/card:underline">
+          {place.name}
+        </Link>
+      </h3>
+      <p className="order-3 line-clamp-3 text-[0.85rem] leading-relaxed text-moss sm:text-[0.9rem]">{place.text}</p>
+      <span className="order-4 mt-auto inline-flex items-center gap-1.5 self-start rounded-full bg-cloud px-3.5 py-2 font-display text-[0.82rem] font-semibold sm:gap-2 sm:px-4 sm:py-2.5 sm:text-[0.9rem] transition-colors group-hover/card:bg-ink group-hover/card:text-fog">
         See details
         <ArrowRightIcon className="transition-transform duration-500 ease-out-expo group-hover/card:translate-x-1" />
       </span>

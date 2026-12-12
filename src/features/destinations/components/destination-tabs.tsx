@@ -16,7 +16,7 @@ export type DestinationTab = "overview" | "tours" | "experiences" | "attractions
 export function tabCounts(destination: Destination): Partial<Record<DestinationTab, number>> {
   return {
     tours: destination.listings.length,
-    experiences: destination.listings.filter((l) => l.days === 1).length,
+    experiences: destination.outings.length,
     attractions: destination.attractions.length,
     cabs: destination.cabs.length,
   };

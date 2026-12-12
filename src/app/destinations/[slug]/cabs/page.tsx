@@ -116,6 +116,7 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
 
       {/* Outstation routes, sightseeing packages, airport transfers, hourly rentals. */}
       <CabsOverview
+        places={destination.places}
         afterPackages={
           <HeroSummary
             destination={destination}

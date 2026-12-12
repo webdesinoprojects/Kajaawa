@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import type { SettingPhoto } from "@/content/settings/schema";
 
 /**

@@ -6,7 +6,9 @@
     "description": "Book Tempo Traveller in Shillong with us at the best fare starting @ ₹7,500/- We have tempo travellers 13 Seater, 17 Seater and 26 Seater.",
     "canonical": "/cars/tempo-traveller-in-shillong/"
   },
-  "heroImage": "/media/cabs/Seven-Sister-Falls.jpeg",
+  "heroImage": "/media/home/police-bazar-8-kaga.jpg",
+  "cabType": "groups",
+  "cardFare": 7500,
   "features": [
     "Clean & Maintained Cars",
     "No Hidden Charges",

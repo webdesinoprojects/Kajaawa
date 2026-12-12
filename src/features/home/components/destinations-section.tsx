@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import { resolveSitePath } from "@/content/routes";
 import type { DestinationGroup } from "@/content/home";
 import type { HomeSettings } from "@/content/settings/schema";

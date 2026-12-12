@@ -3,7 +3,7 @@
  * breadcrumb, the title, a few numbers, two photos, then the destination's tabs.
  * Compact on purpose; the list below is the point.
  */
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import type { Destination } from "@/content/destinations/schema";
 import { resolveSitePath } from "@/content/routes";
 import type { Crumb } from "./destination-hero";
@@ -71,7 +71,7 @@ export function SectionHeader({
           {/* Two photos, offset: a quiet collage rather than a second hero. */}
           <div aria-hidden="true" className="relative hidden h-56 lg:col-span-5 lg:block xl:h-64">
             <div className="absolute inset-y-0 right-0 w-[68%] overflow-hidden rounded-xl bg-cloud">
-              <Image src={first.src} alt="" fill sizes="(min-width: 1024px) 26vw, 1px" className="object-cover" preload />
+              <Image src={first.src} alt="" fill sizes="(min-width: 1024px) 26vw, 1px" className="object-cover" fetchPriority="high" />
             </div>
             <div className="absolute bottom-0 left-0 h-[62%] w-[42%] overflow-hidden rounded-xl border-[6px] border-fog bg-cloud">
               <Image src={second.src} alt="" fill sizes="(min-width: 1024px) 16vw, 1px" className="object-cover" />
