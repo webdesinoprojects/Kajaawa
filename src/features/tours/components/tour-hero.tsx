@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import { resolveSitePath } from "@/content/routes";
 import type { Tour } from "@/content/tours/schema";
 import { ClockIcon } from "@/ui/icons";

@@ -159,5 +159,13 @@ function ToursFields({ path, tours }: { path: Path; tours: readonly Option[] }) 
 
 /** A page's blocks: everything under the title, top to bottom. */
 export function PageBlocks({ path, tours }: { path: Path; tours: readonly Option[] }) {
-  return <BlockList path={path} label="Blocks" kinds={pageBlockKinds(tours)} hint="The page under its title, top to bottom. The title (h1) is set above." />;
+  return (
+    <BlockList
+      path={path}
+      label="Blocks"
+      kinds={pageBlockKinds(tours)}
+      hint="The page under its title, top to bottom. The title (h1) is set above. Headings are in bold; the Outline jumps to one."
+      outline={(b) => (b.type === "heading" ? { text: String(b.text ?? ""), level: Number(b.level ?? 2) } : null)}
+    />
+  );
 }

@@ -25,16 +25,18 @@ export function PriceTicket({ from, packageCount }: { from: FromPrice; packageCo
       : 0
     : savingPercent(from.price, from.compareAt);
   const compareAt = picked ? picked.compareAt : from.compareAt;
+  // A custom package: no amount to show, and nothing to book online.
+  const onRequest = from.price <= 0;
 
   return (
     <div className="relative flex flex-col overflow-hidden rounded-[1.75rem] bg-ink text-fog" aria-live="polite">
       <div className="flex items-start justify-between gap-4 p-6 pb-5">
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="label text-jade">{picked ? "Your selection" : "From"}</span>
+          <span className="label text-jade">{picked ? "Your selection" : onRequest ? "Custom package" : "From"}</span>
           {picked ? <span className="font-display text-[1.05rem] leading-snug font-semibold">{picked.packageName}</span> : null}
           <span className="flex flex-wrap items-baseline gap-x-2">
-            {picked && picked.total == null ? (
-              <span className="font-display text-[1.4rem] leading-tight font-bold">Quote on request</span>
+            {onRequest || (picked && picked.total == null) ? (
+              <span className="font-display text-[1.6rem] leading-tight font-bold">{onRequest ? "Price on request" : "Quote on request"}</span>
             ) : (
               <span key={picked?.total ?? from.price} className={`${PRICE} motion-safe:animate-[fade-in_0.4s_var(--ease-out-expo)]`}>
                 {formatInr(picked?.total ?? from.price)}
@@ -42,7 +44,7 @@ export function PriceTicket({ from, packageCount }: { from: FromPrice; packageCo
             )}
             {compareAt && saving ? <s className="font-mono text-[0.85rem] text-fog/50 tabular-nums">{formatInr(compareAt)}</s> : null}
           </span>
-          <span className="text-[0.85rem] text-fog/60">{picked ? `Total · ${picked.travellers}` : from.unit}</span>
+          <span className="text-[0.85rem] text-fog/60">{picked ? (onRequest ? picked.travellers : `Total · ${picked.travellers}`) : onRequest ? "We'll send you a quote" : from.unit}</span>
         </div>
         {saving ? <span className="shrink-0 rounded-full bg-jade px-3 py-1 label text-river-deep">{saving}% off</span> : null}
       </div>
@@ -61,12 +63,19 @@ export function PriceTicket({ from, packageCount }: { from: FromPrice; packageCo
           <span className="font-mono text-[0.75rem] leading-relaxed whitespace-nowrap text-fog/60">
             {plural(packageCount, "package", "packages")}
             <br />
-            Book and pay online
+            {onRequest ? "Priced to your plan" : "Book and pay online"}
           </span>
         )}
         {picked ? (
           <a href="#enquiry" onClick={bookOrEnquire} data-book-online={picked.bookable ? "" : undefined} className={BUTTON}>
             {picked.bookable ? "Book now" : "Send query"}
+            <span className={ARROW}>
+              <ArrowRightIcon />
+            </span>
+          </a>
+        ) : onRequest ? (
+          <a href="#enquiry" className={BUTTON}>
+            Send query
             <span className={ARROW}>
               <ArrowRightIcon />
             </span>

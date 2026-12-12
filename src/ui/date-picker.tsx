@@ -106,7 +106,7 @@ export function DatePicker({ id, name, placeholder, minDaysFromToday = 0, maxYea
           align="start"
           sideOffset={8}
           collisionPadding={16}
-          className="z-[70] rounded-tl-[1.75rem] rounded-br-[1.75rem] bg-ink p-4 text-fog shadow-[0_24px_60px_-20px_rgb(8_44_41/0.6)] motion-safe:animate-[fade-in_0.25s_var(--ease-out-expo)]"
+          className="z-[70] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto overscroll-contain scrollbar-none rounded-tl-[1.75rem] rounded-br-[1.75rem] bg-ink p-4 text-fog shadow-[0_24px_60px_-20px_rgb(8_44_41/0.6)] motion-safe:animate-[fade-in_0.25s_var(--ease-out-expo)]"
         >
           <DayPicker
             mode="single"

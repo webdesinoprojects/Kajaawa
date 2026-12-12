@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
@@ -45,7 +45,7 @@ export default async function BlogRoute() {
 
         {posts.length ? (
           <ul className={`${WIDE} grid gap-x-5 gap-y-10 py-6 sm:grid-cols-2 lg:grid-cols-3`}>
-            {posts.map((post, i) => (
+            {posts.map((post) => (
               <li key={post.slug} className="group relative flex flex-col gap-3">
                 <div className="relative aspect-[16/10] overflow-clip rounded-xl bg-river">
                   {post.cover ? (
@@ -53,7 +53,6 @@ export default async function BlogRoute() {
                       src={post.cover.src}
                       alt=""
                       fill
-                      preload={i === 0}
                       sizes="(min-width: 1024px) 380px, (min-width: 640px) 45vw, 92vw"
                       className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.02]"
                     />
@@ -64,7 +63,7 @@ export default async function BlogRoute() {
                 <p className="label text-moss">
                   {formatBlogDate(post.publishedOn)} · {post.minutes} min read
                 </p>
-                <h2 className="font-display text-[1.3rem] leading-snug font-semibold tracking-[-0.01em]">
+                <h2 className="line-clamp-2 font-display sm:min-h-[2lh] text-[1.3rem] leading-snug font-semibold tracking-[-0.01em]">
                   <Link href={blogPath(post.slug)} className="after:absolute after:inset-0">
                     {post.title}
                   </Link>

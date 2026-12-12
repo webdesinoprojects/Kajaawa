@@ -8,39 +8,62 @@ const category = z.object({
   label: z.string().min(1),
 });
 
+const SLUG = /^[a-z0-9-]+$/;
+
 /**
- * One tour as listed on a hub. Every listing opens an experience page
- * (`experience`). Listings whose experience isn't published are left out when the
- * hub is read (destinations/index.ts), so a card never leads to a 404. Until each
- * tour has its own page, several listings may share one.
+ * A tour picked from the Tours section for this destination's Tours page. Everything
+ * the card shows (title, photos, duration, price, route, rating) is read from the tour
+ * itself; only what belongs to this destination is kept here. List order = card order.
  */
-const listing = z.object({
-  id: z.string().regex(/^[a-z0-9-]+$/),
-  title: z.string().min(1),
-  summary: z.string().min(1),
-  experience: z.string().regex(/^[a-z0-9-]+$/),
-  /** First photo is the cover; the rest are the card's mini gallery. */
-  images: z.array(image).min(1),
-  days: z.number().int().min(1),
-  durationLabel: z.string().min(1),
-  /** Places covered, in order ("Shillong", "Cherrapunji", …). */
-  route: z.array(z.string()).default([]),
-  rating: z.object({ average: z.number().min(0).max(5), count: z.number().int().nonnegative() }),
-  price: z.object({
-    from: z.number().int().positive(),
-    compareAt: z.number().int().positive().optional(),
-    unit: z.enum(["per person", "per group"]),
-  }),
-  /** Tour themes (ids from `categories`). */
-  categories: z.array(z.string()).min(1),
-  /** Experience themes for day outings (ids from `experienceThemes`). */
-  experienceThemes: z.array(z.string()).default([]),
-  badge: z.string().optional(),
-  /** Display order: lower comes first. This is the "which tour shows first" control. */
-  rank: z.number().int(),
+const tourPick = z.object({
+  slug: z.string().regex(SLUG),
+  /** Also in "Top tours" on the main page. */
   popular: z.boolean().default(false),
+  /** Tour themes (ids from `categories`): the filter chips on the Tours page. */
+  categories: z.array(z.string()).default([]),
 });
-export type DestinationListing = z.infer<typeof listing>;
+export type DestinationTourPick = z.infer<typeof tourPick>;
+
+/** Something picked for the Things to do page: an experience, or a short tour from the Tours section. */
+const thingPick = z.object({
+  kind: z.enum(["experience", "tour"]),
+  slug: z.string().regex(SLUG),
+  /** Things to do themes (ids from `experienceThemes`). */
+  themes: z.array(z.string()).default([]),
+});
+export type DestinationThingPick = z.infer<typeof thingPick>;
+
+/**
+ * One card on the destination's pages (tour or thing to do), as the website shows it:
+ * built when the destination is read, from the picked tour or experience
+ * (destinations.service.ts). Not stored.
+ */
+export type DestinationListing = {
+  /** Unique on the page: "tour:<slug>" or "experience:<slug>". */
+  id: string;
+  kind: "tour" | "experience";
+  slug: string;
+  /** The tour's or experience's own page. */
+  href: string;
+  title: string;
+  summary: string;
+  /** First photo is the cover; the rest are the card's mini gallery. At least one. */
+  images: { src: string; alt: string }[];
+  /** Whole days; 1 also for a few hours. null = the duration can't be read (no length filter). */
+  days: number | null;
+  durationLabel: string;
+  /** Places covered, in order ("Shillong", "Cherrapunji", …). */
+  route: string[];
+  rating: { average: number; count: number };
+  /** `from` 0 = "Price on request". */
+  price: { from: number; compareAt?: number; unit: string };
+  badge?: string;
+  /** Tour themes (ids from `categories`). */
+  categories: string[];
+  /** Things to do themes (ids from `experienceThemes`). */
+  experienceThemes: string[];
+  popular: boolean;
+};
 
 const attraction = z.object({
   name: z.string().min(1),
@@ -72,14 +95,15 @@ const attraction = z.object({
 });
 
 /**
- * A cab route listed on the hub. It opens the real /cars/<slug>/ page; the title
- * comes from that page. `fare` is the starting fare that page publishes.
+ * A cab route picked for the hub. It opens the real /cars/<slug>/ page, and everything
+ * the card shows is read from there each time (getHubCabs): the title and photo from
+ * the cab page, the price from the cab price list (or the page's own card price when
+ * the list has none). Only the pick and its themes are stored here. Records saved
+ * before this kept their own photo and fare; those are dropped when read.
  */
 const hubCab = z.object({
   /** A cab page (/cars/<slug>/). Checked against the real pages when saved (destination-references.ts). */
   slug: z.string().regex(/^[a-z0-9-]+$/),
-  image,
-  fare: z.number().int().positive().optional(),
   /** Cab themes (ids from `cabThemes`). */
   themes: z.array(z.string()).default([]),
 });
@@ -109,7 +133,21 @@ const travelInfo = z.object({
 
 const link = z.object({ label: z.string().min(1), href: z.string().min(1) });
 
-export const destinationSchema = z
+/**
+ * Records saved before the must-visit section had its own photos used slideshow
+ * photos 2 to 5 there; they get those as their starting list. Once saved, the
+ * record keeps its own list (an empty one included).
+ */
+const withStatementImages = (value: unknown) => {
+  if (!value || typeof value !== "object" || "statementImages" in value) return value;
+  const images = (value as { hero?: { images?: unknown } }).hero?.images;
+  const start = Array.isArray(images) ? images.slice(1, 5).map((p: { src?: unknown; alt?: unknown }) => ({ src: p?.src, alt: p?.alt })) : [];
+  return { ...value, statementImages: start };
+};
+
+export const destinationSchema = z.preprocess(
+  withStatementImages,
+  z
   .object({
     slug: z.string().regex(/^[a-z0-9-]+$/),
     name: z.string().min(1),
@@ -128,17 +166,29 @@ export const destinationSchema = z
     experienceThemes: z.array(category).default([]),
     attractionThemes: z.array(category).default([]),
     cabThemes: z.array(category).default([]),
-    listings: z.array(listing).min(1),
+    /** The Tours page: tours picked from the Tours section, in card order. */
+    tours: z.array(tourPick).default([]),
+    /** The Things to do page: experiences and short tours, in card order. */
+    things: z.array(thingPick).default([]),
     /** Shown inside the tour grid, after the first row ("content in between"). */
     interlude: z.object({ title: z.string(), text: z.string(), cta: z.string() }),
     attractions: z.array(attraction).default([]),
     cabs: z.array(hubCab).default([]),
+    /**
+     * The destination's places ("Shillong", "Shillong Airport (Umroi)", "Nongriat"…).
+     * Its Cabs page lists only the cab routes, transfers, packages and hourly rentals
+     * that start or end at one of them (empty = all), and the admin suggests the tours
+     * and experiences whose name mentions one of them (or the destination's name).
+     */
+    places: z.array(z.string().trim().min(1)).default([]),
     reviews: z.array(hubReview).default([]),
     info: travelInfo.optional(),
     /** Travel guide / blog posts. */
     guides: z.array(z.object({ title: z.string().min(1), tag: z.string(), minutes: z.number().int().positive(), image, excerpt: z.string().optional() })).default([]),
     /** The big "must-visit" line; words in [brackets] are set in an outlined pill. */
     statement: z.string().optional(),
+    /** The photos floating around the must-visit line (up to 4; on phones, a strip under it). */
+    statementImages: z.array(image).max(4, "At most 4 photos").default([]),
     /** The destination's Things to Do page: its own intro, cover, FAQs and callback text. */
     thingsToDo: z
       .object({
@@ -186,27 +236,40 @@ export const destinationSchema = z
       const ids = new Set(list.map((c) => c.id));
       for (const c of used) if (!ids.has(c)) ctx.addIssue({ code: "custom", message: `${who} uses unknown theme "${c}"` });
     };
-    for (const l of d.listings) {
-      check(d.categories, l.categories, `Listing "${l.id}"`);
-      check(d.experienceThemes, l.experienceThemes, `Listing "${l.id}"`);
-    }
+    d.tours.forEach((t, i) => check(d.categories, t.categories, `Tour ${i + 1} ("${t.slug}")`));
+    d.things.forEach((t, i) => check(d.experienceThemes, t.themes, `Thing to do ${i + 1} ("${t.slug}")`));
     for (const a of d.attractions) {
       check(d.categories, a.categories, `Attraction "${a.name}"`);
       check(d.attractionThemes, a.themes, `Attraction "${a.name}"`);
     }
     for (const c of d.cabs) check(d.cabThemes, c.themes, `Cab "${c.slug}"`);
-    if (new Set(d.listings.map((l) => l.id)).size !== d.listings.length) {
-      ctx.addIssue({ code: "custom", message: "Listing ids must be unique" });
-    }
+    const tourSeen = new Set<string>();
+    d.tours.forEach((t, i) => {
+      if (tourSeen.has(t.slug)) ctx.addIssue({ code: "custom", path: ["tours", i, "slug"], message: "This tour is already in the list." });
+      tourSeen.add(t.slug);
+    });
+    const thingSeen = new Set<string>();
+    d.things.forEach((t, i) => {
+      const key = `${t.kind}:${t.slug}`;
+      if (thingSeen.has(key)) ctx.addIssue({ code: "custom", path: ["things", i, "slug"], message: "This is already in the list." });
+      thingSeen.add(key);
+    });
     // Each attraction has its own page at …/attractions/<slug>/, so two can't share one.
     const seen = new Set<string>();
     d.attractions.forEach((a, i) => {
       if (seen.has(a.slug)) ctx.addIssue({ code: "custom", path: ["attractions", i, "slug"], message: `Another attraction already uses the address "${a.slug}"` });
       seen.add(a.slug);
     });
-  });
-export type Destination = z.infer<typeof destinationSchema>;
+  }),
+);
+/** A destination as stored and edited in the admin. */
+export type DestinationData = z.infer<typeof destinationSchema>;
+/**
+ * A destination as the website shows it: the picks replaced by ready cards. `listings`:
+ * the Tours page; `outings`: the Things to do page. Only published tours and experiences.
+ */
+export type Destination = Omit<DestinationData, "tours" | "things"> & { listings: DestinationListing[]; outings: DestinationListing[] };
 export type DestinationAttraction = Destination["attractions"][number];
 
-/** A cab as the hub shows it, with the title read from the cab page. */
+/** A cab as the hub shows it: title and photo from the cab page, fare from the price list (or the page's card price). */
 export type HubCabCard = { slug: string; title: string; href: string; image: { src: string; alt: string }; fare?: number; themes: string[] };

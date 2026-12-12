@@ -1,31 +1,11 @@
 /**
  * Starting values for a new destination and for each item the editor can add.
- * Safe for the browser. Listings get a short random id (the website uses it as a
- * key; visitors never see it).
+ * Safe for the browser.
  */
-import type { Destination, DestinationListing } from "@/content/destinations/schema";
-
-const shortId = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
+import type { DestinationData as Destination } from "@/content/destinations/schema";
 
 export const newImage = () => ({ src: "", alt: "" });
 export const newTheme = () => ({ id: "", label: "" });
-
-export const newListing = (): DestinationListing => ({
-  id: shortId("tour"),
-  title: "",
-  summary: "",
-  experience: "",
-  images: [newImage()],
-  days: 1,
-  durationLabel: "",
-  route: [],
-  rating: { average: 0, count: 0 },
-  price: { from: 0, unit: "per person" },
-  categories: [],
-  experienceThemes: [],
-  rank: 100,
-  popular: false,
-});
 
 export const newAttraction = (): Destination["attractions"][number] => ({
   name: "",
@@ -39,7 +19,7 @@ export const newAttraction = (): Destination["attractions"][number] => ({
   themes: [],
 });
 
-export const newCab = (): Destination["cabs"][number] => ({ slug: "", image: newImage(), themes: [] });
+export const newCab = (): Destination["cabs"][number] => ({ slug: "", themes: [] });
 
 export const newReview = (): Destination["reviews"][number] => ({ name: "", from: "", date: new Date().toISOString().slice(0, 10), rating: 5, tour: "", text: "" });
 
@@ -64,14 +44,17 @@ export function blankDestination(): Destination {
     experienceThemes: [],
     attractionThemes: [],
     cabThemes: [],
-    listings: [newListing()],
+    tours: [],
+    things: [],
     interlude: { title: "", text: "", cta: "" },
     attractions: [],
     cabs: [],
+    places: [],
     reviews: [],
     guides: [],
     itineraries: [],
     quickFacts: [],
+    statementImages: [],
     facts: [],
     faqs: [],
     nearby: [],

@@ -301,6 +301,8 @@ export function List<T>({
   make,
   title,
   min = 0,
+  max,
+  noAdd = false,
   addLabel = "Add",
   openNew = true,
   children,
@@ -311,6 +313,10 @@ export function List<T>({
   make: () => T;
   title: (item: T, index: number) => string;
   min?: number;
+  /** No "Add" button once the list has this many. */
+  max?: number;
+  /** No "Add" button at all (items come from elsewhere, e.g. a picker). */
+  noAdd?: boolean;
   addLabel?: string;
   /** Newly added items open; existing ones start closed. */
   openNew?: boolean;
@@ -391,7 +397,7 @@ export function List<T>({
         );
       })}
 
-      {!disabled ? (
+      {!disabled && !noAdd && (max === undefined || items.length < max) ? (
         <button
           type="button"
           onClick={() => {

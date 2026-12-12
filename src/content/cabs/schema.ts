@@ -13,6 +13,7 @@
 import { z } from "zod";
 import { TOUR_SLUG_PATTERN } from "@/content/tours/schema";
 import { CAB_SLUG_PATTERN } from "./slugs";
+import { CAB_TYPE_IDS } from "./types";
 
 const cabSlug = z.string().max(120).regex(CAB_SLUG_PATTERN, "Use lower-case letters, numbers and dashes only.");
 const tourSlug = z.string().min(1).max(120).regex(TOUR_SLUG_PATTERN, "Use lower-case letters, numbers and dashes only.");
@@ -119,7 +120,24 @@ function checkBlocks(blocks: CabBlock[], ctx: z.RefinementCtx): void {
 }
 
 /** A cab route page: /cars/<slug>/. */
-export const cabPageSchema = z.object({ slug: cabSlug, ...pageFields }).superRefine((page, ctx) => checkBlocks(page.blocks, ctx));
+export const cabPageSchema = z
+  .object({
+    slug: cabSlug,
+    ...pageFields,
+    /**
+     * The starting price on this page's cards (destination cab cards), in rupees. Only
+     * used when the cab price list has no price for the page (a shared cab, a tempo
+     * traveller by the hour…); otherwise the cards read the price list (fare-engine.ts cardFare).
+     */
+    cardFare: z.number().int().positive().max(10_000_000).optional(),
+    /**
+     * The kind of cab, for the filter chips on destination Cabs pages. Empty = worked out
+     * from Cab fares (fare-engine.ts cabTypeOf); set it for pages that can't be
+     * (a shared cab, a tempo traveller) or to override.
+     */
+    cabType: z.enum(CAB_TYPE_IDS).optional(),
+  })
+  .superRefine((page, ctx) => checkBlocks(page.blocks, ctx));
 export type CabPage = z.infer<typeof cabPageSchema>;
 
 /** The /cars/ page. */

@@ -2,7 +2,7 @@
  * The destination hub's content bands below the tour list. Server components;
  * nothing animates on scroll (the client asked for none).
  */
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import Link from "next/link";
 import type { Destination } from "@/content/destinations/schema";
 import { attractionPath } from "@/content/destinations/slugs";
@@ -11,7 +11,7 @@ import { plural } from "@/features/experiences/format";
 import { NearbyPanels } from "./nearby-panels";
 import { ReviewList } from "./review-list";
 import { RatingStars } from "@/features/experiences/components/rating-stars";
-import { ArrowRightIcon, ArrowUpRightIcon, CarIcon, HeadsetIcon, ShieldCheckIcon, WalletIcon } from "@/ui/icons";
+import { ArrowRightIcon, ArrowUpRightIcon, CarIcon, ChevronDownIcon, HeadsetIcon, ShieldCheckIcon, WalletIcon } from "@/ui/icons";
 
 /** Section title, with an optional action on the right. */
 export function SectionHead({ id, title, action }: { id: string; title: string; action?: React.ReactNode }) {
@@ -43,11 +43,11 @@ export function Attractions({ name, slug, attractions, action }: { name: string;
               <Image src={a.image.src} alt={a.image.alt} fill sizes="(min-width: 1024px) 24vw, (min-width: 640px) 45vw, 60vw" className="object-cover transition-[scale] duration-700 ease-out-expo group-hover:scale-[1.02]" />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Link href={attractionPath(slug, a.slug)} className="font-display text-[1.05rem] leading-snug font-semibold tracking-[-0.01em] after:absolute after:inset-0 focus-visible:outline-none group-has-focus-visible:underline">
+              <Link href={attractionPath(slug, a.slug)} className="line-clamp-2 min-h-[2lh] font-display text-[1.05rem] leading-snug font-semibold tracking-[-0.01em] after:absolute after:inset-0 focus-visible:outline-none group-has-focus-visible:underline">
                 {a.name}
               </Link>
-              <span className="text-[0.85rem] font-medium text-mandarin">{a.place}</span>
-              <span className="text-[0.92rem] leading-relaxed text-moss">{a.text}</span>
+              <span className="truncate text-[0.85rem] font-medium text-mandarin">{a.place}</span>
+              <span className="line-clamp-3 text-[0.92rem] leading-relaxed text-moss">{a.text}</span>
             </div>
           </li>
         ))}
@@ -70,6 +70,8 @@ export function HubReviews({ name, rating, reviewCount, reviews }: { name: strin
           <h2 id="reviews-title" className="font-display text-title font-bold tracking-[-0.03em]">
             What travellers say about {name}
           </h2>
+          {/* The overall rating only once some tours are rated (never "0.0"). */}
+          {reviewCount ? (
           <div className="flex items-end gap-4">
             <span className="font-display text-[clamp(3.5rem,7vw,5.5rem)] leading-[0.85] font-bold tracking-[-0.04em] tabular-nums">{rating.toFixed(1)}</span>
             <span className="flex flex-col gap-1.5 pb-1">
@@ -77,6 +79,7 @@ export function HubReviews({ name, rating, reviewCount, reviews }: { name: strin
               <span className="text-[0.9rem] text-fog/60">{plural(reviewCount, "review", "reviews")} across our {name} tours</span>
             </span>
           </div>
+          ) : null}
         </div>
         <ReviewList reviews={sorted} />
       </div>
@@ -88,31 +91,60 @@ export function HubReviews({ name, rating, reviewCount, reviews }: { name: strin
 
 type Itinerary = Destination["itineraries"][number];
 
+/** Days shown on a closed itinerary card; the rest sit behind "+N more days". */
+const DAYS_SHOWN = 2;
+
 /** A trip plan: photo, "Meghalaya in 3 days", then what to see each day. Not a package, so no price. */
 export function ItineraryCard({ itinerary }: { itinerary: Itinerary }) {
+  const more = itinerary.plan.length - DAYS_SHOWN;
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-xl bg-cloud">
-      <div className="relative aspect-[16/10] overflow-hidden">
+      <div className="relative aspect-[16/10] overflow-hidden short:aspect-[21/9]">
         <Image src={itinerary.image.src} alt={itinerary.image.alt} fill sizes="(min-width: 640px) 640px, 90vw" className="object-cover" />
       </div>
-      <div className="flex flex-1 flex-col gap-4 p-5">
-        <div className="flex flex-col gap-1.5">
-          <h3 className="font-display text-[1.15rem] leading-snug font-semibold tracking-[-0.01em]">{itinerary.title}</h3>
-          <p className="text-[0.88rem] leading-relaxed text-moss">{itinerary.summary}</p>
+      <div className="flex flex-1 flex-col gap-4 p-5 short:gap-3 short:p-4">
+        <div className="flex flex-col gap-1.5 short:gap-1">
+          <h3 className="line-clamp-2 min-h-[2lh] font-display text-[1.15rem] leading-snug font-semibold tracking-[-0.01em]">{itinerary.title}</h3>
+          <p className="line-clamp-2 min-h-[2lh] text-[0.88rem] leading-relaxed text-moss short:line-clamp-2 short:min-h-[2lh]">{itinerary.summary}</p>
         </div>
-        <ol className="flex flex-col gap-3 border-t border-ink/10 pt-4">
-          {itinerary.plan.map((day, i) => (
-            <li key={i} className="flex gap-3">
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-river font-mono text-[0.72rem] font-semibold text-jade">D{i + 1}</span>
-              <span className="flex min-w-0 flex-col">
-                <span className="text-[0.92rem] font-semibold">{day.title}</span>
-                <span className="text-[0.82rem] text-moss">{day.places.join(" · ")}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
+        <div className="flex flex-col gap-3 border-t border-ink/10 pt-4 short:pt-3">
+          <ol className="flex flex-col gap-3">
+            {itinerary.plan.slice(0, DAYS_SHOWN).map((day, i) => (
+              <ItineraryDay key={i} day={day} number={i + 1} oneLine />
+            ))}
+          </ol>
+          {more > 0 ? (
+            // A native disclosure: no script, and every day stays in the page for search engines.
+            <details className="group/days">
+              <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-full border border-ink/15 px-4 text-[0.85rem] font-semibold transition-colors hover:border-ink [&::-webkit-details-marker]:hidden">
+                <span className="group-open/days:hidden">+{plural(more, "more day", "more days")}</span>
+                <span className="hidden group-open/days:inline">Show less</span>
+                <ChevronDownIcon className="transition-transform duration-300 group-open/days:rotate-180" />
+              </summary>
+              <ol start={DAYS_SHOWN + 1} className="flex flex-col gap-3 pt-3">
+                {itinerary.plan.slice(DAYS_SHOWN).map((day, i) => (
+                  <ItineraryDay key={i} day={day} number={DAYS_SHOWN + i + 1} />
+                ))}
+              </ol>
+            </details>
+          ) : null}
+        </div>
       </div>
     </article>
+  );
+}
+
+/** One day of a plan. `oneLine`: cut long text, so closed cards all stand the same height. */
+function ItineraryDay({ day, number, oneLine = false }: { day: Itinerary["plan"][number]; number: number; oneLine?: boolean }) {
+  const cut = oneLine ? "truncate" : "";
+  return (
+    <li className="flex gap-3">
+      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-river font-mono text-[0.72rem] font-semibold text-jade">D{number}</span>
+      <span className="flex min-w-0 flex-col">
+        <span className={`text-[0.92rem] font-semibold ${cut}`}>{day.title}</span>
+        <span className={`text-[0.82rem] text-moss ${cut}`}>{day.places.join(" · ")}</span>
+      </span>
+    </li>
   );
 }
 
@@ -126,7 +158,7 @@ export function GuideCard({ guide }: { guide: Destination["guides"][number] }) {
         <Image src={guide.image.src} alt={guide.image.alt} fill sizes="(min-width: 640px) 336px, 78vw" className="object-cover" />
       </div>
       <div className="flex flex-col gap-2">
-        <h3 className="font-display text-[1.15rem] leading-snug font-semibold tracking-[-0.01em]">{guide.title}</h3>
+        <h3 className="line-clamp-2 min-h-[2lh] font-display text-[1.15rem] leading-snug font-semibold tracking-[-0.01em]">{guide.title}</h3>
         <span className="flex items-center gap-2 text-[0.85rem] text-moss">
           <span className="font-medium text-mandarin">{guide.tag}</span>
           <span aria-hidden="true">·</span>

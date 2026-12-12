@@ -433,7 +433,7 @@ async function destinationsImporter(): Promise<Importer> {
   return {
     name: "Destinations",
     async run(db, dryRun) {
-      // Pages a destination may link to: experiences and /cars/ pages, in the database or
+      // Pages a destination may link to: tours, experiences and /cars/ pages, in the database or
       // in the files (so a dry run on an empty database still passes). Drafts count.
       const expDir = path.join("src", "content", "experiences", "data");
       const fileExperiences = readdirSync(expDir)
@@ -442,7 +442,15 @@ async function destinationsImporter(): Promise<Importer> {
       const dbExperiences = (await db.experience.findMany({ select: { slug: true } })).map((e) => e.slug);
       const fileCabs = (JSON.parse(readFileSync(path.join("src", "content", "cabs", "index.json"), "utf8")) as { slugs: string[] }).slugs;
       const dbCabs = (await db.cabPage.findMany({ select: { slug: true } })).map((c) => c.slug);
-      const known = { experiences: new Set([...fileExperiences, ...dbExperiences]), cabs: new Set([...fileCabs, ...dbCabs]) };
+      const fileTours = readdirSync(path.join("src", "content", "tours"))
+        .filter((f) => f.endsWith(".json") && f !== "index.json")
+        .map((f) => f.replace(/\.json$/, ""));
+      const dbTours = (await db.tour.findMany({ select: { slug: true } })).map((t) => t.slug);
+      const known = {
+        tours: new Set([...fileTours, ...dbTours]),
+        experiences: new Set([...fileExperiences, ...dbExperiences]),
+        cabs: new Set([...fileCabs, ...dbCabs]),
+      };
 
       // 1. Read and check every file first.
       const dir = path.join("src", "content", "destinations", "data");
@@ -629,7 +637,7 @@ async function cabsImporter(): Promise<Importer> {
   const read = (file: string) => JSON.parse(readFileSync(path.join(dir, file), "utf8")) as Record<string, unknown>;
 
   type OldBlock = Record<string, unknown> & { type: string };
-  type OldPage = { slug: string; url: string; seo: { title: string; description: string; canonical: string }; heroImage: string | null; features?: unknown; blocks: OldBlock[] };
+  type OldPage = { slug: string; url: string; seo: { title: string; description: string; canonical: string }; heroImage: string | null; cardFare?: number; cabType?: string; features?: unknown; blocks: OldBlock[] };
 
   /** Old page file → the shape `cabPageSchema` checks (with the slug; "" for /cars/). */
   function convert(file: string, old: OldPage): Record<string, unknown> {
@@ -644,6 +652,8 @@ async function cabsImporter(): Promise<Importer> {
       seo: { title: old.seo.title, description: old.seo.description },
       title: h1.text,
       heroImage: old.heroImage,
+      ...(old.cardFare !== undefined && { cardFare: old.cardFare }),
+      ...(old.cabType !== undefined && { cabType: old.cabType }),
       blocks: blocks.map((block, i) => {
         if (block.type !== "cards") return block;
         const items = block.items as { href: string }[];

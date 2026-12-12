@@ -40,6 +40,20 @@
     }
   },
   "statement": "Waterfalls that drop out of the clouds, [bridges grown from living roots] and a river so clear [the boats seem to float].",
+  "statementImages": [
+    {
+      "src": "/media/home/Dawki-River-5.jpg",
+      "alt": "A boat on the clear Umngot river at Dawki"
+    },
+    {
+      "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg",
+      "alt": "Clouds rolling through the valleys at Laitlum Canyons"
+    },
+    {
+      "src": "/media/home/Double-Decker-5-kaga.jpg",
+      "alt": "The double decker living root bridge at Nongriat"
+    }
+  ],
   "thingsToDo": {
     "cover": {
       "src": "/media/home/Shnongpdeng-Kayaking-1-kaga.jpg",
@@ -398,6 +412,23 @@
       "label": "Sacred forests"
     }
   ],
+  "places": [
+    "Shillong",
+    "Shillong Airport (Umroi)",
+    "Cherrapunji",
+    "Dawki",
+    "Mawlynnong",
+    "Laitlum",
+    "Nongriat",
+    "Nongjrong",
+    "Mawsynram",
+    "Shnongpdeng",
+    "Krang Suri",
+    "Sohbar",
+    "Mawphlang",
+    "Umiam",
+    "Root Bridge"
+  ],
   "cabThemes": [
     {
       "id": "airport",
@@ -425,542 +456,755 @@
     "text": "Our Shillong team plans every trip by hand — how many days, which falls are running, where to stay. No payment until you're happy with the plan.",
     "cta": "Talk to a local expert"
   },
-  "listings": [
+  "tours": [
     {
-      "id": "shillong-cherrapunji-dawki-3d",
-      "title": "3-Day Shillong, Cherrapunji & Dawki Private Escape",
-      "summary": "The classic loop: Umiam Lake, the big falls of Cherrapunji, a living root bridge and a boat on the Umngot.",
-      "experience": "shillong-cherrapunji-dawki-escape",
-      "images": [
-        {
-          "src": "/media/home/Nohkalikai-Falls-1-.jpg",
-          "alt": "Nohkalikai Falls, Cherrapunji"
-        },
-        {
-          "src": "/media/home/Dawki-River-5.jpg",
-          "alt": "Boat on the Umngot river at Dawki"
-        },
-        {
-          "src": "/media/home/Umiam-Lake-7-kaga.jpg",
-          "alt": "Umiam Lake near Shillong"
-        }
-      ],
-      "days": 3,
-      "durationLabel": "3 days · 2 nights",
-      "route": [
-        "Shillong",
-        "Cherrapunji",
-        "Dawki"
-      ],
-      "rating": {
-        "average": 4.8,
-        "count": 126
-      },
-      "price": {
-        "from": 9800,
-        "compareAt": 11300,
-        "unit": "per group"
-      },
+      "slug": "6-days-magical-meghalaya-tour",
+      "popular": true,
       "categories": [
-        "waterfalls",
-        "family",
-        "honeymoon"
-      ],
-      "badge": "Top rated",
-      "rank": 1,
-      "popular": true
+        "family"
+      ]
     },
     {
-      "id": "dawki-mawlynnong-day",
-      "title": "Dawki & Mawlynnong Day Trip",
-      "summary": "Glass-clear water at Dawki, then Asia's cleanest village and the balancing rock on the way back.",
-      "experience": "dawki-mawlynnong-day-trip",
-      "images": [
-        {
-          "src": "/media/home/dawki-river-3-kaga.jpg",
-          "alt": "Boats on the Dawki river"
-        },
-        {
-          "src": "/media/home/Umngot-River-1-kaga.jpg",
-          "alt": "The Umngot river from above"
-        },
-        {
-          "src": "/media/tours/Balancing-Rock-1-kaga.jpg",
-          "alt": "The balancing rock near Mawlynnong"
-        }
-      ],
-      "days": 1,
-      "durationLabel": "Full day",
-      "route": [
-        "Shillong",
-        "Dawki",
-        "Mawlynnong"
-      ],
-      "rating": {
-        "average": 4.7,
-        "count": 88
-      },
-      "price": {
-        "from": 3200,
-        "compareAt": 3800,
-        "unit": "per person"
-      },
-      "categories": [
-        "family",
-        "culture"
-      ],
-      "rank": 2,
+      "slug": "5-days-shillong-cherrapunji-tour-package",
       "popular": true,
-      "experienceThemes": [
+      "categories": [
+        "waterfalls",
+        "family"
+      ]
+    },
+    {
+      "slug": "meghalaya-tour-package-with-dawki",
+      "popular": true,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "majestic-cherrapunji-dawki-mawlynnong-tour",
+      "popular": true,
+      "categories": [
+        "waterfalls",
+        "culture",
+        "family"
+      ]
+    },
+    {
+      "slug": "adorable-meghalaya-honeymoon-tour",
+      "popular": true,
+      "categories": [
+        "honeymoon"
+      ]
+    },
+    {
+      "slug": "double-decker-root-bridge-trek-with-david-scott-trail",
+      "popular": true,
+      "categories": [
+        "trekking",
+        "family"
+      ]
+    },
+    {
+      "slug": "camping-in-nongriat",
+      "popular": true,
+      "categories": [
+        "camping"
+      ]
+    },
+    {
+      "slug": "8-days-meghalaya-holiday-tour",
+      "popular": true,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "camping-at-dawki-shnongpdeng",
+      "popular": false,
+      "categories": [
+        "camping",
+        "adventure"
+      ]
+    },
+    {
+      "slug": "camping-in-sohbar",
+      "popular": false,
+      "categories": [
+        "camping"
+      ]
+    },
+    {
+      "slug": "enchanting-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "meghalaya-offbeat-tour",
+      "popular": false,
+      "categories": [
+        "culture",
+        "family"
+      ]
+    },
+    {
+      "slug": "exotic-meghalaya-rural-tour",
+      "popular": false,
+      "categories": [
+        "culture",
+        "family"
+      ]
+    },
+    {
+      "slug": "majestic-kaziranga-and-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "mesmerising-tour-of-shillong-cherrapunji-dawki",
+      "popular": false,
+      "categories": [
+        "waterfalls",
+        "family"
+      ]
+    },
+    {
+      "slug": "amazing-shillong-mawphlang-village-tour",
+      "popular": false,
+      "categories": [
+        "culture",
+        "family"
+      ]
+    },
+    {
+      "slug": "magical-shillong-and-cherrapunji-tour",
+      "popular": false,
+      "categories": [
+        "waterfalls",
+        "family"
+      ]
+    },
+    {
+      "slug": "splendid-shillong-cherrapunji-tour",
+      "popular": false,
+      "categories": [
+        "waterfalls",
+        "family"
+      ]
+    },
+    {
+      "slug": "romantic-shillong-cherrapunji-tour",
+      "popular": false,
+      "categories": [
+        "honeymoon",
+        "waterfalls"
+      ]
+    },
+    {
+      "slug": "thrilling-3-days-meghalaya-trip",
+      "popular": false,
+      "categories": [
+        "adventure"
+      ]
+    },
+    {
+      "slug": "4-days-adventure-trip-to-meghalaya",
+      "popular": false,
+      "categories": [
+        "adventure"
+      ]
+    },
+    {
+      "slug": "nongjrong-shillong-tour-package",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "mesmerising-7-days-assam-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "laitlum-shillong-tour-package",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "amazing-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "meghalaya-sightseeing-tour-with-laitlum",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "meghalaya-tour-with-mawryngkhang-trek",
+      "popular": false,
+      "categories": [
+        "trekking",
+        "culture",
+        "family"
+      ]
+    },
+    {
+      "slug": "majestic-10-days-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "adventurous-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "adventure"
+      ]
+    },
+    {
+      "slug": "meghalaya-excursion-with-kaziranga-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "awesome-shillong-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "wildlife-tour-of-kaziranga-with-meghalaya",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "6-days-majestic-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "breathtaking-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "best-of-shillong-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "romantic-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "honeymoon"
+      ]
+    },
+    {
+      "slug": "awesome-shillong-honeymoon-tour",
+      "popular": false,
+      "categories": [
+        "honeymoon"
+      ]
+    },
+    {
+      "slug": "romantic-shillong-honeymoon-tour",
+      "popular": false,
+      "categories": [
+        "honeymoon"
+      ]
+    },
+    {
+      "slug": "shillong-cherrapunji-honeymoon-tour",
+      "popular": false,
+      "categories": [
+        "honeymoon",
+        "waterfalls"
+      ]
+    },
+    {
+      "slug": "meghalaya-tour-with-mawphlang",
+      "popular": false,
+      "categories": [
+        "culture",
+        "family"
+      ]
+    },
+    {
+      "slug": "meghalaya-adventure-honeymoon-tour",
+      "popular": false,
+      "categories": [
+        "honeymoon",
+        "adventure"
+      ]
+    },
+    {
+      "slug": "adventurous-living-root-bridge-trekking-tour",
+      "popular": false,
+      "categories": [
+        "trekking",
+        "adventure"
+      ]
+    },
+    {
+      "slug": "amazing-meghalaya-assam-and-arunachal-pradesh-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "9-days-meghalaya-assam-arunachal-tour-package",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "8-days-tour-of-meghalaya-and-arunachal-pradesh",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "camping-at-nongjrong",
+      "popular": false,
+      "categories": [
+        "camping"
+      ]
+    },
+    {
+      "slug": "camping-in-krang-suri",
+      "popular": false,
+      "categories": [
+        "camping",
+        "waterfalls"
+      ]
+    },
+    {
+      "slug": "camping-in-cafe-cherrapunji",
+      "popular": false,
+      "categories": [
+        "camping",
+        "waterfalls"
+      ]
+    },
+    {
+      "slug": "camping-at-100-waterfalls-cherrapunji",
+      "popular": false,
+      "categories": [
+        "camping",
+        "waterfalls"
+      ]
+    },
+    {
+      "slug": "camping-in-mawmluh-village-cherrapunji",
+      "popular": false,
+      "categories": [
+        "camping",
+        "waterfalls",
+        "culture"
+      ]
+    },
+    {
+      "slug": "lakefront-nature-camping-in-mawsynram-meghalaya",
+      "popular": false,
+      "categories": [
+        "camping"
+      ]
+    },
+    {
+      "slug": "delightful-assam-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "mesmerizing-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "fascinating-assam-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "assam-meghalaya-tour-with-kaziranga",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "meghalaya-tour-with-cherrapunji",
+      "popular": false,
+      "categories": [
+        "waterfalls",
+        "family"
+      ]
+    },
+    {
+      "slug": "amazing-meghalaya-kaziranga-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "magical-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "shillong-cherrapunji-dawki-guwahati-tour",
+      "popular": false,
+      "categories": [
+        "waterfalls",
+        "family"
+      ]
+    },
+    {
+      "slug": "captivating-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "5-days-4-nights-assam-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "splendid-assam-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "enthralling-assam-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "meghalaya-assam-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "kaziranga-meghalaya-wildlife-trip",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "awesome-meghalaya-trip",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "scuba-diving-in-meghalaya",
+      "popular": false,
+      "categories": [
+        "adventure"
+      ]
+    },
+    {
+      "slug": "guwahati-shillong-cherrapunji-tour-package",
+      "popular": false,
+      "categories": [
+        "waterfalls",
+        "family"
+      ]
+    },
+    {
+      "slug": "zip-lining-in-dawki-meghalaya",
+      "popular": false,
+      "categories": [
+        "adventure"
+      ]
+    },
+    {
+      "slug": "guwahati-kaziranga-shillong-cherrapunji-tour-package",
+      "popular": false,
+      "categories": [
+        "waterfalls",
+        "family"
+      ]
+    },
+    {
+      "slug": "splendid-guwahati-shillong-cherrapunji-tour",
+      "popular": false,
+      "categories": [
+        "waterfalls",
+        "family"
+      ]
+    },
+    {
+      "slug": "snorkeling-in-dawki-shnongpdeng-meghalaya",
+      "popular": false,
+      "categories": [
+        "adventure"
+      ]
+    },
+    {
+      "slug": "cliff-jumping-in-dawki-shnongpdeng",
+      "popular": false,
+      "categories": [
+        "adventure"
+      ]
+    },
+    {
+      "slug": "kayaking-in-dawki-shnongpdeng-meghalaya",
+      "popular": false,
+      "categories": [
+        "adventure"
+      ]
+    },
+    {
+      "slug": "paragliding-in-nongjrong",
+      "popular": false,
+      "categories": [
+        "adventure"
+      ]
+    },
+    {
+      "slug": "private-camping-at-dawki-shnongpdeng",
+      "popular": false,
+      "categories": [
+        "camping"
+      ]
+    },
+    {
+      "slug": "fascinating-assam-meghalaya-tour-package",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "adoring-meghalaya-tour-package",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "mesmerizing-assam-and-meghalaya-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "bungee-jumping-in-meghalaya",
+      "popular": false,
+      "categories": [
+        "adventure"
+      ]
+    },
+    {
+      "slug": "shillong-one-day-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "shillong-sightseeing-tour",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "camping-in-dawki-shnongpdeng",
+      "popular": false,
+      "categories": [
+        "camping"
+      ]
+    },
+    {
+      "slug": "shillong-tour-package-from-guwahati",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "enchanting-shillong-day-trip",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "splendid-meghalaya-day-trip-from-guwahati",
+      "popular": false,
+      "categories": [
+        "family"
+      ]
+    },
+    {
+      "slug": "shillong-lum-er-pyngngad-one-day-sightseeing-tour",
+      "popular": false,
+      "categories": [
+        "culture"
+      ]
+    }
+  ],
+  "things": [
+    {
+      "kind": "experience",
+      "slug": "dawki-mawlynnong-day-trip",
+      "themes": [
         "water",
+        "views",
         "village"
       ]
     },
     {
-      "id": "shillong-after-dark",
-      "title": "Shillong After Dark: Food & Music Walk",
-      "summary": "Street food at Police Bazar, a live-music bar and the city's café scene with a local host.",
-      "experience": "shillong-after-dark",
-      "images": [
-        {
-          "src": "/media/home/police-bazar-8-kaga.jpg",
-          "alt": "Police Bazar, Shillong, in the evening"
-        },
-        {
-          "src": "/media/home/Cafe-Cherrapunji-1-kaga.jpg",
-          "alt": "A small café in the Khasi hills"
-        }
-      ],
-      "days": 1,
-      "durationLabel": "4 hours",
-      "route": [
-        "Shillong"
-      ],
-      "rating": {
-        "average": 4.9,
-        "count": 41
-      },
-      "price": {
-        "from": 1500,
-        "unit": "per person"
-      },
-      "categories": [
-        "culture"
-      ],
-      "badge": "New",
-      "rank": 3,
-      "popular": true,
-      "experienceThemes": [
+      "kind": "experience",
+      "slug": "shillong-after-dark",
+      "themes": [
         "night",
         "food"
       ]
     },
     {
-      "id": "double-decker-trek",
-      "title": "Double Decker Root Bridge Trek",
-      "summary": "3,500 steps down to Nongriat, a swim at the blue pools and the famous two-storey root bridge.",
-      "experience": "shillong-cherrapunji-dawki-escape",
-      "images": [
-        {
-          "src": "/media/home/Double-Decker-5-kaga.jpg",
-          "alt": "Double decker root bridge, Nongriat"
-        },
-        {
-          "src": "/media/tours/Double-Decker-Root-Bridge.jpg",
-          "alt": "Root bridge over a stream"
-        },
-        {
-          "src": "/media/tours/Double-Decker-Trekking-Path-1-kaga.jpg",
-          "alt": "Stone steps on the Nongriat trail"
-        }
-      ],
-      "days": 1,
-      "durationLabel": "Full day",
-      "route": [
-        "Cherrapunji",
-        "Nongriat"
-      ],
-      "rating": {
-        "average": 4.8,
-        "count": 210
-      },
-      "price": {
-        "from": 2400,
-        "compareAt": 2900,
-        "unit": "per person"
-      },
-      "categories": [
-        "trekking",
-        "adventure"
-      ],
-      "rank": 4,
-      "popular": true,
-      "experienceThemes": [
-        "walks"
+      "kind": "experience",
+      "slug": "shillong-cherrapunji-dawki-escape",
+      "themes": [
+        "water"
       ]
     },
     {
-      "id": "cherrapunji-waterfalls-trail",
-      "title": "Cherrapunji Waterfalls Trail",
-      "summary": "Seven Sisters, Wei Sawdong and Dainthlen — the falls at their fullest, with an overnight in the hills.",
-      "experience": "shillong-cherrapunji-dawki-escape",
-      "images": [
-        {
-          "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg",
-          "alt": "Seven Sisters Falls"
-        },
-        {
-          "src": "/media/home/Wei-Sawdong-Falls-4-kaga.jpg",
-          "alt": "Wei Sawdong falls"
-        },
-        {
-          "src": "/media/home/Dainthlen-Falls-1-kaga.jpg",
-          "alt": "Dainthlen Falls"
-        }
-      ],
-      "days": 2,
-      "durationLabel": "2 days · 1 night",
-      "route": [
-        "Shillong",
-        "Cherrapunji"
-      ],
-      "rating": {
-        "average": 4.6,
-        "count": 74
-      },
-      "price": {
-        "from": 6900,
-        "compareAt": 7900,
-        "unit": "per group"
-      },
-      "categories": [
-        "waterfalls",
-        "family"
-      ],
-      "rank": 5,
-      "popular": true
-    },
-    {
-      "id": "shnongpdeng-camping",
-      "title": "Riverside Camping at Shnongpdeng",
-      "summary": "Tents on the riverbank, kayaking and cliff jumps by day, a bonfire under the stars at night.",
-      "experience": "dawki-mawlynnong-day-trip",
-      "images": [
-        {
-          "src": "/media/home/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg",
-          "alt": "Tents by the river at Shnongpdeng"
-        },
-        {
-          "src": "/media/home/Shnongpdeng-Kayaking-1-kaga.jpg",
-          "alt": "Kayaking at Shnongpdeng"
-        },
-        {
-          "src": "/media/home/Dawki-Shnongpdeng-Camping-3-kaga.jpg",
-          "alt": "Campsite at dusk"
-        }
-      ],
-      "days": 2,
-      "durationLabel": "2 days · 1 night",
-      "route": [
-        "Dawki",
-        "Shnongpdeng"
-      ],
-      "rating": {
-        "average": 4.7,
-        "count": 63
-      },
-      "price": {
-        "from": 4200,
-        "unit": "per person"
-      },
-      "categories": [
-        "camping",
-        "adventure"
-      ],
-      "badge": "Bestseller",
-      "rank": 6,
-      "popular": true
-    },
-    {
-      "id": "meghalaya-honeymoon-5d",
-      "title": "Meghalaya Honeymoon: Clouds & Quiet Stays",
-      "summary": "Slow mornings, canyon views and hand-picked stays — five unhurried days for two.",
-      "experience": "shillong-cherrapunji-dawki-escape",
-      "images": [
-        {
-          "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg",
-          "alt": "Laitlum Canyons in the clouds"
-        },
-        {
-          "src": "/media/home/umiam-lake-26-kaga.jpg",
-          "alt": "Umiam Lake at sunset"
-        },
-        {
-          "src": "/media/home/scenic-mountains-meghalaya-1-kaga.jpg",
-          "alt": "Green hills of Meghalaya"
-        }
-      ],
-      "days": 5,
-      "durationLabel": "5 days · 4 nights",
-      "route": [
-        "Shillong",
-        "Cherrapunji",
-        "Dawki",
-        "Mawlynnong"
-      ],
-      "rating": {
-        "average": 4.8,
-        "count": 52
-      },
-      "price": {
-        "from": 24500,
-        "compareAt": 28000,
-        "unit": "per group"
-      },
-      "categories": [
-        "honeymoon"
-      ],
-      "rank": 7
-    },
-    {
-      "id": "laitlum-sunrise",
-      "title": "Laitlum Canyons Sunrise Hike",
-      "summary": "An early start for the best view in the Khasi hills, as the valley fills with cloud below you.",
-      "experience": "shillong-cherrapunji-dawki-escape",
-      "images": [
-        {
-          "src": "/media/home/Laitlum-Canyons-5-kaga.jpg",
-          "alt": "Laitlum Canyons at sunrise"
-        },
-        {
-          "src": "/media/home/meghalaya_mountains-1-kaga.jpg",
-          "alt": "Mountain ridges in Meghalaya"
-        }
-      ],
-      "days": 1,
-      "durationLabel": "Half day",
-      "route": [
-        "Shillong",
-        "Laitlum"
-      ],
-      "rating": {
-        "average": 4.6,
-        "count": 39
-      },
-      "price": {
-        "from": 1800,
-        "unit": "per person"
-      },
-      "categories": [
-        "trekking"
-      ],
-      "rank": 8,
-      "experienceThemes": [
-        "views",
-        "walks"
+      "kind": "tour",
+      "slug": "scuba-diving-in-meghalaya",
+      "themes": [
+        "water"
       ]
     },
     {
-      "id": "krang-suri-jowai",
-      "title": "Krang Suri Falls & Jowai Day Out",
-      "summary": "Turquoise pools at Krang Suri, the Nartiang monoliths and the quiet Jaintia hills.",
-      "experience": "dawki-mawlynnong-day-trip",
-      "images": [
-        {
-          "src": "/media/home/Krang-Suri-1-cvimg.jpg",
-          "alt": "Krang Suri Falls"
-        },
-        {
-          "src": "/media/home/krang-suri-falls-10-kaga.jpg",
-          "alt": "The blue pool at Krang Suri"
-        },
-        {
-          "src": "/media/home/Nartiang-Monoliths-3-kaga.jpg",
-          "alt": "Nartiang monoliths"
-        }
-      ],
-      "days": 1,
-      "durationLabel": "Full day",
-      "route": [
-        "Shillong",
-        "Jowai",
-        "Krang Suri"
-      ],
-      "rating": {
-        "average": 4.7,
-        "count": 57
-      },
-      "price": {
-        "from": 2900,
-        "unit": "per person"
-      },
-      "categories": [
-        "waterfalls",
-        "adventure"
-      ],
-      "rank": 9,
-      "experienceThemes": [
-        "water",
-        "walks"
-      ]
-    },
-    {
-      "id": "mawsynram-rain-country",
-      "title": "Mawsynram Rain Country & Caves",
-      "summary": "The wettest place on earth, Mawjymbuin cave and lakeside camping in the rain hills.",
-      "experience": "shillong-cherrapunji-dawki-escape",
-      "images": [
-        {
-          "src": "/media/home/Mawsynram-1-kaga.jpg",
-          "alt": "Hills around Mawsynram"
-        },
-        {
-          "src": "/media/home/Mawsynram-2-kaga.jpg",
-          "alt": "Clouds over Mawsynram"
-        },
-        {
-          "src": "/media/home/Lakefront-Nature-Camping-in-Mawsynram-2-kaga.jpg",
-          "alt": "Lakefront camp near Mawsynram"
-        }
-      ],
-      "days": 2,
-      "durationLabel": "2 days · 1 night",
-      "route": [
-        "Shillong",
-        "Mawsynram"
-      ],
-      "rating": {
-        "average": 4.5,
-        "count": 28
-      },
-      "price": {
-        "from": 5600,
-        "unit": "per group"
-      },
-      "categories": [
-        "adventure",
-        "family",
-        "camping"
-      ],
-      "rank": 10
-    },
-    {
-      "id": "mawphlang-sacred-forest",
-      "title": "Mawphlang Sacred Forest Walk",
-      "summary": "A guided walk through a forest the Khasi have protected for centuries — nothing leaves it.",
-      "experience": "shillong-after-dark",
-      "images": [
-        {
-          "src": "/media/home/mawphlang-sacred-forest-kaga-1.jpg",
-          "alt": "Inside the Mawphlang sacred forest"
-        }
-      ],
-      "days": 1,
-      "durationLabel": "Half day",
-      "route": [
-        "Shillong",
-        "Mawphlang"
-      ],
-      "rating": {
-        "average": 4.8,
-        "count": 45
-      },
-      "price": {
-        "from": 1600,
-        "unit": "per person"
-      },
-      "categories": [
-        "culture",
-        "family"
-      ],
-      "rank": 11,
-      "experienceThemes": [
-        "village",
-        "walks"
-      ]
-    },
-    {
-      "id": "umiam-elephant-falls",
-      "title": "Umiam Lake & Elephant Falls Easy Day",
-      "summary": "An easy half-day for families: the lake, a boat ride and the three-step Elephant Falls.",
-      "experience": "shillong-cherrapunji-dawki-escape",
-      "images": [
-        {
-          "src": "/media/home/Umiam-Lake-10-kaga.jpg",
-          "alt": "Umiam Lake"
-        },
-        {
-          "src": "/media/tours/Elephant-Falls-1-kaga.jpg",
-          "alt": "Elephant Falls near Shillong"
-        }
-      ],
-      "days": 1,
-      "durationLabel": "Half day",
-      "route": [
-        "Shillong",
-        "Umiam"
-      ],
-      "rating": {
-        "average": 4.4,
-        "count": 67
-      },
-      "price": {
-        "from": 1200,
-        "unit": "per person"
-      },
-      "categories": [
-        "family"
-      ],
-      "rank": 12,
-      "experienceThemes": [
+      "kind": "tour",
+      "slug": "zip-lining-in-dawki-meghalaya",
+      "themes": [
         "water",
         "views"
       ]
     },
     {
-      "id": "meghalaya-adventure-6d",
-      "title": "6-Day Meghalaya Adventure: Treks, Caves & Rivers",
-      "summary": "Root bridges, a night at the 100 waterfalls camp, caving and the river at Shnongpdeng.",
-      "experience": "shillong-cherrapunji-dawki-escape",
-      "images": [
-        {
-          "src": "/media/home/Camping-at-100-Waterfalls-Cherrapunji-1-kaga.jpg",
-          "alt": "Camp at 100 Waterfalls, Cherrapunji"
-        },
-        {
-          "src": "/media/home/Bungee-Jumping-in-Meghalaya.jpg",
-          "alt": "Bungee jump over a gorge"
-        },
-        {
-          "src": "/media/home/Paragliding-Unsplash-1-kaga.jpg",
-          "alt": "Paragliding over green hills"
-        }
-      ],
-      "days": 6,
-      "durationLabel": "6 days · 5 nights",
-      "route": [
-        "Shillong",
-        "Cherrapunji",
-        "Nongriat",
-        "Dawki",
-        "Mawsynram"
-      ],
-      "rating": {
-        "average": 4.9,
-        "count": 31
-      },
-      "price": {
-        "from": 32000,
-        "compareAt": 36500,
-        "unit": "per group"
-      },
-      "categories": [
-        "trekking",
-        "adventure",
-        "camping"
-      ],
-      "badge": "New",
-      "rank": 13
+      "kind": "tour",
+      "slug": "snorkeling-in-dawki-shnongpdeng-meghalaya",
+      "themes": [
+        "water"
+      ]
+    },
+    {
+      "kind": "tour",
+      "slug": "cliff-jumping-in-dawki-shnongpdeng",
+      "themes": [
+        "water"
+      ]
+    },
+    {
+      "kind": "tour",
+      "slug": "kayaking-in-dawki-shnongpdeng-meghalaya",
+      "themes": [
+        "water"
+      ]
+    },
+    {
+      "kind": "tour",
+      "slug": "paragliding-in-nongjrong",
+      "themes": [
+        "views"
+      ]
+    },
+    {
+      "kind": "tour",
+      "slug": "bungee-jumping-in-meghalaya",
+      "themes": [
+        "views"
+      ]
+    },
+    {
+      "kind": "tour",
+      "slug": "shillong-one-day-tour",
+      "themes": [
+        "views"
+      ]
+    },
+    {
+      "kind": "tour",
+      "slug": "shillong-sightseeing-tour",
+      "themes": [
+        "views"
+      ]
+    },
+    {
+      "kind": "tour",
+      "slug": "enchanting-shillong-day-trip",
+      "themes": [
+        "views"
+      ]
+    },
+    {
+      "kind": "tour",
+      "slug": "splendid-meghalaya-day-trip-from-guwahati",
+      "themes": [
+        "views"
+      ]
+    },
+    {
+      "kind": "tour",
+      "slug": "shillong-lum-er-pyngngad-one-day-sightseeing-tour",
+      "themes": [
+        "views",
+        "village"
+      ]
     }
   ],
   "attractions": [
@@ -1777,99 +2021,60 @@
   "cabs": [
     {
       "slug": "guwahati-airport-to-shillong-cabs",
-      "image": {
-        "src": "/media/home/Umiam-Lake-10-kaga.jpg",
-        "alt": "Umiam Lake on the road from Guwahati to Shillong"
-      },
-      "fare": 900,
       "themes": [
         "airport"
       ]
     },
     {
       "slug": "shillong-to-cherrapunji-cabs",
-      "image": {
-        "src": "/media/home/Wei-Sawdong-Falls-4-kaga.jpg",
-        "alt": "Wei Sawdong falls near Cherrapunji"
-      },
-      "fare": 3000,
       "themes": [
         "sightseeing"
       ]
     },
     {
       "slug": "shillong-to-dawki-cabs",
-      "image": {
-        "src": "/media/home/dawki-river-5-kaga.jpg",
-        "alt": "Boats on the river at Dawki"
-      },
-      "fare": 3500,
       "themes": [
         "sightseeing"
       ]
     },
     {
       "slug": "guwahati-to-cherrapunji-cabs",
-      "image": {
-        "src": "/media/home/Seven-Sisters-Falls-5-kaga.jpg",
-        "alt": "Seven Sisters Falls, Cherrapunji"
-      },
-      "fare": 5200,
       "themes": [
         "outstation"
       ]
     },
     {
       "slug": "shillong-to-guwahati-cabs",
-      "image": {
-        "src": "/media/home/guwahati-assasm-unsplash-2-kaga.jpg",
-        "alt": "Guwahati by the Brahmaputra"
-      },
-      "fare": 600,
       "themes": [
         "outstation"
       ]
     },
     {
       "slug": "shillong-to-guwahati-airport-cabs",
-      "image": {
-        "src": "/media/home/scenic-mountains-meghalaya-1-kaga.jpg",
-        "alt": "Hills on the Shillong highway"
-      },
-      "fare": 900,
       "themes": [
         "airport"
       ]
     },
     {
       "slug": "shillong-to-guwahati-shared-cabs",
-      "image": {
-        "src": "/media/home/umiam-lake-26-kaga.jpg",
-        "alt": "Umiam Lake at sunset"
-      },
-      "fare": 500,
       "themes": [
         "shared"
       ]
     },
     {
       "slug": "kaziranga-to-shillong-cabs",
-      "image": {
-        "src": "/media/home/Kaziranga-national-park-4-kaga.jpg",
-        "alt": "Kaziranga grasslands"
-      },
-      "fare": 7000,
+      "themes": [
+        "outstation"
+      ]
+    },
+    {
+      "slug": "shillong-to-kaziranga-cabs",
       "themes": [
         "outstation"
       ]
     },
     {
       "slug": "tempo-traveller-in-shillong",
-      "image": {
-        "src": "/media/home/police-bazar-8-kaga.jpg",
-        "alt": "Police Bazar, Shillong"
-      },
-      "fare": 7500,
       "themes": [
         "groups"
       ]

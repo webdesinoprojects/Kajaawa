@@ -1,11 +1,12 @@
 "use client";
 
 /**
- * The bottom bar's main button on experience pages:
- *  - nothing picked yet → "Select package" (scrolls to the packages);
- *  - a package picked → "Book now" (opens the booking, or "Send query" for a package
- *    that only takes queries), wherever the visitor has scrolled.
+ * The bottom bar's main button on experience and tour pages (mobile & desktop):
+ *  - nothing picked yet, or scrolled away from the package options → "Select package"
+ *    (scrolls back to `#packages`);
+ *  - a package picked while viewing the package options → "Book now" (or "Send query").
  */
+import { useEffect, useState } from "react";
 import { bookOrEnquire, usePackageSelection } from "./selection-store";
 import { SmoothAnchor } from "./smooth-anchor";
 
@@ -13,9 +14,20 @@ const CLASS = "flex flex-1 items-center justify-center rounded-full bg-mandarin 
 
 export function BookingDockButton() {
   const picked = usePackageSelection();
+  const [packagesVisible, setPackagesVisible] = useState(false);
 
-  // Nothing picked yet: "Select package" (scrolls to the packages). Once a package is picked: "Book now".
-  if (picked) {
+  useEffect(() => {
+    const target = document.getElementById("packages-options") ?? document.getElementById("packages");
+    if (!target) return;
+    const io = new IntersectionObserver(
+      ([entry]) => setPackagesVisible(Boolean(entry?.isIntersecting)),
+      { threshold: 0.05 },
+    );
+    io.observe(target);
+    return () => io.disconnect();
+  }, []);
+
+  if (picked && packagesVisible) {
     return (
       <a href="#enquiry" onClick={bookOrEnquire} data-book-online={picked.bookable ? "" : undefined} className={CLASS}>
         {picked.bookable ? "Book now" : "Send query"}

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import type { CabBlock, CabTableCell } from "@/content/cabs/schema";
 import { resolveSitePath } from "@/content/routes";
 import { shortDuration } from "@/content/tours/slugs";

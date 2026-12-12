@@ -1,5 +1,6 @@
-import Image from "next/image";
-import { ClockIcon } from "@/ui/icons";
+import { BlurImage as Image } from "@/ui/blur-image";
+import { ArrowRightIcon, ClockIcon } from "@/ui/icons";
+import { EnquireLink } from "./enquire-link";
 
 /** What a card shows. `href` must already be resolved (see `content/routes.ts`). */
 export type TourCardData = {
@@ -12,6 +13,8 @@ export type TourCardData = {
   priceLabel?: string;
   /** e.g. "per person" — shown after the amount when the source page has it. */
   priceUnit?: string;
+  /** The tour has no price (a custom package): say so and offer "Send query". */
+  priceOnRequest?: boolean;
 };
 
 type TourCardProps = {
@@ -27,12 +30,9 @@ export function TourCard({ tour, layout, tone = "light", sizes }: TourCardProps)
   const dark = tone === "dark";
   const muted = dark ? "text-cloud/70" : "text-moss";
 
-  return (
-    <a
-      href={tour.href}
-      draggable={false}
-      className={`group relative flex flex-col gap-3 ${layout === "rail" ? "w-[62vw] max-w-[17rem] shrink-0 snap-start sm:w-[16rem]" : "w-full"}`}
-    >
+  const box = `group relative flex flex-col gap-3 ${layout === "rail" ? "w-[62vw] max-w-[17rem] shrink-0 snap-start sm:w-[16rem]" : "h-full w-full"}`;
+  const body = (
+    <>
       {/* Square photo, a little rounding on every corner (as the tour cards). */}
       <div className="relative aspect-square overflow-clip rounded-xl bg-river">
         {tour.image ? (
@@ -50,7 +50,7 @@ export function TourCard({ tour, layout, tone = "light", sizes }: TourCardProps)
       </div>
 
       <div className="flex flex-1 flex-col gap-1.5">
-        <h3 className="font-display text-[1.05rem] leading-snug font-semibold tracking-[-0.01em]">{tour.title}</h3>
+        <h3 className="line-clamp-2 min-h-[2lh] font-display text-[1.05rem] leading-snug font-semibold tracking-[-0.01em]">{tour.title}</h3>
         {tour.duration ? (
           <span className={`inline-flex items-center gap-1.5 text-[0.85rem] ${muted}`}>
             <ClockIcon />
@@ -67,9 +67,31 @@ export function TourCard({ tour, layout, tone = "light", sizes }: TourCardProps)
             </span>
             {tour.priceUnit ? <span className={`text-[0.7rem] ${muted}`}>{tour.priceUnit}</span> : null}
           </p>
+        ) : tour.priceOnRequest ? (
+          <p className="mt-auto pt-1 font-display text-[1.05rem] font-semibold">Price on request</p>
         ) : null}
       </div>
-    </a>
+    </>
+  );
+
+  if (!tour.priceOnRequest) {
+    return (
+      <a href={tour.href} draggable={false} className={box}>
+        {body}
+      </a>
+    );
+  }
+  // The button is its own link, so it sits beside the card's link, not inside it.
+  return (
+    <div className={box}>
+      <a href={tour.href} draggable={false} className="flex flex-1 flex-col gap-3">
+        {body}
+      </a>
+      <EnquireLink title={tour.title} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-mandarin px-4 py-2 font-display text-[0.9rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px">
+        Send query
+        <ArrowRightIcon />
+      </EnquireLink>
+    </div>
   );
 }
 

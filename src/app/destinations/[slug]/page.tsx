@@ -82,8 +82,8 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
   const crumbs: Crumb[] = [{ label: "Home", href: "/" }, { label: "India" }];
   const stats = hubStats(destination);
   const cabs = await getHubCabs(destination);
-  // Short outings (a day) are "things to do".
-  const experiences = listings.filter((l) => l.days === 1);
+  // The Things to do page's picks: experiences and short tours.
+  const experiences = destination.outings;
   const popular = listings.filter((l) => l.popular);
   const tagGroups = destination.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
 

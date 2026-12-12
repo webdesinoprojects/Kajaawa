@@ -75,7 +75,7 @@ export type Destination = z.infer<typeof destinationSchema>;
 export type TextLink = z.infer<typeof textLinkSchema>;
 type Section = z.infer<typeof sectionSchema>;
 
-export type TourCollection = { title: string; items: TourCard[] };
+export type TourCollection = { title: string; items: (TourCard & { priceOnRequest?: boolean })[] };
 
 const withResolvedLinks = <T extends { items: TourCard[] }>(s: T): T => ({
   ...s,

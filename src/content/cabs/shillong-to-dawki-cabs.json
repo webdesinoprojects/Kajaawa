@@ -6,7 +6,8 @@
     "description": "Book online Shillong to Dawki Cabs with Kajaawa at the lowest fare of Rs.3500/- only. We cover all major sightseeing places in Dawki.",
     "canonical": "/cars/shillong-to-dawki-cabs/"
   },
-  "heroImage": "/media/cabs/Seven-Sister-Falls.jpeg",
+  "heroImage": "/media/home/dawki-river-5-kaga.jpg",
+  "cabType": "sightseeing",
   "features": [
     "Clean & Maintained Cars",
     "No Hidden Charges",

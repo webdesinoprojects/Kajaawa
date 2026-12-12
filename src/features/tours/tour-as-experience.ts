@@ -32,60 +32,64 @@ function lines(blocks: ContentBlock[]): string[] {
 /** The stop a plain-text itinerary line becomes on the experience timeline. */
 const stop = (title: string, noteText?: string) => ({ title, kind: "visit" as const, tags: [] as string[], ...(noteText ? { text: noteText } : {}) });
 
-export function tourAsExperience(tour: Tour): Experience {
-  const sections = tour.main;
-  const itinerary = sections.find((s) => s.kind === "itinerary");
-  const hotels = sections.find((s) => s.kind === "hotels");
-  const highlights = sections.find((s) => s.kind === "highlights");
-  const generic = sections.filter((s) => s.kind === "generic");
-  const overview = generic.find((s) => /overview/i.test(s.title)) ?? generic[0];
+/** The card's include words → the icon row's icons (unknown words get a tick). */
+const INCLUDE_FACT: Record<string, Experience["facts"][number]["icon"]> = {
+  hotel: "hotel",
+  transportation: "pickup",
+  breakfast: "breakfast",
+  camping: "camping",
+  sightseeing: "sightseeing",
+  activities: "activities",
+};
 
-  const days = itinerary?.days.length
-    ? itinerary.days.map((d, i) => {
+export function tourAsExperience(tour: Tour): Experience {
+  const days = tour.itinerary.length
+    ? tour.itinerary.map((d, i) => {
         const items = d.items.length ? d.items : [d.title ?? `Day ${i + 1}`];
         const notes = d.notes.join(" ");
         return { title: d.title?.trim() || `Day ${i + 1}`, stops: items.map((item, n) => stop(item, n === items.length - 1 && notes ? notes : undefined)) };
       })
     : [{ title: tour.duration?.value || "Your trip", stops: [stop(tour.title)] }];
 
-  const priced = tour.price.tiers.flatMap((t, index) => (t.amount != null ? [{ ...t, index, amount: t.amount }] : []));
-  const staysOf = (name: string | undefined) => {
-    const tier = hotels?.tiers.find((h) => h.name.trim().toLowerCase() === (name ?? "").trim().toLowerCase()) ?? (hotels?.tiers.length === 1 ? hotels.tiers[0] : undefined);
-    return (tier?.stays ?? []).map((s) => ({ place: s.place, name: s.names, images: [] as { src: string; alt: string }[] }));
-  };
   const online = tour.price.onlineBooking;
+  const anyPriced = tour.price.tiers.some((t) => t.amount != null);
+  const stays = (t: Tour["price"]["tiers"][number]) => t.stays.map((s) => ({ place: s.place, name: s.names, images: [] as { src: string; alt: string }[] }));
+  // A package per price; with no price at all, the unpriced packages are shown to ask about.
+  // The id carries the package's place in the tour's price list: booking names it by that.
+  const shown = tour.price.tiers.map((t, index) => ({ t, index })).filter(({ t }) => (anyPriced ? t.amount != null : true));
 
-  const packages: Experience["packages"] = priced.length
-    ? priced.map((t) => ({
-        // The id carries the tier's place in the tour's price list: booking names the price by it.
-        id: `tier-${t.index}`,
+  const packages: Experience["packages"] = shown.length
+    ? shown.map(({ t, index }) => ({
+        id: `tier-${index}`,
         name: t.name?.trim() || "Package",
-        chips: online ? ["Book with a 30% advance"] : [],
+        summary: t.description?.trim() || undefined,
+        chips: online && t.amount != null ? ["Book with a 30% advance"] : [],
         pricingMode: "per-unit" as const,
         askGroupSize: true,
-        onlineBooking: online,
-        priceOptions: [{ id: "person", label: t.unit?.replace(/^per\s+/i, "").replace(/^./, (c) => c.toUpperCase()) || "Traveller", guests: { min: 1, max: 1 }, price: t.amount }],
+        onlineBooking: online && t.amount != null,
+        priceOptions: [{ id: "person", label: t.unit?.replace(/^per\s+/i, "").replace(/^./, (c) => c.toUpperCase()) || "Traveller", guests: { min: 1, max: 1 }, price: t.amount ?? 0 }],
         itinerary: days,
-        hotels: staysOf(t.name),
+        hotels: stays(t),
       }))
     : [
         {
           id: "tier-quote",
           name: "Custom quote",
           chips: [],
-          summary: "Price on request",
           pricingMode: "per-unit" as const,
           askGroupSize: true,
           onlineBooking: false,
           priceOptions: [{ id: "person", label: "Traveller", guests: { min: 1, max: 1 }, price: 0 }],
           itinerary: days,
-          hotels: staysOf(undefined),
+          hotels: [],
         },
       ];
 
   const reviews = tour.reviews?.items ?? [];
-  const average = reviews.length ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0;
   const cover = tour.gallery[0] ?? (tour.card.image ? { src: tour.card.image, alt: tour.title } : null);
+  const overview = lines(tour.overview);
+  // One rating everywhere (client decision, 12 Dec 2026): the card's typed rating.
+  const rating = tour.card.rating ?? { average: 0, count: 0 };
 
   return {
     slug: tour.slug,
@@ -95,22 +99,21 @@ export function tourAsExperience(tour: Tour): Experience {
     location: { name: "", region: "" },
     categories: [],
     duration: { type: "multi", label: tour.duration?.value ?? "" },
-    rating: { average, count: reviews.length, breakdown: [] },
+    rating: { average: rating.average, count: rating.count, breakdown: [] },
     gallery: tour.gallery.length ? tour.gallery : cover ? [cover] : [{ src: "/media/placeholder.jpg", alt: tour.title }],
     facts: [
       ...(tour.duration?.value ? [{ icon: "duration" as const, title: tour.duration.value, text: "" }] : []),
-      ...(online && priced.length ? [{ icon: "pay-later" as const, title: "Book with a 30% advance", text: "" }] : []),
-      { icon: "confirm" as const, title: "Planned by local experts", text: "" },
+      // The card's icons (Hotel, Breakfast…), typed once in the Card section.
+      ...tour.card.includes.map((word) => ({ icon: INCLUDE_FACT[word.trim().toLowerCase()] ?? ("included" as const), title: word, text: "" })),
+      ...(online && anyPriced ? [{ icon: "pay-later" as const, title: "Book with a 30% advance", text: "" }] : []),
     ],
-    summary: tour.card.summary ?? (overview ? lines(overview.blocks)[0] : undefined) ?? tour.title,
-    highlights: highlights?.items ?? [],
-    description: overview ? lines(overview.blocks) : [],
+    summary: tour.card.summary ?? overview[0] ?? tour.title,
+    highlights: tour.highlights,
+    description: overview,
     includes: tour.inclusions?.included ?? [],
     excludes: tour.inclusions?.excluded ?? [],
     notSuitableFor: [],
-    importantInfo: [...generic.filter((s) => s !== overview), ...tour.policies]
-      .map((s) => ({ title: s.title || "Good to know", items: lines(s.blocks) }))
-      .filter((s) => s.items.length),
+    importantInfo: tour.goodToKnow.map((s) => ({ title: s.title || "Good to know", items: lines(s.blocks) })).filter((s) => s.items.length),
     packages,
     reviews: reviews.map((r) => ({ name: r.name, date: "", rating: Math.min(5, Math.max(1, r.rating)), text: r.text })),
     faqs: (tour.faq?.items ?? []).map((f) => ({ question: f.question, answer: text(f.answer) })),

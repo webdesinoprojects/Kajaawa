@@ -10,13 +10,12 @@
  *
  * Server components. Load-time entrance only; nothing animates on scroll.
  */
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import Link from "next/link";
 import type { Destination, DestinationListing } from "@/content/destinations/schema";
 import { resolveSitePath } from "@/content/routes";
 import { attractionPath } from "@/content/destinations/slugs";
-import { experiencePath } from "@/content/experiences/slugs";
-import { formatInr } from "@/features/experiences/format";
+import { formatPrice } from "@/features/experiences/format";
 import { ReadMore } from "@/features/experiences/components/read-more";
 import { ArrowRightIcon, StarIcon } from "@/ui/icons";
 import type { Crumb } from "./destination-hero";
@@ -125,7 +124,7 @@ const FLOAT = [
 
 export function MustVisit({ destination }: { destination: Destination }) {
   const { name, hero, statement } = destination;
-  const photos = hero.images.slice(1, 5);
+  const photos = destination.statementImages.slice(0, FLOAT.length);
   return (
     <section aria-labelledby="must-title" className="wrap flex flex-col gap-10 pt-14 md:pt-18">
       <h2 id="must-title" className="font-display text-title font-bold tracking-[-0.03em]">
@@ -180,7 +179,7 @@ export function PlacesToVisit({
   themes: Destination["attractionThemes"];
   action?: React.ReactNode;
   title?: string;
-  /** The attractions page: every place in a staggered grid instead of a row. */
+  /** The attractions page: every place in a grid instead of a row. */
   grid?: boolean;
 }) {
   if (!attractions.length) return null;
@@ -192,7 +191,7 @@ export function PlacesToVisit({
         <div className="relative aspect-square overflow-hidden rounded-xl bg-cloud">
           <Image src={a.image.src} alt={a.image.alt} fill sizes="(min-width: 640px) 420px, 80vw" className="object-cover transition-[scale] duration-[1.2s] ease-out-expo group-hover:scale-[1.02]" />
         </div>
-        <span className="font-display text-[0.98rem] leading-snug font-semibold tracking-[-0.01em]">{a.name}</span>
+        <span className="line-clamp-2 min-h-[2lh] font-display text-[0.98rem] leading-snug font-semibold tracking-[-0.01em]">{a.name}</span>
         <span className="line-clamp-2 text-[0.85rem] leading-relaxed text-moss">{a.text}</span>
       </Link>
     ),
@@ -207,11 +206,11 @@ export function PlacesToVisit({
         items={items}
         rail={!grid}
         outerClassName="wrap"
-        listClassName="grid grid-cols-2 gap-x-4 gap-y-8 pb-10 sm:grid-cols-3 md:gap-x-5 lg:grid-cols-5"
+        listClassName="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:gap-x-5 lg:grid-cols-5"
         itemClassName={
           grid
-            ? "group flex flex-col gap-2 [&:nth-child(even)]:translate-y-10"
-            : "group flex w-[44vw] max-w-[13.5rem] shrink-0 snap-start flex-col gap-2 sm:w-[13.5rem] [&:nth-child(even)]:pt-10"
+            ? "group flex flex-col gap-2"
+            : "group flex w-[44vw] max-w-[13.5rem] shrink-0 snap-start flex-col gap-2 sm:w-[13.5rem]"
         }
       />
     </section>
@@ -248,7 +247,7 @@ export function ThingsToDo({
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <h3 className="font-display text-[1rem] leading-snug font-semibold tracking-[-0.01em] md:text-[1.1rem]">
-            <Link href={experiencePath(l.experience)} className="after:absolute after:inset-0 focus-visible:outline-none group-has-focus-visible:underline">
+            <Link href={l.href} className="after:absolute after:inset-0 focus-visible:outline-none group-has-focus-visible:underline">
               {l.title}
             </Link>
           </h3>
@@ -259,9 +258,10 @@ export function ThingsToDo({
               <span className="inline-flex items-center gap-1">
                 <StarIcon className="text-mandarin" />
                 <span className="font-medium text-ink tabular-nums">{l.rating.average.toFixed(1)}</span>
+                <span className="tabular-nums">({l.rating.count})</span>
               </span>
             ) : null}
-            <span className="font-mono font-semibold text-ink tabular-nums">{formatInr(l.price.from)}</span>
+            <span className="font-mono font-semibold text-ink tabular-nums">{formatPrice(l.price.from)}</span>
           </span>
         </div>
         <ArrowRightIcon className="hidden shrink-0 transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 md:block" />

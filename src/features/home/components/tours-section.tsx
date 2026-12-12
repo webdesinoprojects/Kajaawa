@@ -32,6 +32,7 @@ function homeCard(card: TourListCard, href: string): TourCollection["items"][num
     image: card.image,
     ...(card.duration && { duration: shortDuration(card.duration) }),
     ...(card.price && { price: card.price.amount }),
+    priceOnRequest: !card.price,
   };
 }
 

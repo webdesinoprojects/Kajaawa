@@ -41,7 +41,7 @@ function toAdmin(row: Row, keyOf: Map<string, string>): AdminTaxiPackage {
     id: row.id,
     slug: row.slug,
     status: row.status,
-    package: { onlineBooking: true, ...(row.content as object), prices: pricesOf(row, keyOf), sortOrder: row.sortOrder } as TaxiPackageInput,
+    package: { onlineBooking: true, notes: [] as TaxiPackageInput["notes"], ...(row.content as object), prices: pricesOf(row, keyOf), sortOrder: row.sortOrder } as TaxiPackageInput,
     version: row.updatedAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     updatedBy: row.updatedByName,
@@ -73,12 +73,6 @@ async function check(raw: unknown): Promise<TaxiPackageInput> {
   const unknown = pkg.locations.filter((l) => !known.has(l));
   if (unknown.length) throw ApiError.validation({ locations: `No location "${unknown.join(", ")}". Add it in the booking settings first.` });
   return pkg;
-}
-
-/** A package on the website must have a price for at least one cab that isn't hidden. */
-async function checkSellable(pkg: { prices: { vehicle: string }[] }): Promise<void> {
-  const { active } = await cabIds();
-  if (!pkg.prices.some((p) => active.has(p.vehicle))) throw ApiError.validation({ prices: "A published package needs a price for at least one cab." });
 }
 
 async function toStored(pkg: TaxiPackageInput, user: SessionUser) {
@@ -129,7 +123,6 @@ export async function saveTaxiPackage(user: SessionUser, id: string, raw: unknow
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const before = await find(id);
   const pkg = await check(body.data.package);
-  if (before.status === "published") await checkSellable(pkg);
   const { data, prices } = await toStored(pkg, user);
 
   let row;
@@ -161,8 +154,8 @@ export async function setTaxiPackageStatus(user: SessionUser, id: string, raw: u
   const { status } = body.data;
   const before = await find(id);
   if (before.status === status) return adminView(before);
-  // Never publish something the website would refuse to show.
-  if (status === "published") await checkSellable(await check((await adminView(before)).package));
+  // Never publish something the website would refuse to show. (No price is fine: it shows "Price on request".)
+  if (status === "published") await check((await adminView(before)).package);
 
   const row = await getDb().taxiPackage.update({ where: { id: before.id }, data: { status, updatedById: user.id, updatedByName: user.name }, include: withPrices });
   await recordAudit(user, { action: "taxi_package.update", target: { type: "taxi_package", id, label: row.title }, changes: [{ field: "status", before: before.status, after: status }] });

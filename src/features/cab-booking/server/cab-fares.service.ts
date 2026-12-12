@@ -118,7 +118,6 @@ async function loadCatalog(): Promise<StoredCatalog> {
       .filter((t) => t.fares.length),
     hourly: hourly.filter((h) => h.fares.length).map((h) => ({ id: h.key, hours: h.hours, km: h.km, fares: h.fares.map((f) => ({ vehicle: f.vehicle.key, fare: f.fare })) })),
     packages: packages.flatMap((p) => {
-      if (!p.prices.length) return [];
       const parsed = taxiPackageContentSchema.safeParse(p.content);
       if (parsed.success) return [{ slug: p.slug, ...parsed.data, prices: p.prices.map((x) => ({ vehicle: x.vehicle.key, price: x.price })) }];
       console.error(`[cab-fares] Taxi package "${p.slug}" fails the check and is hidden.`);

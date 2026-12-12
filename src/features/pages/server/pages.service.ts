@@ -6,6 +6,7 @@ import { cabPath } from "@/content/cabs/slugs";
 import { tourCardSlugs } from "@/content/blog/schema";
 import { FIXED_PAGE_CATEGORIES, isMovedCategory, type PageCategory } from "@/content/pages/categories";
 import { PAGE_PATH_PATTERN, pageSchema, type Page } from "@/content/pages/schema";
+import { taxiPageBox } from "@/content/cab-booking/taxi-pages";
 import { accountPaths, servedPaths } from "@/content/served-paths";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
@@ -548,12 +549,15 @@ function toAdmin(p: StoredPage): AdminPage {
   // The editor gets the data even if it fails the check (e.g. hand-edited), so it can be fixed.
   const raw = fullPage(p);
   const parsed = pageSchema.safeParse(raw);
+  const page = parsed.success ? parsed.data : (raw as Page);
+  // A taxi page with no booking box of its own shows the old fixed one: the form starts from it.
+  const fixedBox = page.layout === "taxi" && !page.bookingBox ? (taxiPageBox(page.path) as Page["bookingBox"]) : undefined;
   return {
     id: p.id,
     slug: p.path,
     status: statusOf(p.status),
     locked: p.locked,
-    page: parsed.success ? parsed.data : (raw as Page),
+    page: fixedBox ? { ...page, bookingBox: fixedBox } : page,
     // The "someone else saved first" check sends this back with the next save.
     version: p.updatedAt.toISOString(),
     createdAt: p.createdAt.toISOString(),

@@ -8,6 +8,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { contentChanges } from "@/server/content/content-changes";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
+import { assertTourAddressFree } from "@/server/content/tour-address";
 import { getDb } from "@/server/db/prisma";
 import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "@/server/utils/api-error";
@@ -165,6 +166,7 @@ export async function createExperience(user: SessionUser, raw: unknown): Promise
   const checked = checkExperience(body.data.experience);
   if (!checked.ok) throw ApiError.validation(checked.fields);
   const { slug, ...content } = checked.experience;
+  await assertTourAddressFree(slug, "experience");
 
   let doc;
   try {

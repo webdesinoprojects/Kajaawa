@@ -19,6 +19,7 @@ import { EnquirySection } from "@/features/enquiry/components/enquiry-section";
 import { TagGroups } from "@/features/experiences/components/tag-groups";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
+import { isShort } from "@/features/destinations/destination-picks";
 import { Rail } from "@/ui/rail";
 
 /**
@@ -74,10 +75,10 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
   const experiencesHref = destinationSectionPath(slug, "experiences");
   const placesHref = destinationSectionPath(slug, "attractions");
   const stats = hubStats(destination);
-  const things = listings.filter((l) => l.days === 1);
+  const things = destination.outings;
   const topThings = [...things].sort((a, b) => b.rating.average - a.rating.average || b.rating.count - a.rating.count).slice(0, 6);
   const popularTours = listings.filter((l) => l.popular);
-  const moreTours = listings.filter((l) => l.days > 1 && !l.popular);
+  const moreTours = listings.filter((l) => !isShort(l.days) && !l.popular);
   const itineraries = destination.itineraries;
   const tagGroups = destination.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
 

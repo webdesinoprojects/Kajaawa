@@ -28,7 +28,8 @@ export type CabQuote = {
 
 export const slabLabel = (h: { hours: number; km: number }) => `${h.hours} Hrs ${h.km} Km`;
 export const kmIncluded = (r: Route, trip: "oneway" | "round") => (trip === "round" ? r.distanceKm * 2 : r.distanceKm);
-export const packageFrom = (p: TaxiPackage) => Math.min(...p.prices.map((o) => o.price));
+/** The cheapest cab's price; 0 when the package has none ("Price on request"). */
+export const packageFrom = (p: TaxiPackage) => (p.prices.length ? Math.min(...p.prices.map((o) => o.price)) : 0);
 
 /** How many cabs of a type are already taken in an area on a day (booked and held). */
 export type TakenCabs = (area: string, vehicle: string, date: string) => number;
@@ -147,6 +148,47 @@ export function makeCabFares(catalog: CabCatalog, taken: TakenCabs = noneTaken) 
     return { initial: pre, route: direct };
   }
 
+  /**
+   * The starting price a cab page's cards show (destination cab cards), from the price
+   * list: a route page's cheapest one-way cab, or an airport page's cheapest transfer in
+   * its direction. `what` says where it came from, for the admin. Null when the price
+   * list has no price for the page (a shared cab, an hourly page…): the cab page's own
+   * "starting price on cards" is used then.
+   */
+  function cardFare(slug: string): { fare: number; what: string } | null {
+    const cheapest = (fares: (number | undefined)[]) => {
+      const priced = fares.filter((f): f is number => !!f && f > 0);
+      return priced.length ? Math.min(...priced) : null;
+    };
+    const route = routeByPage(slug);
+    if (route) {
+      const fare = cheapest(route.fares.map((f) => f.oneWay));
+      return fare ? { fare, what: `cheapest cab, one way, ${route.from} → ${route.to}` } : null;
+    }
+    const pre = catalog.pagePrefill[slug];
+    if (pre?.tab !== "airport" || !pre.from || !pre.to) return null;
+    const pickup = pre.dir !== "to";
+    const [airport, area] = pickup ? [pre.from, pre.to] : [pre.to, pre.from];
+    const t = findTransfer(airport, area);
+    const fare = t ? cheapest(t.fares.map((f) => (pickup ? f.pickup : f.drop))) : null;
+    return fare ? { fare, what: `cheapest cab, airport ${pickup ? "pickup" : "drop"}, ${pre.from} → ${pre.to}` } : null;
+  }
+
+  /** The kind of cab a page is, from Cab fares: a route is outstation, an airport page airport, an hourly page hourly. Null when it can't tell. */
+  function cabTypeOf(slug: string): "outstation" | "airport" | "hourly" | null {
+    if (routeByPage(slug)) return "outstation";
+    const tab = catalog.pagePrefill[slug]?.tab;
+    return tab === "airport" || tab === "hourly" ? tab : tab === "outstation" ? "outstation" : null;
+  }
+
+  /** The places a cab page's trip touches (its route, or its airport / hourly setting). */
+  function pagePlaces(slug: string): string[] {
+    const route = routeByPage(slug);
+    if (route) return [route.from, route.to];
+    const pre = catalog.pagePrefill[slug];
+    return pre ? [pre.from, pre.to, pre.city].filter((p): p is string => !!p) : [];
+  }
+
   /* ------------------------------------------------------ The booking box */
 
   /** Everything the booking box needs in the browser: suggestions, packages, rules. */
@@ -192,6 +234,9 @@ export function makeCabFares(catalog: CabCatalog, taken: TakenCabs = noneTaken) 
     packageLocations,
     packageOptions,
     cabPageBooking,
+    cardFare,
+    cabTypeOf,
+    pagePlaces,
     boxConfig,
   };
 }

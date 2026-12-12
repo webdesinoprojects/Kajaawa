@@ -11,23 +11,31 @@ import { CabGrid, type CabOption } from "./cab-grid";
 
 type Data = Record<string, unknown>;
 
+/**
+ * Sections in the order of the package's page (/taxi-packages/<slug>/), top to bottom,
+ * then what isn't on the page itself: where the package is listed, and its address and
+ * link-preview text.
+ */
 const SECTIONS: readonly EditorSection[] = [
-  { id: "basics", title: "Basics", roots: ["title", "slug", "excerpt", "days", "nights", "start", "end", "locations", "sortOrder"] },
-  { id: "prices", title: "Prices", roots: ["prices"] },
-  { id: "photos", title: "Photos", roots: ["cover", "gallery"] },
-  { id: "about", title: "About and places", roots: ["about", "places"] },
-  { id: "days", title: "Day plan", roots: ["itinerary"] },
-  { id: "included", title: "What's included", roots: ["inclusions", "exclusions"] },
+  { id: "top", title: "Top of the page", roots: ["title", "days", "nights", "start", "end"] },
+  { id: "photos", title: "Photos", roots: ["gallery", "cover"] },
+  { id: "prices", title: "Booking box and prices", roots: ["prices", "onlineBooking"] },
+  { id: "about", title: "About this package", roots: ["about", "places"] },
+  { id: "days", title: "Itinerary", roots: ["itinerary"] },
+  { id: "included", title: "Included / Not included", roots: ["inclusions", "exclusions"] },
+  { id: "note", title: "Please note", roots: ["notes"] },
+  { id: "lists", title: "Where it's listed", roots: ["locations", "sortOrder"] },
+  { id: "settings", title: "Address and link previews", roots: ["slug", "excerpt"] },
 ];
 
 const NAMES: Record<string, string> = {
   excerpt: "Short description", days: "Days", nights: "Nights", start: "Pickup", end: "Drop", locations: "Location", prices: "Price",
-  cover: "Cover photo", gallery: "Photo", about: "About", places: "Places", itinerary: "Day", inclusions: "Included", exclusions: "Not included", onlineBooking: "Book online", sortOrder: "Position",
+  cover: "Cover photo", gallery: "Photo", about: "About", places: "Places", itinerary: "Day", inclusions: "Included", exclusions: "Not included", notes: "Please note", heading: "Subheading", text: "Note", onlineBooking: "Book online", sortOrder: "Position",
 };
 
 const blank = (): Data => ({
   slug: "", title: "", excerpt: "", about: [], days: 1, nights: 0, start: "", end: "", places: [], locations: [], cover: "", gallery: [],
-  itinerary: [], inclusions: [], exclusions: [], onlineBooking: true, prices: [],
+  itinerary: [], inclusions: [], exclusions: [], notes: [], onlineBooking: true, prices: [],
 });
 
 export function PackageEditor({ initial, canEdit, cabs, locations }: { initial: AdminTaxiPackage | null; canEdit: boolean; cabs: CabOption[]; locations: { value: string; label: string }[] }) {
@@ -53,36 +61,32 @@ export function PackageEditor({ initial, canEdit, cabs, locations }: { initial: 
     >
       {({ isNew }) => (
         <>
-          <EditorSectionCard id="basics" title="Basics">
-            <Text path={["title"]} label="Title" wide />
-            {isNew ? <Text path={["slug"]} label="Address" wide placeholder="shillong-one-day-sightseeing" hint="The page becomes /taxi-packages/<this>/. It can't be changed later." /> : null}
-            <LongText path={["excerpt"]} label="Short description" rows={2} hint="For link previews." />
-            <NumberField path={["days"]} label="Days" />
+          <EditorSectionCard id="top" title="Top of the page" text="The big title and the Pickup / Drop chips under it.">
+            <Text path={["title"]} label="Title" wide hint="Also on the package's cards and in the breadcrumb." />
+            <Text path={["start"]} label="Pickup city" hint="The “Pickup” chip. Must be in a service area (Cab fares → Settings): its cabs are the ones booked." />
+            <Text path={["end"]} label="Drop city" hint="The “Drop” chip, and “Tour ends with drop at …” under the itinerary." />
+            <NumberField path={["days"]} label="Days" hint="With Nights, the badge in the booking box and on the cards, e.g. “2N / 3D”." />
             <NumberField path={["nights"]} label="Nights" />
-            <Text path={["start"]} label="Pickup city" hint="Must be in a service area." />
-            <Text path={["end"]} label="Drop city" />
-            <Choices path={["locations"]} label="Show under these locations" options={locations} hint="Add new locations in Cab fares → Settings." />
-            <Toggle path={["onlineBooking"]} label="Book online" hint="On: customers pay online with “Book now”. Off: the page only takes queries (“Send query”), for custom packages you quote by hand." />
-            <NumberField path={["sortOrder"]} label="Position in lists" optional hint="Smaller comes first. Empty keeps the current place." />
           </EditorSectionCard>
 
-          <EditorSectionCard id="prices" title="Prices">
-            <CabGrid path={["prices"]} cabs={cabs} label="Price per cab, for the whole trip" hint="Leave a row empty if that cab isn't offered. Publishing needs at least one price." columns={[{ name: "price", label: "Price", money: true }]} />
-          </EditorSectionCard>
-
-          <EditorSectionCard id="photos" title="Photos">
-            <PhotoField path={["cover"]} label="Cover photo" />
-            <List<string> path={["gallery"]} label="Gallery" hint="Empty shows the cover photo." addLabel="Add photo" make={() => ""} title={(src) => src.split("/").pop() || "New photo"}>
+          <EditorSectionCard id="photos" title="Photos" text="The photos under the title, in order.">
+            <List<string> path={["gallery"]} label="Photos" hint="Empty shows the cover photo." addLabel="Add photo" make={() => ""} title={(src) => src.split("/").pop() || "New photo"}>
               {(p) => <PhotoField path={p} />}
             </List>
+            <PhotoField path={["cover"]} label="Cover photo" hint="The photo on the package's cards and in link previews (WhatsApp, Facebook…). On this page only when there are no photos above." />
           </EditorSectionCard>
 
-          <EditorSectionCard id="about" title="About and places">
+          <EditorSectionCard id="prices" title="Booking box and prices" text="The box beside the text: a price per cab, the duration badge from the top of the page, and the button.">
+            <CabGrid path={["prices"]} cabs={cabs} label="Price per cab, for the whole trip" hint="Leave a row empty if that cab isn't offered. The cheapest is the “Starting from” price on the cards. With no price at all, the website shows “Price on request”." columns={[{ name: "price", label: "Price", money: true }]} />
+            <Toggle path={["onlineBooking"]} label="Book online" hint="On: customers pay online with “Book now”. Off: the page only takes queries (“Send query”), for custom packages you quote by hand." />
+          </EditorSectionCard>
+
+          <EditorSectionCard id="about" title="About this package">
             <Lines path={["about"]} label="About this package" paragraphs rows={7} />
-            <Lines path={["places"]} label="Places covered" rows={6} />
+            <Lines path={["places"]} label="Places covered" rows={6} hint="One per line. Shown as “Places covered: A › B › C” under the text, and on the cards." />
           </EditorSectionCard>
 
-          <EditorSectionCard id="days" title="Day plan">
+          <EditorSectionCard id="days" title="Itinerary" text="One fold-out per day (D1, D2…). The list ends with “Tour ends with drop at” the drop city.">
             <List<{ title: string; text: string }> path={["itinerary"]} label="Days" addLabel="Add day" make={() => ({ title: "", text: "" })} title={(d, i) => d.title || `Day ${i + 1}`}>
               {(p) => (
                 <>
@@ -93,9 +97,40 @@ export function PackageEditor({ initial, canEdit, cabs, locations }: { initial: 
             </List>
           </EditorSectionCard>
 
-          <EditorSectionCard id="included" title="What's included">
+          <EditorSectionCard id="included" title="Included / Not included" text="The two lists side by side.">
             <Lines path={["inclusions"]} label="Included" rows={6} />
             <Lines path={["exclusions"]} label="Not included" rows={6} />
+          </EditorSectionCard>
+
+          <EditorSectionCard id="note" title="Please note" text="Optional notes under Included / Not included. Each has a bold subheading and a short note.">
+            <List<{ heading: string; text: string }> path={["notes"]} label="Notes" addLabel="Add note" make={() => ({ heading: "", text: "" })} title={(n) => n.heading || "New note"}>
+              {(p) => (
+                <>
+                  <Text path={[...p, "heading"]} label="Subheading" wide hint="e.g. “Cabs”, “Timings”, “Entry tickets”." />
+                  <LongText path={[...p, "text"]} label="Note" rows={3} />
+                </>
+              )}
+            </List>
+          </EditorSectionCard>
+
+          <EditorSectionCard
+            id="lists"
+            title="Where it's listed"
+            text="Not on this page: where its card shows. The “More … packages” row at the bottom of this page shows the other packages of the same locations."
+          >
+            <Choices path={["locations"]} label="Show under these locations" options={locations} hint="On /taxi-packages/, in the booking box's Sightseeing search, in “More … packages”, and on the Cabs page of every destination whose places include the location. Add new locations in Cab fares → Settings." />
+            <NumberField path={["sortOrder"]} label="Position in lists" optional hint="Smaller comes first. Empty keeps the current place." />
+          </EditorSectionCard>
+
+          <EditorSectionCard id="settings" title="Address and link previews" text="Not shown on the page.">
+            {isNew ? (
+              <Text path={["slug"]} label="Address" wide placeholder="shillong-one-day-sightseeing" hint="The page becomes /taxi-packages/<this>/. It can't be changed later." />
+            ) : (
+              <p className="text-[0.9rem] text-moss sm:col-span-2">
+                Address: <span className="font-mono text-ink">{packagePath(initial?.slug ?? "")}</span> (fixed)
+              </p>
+            )}
+            <LongText path={["excerpt"]} label="Short description" rows={2} hint="What Google and link previews show under the title. About 160 characters." />
           </EditorSectionCard>
         </>
       )}

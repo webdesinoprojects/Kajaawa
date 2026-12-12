@@ -5,7 +5,7 @@
  * with its line of text); pointing at or tabbing to another opens that one.
  * The first is open to begin with.
  */
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import { useState } from "react";
 import type { Destination } from "@/content/destinations/schema";
 import { ArrowUpRightIcon } from "@/ui/icons";

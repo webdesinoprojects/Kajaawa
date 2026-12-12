@@ -102,7 +102,7 @@ export function ThingsBrowser({ name, experiences, themes }: Props) {
           <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 sm:gap-y-10 md:grid-cols-3 lg:grid-cols-4">
             {shown.map((l) => (
               <li key={l.id}>
-                <TourCard listing={l} gallery summary rowOnPhone sizes="(min-width: 1024px) 22vw, (min-width: 768px) 30vw, (min-width: 640px) 45vw, 34vw" />
+                <TourCard listing={l} gallery rowOnPhone sizes="(min-width: 1024px) 22vw, (min-width: 768px) 30vw, (min-width: 640px) 45vw, 34vw" />
               </li>
             ))}
           </ul>

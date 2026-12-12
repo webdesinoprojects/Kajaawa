@@ -34,7 +34,11 @@ import {
   saveCabSettingSchema,
   type AdminCabPageStatus,
 } from "../cab-pages-admin.schema";
-import type { AdminCabForm, AdminCabIndex, AdminCabPage, AdminCabPageRow, AdminCabSetting, CabPageLinkOptions } from "../cab-pages-admin.types";
+import type { AdminCabForm, AdminCabIndex, AdminCabPage, AdminCabPageRow, AdminCabSetting, CabBookingBox, CabPageLinkOptions } from "../cab-pages-admin.types";
+import { bookingBoxSchema } from "@/features/cab-booking/cab-fares-admin.schema";
+import { refreshFares } from "@/features/cab-booking/server/cab-fares-admin.shared";
+import { pagePrefillSchema } from "@/content/cab-booking/schema";
+import { Prisma as PrismaNS } from "@/generated/prisma/client";
 
 /**
  * Cab pages: what the website reads. Stored in PostgreSQL:
@@ -135,6 +139,8 @@ type StoredCabPage = {
   slug: string;
   status: string;
   content: unknown;
+  /** How the page's Cabs search form opens (`pagePrefillSchema`); null = as on /cars/. */
+  bookingPrefill: unknown;
   updatedByName: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -198,6 +204,7 @@ export async function createCabPage(user: SessionUser, raw: unknown): Promise<Ad
   const body = createCabPageSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const page = await checkPageForSave(body.data.page);
+  const box = readBookingBox(body.data.page);
   const { slug, ...content } = page;
   const db = getDb();
 
@@ -210,7 +217,15 @@ export async function createCabPage(user: SessionUser, raw: unknown): Promise<Ad
   let row;
   try {
     row = await db.cabPage.create({
-      data: { slug, status: "draft", content: asJson(content), title: content.title, updatedById: user.id, updatedByName: user.name },
+      data: {
+        slug,
+        status: "draft",
+        content: asJson(content),
+        title: content.title,
+        ...(box ? { bookingPrefill: box } : {}),
+        updatedById: user.id,
+        updatedByName: user.name,
+      },
     });
   } catch (error) {
     // slug is the only unique column a new cab page can clash on.
@@ -238,6 +253,10 @@ export async function saveCabPage(user: SessionUser, id: string, raw: unknown): 
   const before = await findById(id);
   // The address is fixed: whatever slug the body carries, the saved slug is kept.
   const content = withoutSlug(await checkPageForSave({ ...(body.data.page as object), slug: before.slug }));
+  // undefined: the body didn't send a booking box, so the saved one is kept.
+  const box = readBookingBox(body.data.page);
+  const boxBefore = boxOf(before);
+  const boxChanged = box !== undefined && JSON.stringify(box) !== JSON.stringify(boxBefore);
   const version = parseVersion(body.data.version);
 
   // Saved only if nobody saved since this version was read. No match → Prisma P2025.
@@ -245,16 +264,27 @@ export async function saveCabPage(user: SessionUser, id: string, raw: unknown): 
   try {
     row = await getDb().cabPage.update({
       where: { id: before.id, updatedAt: version },
-      data: { content: asJson(content), title: content.title, updatedById: user.id, updatedByName: user.name },
+      data: {
+        content: asJson(content),
+        title: content.title,
+        ...(boxChanged ? { bookingPrefill: box ?? PrismaNS.DbNull } : {}),
+        updatedById: user.id,
+        updatedByName: user.name,
+      },
     });
   } catch (error) {
     if (isPrismaError(error, PRISMA_ERRORS.notFound)) throw savedByOthers("cab page");
     throw error;
   }
 
-  const changes = contentChanges(before.content as Record<string, unknown>, content);
+  const changes = [
+    ...contentChanges(before.content as Record<string, unknown>, content),
+    ...(boxChanged ? contentChanges({ bookingBox: boxBefore } as Record<string, unknown>, { bookingBox: box } as Record<string, unknown>) : []),
+  ];
   if (changes.length) await recordAudit(user, { action: "cab_page.update", target: { type: "cab_page", id, label: content.title }, changes });
   if (before.status === "published") refreshPages();
+  // The booking box is part of the fare catalogue (its page settings), so that cache goes too.
+  if (boxChanged) refreshFares();
   return toAdmin(row);
 }
 
@@ -444,6 +474,28 @@ function toRow(p: StoredCabPage): AdminCabPageRow {
   };
 }
 
+/** The saved booking box, or null (none, or one that fails its check). */
+function boxOf(p: StoredCabPage): CabBookingBox | null {
+  const parsed = pagePrefillSchema.safeParse(p.bookingPrefill);
+  return parsed.success ? (parsed.data as CabBookingBox) : null;
+}
+
+/**
+ * The booking box the form sent with the page: undefined when it sent none (keep the
+ * saved one), null for "as on /cars/". Empty boxes are dropped. Errors are reported on
+ * the form's booking box fields.
+ */
+function readBookingBox(page: unknown): CabBookingBox | null | undefined {
+  if (!page || typeof page !== "object" || !("bookingBox" in page)) return undefined;
+  const raw = (page as { bookingBox: unknown }).bookingBox;
+  const clean = raw && typeof raw === "object" ? Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v !== "string" || v.trim() !== "")) : raw;
+  const parsed = bookingBoxSchema.safeParse(clean ?? null);
+  if (!parsed.success) {
+    throw ApiError.validation(Object.fromEntries(Object.entries(issueFields(parsed.error)).map(([k, v]) => [`bookingBox.${k}`, v])));
+  }
+  return (parsed.data as CabBookingBox | null) ?? null;
+}
+
 function toAdmin(p: StoredCabPage): AdminCabPage {
   // The editor gets the data even if it fails the check (e.g. hand-edited), so it can be fixed.
   const raw = { ...(p.content as object), slug: p.slug };
@@ -452,7 +504,7 @@ function toAdmin(p: StoredCabPage): AdminCabPage {
     id: p.id,
     slug: p.slug,
     status: statusOf(p.status),
-    page: parsed.success ? parsed.data : (raw as CabPage),
+    page: { ...(parsed.success ? parsed.data : (raw as CabPage)), bookingBox: boxOf(p) },
     // The "someone else saved first" check sends this back with the next save.
     version: p.updatedAt.toISOString(),
     createdAt: p.createdAt.toISOString(),

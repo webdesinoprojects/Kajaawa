@@ -5,8 +5,8 @@ const inr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 /** "₹24,600" — Indian digit grouping. */
 export const formatInr = (amount: number) => `₹${inr.format(Math.round(amount))}`;
 
-/** A price for display; a tour with no price yet shows "On request" instead of ₹0. */
-export const formatPrice = (amount: number) => (amount > 0 ? formatInr(amount) : "On request");
+/** A price for display; a tour with no price yet shows "Price on request" instead of ₹0. */
+export const formatPrice = (amount: number) => (amount > 0 ? formatInr(amount) : "Price on request");
 
 const monthYear = new Intl.DateTimeFormat("en-IN", { month: "short", year: "numeric", timeZone: "UTC" });
 
@@ -15,6 +15,6 @@ export const formatMonthYear = (iso: string) => (iso ? monthYear.format(new Date
 
 /** Percentage saved, rounded down so we never overstate a discount. */
 export const savingPercent = (price: number, compareAt?: number) =>
-  compareAt && compareAt > price ? Math.floor(((compareAt - price) / compareAt) * 100) : 0;
+  price > 0 && compareAt && compareAt > price ? Math.floor(((compareAt - price) / compareAt) * 100) : 0;
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

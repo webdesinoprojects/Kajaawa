@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
@@ -73,7 +73,8 @@ export default async function AttractionPage({ params }: PageProps<"/destination
   const placesHref = destinationSectionPath(slug, "attractions");
 
   // Tours and experiences whose route reaches this place.
-  const visiting = listings.filter((l) => l.route.some((r) => a.stops.includes(r)));
+  const stops = new Set(a.stops.map((s) => s.trim().toLowerCase()));
+  const visiting = listings.filter((l) => l.route.some((r) => stops.has(r.trim().toLowerCase())));
   // Other places: same area first, then the rest.
   const others = [...destination.attractions.filter((o) => o.slug !== a.slug && o.place === a.place), ...destination.attractions.filter((o) => o.slug !== a.slug && o.place !== a.place)];
 
@@ -204,8 +205,8 @@ export default async function AttractionPage({ params }: PageProps<"/destination
                 <span className="relative block aspect-square overflow-hidden rounded-xl bg-cloud">
                   <Image src={o.image.src} alt="" fill sizes="(min-width: 640px) 480px, 90vw" draggable={false} className="object-cover transition-[scale] duration-700 ease-out-expo group-hover:scale-[1.02]" />
                 </span>
-                <span className="font-display text-[1rem] font-semibold">{o.name}</span>
-                <span className="text-[0.85rem] text-mandarin">{o.place}</span>
+                <span className="line-clamp-2 min-h-[2lh] font-display text-[1rem] leading-snug font-semibold">{o.name}</span>
+                <span className="truncate text-[0.85rem] text-mandarin">{o.place}</span>
               </Link>
             ))}
           </Rail>

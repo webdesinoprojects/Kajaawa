@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import { packageFrom } from "@/features/cab-booking/server/fare-engine";
-import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { PackageCard } from "@/features/cab-booking/components/package-card";
+import { PackageSearchBar } from "@/features/cab-booking/components/package-search-bar";
 import { packagesHref } from "@/features/cab-booking/search";
 import { RippleTile } from "@/features/tours/components/tour-card";
 import { ArrowUpRightIcon } from "@/ui/icons";
+import { formatInr } from "@/features/experiences/format";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 
 export const metadata: Metadata = {
@@ -18,11 +19,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-/** Taxi packages of one location (the searched one, else the first) as a grid; the other locations as regions to tap. */
+/**
+ * "All locations": one card per place (only places with a package of the searched duration).
+ * A searched location: its packages, with the other locations as regions to tap.
+ */
 export default function TaxiPackagesPage({ searchParams }: PageProps<"/taxi-packages">) {
   return (
     <SiteShell section="/cars/" dockAction={null}>
-      <section aria-labelledby="pk-title" className="wrap flex flex-col gap-8 pt-[calc(var(--header-h)+1.5rem)] md:pt-[calc(var(--header-h)+3rem)]">
+      <section aria-labelledby="pk-title" className="wrap flex flex-col gap-4 pt-[calc(var(--header-h)+1rem)] md:pt-[calc(var(--header-h)+1.75rem)]">
         <nav aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-2 text-[0.85rem] text-moss">
             <li className="flex items-center gap-2">
@@ -36,11 +40,11 @@ export default function TaxiPackagesPage({ searchParams }: PageProps<"/taxi-pack
             </li>
           </ol>
         </nav>
-        <h1 id="pk-title" className="font-display text-[clamp(2.6rem,6.5vw,5.75rem)] leading-[0.92] font-bold tracking-[-0.045em]">
+        <h1 id="pk-title" className="font-display text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.02] font-bold tracking-[-0.03em]">
           Sightseeing taxi packages
         </h1>
       </section>
-      <Suspense fallback={<div className="wrap pt-8"><div className="h-56 animate-pulse rounded-2xl bg-cloud" /></div>}>
+      <Suspense fallback={<div className="wrap pt-5"><div className="h-16 animate-pulse rounded-xl bg-cloud" /></div>}>
         <Rows searchParams={searchParams} />
       </Suspense>
     </SiteShell>
@@ -60,13 +64,57 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
   const chosen = current && current.id === loc && days;
   const list = current ? packages.filter((p) => p.locations.includes(current.id) && (!chosen || p.days === days)) : [];
 
+  /** "All locations": every place that has a package of the chosen length (any length if none chosen). */
+  const everywhere = !loc;
+  const places = locations
+    .map((l) => ({ ...l, here: packages.filter((p) => p.locations.includes(l.id) && (!days || p.days === days)) }))
+    .filter((l) => l.here.length);
+  const locationLabel = loc ? (current?.name ?? "All locations") : "All locations";
+  const durationLabel = days ? `${days} Day${days > 1 ? "s" : ""}` : "Any duration";
+
   return (
     <>
-      <div className="wrap pt-8">
-        <SiteBookingBox initial={{ tab: "sightseeing", loc, days }} />
+      <div className="wrap pt-5">
+        <PackageSearchBar
+          locationLabel={locationLabel}
+          durationLabel={durationLabel}
+          box={{ config: fares.boxConfig(), initial: { tab: "sightseeing", loc, days } }}
+        />
       </div>
-      <div className="wrap flex flex-col gap-10 pt-16 pb-14 md:gap-12 md:pt-12 md:pb-18">
-        {current ? (
+      <div className="wrap flex flex-col gap-8 pt-8 pb-14 md:gap-10 md:pt-10 md:pb-18">
+        {everywhere ? (
+          <section id="pk-results" aria-labelledby="pk-results-title" className="flex scroll-mt-[calc(var(--header-h)+1.5rem)] flex-col gap-6 md:gap-8">
+            <div className="flex flex-col gap-1.5">
+              <h2 id="pk-results-title" className="font-display text-title font-bold tracking-[-0.03em]">
+                Choose where to go
+              </h2>
+              <p className="text-[0.95rem] text-moss">
+                {!places.length
+                  ? "No packages for that duration yet."
+                  : `Pick a place to see its ${days ? `${days} day ` : ""}sightseeing taxi packages.`}
+              </p>
+            </div>
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+              {places.map((l) => {
+                const prices = l.here.map(packageFrom).filter((price) => price > 0);
+                return (
+                  <li key={l.id}>
+                    <PlaceTile
+                      href={`${packagesHref(l.id, days || null)}#pk-results`}
+                      name={l.name}
+                      // The location's own photo (Admin → Cab fares → Settings), else its first package's cover.
+                      image={l.image || l.here.find((p) => p.cover)?.cover || null}
+                      count={l.here.length}
+                      from={prices.length ? Math.min(...prices) : 0}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null}
+
+        {!everywhere && current ? (
           <section id="pk-results" aria-labelledby="pk-results-title" className="flex scroll-mt-[calc(var(--header-h)+1.5rem)] flex-col gap-8">
             <h2 id="pk-results-title" className="font-display text-title font-bold tracking-[-0.03em]">
               {current.name} taxi packages
@@ -85,7 +133,7 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
           </section>
         ) : null}
 
-        {others.length ? (
+        {!everywhere && others.length ? (
           <section aria-labelledby="pk-regions" className="flex flex-col gap-6">
             <h2 id="pk-regions" className="font-display text-[1.5rem] font-bold tracking-[-0.02em] md:text-title">
               Taxi packages in other places
@@ -99,7 +147,7 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
                   <li key={l.id}>
                     <Link
                       href={`${packagesHref(l.id, null)}#pk-results`}
-                      className="group relative block aspect-[4/5] overflow-clip rounded-2xl bg-river sm:aspect-[3/4] lg:aspect-[4/5]"
+                      className="group relative block aspect-square overflow-clip rounded-xl bg-river"
                     >
                       {image ? (
                         <Image
@@ -134,5 +182,49 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
         ) : null}
       </div>
     </>
+  );
+}
+
+/** One place on the "All locations" view: its photo, how many packages, and the lowest price. */
+function PlaceTile({ href, name, image, count, from }: { href: string; name: string; image: string | null; count: number; from: number }) {
+  return (
+    <Link
+      href={href}
+      className="group relative flex aspect-[4/3] flex-col justify-end overflow-clip rounded-2xl bg-river text-fog transition-[translate,box-shadow] duration-500 ease-out-expo hover:-translate-y-1 hover:shadow-[0_22px_40px_-20px_rgb(8_44_41/0.65)] sm:aspect-[4/5]"
+    >
+      {image ? (
+        <Image
+          src={image}
+          alt=""
+          fill
+          sizes="(min-width: 1280px) 22vw, (min-width: 1024px) 30vw, (min-width: 640px) 46vw, 92vw"
+          className="object-cover transition-[scale] duration-[1.2s] ease-out-expo group-hover:scale-[1.05]"
+        />
+      ) : (
+        <RippleTile />
+      )}
+      <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-river-deep/95 via-river-deep/30 to-transparent" />
+      <span className="absolute top-3.5 left-3.5 rounded-full bg-fog/95 px-3 py-1 text-[0.8rem] font-medium text-ink">
+        {count} package{count === 1 ? "" : "s"}
+      </span>
+      <span className="relative flex flex-col gap-3 p-4 md:p-5">
+        <span className="font-display text-[1.6rem] leading-none font-bold tracking-[-0.025em]">{name}</span>
+        <span className="flex items-center justify-between gap-3 border-t border-fog/20 pt-3">
+          {from > 0 ? (
+            <span className="flex flex-col">
+              <span className="text-[0.72rem] text-fog/70">Starting from</span>
+              <span className="font-mono text-[1.1rem] font-semibold tabular-nums">
+                {formatInr(from)} <span className="font-sans text-[0.75rem] font-normal text-fog/70">per cab</span>
+              </span>
+            </span>
+          ) : (
+            <span className="text-[0.95rem] font-semibold">Price on request</span>
+          )}
+          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-mandarin text-ink transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+            <ArrowUpRightIcon />
+          </span>
+        </span>
+      </span>
+    </Link>
   );
 }

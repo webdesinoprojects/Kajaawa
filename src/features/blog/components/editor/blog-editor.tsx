@@ -1,12 +1,16 @@
 "use client";
 
-/** One blog post's edit form: title and card details, the article, suggested tours, SEO. */
+/**
+ * One blog post's edit form, in two tabs like the other forms: "Page content" in the
+ * order of the post (the top: title, cover photo, date and author; the article; the
+ * suggested tours) and "Settings" (address, the card's summary, search engines).
+ */
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { blogPostSchema, type BlogPost } from "@/content/blog/schema";
 import { blogPath } from "@/content/blog/slugs";
-import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
+import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { ConfirmProvider, useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { describedBy, FieldShell, fieldId, getAt, LongText, Optional, PhotoField, Text, useEditor } from "@/features/admin-shell/components/form-kit";
 import { dangerButton, errorBox, inputClass } from "@/features/admin-shell/components/ui";
@@ -19,11 +23,18 @@ import { BodyEditor } from "./body-editor";
 
 const API = `${ADMIN_API}/blog/`;
 
+const TABS: readonly EditorTab[] = [
+  { id: "page", label: "Page content", text: "Sections in the top-to-bottom order of the post.", href: blogPath },
+  { id: "settings", label: "Settings", text: "The address, the post's card on /blog/, and what search engines show." },
+];
+
 const SECTIONS: readonly EditorSection[] = [
-  { id: "basics", title: "Basics", roots: ["title", "slug", "summary", "cover", "author", "publishedOn"] },
-  { id: "article", title: "Article", roots: ["body"] },
-  { id: "tours", title: "Suggested tours", roots: ["tours"] },
-  { id: "seo", title: "Search engines", roots: ["seo"] },
+  { tab: "page", id: "top", title: "Top of the page", roots: ["title", "cover", "author", "publishedOn"] },
+  { tab: "page", id: "article", title: "Article", roots: ["body"] },
+  { tab: "page", id: "tours", title: "Suggested tours", roots: ["tours"] },
+  { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
+  { tab: "settings", id: "card", title: "Card on /blog/", roots: ["summary"] },
+  { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
 
 const NAMES: Record<string, string> = { cover: "Cover photo", author: "Author", publishedOn: "Date", body: "Article", tours: "Suggested tours", description: "Description" };
@@ -90,28 +101,21 @@ export function BlogEditor({
       blank={blank}
       check={check}
       canEdit={canEdit}
+      tabs={TABS}
       sections={SECTIONS}
       names={NAMES}
       beforeUnpublish={initial ? () => unpublishWarning(`${API}${initial.id}/links/`) : undefined}
     >
       {({ data, isNew }) => (
         <>
-          <EditorSectionCard id="basics" title="Basics">
+          <EditorSectionCard id="top" title="Top of the page" text="The title over the cover photo, and the line under it: “date · author · X min read”. The reading time is worked out from the article.">
             <Text path={["title"]} label="Title" wide hint="The big heading on the post and the title on its card." />
-            {isNew ? (
-              <Text path={["slug"]} label="Address" wide hint="The end of the page address: /blog/<this>/. Small letters, numbers and dashes. Can't be changed after adding." />
-            ) : (
-              <p className="text-[0.9rem] text-moss sm:col-span-2">
-                Address: <span className="font-mono break-all text-ink">/blog/{data.slug}/</span> (fixed)
-              </p>
-            )}
-            <LongText path={["summary"]} label="Short summary" rows={3} maxLength={500} hint="Shown on the post's card on /blog/." />
             <Optional path={["cover"]} label="Has a cover photo" make={() => ({ src: "", alt: "" })} nullable>
               <PhotoField path={["cover", "src"]} altPath={["cover", "alt"]} label="Cover photo" hint="Behind the title, on the card and in link previews." />
               <Text path={["cover", "alt"]} label="Description for screen readers" wide />
             </Optional>
-            <Text path={["author"]} label="Author" hint="The name shown on the post." />
             <DateField />
+            <Text path={["author"]} label="Author" hint="The name shown on the post." />
           </EditorSectionCard>
 
           <EditorSectionCard id="article" title="Article">
@@ -120,6 +124,20 @@ export function BlogEditor({
 
           <EditorSectionCard id="tours" title="Suggested tours" text="Shown under the post. With none chosen, the first tours of the tour list are shown.">
             <TourPicker path={["tours"]} tours={tours} />
+          </EditorSectionCard>
+
+          <EditorSectionCard id="address" title="Page address" text="Not shown on the post.">
+            {isNew ? (
+              <Text path={["slug"]} label="Address" wide hint="The end of the page address: /blog/<this>/. Small letters, numbers and dashes. Can't be changed after adding." />
+            ) : (
+              <p className="text-[0.9rem] text-moss sm:col-span-2">
+                Address: <span className="font-mono break-all text-ink">/blog/{data.slug}/</span> (fixed)
+              </p>
+            )}
+          </EditorSectionCard>
+
+          <EditorSectionCard id="card" title="Card on /blog/" text="Not shown on the post itself. The card also shows the title, cover photo and date from the Page content tab.">
+            <LongText path={["summary"]} label="Short summary" rows={3} maxLength={500} hint="The few lines on the post's card on /blog/. Also what search engines show when the Description below is empty." />
           </EditorSectionCard>
 
           <EditorSectionCard id="seo" title="Search engines" text="What Google and link previews show. Leave empty to use the title and the summary.">

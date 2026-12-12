@@ -93,6 +93,56 @@ const GROUPS: { id: string; label: string; kinds: SearchKind[]; empty: string }[
   { id: "guides", label: "Guides & blog", kinds: ["Guide", "Blog"], empty: "guides and articles" },
 ];
 const PREVIEW = 8; // how many to show before the visitor types
+const SEARCH_HINTS = [
+  "Search destinations…",
+  "Search cabs…",
+  "Search tours…",
+  "Search experiences…",
+  "Search attractions…",
+] as const;
+
+function SearchHintTicker() {
+  const rows = [...SEARCH_HINTS, SEARCH_HINTS[0]];
+  const [step, setStep] = useState(0);
+  const [instant, setInstant] = useState(false);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setInstant(false);
+      setStep((s) => (s >= SEARCH_HINTS.length ? 1 : s + 1));
+    }, 2400);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    if (step !== SEARCH_HINTS.length) return;
+    const t = window.setTimeout(() => {
+      setInstant(true);
+      setStep(0);
+    }, 550);
+    return () => window.clearTimeout(t);
+  }, [step]);
+
+  return (
+    <span aria-hidden="true" className="relative block h-6 min-w-0 flex-1 overflow-hidden text-[0.95rem] leading-6 text-moss/80">
+      <span
+        className="flex flex-col will-change-transform"
+        style={{
+          transform: `translate3d(0, -${step * 1.5}rem, 0)`,
+          transitionProperty: "transform",
+          transitionDuration: instant ? "0ms" : "500ms",
+          transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
+        }}
+      >
+        {rows.map((hint, i) => (
+          <span key={i} className="block h-6 shrink-0 truncate leading-6">
+            {hint}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
 
 export function SiteSearch({ variant = "icon" }: { variant?: "icon" | "bar" }) {
   const [open, setOpen] = useState(false);
@@ -121,7 +171,8 @@ export function SiteSearch({ variant = "icon" }: { variant?: "icon" | "bar" }) {
           className="group flex h-12 w-full min-w-0 cursor-pointer items-center gap-3 rounded-full border border-ink/15 bg-white/80 pr-1.5 pl-4 text-left shadow-[0_8px_24px_-14px_rgb(8_44_41/0.35)] transition-colors hover:border-river focus-visible:border-river"
         >
           <SearchIcon className="shrink-0 text-xl text-moss" />
-          <span className="min-w-0 flex-1 truncate text-[0.95rem] text-moss/80">Search destinations, tours, cabs…</span>
+          <span className="sr-only">Search destinations, tours, cabs</span>
+          <SearchHintTicker />
           <span className="grid h-9 shrink-0 place-items-center rounded-full bg-ink px-4 font-display text-[0.85rem] font-semibold text-fog transition-colors group-hover:bg-river">
             Search
           </span>

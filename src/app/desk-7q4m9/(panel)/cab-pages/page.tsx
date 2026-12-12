@@ -50,9 +50,8 @@ async function CabPageList({ searchParams }: { searchParams: Promise<Record<stri
         ) : null}
       </div>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+      <div className="mt-6">
         <SettingLink href={`${BASE}cars-page/`} title="The /cars/ page" text="Its title, search engine text and article." />
-        <SettingLink href={`${BASE}form/`} title="Booking form options" text="Pickup and drop places, times, vehicles: what a cab enquiry may choose." />
       </div>
 
       <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">

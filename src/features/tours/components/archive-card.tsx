@@ -1,7 +1,6 @@
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import type { TourListCard } from "../server/tours.service";
 import { ArrowRightIcon, ArrowUpRightIcon, ClockIcon } from "@/ui/icons";
-import { LEAF } from "@/ui/shape";
 import { includeIcon } from "./include-icons";
 import { EnquireLink } from "./enquire-link";
 import { RippleTile } from "./tour-card";
@@ -18,7 +17,7 @@ export function ArchiveCard({
 }) {
   return (
     <article className="group flex h-full flex-col">
-      <a href={href} tabIndex={-1} aria-hidden="true" className={`relative block aspect-[4/3] overflow-clip bg-river ${LEAF}`}>
+      <a href={href} tabIndex={-1} aria-hidden="true" className="relative block aspect-square overflow-clip rounded-xl bg-river">
         {card.image ? (
           <Image
             src={card.image}
@@ -39,7 +38,7 @@ export function ArchiveCard({
       </a>
 
       <div className="flex flex-1 flex-col gap-4 pt-5">
-        <h2 className="font-display text-[1.35rem] leading-[1.12] font-semibold tracking-[-0.01em]">
+        <h2 className="line-clamp-2 font-display sm:min-h-[2lh] text-[1.35rem] leading-[1.12] font-semibold tracking-[-0.01em]">
           <a href={href} className="decoration-mandarin decoration-2 underline-offset-4 hover:underline">
             {card.title}
           </a>
@@ -54,7 +53,9 @@ export function ArchiveCard({
             </span>
             <span>{card.price.unit}</span>
           </p>
-        ) : null}
+        ) : (
+          <p className="font-display text-[1.35rem] font-bold">Price on request</p>
+        )}
 
         {card.includes.length ? (
           <ul className="flex gap-2" aria-label="Package includes">

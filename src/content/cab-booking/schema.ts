@@ -78,6 +78,8 @@ const pkg = z.object({
   itinerary: z.array(z.object({ title: z.string(), text: z.string() })),
   inclusions: z.array(z.string()),
   exclusions: z.array(z.string()),
+  /** "Please note": a bold subheading ("Cabs") and a short note under it. */
+  notes: z.array(z.object({ heading: z.string(), text: z.string() })).default([]),
   /** Off: the page takes enquiries only (no "Book now"); for custom packages quoted by hand. */
   onlineBooking: z.boolean().default(true),
   /** Price per cab for the whole trip. */

@@ -9,7 +9,8 @@ import { z } from "zod";
 
 const image = z.object({ src: z.string().min(1), alt: z.string() });
 
-export const FACT_ICONS = ["cancel", "pay-later", "duration", "guide", "pickup", "confirm", "group", "hotel"] as const;
+/** The icons of the row under the photos. The last five are the tour cards' include icons (Breakfast, Camping…), so tours can show theirs. */
+export const FACT_ICONS = ["cancel", "pay-later", "duration", "guide", "pickup", "confirm", "group", "hotel", "breakfast", "camping", "sightseeing", "activities", "included"] as const;
 
 const stop = z.object({
   /** e.g. "09:00" — optional for flexible schedules. */
@@ -48,7 +49,8 @@ const priceOption = z.object({
     .object({ min: z.number().int().min(1), max: z.number().int().min(1) })
     .refine((g) => g.min <= g.max, { message: "“At least” can’t be more than “at most”." }),
   /** Price for one unit of this option, in INR. */
-  price: z.number().nonnegative(),
+  /** 0 or left empty = "Price on request". */
+  price: z.number().nonnegative().default(0),
   /** Optional "was" price for a discount display. */
   compareAt: z.number().nonnegative().optional(),
 });

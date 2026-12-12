@@ -5,7 +5,7 @@
  * Desktop with a fine pointer only, and never with reduced motion.
  * Images mount on the first hover so they cost nothing until then.
  */
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import { useEffect, useRef, useState } from "react";
 import { LEAF } from "@/ui/shape";
 

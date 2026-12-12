@@ -5,20 +5,22 @@
  * the page's own order (MOVE_PLAN.md 13.3). The order itself is fixed (decision 10.36).
  */
 import Link from "next/link";
+import { useState } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { homeSchema, type HomeSettings } from "@/content/settings/schema";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { FieldShell, fieldId, getAt, ImageFields, Lines, List, LongText, PhotoField, Row, Text, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { FieldShell, fieldId, getAt, ImageFields, List, LongText, PhotoField, Row, Text, textareaClass, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass } from "@/features/admin-shell/components/ui";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import { TourPicker } from "@/features/pages/components/editor/tour-picker";
 import type { AdminSetting, HomeOptions, LinkablePage } from "../settings-admin.types";
 
 const SECTIONS: readonly EditorSection[] = [
-  { id: "top", title: "Top of the page", roots: ["headline", "heroPhotos"] },
+  { id: "top", title: "Top of the page", roots: ["headline", "heroPhotos", "intro.0"] },
   { id: "intro", title: "Intro", roots: ["intro", "introPhotos"] },
   { id: "tours", title: "Tour rows", roots: ["tourRows"] },
   { id: "day", title: "Day tours", roots: ["dayTours"] },
+  { id: "find", title: "“Couldn't find” banner", roots: [] },
   { id: "guides", title: "Guide sections", roots: ["guideTitles"] },
   { id: "cards", title: "Page cards", roots: ["pageRows"] },
   { id: "cabs", title: "Cab services", roots: ["cabServices"] },
@@ -95,7 +97,7 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
             .
           </p>
 
-          <EditorSectionCard id="top" title="Top of the page" text="The big heading and the three photos beside it. The background film is fixed.">
+          <EditorSectionCard id="top" title="Top of the page" text="The big heading, the paragraph under it, and the three photos beside it. The background film is fixed.">
             <Row>
               {["Line 1", "Line 2 (indented)", "Line 3 (narrow)", "Line 4 (green)"].map((label, i) => (
                 <Text key={label} path={["headline", i]} label={label} maxLength={18} />
@@ -104,10 +106,12 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
             {["Large photo", "Small photo, left", "Small photo, right"].map((label, i) => (
               <ImageFields key={label} path={["heroPhotos", i]} label={label} />
             ))}
+            <LongText path={["intro", 0]} label="Paragraph under the heading" rows={3} maxLength={1000} />
           </EditorSectionCard>
 
-          <EditorSectionCard id="intro" title="Intro" text="The first paragraph sits under the big heading, the second is the large statement, the rest follow it.">
-            <Lines path={["intro"]} label="Paragraphs" paragraphs rows={14} />
+          <EditorSectionCard id="intro" title="Intro" text="The section under the top of the page: the large statement, the text after it, and two side photos.">
+            <LongText path={["intro", 1]} label="Large statement" rows={3} maxLength={1000} hint="The big sentence that opens this section." />
+            <MoreIntro />
             <ImageFields path={["introPhotos", 0]} label="Side photo, left" />
             <ImageFields path={["introPhotos", 1]} label="Side photo, right" />
           </EditorSectionCard>
@@ -127,6 +131,8 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
             <Text path={["dayTours", "title"]} label="Section title" wide />
             <TourPicker path={["dayTours", "tours"]} tours={options.tours} />
           </EditorSectionCard>
+
+          <EditorSectionCard id="find" title="“Couldn't find” banner" text="The dark banner “Couldn't find what you're looking for? Tell us your plan and we'll call you back.”, opening the enquiry form. Its text is fixed; nothing to edit." />
 
           <EditorSectionCard id="guides" title="Guide sections" text="These fill themselves: every published guide of that kind. Only the titles are edited.">
             <Text path={["guideTitles", "tourism"]} label="Tourism guides" wide />
@@ -178,5 +184,40 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
         </>
       )}
     </ContentEditor>
+  );
+}
+
+/**
+ * The intro paragraphs after the large statement (intro[2…]), typed with an empty line
+ * between paragraphs. The first two stay in their own boxes, so adding a paragraph here
+ * never moves the text under the heading or the statement.
+ */
+function MoreIntro() {
+  const { data, set, errors, disabled } = useEditor();
+  const intro = ((getAt(data, ["intro"]) as string[] | undefined) ?? []).slice();
+  const rest = intro.slice(2);
+  const toList = (text: string) => text.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
+  const joined = rest.join("\n\n");
+  const [text, setText] = useState(joined);
+  // Show what was typed unless the saved list changed underneath (e.g. after a reload).
+  const shown = toList(text).join("\n\n") === joined ? text : joined;
+  const id = fieldId(["intro", "more"]);
+  const error = Object.entries(errors).find(([k]) => /^intro\.([2-9]|1\d)$/.test(k))?.[1] ?? errors.intro;
+  const hint = "The paragraphs after the statement, beside the photos. Leave an empty line between paragraphs. Up to 10.";
+  return (
+    <FieldShell id={id} label="More text" hint={hint} error={error} wide>
+      <textarea
+        id={id}
+        rows={8}
+        value={shown}
+        disabled={disabled}
+        onChange={(e) => {
+          setText(e.target.value);
+          set(["intro"], [intro[0] ?? "", intro[1] ?? "", ...toList(e.target.value)]);
+        }}
+        aria-invalid={Boolean(error)}
+        className={textareaClass(Boolean(error))}
+      />
+    </FieldShell>
   );
 }

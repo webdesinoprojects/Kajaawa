@@ -43,7 +43,9 @@ type Props = {
   children: React.ReactNode;
 };
 
-export function PackageBooking({ slug, title, badge, start, options, settings, onlineBooking = true, children }: Props) {
+export function PackageBooking({ slug, title, badge, start, options, settings, onlineBooking: allowed = true, children }: Props) {
+  // With no price there is nothing to book online, only to ask about.
+  const onlineBooking = allowed && options.length > 0;
   const [picked, setPicked] = useState(options[0]?.vehicle.id ?? "");
   const [dialog, setDialog] = useState<null | "book" | "custom">(null);
   const opt = options.find((o) => o.vehicle.id === picked) ?? options[0];
@@ -109,7 +111,7 @@ export function PackageBooking({ slug, title, badge, start, options, settings, o
               ) : null}
             </>
           ) : (
-            <p className="text-fog/80">Price on request. Tap Customize Package and we will send you a quote.</p>
+            <p className="text-fog/80">Price on request. Send us your query and we will send you a quote.</p>
           )}
           <button
             type="button"

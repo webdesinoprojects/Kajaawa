@@ -3,19 +3,7 @@
  * key facts, overview + highlights, what's included, good to know, FAQ.
  */
 import type { Experience } from "@/content/experiences/schema";
-import {
-  BedIcon,
-  CalendarCheckIcon,
-  CarIcon,
-  CheckIcon,
-  ClockIcon,
-  CrossIcon,
-  FlagIcon,
-  PinIcon,
-  ShieldCheckIcon,
-  UsersIcon,
-  WalletIcon,
-} from "@/ui/icons";
+import { BedIcon, BinocularsIcon, CalendarCheckIcon, CarIcon, CheckIcon, ClockIcon, CrossIcon, CupIcon, FlagIcon, PaddleIcon, PinIcon, ShieldCheckIcon, TentIcon, UsersIcon, WalletIcon } from "@/ui/icons";
 import { ReadMore } from "./read-more";
 
 const FACT_ICON = {
@@ -27,6 +15,11 @@ const FACT_ICON = {
   confirm: ShieldCheckIcon,
   group: UsersIcon,
   hotel: BedIcon,
+  breakfast: CupIcon,
+  camping: TentIcon,
+  sightseeing: BinocularsIcon,
+  activities: PaddleIcon,
+  included: CheckIcon,
 } as const;
 
 /** One horizontal, swipeable row of short facts right under the photos. */

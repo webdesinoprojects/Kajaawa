@@ -62,6 +62,7 @@ async function SuggestedTours({ slugs }: { slugs: string[] }) {
               image: card.image,
               ...(card.duration && { duration: card.duration }),
               ...(card.price && { price: card.price.amount, priceLabel: card.price.label, priceUnit: card.price.unit }),
+              priceOnRequest: !card.price,
             }}
           />
         ))}

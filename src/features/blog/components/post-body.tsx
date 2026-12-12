@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import type { BlogCell, BlogDoc, BlogInline, BlogNode } from "@/content/blog/schema";
 import { resolveSitePath } from "@/content/routes";
 import { tourSlugFromHref } from "@/content/tours/slugs";
@@ -113,6 +113,7 @@ function Node({ node, context, nested }: { node: BlogNode; context: Context; nes
                 image: card.image,
                 ...(card.duration && { duration: card.duration }),
                 ...(card.price && { price: card.price.amount, priceLabel: card.price.label, priceUnit: card.price.unit }),
+              priceOnRequest: !card.price,
               }}
             />
           </div>

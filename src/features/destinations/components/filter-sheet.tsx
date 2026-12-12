@@ -110,7 +110,7 @@ export function FilterGroups({
 }) {
   return (
     <>
-      <Group title="Themes" options={themes} picked={values.themes} onToggle={(id) => onToggle("themes", id)} />
+      {themes.length ? <Group title="Themes" options={themes} picked={values.themes} onToggle={(id) => onToggle("themes", id)} /> : null}
       <Group title="Duration" options={durations} picked={values.durations} onToggle={(id) => onToggle("durations", id)} last />
     </>
   );

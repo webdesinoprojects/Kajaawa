@@ -139,9 +139,10 @@ export const taxiPackageSchema = z.object({
   itinerary: z.array(z.object({ title: text(200), text: optionalText(3000) })).max(60),
   inclusions: z.array(text(300)).max(40),
   exclusions: z.array(text(300)).max(40),
+  notes: z.array(z.object({ heading: text(100), text: text(1000) })).max(20).default([]),
   /** Off: the page takes queries only (no "Book now"). */
   onlineBooking: z.boolean().default(true),
-  /** A draft may have none; publishing needs at least one. */
+  /** None is allowed: the website then shows "Price on request". */
   prices: onePerCab(z.object({ vehicle: cabKey, price: money })),
   sortOrder,
 });

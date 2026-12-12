@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { BlurImage as Image } from "@/ui/blur-image";
 import { getHomeSettings } from "@/features/settings/server/settings.service";
 import { LEAF } from "@/ui/shape";
 import { IntroDetails } from "./intro-details";
