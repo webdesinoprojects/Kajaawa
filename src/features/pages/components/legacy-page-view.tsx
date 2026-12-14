@@ -20,6 +20,8 @@ import { RippleTile, TourCard } from "@/features/tours/components/tour-card";
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon, ClockIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
 import { Rail } from "@/ui/rail";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { PhotoCaption } from "@/ui/photo-text";
 
 /**
  * A page copied from the old site (location guides, tour-package lists, taxi pages,
@@ -37,6 +39,7 @@ export async function LegacyPageView({ page: original }: { page: LegacyPage }) {
   const faqs = page.blocks.flatMap((b) => (b.type === "faq" ? b.items : []));
 
   return (
+    <PhotoTextScope data={page}>
     <SiteShell section={isCab ? "/cars/" : "/tours/"} dockAction={isCab ? null : undefined} taxiLinks>
       <PageHero
         title={titleBlock?.text ?? null}
@@ -53,6 +56,7 @@ export async function LegacyPageView({ page: original }: { page: LegacyPage }) {
 
       <JsonLd data={await pageStructuredData({ path: page.url, title: titleBlock?.text ?? null, fallbackTitle: page.seo.title, faqs })} />
     </SiteShell>
+    </PhotoTextScope>
   );
 }
 
@@ -234,7 +238,7 @@ export function BlockView({ block, index }: { block: PageBlock; index: number })
           <div className="relative aspect-[16/10] overflow-clip rounded-xl bg-river">
             <Image src={block.src} alt={block.alt} fill sizes="(min-width: 760px) 736px, 100vw" className="object-cover" />
           </div>
-          {block.caption ? <figcaption className="text-[0.88rem] text-moss">{block.caption}</figcaption> : null}
+          <PhotoCaption src={block.src} caption={block.caption} className="text-[0.88rem] text-moss" />
         </figure>
       );
     case "faq":

@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Paragliding-Unsplash-1-kaga.jpg"
   },
   "title": "Paragliding in Nongjrong",
+  "labels": ["recommended"],
+  "destinations": ["meghalaya"],
+  "themes": ["adventure", "views"],
+  "showOn": "both",
+  "card": {
+    "image": "/media/home/Paragliding-Unsplash-1-kaga.jpg",
+    "rating": {
+      "count": 136,
+      "average": 4.9
+    },
+    "includes": []
+  },
   "duration": {
     "label": "Duration",
     "value": "30 Mins"

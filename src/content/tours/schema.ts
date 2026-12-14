@@ -212,6 +212,20 @@ export const tourSchema = z.preprocess(
         ),
       })
       .nullable(),
+    /** Label ids (Admin → Labels): "popular", "recommended"… Put the tour in destination sections and badges on its cards. */
+    labels: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(50).default([]),
+    /**
+     * Where this tour shows (decided 14 Dec 2026): the destinations (by address) whose Tours
+     * page lists it, and its themes (ids from Admin → Themes) for their filter chips. A
+     * theme deleted from the list is ignored here, as with labels.
+     */
+    destinations: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(50).default([]),
+    themes: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(30).default([]),
+    /**
+     * Which page of each ticked destination lists it: its Tours page, its Things to do page,
+     * or both (user's decision, 14 Dec 2026). A new tour starts on the Tours page.
+     */
+    showOn: z.enum(["tours", "things", "both"]).default("tours"),
     /** The enquiry form on the page. */
     enquiry: z.object({ formTitle: z.string().max(200), adultsMax: travellerMax, childrenMax: travellerMax }),
     /**

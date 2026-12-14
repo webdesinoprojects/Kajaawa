@@ -14,6 +14,9 @@ import { ArrowRightIcon, StarIcon } from "@/ui/icons";
 import { HeroStage } from "./hero-stage";
 
 export type HubStats = {
+  /** What the numbers count: the destination's tours, or the things to do on its Things to do page. */
+  kind: "tours" | "things";
+  /** How many tours (or things to do). */
   tours: number;
   rating: number;
   reviews: number;
@@ -34,6 +37,7 @@ export function DestinationHero({
   current,
   tabs,
   title,
+  tagline,
   cta = "Browse all tours",
   intro,
   summary = true,
@@ -49,6 +53,8 @@ export function DestinationHero({
   tabs?: React.ReactNode;
   /** Page title (the h1) when it is not just the destination's name, e.g. "Things to do in Meghalaya". */
   title?: string;
+  /** The line under the title (defaults to the destination's own). */
+  tagline?: string;
   /** Label of the main button (it goes to `toursHref`). */
   cta?: string;
   /** Intro paragraphs under the numbers (defaults to the destination's own). */
@@ -106,7 +112,7 @@ export function DestinationHero({
             </h1>
 
             <p className="hero-fade max-w-[34ch] font-display text-[clamp(1.1rem,1.7vw,1.5rem)] leading-[1.3] font-medium text-fog/90 [--delay:520ms]">
-              {hero.tagline}
+              {tagline || hero.tagline}
             </p>
 
             <div className="hero-fade flex flex-wrap items-center gap-3 [--delay:680ms]">
@@ -167,6 +173,7 @@ export function HeroSummary({
   className?: string;
 }) {
   const { hero } = destination;
+  const things = stats.kind === "things";
   const days =
     stats.minDays === stats.maxDays
       ? `${stats.maxDays} days`
@@ -175,8 +182,8 @@ export function HeroSummary({
     <div className={`wrap grid gap-12 lg:grid-cols-12 lg:gap-10 ${className}`}>
       {/* The hub in numbers. */}
       <dl className="grid grid-cols-2 gap-x-6 gap-y-8 self-start lg:col-span-5">
-        <Stat value={String(stats.tours)} label="tours to choose from" />
-        {/* No rated tours yet: no rating, rather than "0.0". */}
+        <Stat value={String(stats.tours)} label={things ? "things to do to choose from" : "tours to choose from"} />
+        {/* Nothing rated yet (tours or experiences): no rating, rather than "0.0". */}
         {stats.reviews ? (
           <Stat
             value={
@@ -185,10 +192,10 @@ export function HeroSummary({
                 <StarIcon className="text-[0.55em] text-mandarin" />
               </span>
             }
-            label={`from ${stats.reviews.toLocaleString("en-IN")} reviews`}
+            label={`from ${stats.reviews.toLocaleString("en-IN")} ratings`}
           />
         ) : null}
-        <Stat value={days} label="from a few hours to a full loop" />
+        <Stat value={days} label={things ? "from a few hours to a few days" : "from a few hours to a full loop"} />
         <Stat
           value={formatPrice(stats.fromPrice)}
           label={stats.fromPrice > 0 ? `lowest price, ${stats.fromUnit}` : "ask us for a quote"}

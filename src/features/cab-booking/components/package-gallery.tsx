@@ -27,7 +27,7 @@ function mosaicTileClass(index: number, count: number): string {
 export function PackageGallery({ title, photos }: { title: string; photos: string[] }) {
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
-  const items: GalleryPhoto[] = photos.map((src, i) => ({ src, alt: i === 0 ? title : "" }));
+  const items: GalleryPhoto[] = photos.map((src) => ({ src, alt: "" }));
   const shown = items.slice(0, 5);
   const count = shown.length;
 
@@ -57,6 +57,7 @@ export function PackageGallery({ title, photos }: { title: string; photos: strin
             <Image
               src={photo.src}
               alt={photo.alt}
+              altFallback={i === 0 ? title : undefined}
               fill
               fetchPriority={i === 0 ? "high" : "auto"}
               sizes={i === 0 && count > 1 ? "(min-width: 768px) 50vw, 100vw" : count <= 1 ? "100vw" : "25vw"}

@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Shillong-Peak-1-kaga.jpg"
   },
   "title": "6 Days Captivating Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/Shillong-Peak-1-kaga.jpg",
+    "route": "Shillong (2N) Cherrapunjee (2N) Shnongpdeng(1N)",
+    "rating": {
+      "count": 31,
+      "average": 4.7
+    },
+    "summary": "Root bridges, cosy jungles for rare animals, and pitch dark caves are all found in Meghalaya, which is surrounded by lush mountains, purest rivers, and magnificent sceneries. Meghalaya represents a culture that is both natural and gifted. This paradise has it all panoramic views of the Himalayas, foggy hills, moss and orchid plants, root bridges, terraced slopes, valleys, many lakes, tumbling waterfalls, sacred forests, and dingy, exciting caverns. This tour wrap offers you the superficial display of Meghalaya with the appealing escapes of the lakes, hill tops, valleys, forests, amazing vegetation and fauna that is untrodden.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "6 Days / 5 Nights"

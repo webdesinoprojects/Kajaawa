@@ -7,6 +7,19 @@
     "ogImage": "/media/tours/Wards-lake-1-kaga.jpg"
   },
   "title": "6 Days Magical Meghalaya Tour",
+  "labels": ["popular"],
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/Wards-lake-1-kaga.jpg",
+    "route": "Shillong(2N) Shnongpdeng(1N) Cherrapunji(2N)",
+    "rating": {
+      "count": 225,
+      "average": 4.7
+    },
+    "summary": "Enjoy the most with our Magical Meghalaya Trip. Meghalaya is the centre of attraction for most tourists. People from all over the world come to Meghalaya to explore its beautiful locations and make thousands of delightful memories. Shillong is the capital of Meghalaya, also very famous for its culture and beautiful places like Ward’s Lake, Shillong Golf Course, Lady Hydari Park, etc. Many tourists love to trek to see the amazing Double Decker Root Bridge which is in Cherrapunji, we will explore Meghalaya's best places in this tour package.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "6 Days / 5 Nights"

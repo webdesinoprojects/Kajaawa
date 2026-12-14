@@ -6,7 +6,6 @@ import { BlurImage as Image } from "@/ui/blur-image";
 import Link from "next/link";
 import type { TaxiPackage } from "@/content/cab-booking/schema";
 import { formatInr } from "@/features/experiences/format";
-import { EnquireLink } from "@/features/tours/components/enquire-link";
 import { ArrowRightIcon, ClockIcon } from "@/ui/icons";
 import { packagePath } from "../search";
 
@@ -30,12 +29,8 @@ export function PackageCard({ pkg, from, sizes = "(min-width: 640px) 280px, 46vw
           {durationBadge(pkg)}
         </span>
         {from <= 0 ? (
-          <div className="mt-auto flex flex-col gap-2 pt-2">
+          <div className="mt-auto pt-2">
             <span className="font-display text-[1.05rem] font-semibold">Price on request</span>
-            <EnquireLink title={pkg.title} className="relative z-10 inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-mandarin px-4 py-2 font-display text-[0.9rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px">
-              Send query
-              <ArrowRightIcon />
-            </EnquireLink>
           </div>
         ) : (
         <div className="mt-auto flex items-end justify-between gap-3 pt-2">

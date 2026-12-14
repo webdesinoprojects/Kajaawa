@@ -65,6 +65,55 @@ export function quote(pkg: ExperiencePackage, selection: Selection): Quote {
   };
 }
 
+/* ------------------------------------------------------- Adults and children */
+
+/**
+ * The prices the booking form's Adults and Children boxes use in a per-person package:
+ * the options set to Adult / Child in the admin, else the ones whose label says so. No
+ * adult price: the first option. No child price: children pay the adult price.
+ */
+export function guestOptions(pkg: ExperiencePackage): { adult: PriceOption; child: PriceOption } {
+  const find = (who: "adult" | "child", words: RegExp) => pkg.priceOptions.find((o) => o.who === who) ?? pkg.priceOptions.find((o) => !o.who && words.test(o.label));
+  const adult = find("adult", /adult/i) ?? pkg.priceOptions[0]!;
+  const child = find("child", /child|kid/i) ?? adult;
+  return { adult, child };
+}
+
+/** The selection for this many adults and children: a group size, or a count per price. */
+export function guestSelection(pkg: ExperiencePackage, adults: number, children: number): Selection {
+  if (pkg.pricingMode === "group") return { mode: "group", travellers: adults + children };
+  const { adult, child } = guestOptions(pkg);
+  const counts: Record<string, number> = { [adult.id]: adults };
+  counts[child.id] = (counts[child.id] ?? 0) + children;
+  return { mode: "per-unit", counts };
+}
+
+/** Adults and children in a selection made on the page (to fill in the booking form). */
+export function guestsOf(pkg: ExperiencePackage, selection: Selection): { adults: number; children: number } {
+  if (selection.mode === "group") return { adults: selection.travellers, children: 0 };
+  const { adult, child } = guestOptions(pkg);
+  const children = child.id === adult.id ? 0 : (selection.counts[child.id] ?? 0);
+  const adults = pkg.priceOptions.reduce((sum, o) => (o.id === child.id && child.id !== adult.id ? sum : sum + (selection.counts[o.id] ?? 0) * o.guests.min), 0);
+  return { adults, children };
+}
+
+/**
+ * What's wrong with this many travellers for the package, or null. Group packages: the
+ * total must fit one of its group sizes. Per-person: up to PER_UNIT_MAX of each.
+ */
+export function guestProblem(pkg: ExperiencePackage, adults: number, children: number): { field: "adults" | "children"; message: string } | null {
+  if (pkg.pricingMode === "group") {
+    const { min, max } = groupRange(pkg);
+    const people = adults + children;
+    if (people < min) return { field: "adults", message: `This package is for at least ${min} people.` };
+    if (people > max || !optionFor(pkg, people)?.price) return { field: "adults", message: `For ${people} people we send a quote. Please send us an enquiry.` };
+    return null;
+  }
+  if (adults > PER_UNIT_MAX) return { field: "adults", message: `Up to ${PER_UNIT_MAX} adults online. For a bigger group, please call us.` };
+  if (children > PER_UNIT_MAX) return { field: "children", message: `Up to ${PER_UNIT_MAX} children online. For a bigger group, please call us.` };
+  return null;
+}
+
 /* ------------------------------------------------------- Cards and "from" price */
 
 export type FromPrice = { price: number; compareAt?: number; unit: "per person" | "per group" };
@@ -92,7 +141,6 @@ export function toCard(experience: Experience): ExperienceCard {
     location: experience.location,
     duration: experience.duration,
     rating: experience.rating,
-    badge: experience.badge,
     image: experience.gallery[0]!,
     fromPrice: price,
     fromUnit: unit,

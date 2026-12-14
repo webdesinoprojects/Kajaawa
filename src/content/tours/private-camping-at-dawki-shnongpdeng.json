@@ -7,6 +7,16 @@
     "ogImage": "/media/home/Shnongpdeng-1-kaga.jpg"
   },
   "title": "Private Camping at Dawki, Shnongpdeng",
+  "destinations": ["meghalaya"],
+  "themes": ["camping"],
+  "card": {
+    "image": "/media/home/Shnongpdeng-1-kaga.jpg",
+    "rating": {
+      "count": 26,
+      "average": 4.9
+    },
+    "includes": ["Breakfast", "Camping", "Activities"]
+  },
   "duration": {
     "label": "Duration",
     "value": "2 Days / 1 Night"

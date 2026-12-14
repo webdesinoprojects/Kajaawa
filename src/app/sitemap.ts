@@ -1,13 +1,16 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
 import { servedPaths } from "@/content/served-paths";
-import { listLiveTourSlugs } from "@/features/tours/server/tours.service";
-import { listLiveCabSlugs } from "@/features/cabs/server/cab-pages.service";
-import { listLivePagePaths } from "@/features/pages/server/pages.service";
+import { getTour, listLiveTourSlugs } from "@/features/tours/server/tours.service";
+import { getCabIndexPage, getCabPage, listLiveCabSlugs } from "@/features/cabs/server/cab-pages.service";
+import { getPage, listLivePagePaths } from "@/features/pages/server/pages.service";
 import { cabPath } from "@/content/cabs/slugs";
 import { tourPath } from "@/content/tours/slugs";
 import { blogPath } from "@/content/blog/slugs";
-import { listLiveBlogSlugs } from "@/features/blog/server/blog.service";
+import { getLegacyPage } from "@/content/pages";
+import { getBlogPost, listLiveBlogSlugs } from "@/features/blog/server/blog.service";
+import { photoUrlsIn } from "@/features/media/server/photo-text";
+import { getHomeSettings } from "@/features/settings/server/settings.service";
 
 /**
  * /sitemap.xml: every page the old site listed, at the same URLs. The old Yoast
@@ -16,6 +19,10 @@ import { listLiveBlogSlugs } from "@/features/blog/server/blog.service";
  * search and taxi packages) are left out. Tours, cab pages and the old-site pages
  * that moved into the database (the package lists) come from the database: every
  * published one is listed.
+ *
+ * Image sitemap: each page lists its own photos (`<image:image>`), so search engines find
+ * them even where they load late. List pages (/tours/, /blog/…) list none: their photos
+ * belong to the pages they link to.
  */
 const NOT_INDEXED = /^\/(destinations|experiences|cab-search|taxi-packages)\//;
 
@@ -45,8 +52,44 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch (error) {
     console.error("[sitemap] Could not read blog posts:", error);
   }
-  return [...servedPaths, ...tours, ...cabs, ...pages, ...posts]
-    .filter((path) => !NOT_INDEXED.test(path))
-    .sort()
-    .map((path) => ({ url: `${siteConfig.url}${path}` }));
+  const paths = [...new Set([...servedPaths, ...tours, ...cabs, ...pages, ...posts])].filter((path) => !NOT_INDEXED.test(path)).sort();
+  const images = await Promise.all(paths.map(photosOf));
+  return paths.map((path, i) => ({ url: `${siteConfig.url}${path}`, ...(images[i]!.length && { images: images[i] }) }));
 }
+
+/** Photos listed per page: the main ones, plenty for search engines. */
+const MAX_PHOTOS = 20;
+const LIST_PAGES = /^\/(tours|blog)\/(page\/\d+\/)?$/;
+
+/** A page's own photos as full addresses; none if it can't be read (the page is still listed). */
+async function photosOf(path: string): Promise<string[]> {
+  try {
+    const content = await contentOf(path);
+    return photoUrlsIn(content)
+      .slice(0, MAX_PHOTOS)
+      .map((src) => new URL(src, siteConfig.url).href);
+  } catch (error) {
+    console.error(`[sitemap] Could not read the photos of ${path}:`, error);
+    return [];
+  }
+}
+
+/** What a page shows, read the way the page itself reads it. */
+async function contentOf(path: string): Promise<unknown> {
+  if (path === "/") {
+    const home = await getHomeSettings();
+    return [home.heroPhotos, home.introPhotos];
+  }
+  if (LIST_PAGES.test(path)) return null;
+  if (path === "/cars/") return getCabIndexPage();
+  if (tourMatch(path)) return getTour(tourMatch(path)!);
+  if (cabMatch(path)) return getCabPage(cabMatch(path)!);
+  if (blogMatch(path)) return getBlogPost(blogMatch(path)!);
+  // Old-site pages: from their JSON file while their kind hasn't moved, else from the database (as app/[page]).
+  return (await getLegacyPage(path)) ?? (await getPage(path));
+}
+
+const slugIn = (pattern: RegExp) => (path: string) => pattern.exec(path)?.[1] ?? null;
+const tourMatch = slugIn(/^\/tours\/(?!page\/)([^/]+)\/$/);
+const cabMatch = slugIn(/^\/cars\/([^/]+)\/$/);
+const blogMatch = slugIn(/^\/blog\/([^/]+)\/$/);

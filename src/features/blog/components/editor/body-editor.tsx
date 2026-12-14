@@ -171,7 +171,7 @@ function Toolbar({ editor, tours }: { editor: Editor; tours: readonly Option[] }
       </div>
 
       <div className="flex flex-wrap items-start gap-2">
-        <PhotoButtons onPick={(photo) => run().insertContent({ type: "image", attrs: { src: photo.url, alt: photo.alt, caption: "" } }).run()} />
+        <PhotoButtons onPick={(photo) => run().insertContent({ type: "image", attrs: { src: photo.url, alt: "", caption: "" } }).run()} />
         <select
           aria-label="Add a tour card"
           value=""

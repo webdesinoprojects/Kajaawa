@@ -53,6 +53,11 @@ const priceOption = z.object({
   price: z.number().nonnegative().default(0),
   /** Optional "was" price for a discount display. */
   compareAt: z.number().nonnegative().optional(),
+  /**
+   * Per-person packages: whose price this is, so the booking form's Adults and Children
+   * boxes know what to charge. Left empty: worked out from the label ("Adult…", "Child…").
+   */
+  who: z.enum(["adult", "child"]).optional(),
 });
 export type PriceOption = z.infer<typeof priceOption>;
 
@@ -117,8 +122,24 @@ export const experienceSchema = z.object({
   seo: z.object({ title: z.string().min(1), description: z.string().min(1) }),
   location: z.object({ name: z.string(), region: z.string(), href: z.string().optional() }),
   categories: z.array(z.string()).default([]),
-  /** Ribbon on the title, e.g. "Top rated". */
-  badge: z.string().optional(),
+  /**
+   * Label ids (Admin → Labels): "popular", "recommended", "top-rated"… They put the
+   * experience in destination sections, and a label with its badge on shows on its cards
+   * (this replaced the free-text badge).
+   */
+  labels: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(50).default([]),
+  /**
+   * Where this experience shows (decided 14 Dec 2026): the destinations (by address) whose
+   * Things to do page lists it, and its themes (ids from Admin → Themes) for their filter
+   * chips. A theme deleted from the list is ignored here, as with labels.
+   */
+  destinations: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(50).default([]),
+  themes: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(30).default([]),
+  /**
+   * Which page of each ticked destination lists it: its Tours page, its Things to do page,
+   * or both (user's decision, 14 Dec 2026). A new experience starts on the Things to do page.
+   */
+  showOn: z.enum(["tours", "things", "both"]).default("things"),
   duration: z.object({ type: z.enum(["multi", "day", "hourly"]), label: z.string().min(1) }),
   rating: z.object({
     average: z.number().min(0).max(5),
@@ -148,7 +169,9 @@ export const experienceSchema = z.object({
 export type Experience = z.infer<typeof experienceSchema>;
 
 /** What listing cards need. */
-export type ExperienceCard = Pick<Experience, "slug" | "title" | "location" | "duration" | "rating" | "badge"> & {
+export type ExperienceCard = Pick<Experience, "slug" | "title" | "location" | "duration" | "rating"> & {
+  /** The first of its labels with a badge (Admin → Labels), if any. */
+  badge?: string;
   image: Experience["gallery"][number];
   fromPrice: number;
   fromUnit: "per person" | "per group";

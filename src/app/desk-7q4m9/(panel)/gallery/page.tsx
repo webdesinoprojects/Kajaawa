@@ -40,7 +40,7 @@ async function Gallery({ searchParams }: { searchParams: Promise<Record<string, 
 
       <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <StatusTabs basePath={BASE} tabs={TABS} current={query.status} counts={list.counts} q={query.q} defaultStatus={DEFAULT_STATUS} />
-        <SearchBox basePath={BASE} status={query.status} q={query.q} defaultStatus={DEFAULT_STATUS} placeholder="Name or description" />
+        <SearchBox basePath={BASE} status={query.status} q={query.q} defaultStatus={DEFAULT_STATUS} placeholder="Name, description or title" />
       </div>
 
       <div className="mt-6">
@@ -77,6 +77,7 @@ function Grid({ items }: { items: AdminMedia[] }) {
                 {/* An old-site photo may be used by pages still built from files, so "Not used" is only said of uploads. */}
                 {m.usedCount ? `Used in ${m.usedCount === 1 ? "1 place" : `${m.usedCount} places`}` : m.kind === "old_site" ? "Old site photo" : "Not used"}
               </span>
+              {!m.alt ? <span className="mt-0.5 block text-[0.78rem] font-medium text-alert">No description</span> : null}
             </span>
           </Link>
         </li>

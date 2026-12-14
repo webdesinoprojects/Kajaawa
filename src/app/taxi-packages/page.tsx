@@ -11,6 +11,7 @@ import { RippleTile } from "@/features/tours/components/tour-card";
 import { ArrowUpRightIcon } from "@/ui/icons";
 import { formatInr } from "@/features/experiences/format";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 export const metadata: Metadata = {
   title: "Sightseeing Taxi Packages in Meghalaya & Assam",
@@ -73,6 +74,7 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
   const durationLabel = days ? `${days} Day${days > 1 ? "s" : ""}` : "Any duration";
 
   return (
+    <PhotoTextScope data={[list, places]}>
     <>
       <div className="wrap pt-5">
         <PackageSearchBar
@@ -182,6 +184,7 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
         ) : null}
       </div>
     </>
+    </PhotoTextScope>
   );
 }
 

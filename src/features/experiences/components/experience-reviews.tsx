@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * Reviews: overall score, per-aspect bars, star distribution, and the list,
- * newest first. One tidy stacked list on every screen: the first few, then "Show more"
+ * Reviews: the typed overall score (the one rating shown everywhere), the typed
+ * per-aspect bars, and the list, newest first. Nothing here is counted from the list,
+ * so the numbers never disagree with the hero and the cards. One tidy stacked list on every screen: the first few, then "Show more"
  * adds the next ones right under the last one shown (the page doesn't jump).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -27,7 +28,6 @@ export function ExperienceReviews({ rating, reviews }: { rating: Experience["rat
     el.focus({ preventScroll: true });
   }, [shown]);
   const sorted = useMemo(() => [...reviews].sort((a, b) => b.date.localeCompare(a.date)), [reviews]);
-  const distribution = [5, 4, 3, 2, 1].map((stars) => ({ stars, count: reviews.filter((r) => r.rating === stars).length }));
 
   if (!reviews.length && !rating.count) return null;
 
@@ -43,7 +43,7 @@ export function ExperienceReviews({ rating, reviews }: { rating: Experience["rat
             <span className="font-display text-[clamp(3.5rem,7vw,5.5rem)] leading-[0.85] font-bold tracking-[-0.04em] tabular-nums">{rating.average.toFixed(1)}</span>
             <span className="flex flex-col gap-1.5 pb-1">
               <RatingStars value={rating.average} className="text-[1.1rem]" />
-              <span className="text-[0.9rem] text-moss">{plural(rating.count, "review", "reviews")}</span>
+              <span className="text-[0.9rem] text-moss">{plural(rating.count, "rating", "ratings")}</span>
             </span>
           </div>
 
@@ -61,20 +61,6 @@ export function ExperienceReviews({ rating, reviews }: { rating: Experience["rat
                 </div>
               ))}
             </dl>
-          ) : null}
-
-          {reviews.length > 2 ? (
-            <ul aria-label="Reviews by star rating" className="flex flex-col gap-1.5">
-              {distribution.map((d) => (
-                <li key={d.stars} className="grid grid-cols-[2.5rem_1fr_2rem] items-center gap-3 font-mono text-[0.75rem] text-moss tabular-nums">
-                  <span>{d.stars} ★</span>
-                  <span aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-ink/10">
-                    <span className="block h-full rounded-full bg-mandarin" style={{ width: `${reviews.length ? (d.count / reviews.length) * 100 : 0}%` }} />
-                  </span>
-                  <span className="text-right">{d.count}</span>
-                </li>
-              ))}
-            </ul>
           ) : null}
         </div>
 

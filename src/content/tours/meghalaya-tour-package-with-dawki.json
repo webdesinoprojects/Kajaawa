@@ -7,6 +7,19 @@
     "ogImage": "/media/tours/Dawki-River-6.jpg"
   },
   "title": "Meghalaya Tour Package with Dawki",
+  "labels": ["popular"],
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/Dawki-River-6.jpg",
+    "route": "Shillong (1N) Cherrapunji (1N)",
+    "rating": {
+      "count": 69,
+      "average": 4.8
+    },
+    "summary": "Witness the breathtaking beauty of Meghalaya with this 3-Day Meghalaya tour package with Dawki. Explore the best of Shillong and Cherrapunji, and enjoy the crystal-clear river boating, serene waterfalls, caves, living root bridges and spanning green landscapes. This tour package allows visitors to dive into the charm of Meghalaya.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "3 Days / 2 Nights"

@@ -9,6 +9,7 @@ import { getHomeSettings } from "@/features/settings/server/settings.service";
 import { ArrowUpRightIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
 import { RippleTile } from "@/features/tours/components/tour-card";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 /**
  * The three guide sections, from the database (MOVE_PLAN.md 13.3): every published page
@@ -49,6 +50,7 @@ export async function DestinationsSection() {
   const groups: DestinationGroup[] = [...(await guideGroups(guideTitles)), ...rows];
 
   return (
+    <PhotoTextScope data={groups}>
     <section aria-label="Destinations" className="flex flex-col gap-12 py-14 md:gap-16 md:py-18">
       {groups.map((group, g) => (
         <Rail key={group.title} label={group.title} heading={{ id: `dest-group-${g}`, title: group.title }}>
@@ -74,5 +76,6 @@ export async function DestinationsSection() {
         </Rail>
       ))}
     </section>
+    </PhotoTextScope>
   );
 }

@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Shillong-Peak-1-kaga.jpg"
   },
   "title": "7 Days Kaziranga Meghalaya Wildlife Trip",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/Shillong-Peak-1-kaga.jpg",
+    "route": "Shillong (3N) Kaziranga (2N) Guwahati (1N)",
+    "rating": {
+      "count": 38,
+      "average": 4.6
+    },
+    "summary": "A honeymoon package designed specifically for couples looking to freshen up in the midst of nature while exploring India's farthest reaches. Northeast India, with its rolling hills and valleys, waterfalls, culture, traditions, and life celebrations, is an adventure hunt for explorers.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "7 Days / 6 Nights"

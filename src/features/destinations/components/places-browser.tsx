@@ -11,6 +11,7 @@ import { useRef, useState } from "react";
 import { BlurImage as Image } from "@/ui/blur-image";
 import type { Destination } from "@/content/destinations/schema";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, CrossIcon } from "@/ui/icons";
+import { PhotoDots } from "./photo-dots";
 
 const PAGE = 32;
 
@@ -140,11 +141,7 @@ function PlaceCard({ place, number, href }: { place: Destination["attractions"][
         {photos.length > 1 ? (
           <>
             <span className="absolute inset-x-0 bottom-3 z-20 flex justify-center gap-1.5">
-              {photos.map((p, i) => (
-                <button key={p.src} type="button" aria-label={`Photo ${i + 1} of ${photos.length}`} aria-pressed={i === index} onClick={() => go(i)} className="grid size-4 cursor-pointer place-items-center">
-                  <span className={`block rounded-full bg-fog transition-all duration-300 ${i === index ? "h-1.5 w-4" : "size-1.5 opacity-60"}`} />
-                </button>
-              ))}
+              <PhotoDots count={photos.length} index={index} onGo={go} />
             </span>
             <span className="pointer-events-none absolute inset-x-2.5 top-1/2 z-20 hidden -translate-y-1/2 justify-between opacity-0 transition-opacity duration-300 group-hover/card:opacity-100 md:flex">
               <button type="button" aria-label="Previous photo" onClick={() => go(index - 1)} className="pointer-events-auto grid size-8 cursor-pointer place-items-center rounded-full bg-fog/90 text-ink backdrop-blur transition-colors hover:bg-fog">

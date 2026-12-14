@@ -7,6 +7,18 @@
     "ogImage": null
   },
   "title": "Snorkeling in Dawki, Shnongpdeng Meghalaya",
+  "labels": ["recommended"],
+  "destinations": ["meghalaya"],
+  "themes": ["adventure", "water"],
+  "showOn": "both",
+  "card": {
+    "image": null,
+    "rating": {
+      "count": 184,
+      "average": 4.7
+    },
+    "includes": []
+  },
   "duration": {
     "label": "Duration",
     "value": "1 hr"

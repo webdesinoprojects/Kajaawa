@@ -67,8 +67,8 @@ export const createPackageBookingSchema = z.object({
 export type CreatePackageBooking = z.infer<typeof createPackageBookingSchema>;
 
 /**
- * An experience (`kind: "experience"`): which experience and package, the picker's
- * selection, the date. Paid in full online (decided 9 Dec 2026); no stock (no daily limit).
+ * An experience (`kind: "experience"`): which experience and package, the adults and
+ * children (as a tour booking), the date. Paid in full online (decided 9 Dec 2026); no stock (no daily limit).
  */
 export const createExperienceBookingSchema = z.object({
   kind: z.literal("experience"),
@@ -76,10 +76,9 @@ export const createExperienceBookingSchema = z.object({
   experience: z.string().trim().min(1).max(120),
   /** The package's id inside the experience. */
   package: z.string().trim().min(1).max(120),
-  selection: z.discriminatedUnion("mode", [
-    z.object({ mode: z.literal("group"), travellers: z.number().int().min(1).max(500) }),
-    z.object({ mode: z.literal("per-unit"), counts: z.record(z.string().max(120), z.number().int().min(0).max(100)) }),
-  ]),
+  /** The same boxes as a tour booking; the server turns them into the package's price. */
+  adults: z.number({ error: "Enter the number of adults." }).int().min(1, "At least 1 adult.").max(100),
+  children: z.number({ error: "Enter the number of children." }).int().min(0).max(100),
   date,
   customer: z.object({
     name: common.customer.shape.name,

@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Laitlum-Canyons1-kaga.jpg"
   },
   "title": "Laitlum Shillong Tour Package",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/Laitlum-Canyons1-kaga.jpg",
+    "route": "Shillong(3N)",
+    "rating": {
+      "count": 59,
+      "average": 4.9
+    },
+    "summary": "This 4 Days 3 Nights Shillong Tour Package will be full of fun, offering you the chance to enjoy the beautiful sunrise at Nongjrong Village and the stunning sunset at Laitlum Canyons. Apart from this, you will tour the amazing places of Shillong and explore the local tribal culture.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "4 Days / 3 Nights"

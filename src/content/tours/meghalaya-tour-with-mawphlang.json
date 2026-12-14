@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Nartiang-Monoliths-1-kaga.jpg"
   },
   "title": "Meghalaya Tour with Mawphlang",
+  "destinations": ["meghalaya"],
+  "themes": ["culture", "family"],
+  "card": {
+    "image": "/media/tours/Nartiang-Monoliths-1-kaga.jpg",
+    "route": "Shillong(2N)",
+    "rating": {
+      "count": 153,
+      "average": 4.8
+    },
+    "summary": "The Sacred Forests and many magnificent sights will be seen as part of this Shillong Travel Package. You will visit Mawphlang Sacred Village as well as the Khasi Heritage Village, which displays the people's traditional and tribal manner. See the beautiful Krang Suri Falls in Nartiang Village. You may also engage in adventure sports of Meghalaya such as kayaking and swimming. In this Shillong trip, make the most of your time.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "3 Days / 2 Nights"

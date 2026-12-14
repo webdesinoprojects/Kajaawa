@@ -12,6 +12,7 @@ import { Rail } from "@/ui/rail";
 import { formatBlogDate } from "../format";
 import { readingMinutes } from "../server/blog.service";
 import { PostBody } from "./post-body";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 /** Suggested tours shown when a post names none. */
 const DEFAULT_TOURS = 6;
@@ -19,6 +20,7 @@ const DEFAULT_TOURS = 6;
 /** One blog post: cover, title, date and author, the article, then suggested tours. */
 export async function BlogPostView({ post, notice }: { post: BlogPost; /** A line pinned over the page (the draft preview). */ notice?: string }) {
   return (
+    <PhotoTextScope data={post}>
     <SiteShell section="/blog/">
       {notice ? (
         <p role="status" className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-[0.85rem] font-medium whitespace-nowrap text-fog shadow-lg sm:bottom-6">
@@ -40,6 +42,7 @@ export async function BlogPostView({ post, notice }: { post: BlogPost; /** A lin
       <SuggestedTours slugs={post.tours} />
       {notice ? null : <JsonLd data={structuredData(post)} />}
     </SiteShell>
+    </PhotoTextScope>
   );
 }
 
@@ -49,6 +52,7 @@ async function SuggestedTours({ slugs }: { slugs: string[] }) {
   const cards = chosen.length ? chosen : all.slice(0, DEFAULT_TOURS);
   if (!cards.length) return null;
   return (
+    <PhotoTextScope data={all}>
     <div className="pb-10 md:pb-12">
       <Rail label="Suggested Tour Packages" heading={{ id: "suggested-tours", title: "Suggested Tour Packages" }}>
         {cards.map((card) => (
@@ -68,6 +72,7 @@ async function SuggestedTours({ slugs }: { slugs: string[] }) {
         ))}
       </Rail>
     </div>
+    </PhotoTextScope>
   );
 }
 

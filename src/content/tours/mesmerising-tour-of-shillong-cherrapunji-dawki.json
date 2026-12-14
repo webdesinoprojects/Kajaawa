@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Lady-Hydari-Park-1-kaga.jpg"
   },
   "title": "Mesmerising Tour of Shillong, Cherrapunji and Dawki",
+  "destinations": ["meghalaya"],
+  "themes": ["waterfalls", "family"],
+  "card": {
+    "image": "/media/tours/Lady-Hydari-Park-1-kaga.jpg",
+    "route": "Shillong(2N) Cherrapunji(2N) Mawlynnong(1N)",
+    "rating": {
+      "count": 233,
+      "average": 4.9
+    },
+    "summary": "On the first day of your tour of Shillong Cherrapunji and Dawki you will be visiting the splendid lake of Meghalaya, the Umiam Lake. Go for a full day excursion to Cherrapunji and also trek the wonderful Double Decker Root Bridge. Explore villages like Mawlynnong and Mawphlang during your tour.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "6 Days / 5 Nights"

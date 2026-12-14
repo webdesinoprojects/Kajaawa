@@ -7,6 +7,18 @@
     "ogImage": "/media/home/dawki-river-6-kaga.jpg"
   },
   "title": "Mesmerizing Assam and Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/dawki-river-6-kaga.jpg",
+    "route": "Shillong (2N) Cherrapunji (1N) Guwahati (2N) +1 More",
+    "rating": {
+      "count": 224,
+      "average": 4.6
+    },
+    "summary": "Wonderful package for wonderful people. This is the best opportunity to visit the two of the most popular states of Northeast together. Meghalaya being the abode of clouds literally keeps up to its name. Its mesmerizing scenic beauties are enough to prove why tourists love to visit this place. Assam on the other hand, is heritage wise considered to be one of the richest among all.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "7 Days / 6 Nights"

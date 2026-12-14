@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Nohkalikai-Falls-1-.jpg"
   },
   "title": "6 Days Majestic Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/Nohkalikai-Falls-1-.jpg",
+    "route": "Shillong(2N) Cherrapunji(2N) Mawlynnong(1N)",
+    "rating": {
+      "count": 52,
+      "average": 4.7
+    },
+    "summary": "In this majestic Meghalaya tour, you will be having lots of fun-filled moments and sightseeing in the stunning locations of Meghalaya. Visit the very famous man-made Umiam Lake which you will encounter en route to Shillong. You will also visit the prominent sites of Shillong city. Sightseeing the beautiful waterfalls and caves in Cherrapunji will make your tour even better. Trek to see the majestic looking Double Decker Bridge in Cherrapunji and visit the cleanest village in Asia. You will also be visiting the Umngot River in Dawki where you can enjoy boating. At the end of this tour, you will be visiting the Mawphlang village to see the sacred groves and various flora species.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "6 Days / 5 Nights"

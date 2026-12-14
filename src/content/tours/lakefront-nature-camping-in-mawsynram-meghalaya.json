@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Lakefront-Nature-Camping-in-Mawsynram-1-kaga.jpg"
   },
   "title": "Lakefront Nature Camping in Mawsynram, Meghalaya",
+  "destinations": ["meghalaya"],
+  "themes": ["camping"],
+  "card": {
+    "image": "/media/tours/Lakefront-Nature-Camping-in-Mawsynram-1-kaga.jpg",
+    "route": "Mawsynram (1N)",
+    "rating": {
+      "count": 163,
+      "average": 4.5
+    },
+    "summary": "Enjoy Lakefront Nature Camping in Mawsynram, Meghalaya at best price. This well-equipped campground is tucked comfortably in a beautiful green environment surrounded by deep forests, spectacular mountains, caverns, and a clean lake at the fore.Enjoy your holiday in the dome tents and cottage tents, which provide standard facilities such as restrooms, air mattresses, and camping mats. Hiking, kayaking, fishing, swimming, and caving are some of the activities available at the campsite. This campground is located in Mawsynram's Phlang Mawsyrpat Village.",
+    "includes": ["Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "2 Days / 1 Night"

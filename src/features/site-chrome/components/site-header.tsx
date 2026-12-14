@@ -9,8 +9,8 @@ const DESTINATIONS_HOME = "/destinations/";
 export function SiteHeader({ section }: { section: string }) {
   const { nav, brand } = home;
   // The old site's menu (Home, Tours, Cabs) plus Destinations after Home, which opens
-  // the list of destinations (app/destinations/page.tsx), and Blog at the end (decision 10.12:
-  // taken out again if the client disagrees).
+  // the list of destinations (app/destinations/page.tsx). Blog is in the footer, not here
+  // (client decision, 14 Dec 2026).
   //
   // The link is a fixed address. The header must not read the database: it is in
   // every page's shared shell, so cached data here would make every page with an address
@@ -18,7 +18,7 @@ export function SiteHeader({ section }: { section: string }) {
   // which fails (500).
   const [first, ...rest] = nav;
   const destinations = { label: "Destinations", href: DESTINATIONS_HOME };
-  const items = [first, destinations, ...rest, { label: "Blog", href: "/blog/" }];
+  const items = [first, destinations, ...rest];
 
   return (
     <HeaderShell>
@@ -31,10 +31,8 @@ export function SiteHeader({ section }: { section: string }) {
           <ul className="flex items-center md:gap-6">
             {items.map((item) => (
               // Phones and small tablets (under 768px): the logo is the way home, so "Home" is
-              // left out to fit the row. Under 480px there is no room for "Blog" next to the
-              // account button either (decided 10 Dec 2026); search and the footer still find it.
-              // Widths measured with the account button: every step fits from 320px up.
-              <li key={item.href} className={item === first ? "max-md:hidden" : item.href === "/blog/" ? "max-[479px]:hidden" : undefined}>
+              // left out to fit the row.
+              <li key={item.href} className={item === first ? "max-md:hidden" : undefined}>
                 <a
                   href={resolveSitePath(item.href)}
                   aria-current={item.href === section || (item === destinations && section.startsWith("/destinations/")) ? (section === "/" ? "page" : "true") : undefined}

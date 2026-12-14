@@ -7,6 +7,16 @@
     "ogImage": "/media/home/Shnongpdeng-1-kaga.jpg"
   },
   "title": "Awesome Shillong Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/Shnongpdeng-1-kaga.jpg",
+    "rating": {
+      "count": 40,
+      "average": 4.8
+    },
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "7 Days / 6 Nights"

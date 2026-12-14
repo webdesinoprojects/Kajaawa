@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Mawlynnong-Village-3-kaga.jpg"
   },
   "title": "Splendid 4 Days 3 Nights Assam Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/Mawlynnong-Village-3-kaga.jpg",
+    "route": "Shillong(2N) Chandubi (1N)",
+    "rating": {
+      "count": 76,
+      "average": 4.8
+    },
+    "summary": "Book this Meghalaya Tour with Assam and explore the treasures of Northeast. This Splendid Assam and Meghalaya Tour is of 4 days during which you will experience nature at its best.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "4 Days / 3 Nights"

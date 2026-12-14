@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const SETTING_KEYS = { home: "home", toursIndex: "tours.index", site: "site" } as const;
+export const SETTING_KEYS = { home: "home", toursIndex: "tours.index", site: "site", labels: "labels", themes: "themes" } as const;
 
 const photoSrc = z
   .string()

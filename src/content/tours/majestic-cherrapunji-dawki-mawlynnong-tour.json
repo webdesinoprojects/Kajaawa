@@ -7,6 +7,19 @@
     "ogImage": "/media/tours/Seven-sister-falls-1-kaga.jpg"
   },
   "title": "Majestic Cherrapunji Dawki Mawlynnong Tour",
+  "labels": ["popular"],
+  "destinations": ["meghalaya"],
+  "themes": ["waterfalls", "culture", "family"],
+  "card": {
+    "image": "/media/tours/Seven-sister-falls-1-kaga.jpg",
+    "route": "Shillong(2N) Cherrapunji(2N) Shnongpdeng(1N) +1 More",
+    "rating": {
+      "count": 176,
+      "average": 4.7
+    },
+    "summary": "This 7-day Meghalaya tour is ideal for individuals who enjoy visiting new areas and natural wonders. Shillong, Meghalaya's capital, has numerous beautiful and magnificent tourist attractions, including Ward's Lake, Lady Hydari Park, Shillong Golf Course, and the Don Bosco Museum, which reflect the local culture. You'll be seeing Cherrapunji, the world's wettest spot, with its beautiful waterfalls and tunnels. Trek to Nongriat to view the amazing Double Decker Root Bridge and the lush nature surrounding it. In Dawki, see the Indo-Bangladesh Border and the Umngot River, where you may swim. Enjoy boating on the crystal clear water, which allows you to view the riverbed. Visit Mawlynnong, Asia's cleanest hamlet, and see the incredible Balancing Rock and Living Root Bridge. Visit Jowai, which is known for its gorgeous waterfalls such as Krang Suri Falls, Tyrshi Falls, and the Nartiang Monoliths Garden. Enjoy a boat cruise on the Brahmaputra River in Guwahati.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "7 Days / 6 Nights"

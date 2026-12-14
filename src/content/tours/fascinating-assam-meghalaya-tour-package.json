@@ -7,6 +7,18 @@
     "ogImage": "/media/home/dawki-river-4-kaga.jpg"
   },
   "title": "Fascinating Assam Meghalaya Tour Package",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/dawki-river-4-kaga.jpg",
+    "route": "Shillong (2N) Shnongpdeng (1N) Kaziranga (2N)",
+    "rating": {
+      "count": 28,
+      "average": 4.7
+    },
+    "summary": "The tour to these beautiful states of northeast India is the best part. Meghalaya also known as the abode of clouds offers a tremendous number of tourist sights to visit. Stretching from the huge lavish green mountains to the big waterfalls falling majestically from a certain height, every single phenomena here is breathtaking. Also the historic state of Assam is not less. Here you can find great institutes to visit and unique parks and world renowned Natural Wild Life Park Of Kaziranga, Assam endowed with nature and many more.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "6 Days / 5 Nights"

@@ -20,7 +20,7 @@ export function CabCard({ cab, tall = false }: { cab: HubCabCard; tall?: boolean
   return (
     <article className={tall ? "group/card relative flex h-full flex-col gap-4" : ARTICLE}>
       <div className={tall ? "relative aspect-square overflow-hidden rounded-xl bg-cloud" : PHOTO}>
-        <Image src={cab.image.src} alt={cab.image.alt} fill sizes={tall ? RAIL_SIZES : SIZES} className="object-cover transition-transform duration-[1.2s] ease-out-expo group-hover/card:scale-[1.04]" />
+        <Image src={cab.image.src} alt={cab.image.alt} altFallback={cab.title} fill sizes={tall ? RAIL_SIZES : SIZES} className="object-cover transition-transform duration-[1.2s] ease-out-expo group-hover/card:scale-[1.04]" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:gap-2">
         <h3 className={TITLE}>

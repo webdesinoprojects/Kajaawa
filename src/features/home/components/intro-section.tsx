@@ -2,6 +2,7 @@ import { BlurImage as Image } from "@/ui/blur-image";
 import { getHomeSettings } from "@/features/settings/server/settings.service";
 import { LEAF } from "@/ui/shape";
 import { IntroDetails } from "./intro-details";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 export async function IntroSection() {
   // The first intro paragraph opens the hero; the rest live here, with two photos as quiet depth beside them.
@@ -9,6 +10,7 @@ export async function IntroSection() {
   const [, statement, ...details] = intro;
 
   return (
+    <PhotoTextScope data={introPhotos}>
     <section aria-label="About Kajaawa" className="py-14 md:py-20">
       <div className="wrap grid gap-10 md:grid-cols-12">
         <p
@@ -36,5 +38,6 @@ export async function IntroSection() {
         <IntroDetails paragraphs={details} />
       </div>
     </section>
+    </PhotoTextScope>
   );
 }

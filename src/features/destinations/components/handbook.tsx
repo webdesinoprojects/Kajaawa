@@ -13,7 +13,7 @@ import { ArrowLeftIcon, ArrowRightIcon, ClockIcon } from "@/ui/icons";
 
 type Guide = Destination["guides"][number];
 
-export function Handbook({ name, guides }: { name: string; guides: Guide[] }) {
+export function Handbook({ name, guides, title }: { name: string; guides: Guide[]; title?: string }) {
   const [index, setIndex] = useState(0);
   const story = guides[index];
   if (!story) return null;
@@ -22,7 +22,7 @@ export function Handbook({ name, guides }: { name: string; guides: Guide[] }) {
   return (
     <section id="handbook" aria-labelledby="handbook-title" className="wrap scroll-mt-28 md:scroll-mt-36 flex flex-col gap-10 pt-14 md:pt-18">
       <h2 id="handbook-title" className="font-display text-title font-bold tracking-[-0.03em]">
-        {name} handbook
+        {title ?? `${name} handbook`}
       </h2>
 
       <div className="grid gap-6 rounded-2xl bg-river-deep p-4 text-fog sm:p-6 md:grid-cols-12 md:items-center md:gap-10 md:p-10">

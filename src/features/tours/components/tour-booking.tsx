@@ -16,6 +16,7 @@ import { useRef, useState } from "react";
 import { forgetCustomer } from "@/features/account/account-client";
 import { BookingEmail, useBookingAccount, VERIFY_FIRST } from "@/features/account/components/booking-email";
 import { TOUR_PART_PERCENT } from "@/features/bookings/bookings.schema";
+import { checkGuests, guestCount, GuestFields, useGuests } from "@/features/bookings/components/guest-fields";
 import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
 import { partAmount } from "@/features/cab-booking/rules";
 import { Drawer, DRAWER_BODY } from "@/features/cab-booking/components/drawer";
@@ -61,15 +62,16 @@ function Form({ pick }: { pick: TourPick }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [adults, setAdults] = useState(2);
-  const [children, setChildren] = useState(0);
+  const guests = useGuests({ adults: 2, children: 0 });
   const submissionId = useRef(newSubmissionId());
   const formRef = useRef<HTMLFormElement>(null);
   const account = useBookingAccount(formRef);
   // From tomorrow, up to a year ahead (India time); the server checks the same.
   const range = bookableRange(1, 1);
 
-  const people = Math.max(adults, 0) + Math.max(children, 0);
+  const adults = guestCount(guests.adults);
+  const children = guestCount(guests.children);
+  const people = adults + children;
   const total = pick.amount * people;
   const advance = people > 0 ? partAmount(total, TOUR_PART_PERCENT) : 0;
 
@@ -85,10 +87,7 @@ function Form({ pick }: { pick: TourPick }) {
         const get = (k: string) => String(f.get(k) ?? "").trim();
         const next: Record<string, string> = {};
         if (!/^\d{4}-\d{2}-\d{2}$/.test(get("date")) || get("date") < range.from) next.date = "Please choose a start date from tomorrow.";
-        if (!Number.isInteger(adults) || adults < 1) next.adults = "At least 1 adult.";
-        else if (pick.adultsMax != null && adults > pick.adultsMax) next.adults = `Up to ${pick.adultsMax} adults online. For a bigger group, please call us.`;
-        if (!Number.isInteger(children) || children < 0) next.children = "Enter 0 or more.";
-        else if (pick.childrenMax != null && children > pick.childrenMax) next.children = `Up to ${pick.childrenMax} children online. For a bigger group, please call us.`;
+        Object.assign(next, checkGuests(guests, { adults: pick.adultsMax, children: pick.childrenMax }));
         if (!get("name")) next.name = "Please enter your name.";
         if (!/^(\+?91)?[6-9]\d{9}$/.test(get("phone").replace(/[\s-]/g, ""))) next.phone = "Please enter a valid 10-digit mobile number.";
         if (!account.customer) next.email = VERIFY_FIRST;
@@ -132,8 +131,7 @@ function Form({ pick }: { pick: TourPick }) {
           </span>
         </div>
         <Field label="Start date" name="date" type="date" min={range.from} max={range.to} required wide error={errors.date} />
-        <Field label="Adults" name="adults" type="number" inputMode="numeric" min={1} max={pick.adultsMax ?? undefined} value={Number.isNaN(adults) ? "" : adults} onChange={(e) => setAdults(e.currentTarget.valueAsNumber)} required error={errors.adults} />
-        <Field label="Children" name="children" type="number" inputMode="numeric" min={0} max={pick.childrenMax ?? undefined} value={Number.isNaN(children) ? "" : children} onChange={(e) => setChildren(e.currentTarget.valueAsNumber)} error={errors.children} />
+        <GuestFields idPrefix="tb" guests={guests} max={{ adults: pick.adultsMax, children: pick.childrenMax }} errors={errors} />
         <Field label="Your name" name="name" required autoComplete="name" error={errors.name} />
         <Field label="Phone" name="phone" type="tel" placeholder="+91" required autoComplete="tel" error={errors.phone} />
         <BookingEmail account={account} error={errors.email} />
@@ -161,7 +159,8 @@ function Form({ pick }: { pick: TourPick }) {
           </p>
         ) : null}
         <p className="pb-2 text-[0.8rem] text-moss">Children are charged like adults. Our team contacts you about the balance and the trip details.</p>
-        <PayButton busy={busy} disabled={advance < 1} className="w-full">
+        {/* Never switched off for a missing count: pressing Pay says what to fix. */}
+        <PayButton busy={busy} className="w-full">
           {`Pay ${formatInr(advance)} advance`}
         </PayButton>
       </div>

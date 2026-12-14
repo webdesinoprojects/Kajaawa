@@ -6,135 +6,87 @@
     "description": "Private tours, treks, waterfall trails and river camps across Meghalaya — Shillong, Cherrapunji, Dawki and beyond, planned by a local team."
   },
   "hero": {
-    "tagline": "Waterfalls, living root bridges and the clearest river in India — a few hours from Guwahati.",
     "intro": [
       "Meghalaya is a high green plateau where the clouds sit low enough to walk through. Shillong is the easy-going capital, Cherrapunji is where the rain makes waterfalls on every cliff, and down at Dawki the Umngot river runs so clear the boats seem to float on air.",
       "Most visitors come for two or three days, but the state rewards a slower trip. Khasi villages grow bridges out of living tree roots, the Jaintia hills hide monoliths and quiet lakes, and the caves around Mawsynram run deeper than most people ever go.",
       "Every tour below is run by our own local team — private car, a driver who knows the roads, and stays we have checked ourselves. Pick a tour, or tell us what you have in mind and we will plan it around you."
     ],
-    "images": [
-      {
-        "src": "/media/home/Nohkalikai-Falls-1-kaga.jpg",
-        "alt": "Nohkalikai Falls plunging into a green pool, Cherrapunji",
-        "place": "Nohkalikai Falls · Cherrapunji"
-      },
-      {
-        "src": "/media/home/Dawki-River-5.jpg",
-        "alt": "A boat on the clear Umngot river at Dawki",
-        "place": "Umngot River · Dawki"
-      },
-      {
-        "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg",
-        "alt": "Clouds rolling through the valleys at Laitlum Canyons",
-        "place": "Laitlum Canyons · near Shillong"
-      },
-      {
-        "src": "/media/home/Double-Decker-5-kaga.jpg",
-        "alt": "The double decker living root bridge at Nongriat",
-        "place": "Double Decker Root Bridge · Nongriat"
-      }
-    ],
     "video": {
       "src": "/media/video/meghalaya-hero.mp4",
       "poster": "/media/home/Nohkalikai-Falls-1-kaga.jpg"
-    }
+    },
+    "images": [
+      {
+        "alt": "Nohkalikai Falls plunging into a green pool, Cherrapunji",
+        "src": "/media/home/Nohkalikai-Falls-1-kaga.jpg",
+        "place": "Nohkalikai Falls · Cherrapunji"
+      },
+      {
+        "alt": "A boat on the clear Umngot river at Dawki",
+        "src": "/media/home/Dawki-River-5.jpg",
+        "place": "Umngot River · Dawki"
+      },
+      {
+        "alt": "Clouds rolling through the valleys at Laitlum Canyons",
+        "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg",
+        "place": "Laitlum Canyons · near Shillong"
+      },
+      {
+        "alt": "The double decker living root bridge at Nongriat",
+        "src": "/media/home/Double-Decker-5-kaga.jpg",
+        "place": "Double Decker Root Bridge · Nongriat"
+      }
+    ],
+    "tagline": "Waterfalls, living root bridges and the clearest river in India — a few hours from Guwahati."
   },
   "statement": "Waterfalls that drop out of the clouds, [bridges grown from living roots] and a river so clear [the boats seem to float].",
   "statementImages": [
     {
-      "src": "/media/home/Dawki-River-5.jpg",
-      "alt": "A boat on the clear Umngot river at Dawki"
+      "alt": "A boat on the clear Umngot river at Dawki",
+      "src": "/media/home/Dawki-River-5.jpg"
     },
     {
-      "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg",
-      "alt": "Clouds rolling through the valleys at Laitlum Canyons"
+      "alt": "Clouds rolling through the valleys at Laitlum Canyons",
+      "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
     },
     {
-      "src": "/media/home/Double-Decker-5-kaga.jpg",
-      "alt": "The double decker living root bridge at Nongriat"
+      "alt": "The double decker living root bridge at Nongriat",
+      "src": "/media/home/Double-Decker-5-kaga.jpg"
     }
   ],
-  "thingsToDo": {
-    "cover": {
-      "src": "/media/home/Shnongpdeng-Kayaking-1-kaga.jpg",
-      "alt": "Kayaking on the clear Umngot river at Shnongpdeng"
-    },
-    "intro": [
-      "Meghalaya is best explored a day at a time. A boat on the glass-clear Umngot at Dawki, a sunrise over the cloud-filled valleys at Laitlum, a walk across a bridge grown from living roots, or an evening of live music in Shillong: most of the state's best moments fit into a single day out.",
-      "Every experience below is run by our own local team, with a private car and a driver who knows the hill roads. Pick a few to build your trip around, or tell us what you like and we will put the days together for you.",
-      "Prices are per person or per group as shown, and every day trip can start from your hotel in Shillong."
-    ],
+  "attractionsPage": {
     "faqs": [
       {
-        "question": "What are the best things to do in Meghalaya?",
-        "answer": "The boat ride on the Umngot at Dawki, the Double Decker root bridge trek at Nongriat, sunrise at Laitlum Canyons, the waterfalls around Cherrapunji and an evening in Shillong's Police Bazar are the favourites."
+        "answer": "Nohkalikai and Seven Sisters Falls near Cherrapunji, the Double Decker root bridge at Nongriat, the Umngot river at Dawki, Laitlum Canyons and Umiam Lake are the best known.",
+        "question": "Which are the most famous places to visit in Meghalaya?"
       },
       {
-        "question": "How many things can I do in one day?",
-        "answer": "Two or three. Roads in the hills are slow, so we plan each day around one area, for example Dawki and Mawlynnong together, or the falls around Cherrapunji."
+        "answer": "Four to five days covers Shillong, Cherrapunji and Dawki comfortably. Add a day for the root bridge trek.",
+        "question": "How many days do I need to see the main attractions?"
       },
       {
-        "question": "Are these experiences suitable for children?",
-        "answer": "Most are. The root bridge trek has around 3,500 steps each way, so it suits older children and adults who are comfortable with stairs."
+        "answer": "From June to September the falls are at full power. October and November still have good flow with clearer skies.",
+        "question": "When are the waterfalls at their best?"
       },
       {
-        "question": "Do the prices include the car?",
-        "answer": "Yes. Every experience includes a private car with a driver, fuel, tolls and parking. Entry tickets and boat rides are paid locally."
-      },
-      {
-        "question": "Can I book an experience for the same day?",
-        "answer": "Book at least a day ahead if you can. For a same-day plan, call us and we will check which drivers are free."
+        "answer": "Most charge a small entry or parking fee, paid at the spot. Boat rides at Dawki are paid separately.",
+        "question": "Are there entry fees at these places?"
       }
     ],
-    "callback": {
-      "title": "Couldn't find what you're looking for? Don't worry!",
-      "text": "Our travel experts will help you put together the best day out in Meghalaya.",
-      "cta": "Get a callback"
-    }
-  },
-  "attractionsPage": {
-    "cover": {
-      "src": "/media/home/Seven-Sisters-Falls-5-kaga.jpg",
-      "alt": "Seven Sisters Falls near Cherrapunji"
-    },
     "intro": [
       "Meghalaya packs more sights into a small state than almost anywhere in India. Waterfalls drop off the edge of the plateau around Cherrapunji, rivers run so clear at Dawki that boats seem to float, and Khasi villages are joined by bridges grown from living roots.",
       "This list covers the places our drivers take travellers to most, with a short note on each and the experiences that visit it. Pick the ones you want to see and we will plan the days around them.",
       "Most of these places are a day trip from Shillong, so you can see several of them without changing hotels."
     ],
-    "faqs": [
-      {
-        "question": "Which are the most famous places to visit in Meghalaya?",
-        "answer": "Nohkalikai and Seven Sisters Falls near Cherrapunji, the Double Decker root bridge at Nongriat, the Umngot river at Dawki, Laitlum Canyons and Umiam Lake are the best known."
-      },
-      {
-        "question": "How many days do I need to see the main attractions?",
-        "answer": "Four to five days covers Shillong, Cherrapunji and Dawki comfortably. Add a day for the root bridge trek."
-      },
-      {
-        "question": "When are the waterfalls at their best?",
-        "answer": "From June to September the falls are at full power. October and November still have good flow with clearer skies."
-      },
-      {
-        "question": "Are there entry fees at these places?",
-        "answer": "Most charge a small entry or parking fee, paid at the spot. Boat rides at Dawki are paid separately."
-      }
-    ],
     "callback": {
-      "title": "Couldn't find what you're looking for? Don't worry!",
+      "cta": "Get a callback",
       "text": "Our travel experts will help you plan a trip around the places you want to see.",
-      "cta": "Get a callback"
+      "title": "Couldn't find what you're looking for? Don't worry!"
     }
   },
   "itineraries": [
     {
-      "title": "Meghalaya in 3 days",
       "days": 3,
-      "image": {
-        "src": "/media/home/Umiam-Lake-10-kaga.jpg",
-        "alt": "Umiam Lake"
-      },
-      "summary": "The highlights in a long weekend: Shillong, the falls of Cherrapunji and the clear river at Dawki.",
       "plan": [
         {
           "title": "Guwahati to Shillong",
@@ -160,16 +112,16 @@
             "Guwahati"
           ]
         }
-      ]
+      ],
+      "image": {
+        "alt": "Umiam Lake",
+        "src": "/media/home/Umiam-Lake-10-kaga.jpg"
+      },
+      "title": "Meghalaya in 3 days",
+      "summary": "The highlights in a long weekend: Shillong, the falls of Cherrapunji and the clear river at Dawki."
     },
     {
-      "title": "Meghalaya in 4 days",
       "days": 4,
-      "image": {
-        "src": "/media/tours/Laitlum-Canyons-2-kaga.jpg",
-        "alt": "Laitlum Canyons"
-      },
-      "summary": "Adds a slow day around Shillong with Laitlum's views and Elephant Falls.",
       "plan": [
         {
           "title": "Guwahati to Shillong",
@@ -201,16 +153,16 @@
             "Mawlynnong"
           ]
         }
-      ]
+      ],
+      "image": {
+        "alt": "Laitlum Canyons",
+        "src": "/media/tours/Laitlum-Canyons-2-kaga.jpg"
+      },
+      "title": "Meghalaya in 4 days",
+      "summary": "Adds a slow day around Shillong with Laitlum's views and Elephant Falls."
     },
     {
-      "title": "Meghalaya in 5 days",
       "days": 5,
-      "image": {
-        "src": "/media/home/Double-Decker-5-kaga.jpg",
-        "alt": "Double Decker root bridge"
-      },
-      "summary": "Room for the trek down to the Double Decker root bridge at Nongriat.",
       "plan": [
         {
           "title": "Guwahati to Shillong",
@@ -248,16 +200,16 @@
             "Mawlynnong"
           ]
         }
-      ]
+      ],
+      "image": {
+        "alt": "Double Decker root bridge",
+        "src": "/media/home/Double-Decker-5-kaga.jpg"
+      },
+      "title": "Meghalaya in 5 days",
+      "summary": "Room for the trek down to the Double Decker root bridge at Nongriat."
     },
     {
-      "title": "Meghalaya in 7 days",
       "days": 7,
-      "image": {
-        "src": "/media/tours/Krang-Suri-Falls-1-kaga.jpg",
-        "alt": "Krang Suri Falls"
-      },
-      "summary": "The full loop, with the Jaintia hills, Krang Suri and a night by the river at Shnongpdeng.",
       "plan": [
         {
           "title": "Guwahati to Shillong",
@@ -309,7 +261,13 @@
             "Guwahati"
           ]
         }
-      ]
+      ],
+      "image": {
+        "alt": "Krang Suri Falls",
+        "src": "/media/tours/Krang-Suri-Falls-1-kaga.jpg"
+      },
+      "title": "Meghalaya in 7 days",
+      "summary": "The full loop, with the Jaintia hills, Krang Suri and a night by the river at Shnongpdeng."
     }
   ],
   "quickFacts": [
@@ -332,62 +290,6 @@
     {
       "label": "Languages",
       "value": "Khasi, Garo, English"
-    }
-  ],
-  "categories": [
-    {
-      "id": "waterfalls",
-      "label": "Waterfalls"
-    },
-    {
-      "id": "trekking",
-      "label": "Trekking"
-    },
-    {
-      "id": "honeymoon",
-      "label": "Honeymoon"
-    },
-    {
-      "id": "family",
-      "label": "Family"
-    },
-    {
-      "id": "adventure",
-      "label": "Adventure"
-    },
-    {
-      "id": "camping",
-      "label": "Camping"
-    },
-    {
-      "id": "culture",
-      "label": "Culture & food"
-    }
-  ],
-  "experienceThemes": [
-    {
-      "id": "walks",
-      "label": "Walks & treks"
-    },
-    {
-      "id": "water",
-      "label": "On the water"
-    },
-    {
-      "id": "views",
-      "label": "Sunrise & views"
-    },
-    {
-      "id": "village",
-      "label": "Village life"
-    },
-    {
-      "id": "food",
-      "label": "Food & culture"
-    },
-    {
-      "id": "night",
-      "label": "After dark"
     }
   ],
   "attractionThemes": [
@@ -452,1570 +354,1006 @@
     }
   ],
   "interlude": {
-    "title": "Tell us your dates. We'll build the route.",
+    "cta": "Talk to a local expert",
     "text": "Our Shillong team plans every trip by hand — how many days, which falls are running, where to stay. No payment until you're happy with the plan.",
-    "cta": "Talk to a local expert"
+    "title": "Tell us your dates. We'll build the route."
   },
-  "tours": [
-    {
-      "slug": "6-days-magical-meghalaya-tour",
-      "popular": true,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "5-days-shillong-cherrapunji-tour-package",
-      "popular": true,
-      "categories": [
-        "waterfalls",
-        "family"
-      ]
-    },
-    {
-      "slug": "meghalaya-tour-package-with-dawki",
-      "popular": true,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "majestic-cherrapunji-dawki-mawlynnong-tour",
-      "popular": true,
-      "categories": [
-        "waterfalls",
-        "culture",
-        "family"
-      ]
-    },
-    {
-      "slug": "adorable-meghalaya-honeymoon-tour",
-      "popular": true,
-      "categories": [
-        "honeymoon"
-      ]
-    },
-    {
-      "slug": "double-decker-root-bridge-trek-with-david-scott-trail",
-      "popular": true,
-      "categories": [
-        "trekking",
-        "family"
-      ]
-    },
-    {
-      "slug": "camping-in-nongriat",
-      "popular": true,
-      "categories": [
-        "camping"
-      ]
-    },
-    {
-      "slug": "8-days-meghalaya-holiday-tour",
-      "popular": true,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "camping-at-dawki-shnongpdeng",
-      "popular": false,
-      "categories": [
-        "camping",
-        "adventure"
-      ]
-    },
-    {
-      "slug": "camping-in-sohbar",
-      "popular": false,
-      "categories": [
-        "camping"
-      ]
-    },
-    {
-      "slug": "enchanting-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "meghalaya-offbeat-tour",
-      "popular": false,
-      "categories": [
-        "culture",
-        "family"
-      ]
-    },
-    {
-      "slug": "exotic-meghalaya-rural-tour",
-      "popular": false,
-      "categories": [
-        "culture",
-        "family"
-      ]
-    },
-    {
-      "slug": "majestic-kaziranga-and-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "mesmerising-tour-of-shillong-cherrapunji-dawki",
-      "popular": false,
-      "categories": [
-        "waterfalls",
-        "family"
-      ]
-    },
-    {
-      "slug": "amazing-shillong-mawphlang-village-tour",
-      "popular": false,
-      "categories": [
-        "culture",
-        "family"
-      ]
-    },
-    {
-      "slug": "magical-shillong-and-cherrapunji-tour",
-      "popular": false,
-      "categories": [
-        "waterfalls",
-        "family"
-      ]
-    },
-    {
-      "slug": "splendid-shillong-cherrapunji-tour",
-      "popular": false,
-      "categories": [
-        "waterfalls",
-        "family"
-      ]
-    },
-    {
-      "slug": "romantic-shillong-cherrapunji-tour",
-      "popular": false,
-      "categories": [
-        "honeymoon",
-        "waterfalls"
-      ]
-    },
-    {
-      "slug": "thrilling-3-days-meghalaya-trip",
-      "popular": false,
-      "categories": [
-        "adventure"
-      ]
-    },
-    {
-      "slug": "4-days-adventure-trip-to-meghalaya",
-      "popular": false,
-      "categories": [
-        "adventure"
-      ]
-    },
-    {
-      "slug": "nongjrong-shillong-tour-package",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "mesmerising-7-days-assam-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "laitlum-shillong-tour-package",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "amazing-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "meghalaya-sightseeing-tour-with-laitlum",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "meghalaya-tour-with-mawryngkhang-trek",
-      "popular": false,
-      "categories": [
-        "trekking",
-        "culture",
-        "family"
-      ]
-    },
-    {
-      "slug": "majestic-10-days-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "adventurous-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "adventure"
-      ]
-    },
-    {
-      "slug": "meghalaya-excursion-with-kaziranga-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "awesome-shillong-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "wildlife-tour-of-kaziranga-with-meghalaya",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "6-days-majestic-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "breathtaking-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "best-of-shillong-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "romantic-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "honeymoon"
-      ]
-    },
-    {
-      "slug": "awesome-shillong-honeymoon-tour",
-      "popular": false,
-      "categories": [
-        "honeymoon"
-      ]
-    },
-    {
-      "slug": "romantic-shillong-honeymoon-tour",
-      "popular": false,
-      "categories": [
-        "honeymoon"
-      ]
-    },
-    {
-      "slug": "shillong-cherrapunji-honeymoon-tour",
-      "popular": false,
-      "categories": [
-        "honeymoon",
-        "waterfalls"
-      ]
-    },
-    {
-      "slug": "meghalaya-tour-with-mawphlang",
-      "popular": false,
-      "categories": [
-        "culture",
-        "family"
-      ]
-    },
-    {
-      "slug": "meghalaya-adventure-honeymoon-tour",
-      "popular": false,
-      "categories": [
-        "honeymoon",
-        "adventure"
-      ]
-    },
-    {
-      "slug": "adventurous-living-root-bridge-trekking-tour",
-      "popular": false,
-      "categories": [
-        "trekking",
-        "adventure"
-      ]
-    },
-    {
-      "slug": "amazing-meghalaya-assam-and-arunachal-pradesh-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "9-days-meghalaya-assam-arunachal-tour-package",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "8-days-tour-of-meghalaya-and-arunachal-pradesh",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "camping-at-nongjrong",
-      "popular": false,
-      "categories": [
-        "camping"
-      ]
-    },
-    {
-      "slug": "camping-in-krang-suri",
-      "popular": false,
-      "categories": [
-        "camping",
-        "waterfalls"
-      ]
-    },
-    {
-      "slug": "camping-in-cafe-cherrapunji",
-      "popular": false,
-      "categories": [
-        "camping",
-        "waterfalls"
-      ]
-    },
-    {
-      "slug": "camping-at-100-waterfalls-cherrapunji",
-      "popular": false,
-      "categories": [
-        "camping",
-        "waterfalls"
-      ]
-    },
-    {
-      "slug": "camping-in-mawmluh-village-cherrapunji",
-      "popular": false,
-      "categories": [
-        "camping",
-        "waterfalls",
-        "culture"
-      ]
-    },
-    {
-      "slug": "lakefront-nature-camping-in-mawsynram-meghalaya",
-      "popular": false,
-      "categories": [
-        "camping"
-      ]
-    },
-    {
-      "slug": "delightful-assam-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "mesmerizing-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "fascinating-assam-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "assam-meghalaya-tour-with-kaziranga",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "meghalaya-tour-with-cherrapunji",
-      "popular": false,
-      "categories": [
-        "waterfalls",
-        "family"
-      ]
-    },
-    {
-      "slug": "amazing-meghalaya-kaziranga-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "magical-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "shillong-cherrapunji-dawki-guwahati-tour",
-      "popular": false,
-      "categories": [
-        "waterfalls",
-        "family"
-      ]
-    },
-    {
-      "slug": "captivating-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "5-days-4-nights-assam-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "splendid-assam-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "enthralling-assam-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "meghalaya-assam-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "kaziranga-meghalaya-wildlife-trip",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "awesome-meghalaya-trip",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "scuba-diving-in-meghalaya",
-      "popular": false,
-      "categories": [
-        "adventure"
-      ]
-    },
-    {
-      "slug": "guwahati-shillong-cherrapunji-tour-package",
-      "popular": false,
-      "categories": [
-        "waterfalls",
-        "family"
-      ]
-    },
-    {
-      "slug": "zip-lining-in-dawki-meghalaya",
-      "popular": false,
-      "categories": [
-        "adventure"
-      ]
-    },
-    {
-      "slug": "guwahati-kaziranga-shillong-cherrapunji-tour-package",
-      "popular": false,
-      "categories": [
-        "waterfalls",
-        "family"
-      ]
-    },
-    {
-      "slug": "splendid-guwahati-shillong-cherrapunji-tour",
-      "popular": false,
-      "categories": [
-        "waterfalls",
-        "family"
-      ]
-    },
-    {
-      "slug": "snorkeling-in-dawki-shnongpdeng-meghalaya",
-      "popular": false,
-      "categories": [
-        "adventure"
-      ]
-    },
-    {
-      "slug": "cliff-jumping-in-dawki-shnongpdeng",
-      "popular": false,
-      "categories": [
-        "adventure"
-      ]
-    },
-    {
-      "slug": "kayaking-in-dawki-shnongpdeng-meghalaya",
-      "popular": false,
-      "categories": [
-        "adventure"
-      ]
-    },
-    {
-      "slug": "paragliding-in-nongjrong",
-      "popular": false,
-      "categories": [
-        "adventure"
-      ]
-    },
-    {
-      "slug": "private-camping-at-dawki-shnongpdeng",
-      "popular": false,
-      "categories": [
-        "camping"
-      ]
-    },
-    {
-      "slug": "fascinating-assam-meghalaya-tour-package",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "adoring-meghalaya-tour-package",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "mesmerizing-assam-and-meghalaya-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "bungee-jumping-in-meghalaya",
-      "popular": false,
-      "categories": [
-        "adventure"
-      ]
-    },
-    {
-      "slug": "shillong-one-day-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "shillong-sightseeing-tour",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "camping-in-dawki-shnongpdeng",
-      "popular": false,
-      "categories": [
-        "camping"
-      ]
-    },
-    {
-      "slug": "shillong-tour-package-from-guwahati",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "enchanting-shillong-day-trip",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "splendid-meghalaya-day-trip-from-guwahati",
-      "popular": false,
-      "categories": [
-        "family"
-      ]
-    },
-    {
-      "slug": "shillong-lum-er-pyngngad-one-day-sightseeing-tour",
-      "popular": false,
-      "categories": [
-        "culture"
-      ]
+  "toursPage": {
+    "nearby": [
+      {
+        "href": "/kaziranga-tour-packages/",
+        "name": "Kaziranga",
+        "text": "Rhinos and elephant grass",
+        "image": {
+          "alt": "Kaziranga National Park",
+          "src": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        }
+      },
+      {
+        "href": "/assam-tour-packages/",
+        "name": "Assam",
+        "text": "Tea gardens and the Brahmaputra",
+        "image": {
+          "alt": "Tea gardens in Assam",
+          "src": "/media/home/assam-unsplash-1-kaga.jpg"
+        }
+      },
+      {
+        "href": "/guwahati-tour-packages/",
+        "name": "Guwahati",
+        "text": "Gateway to the North-East",
+        "image": {
+          "alt": "Guwahati by the river",
+          "src": "/media/home/guwahati-assasm-unsplash-1-kaga.jpg"
+        }
+      },
+      {
+        "href": "/arunachal-pradesh-tour-packages/",
+        "name": "Arunachal Pradesh",
+        "text": "High passes and monasteries",
+        "image": {
+          "alt": "Mountains in Arunachal Pradesh",
+          "src": "/media/home/arunachal-pradesh-unsplash-1-kaga.jpg"
+        }
+      },
+      {
+        "href": "/tawang-tour-packages/",
+        "name": "Tawang",
+        "text": "The monastery town in the clouds",
+        "image": {
+          "alt": "Tawang",
+          "src": "/media/home/tawang-arunachal-pradesh-unsplash-1-kaga.jpg"
+        }
+      }
+    ]
+  },
+  "thingsPage": {
+    "intro": [
+      "Meghalaya is best explored a day at a time. A boat on the glass-clear Umngot at Dawki, a sunrise over the cloud-filled valleys at Laitlum, a walk across a bridge grown from living roots, or an evening of live music in Shillong: most of the state's best moments fit into a single day out.",
+      "Every experience below is run by our own local team, with a private car and a driver who knows the hill roads. Pick a few to build your trip around, or tell us what you like and we will put the days together for you.",
+      "Prices are per person or per group as shown, and every day trip can start from your hotel in Shillong."
+    ],
+    "faqs": [
+      {
+        "answer": "The boat ride on the Umngot at Dawki, the Double Decker root bridge trek at Nongriat, sunrise at Laitlum Canyons, the waterfalls around Cherrapunji and an evening in Shillong's Police Bazar are the favourites.",
+        "question": "What are the best things to do in Meghalaya?"
+      },
+      {
+        "answer": "Two or three. Roads in the hills are slow, so we plan each day around one area, for example Dawki and Mawlynnong together, or the falls around Cherrapunji.",
+        "question": "How many things can I do in one day?"
+      },
+      {
+        "answer": "Most are. The root bridge trek has around 3,500 steps each way, so it suits older children and adults who are comfortable with stairs.",
+        "question": "Are these experiences suitable for children?"
+      },
+      {
+        "answer": "Yes. Every experience includes a private car with a driver, fuel, tolls and parking. Entry tickets and boat rides are paid locally.",
+        "question": "Do the prices include the car?"
+      },
+      {
+        "answer": "Book at least a day ahead if you can. For a same-day plan, call us and we will check which drivers are free.",
+        "question": "Can I book an experience for the same day?"
+      }
+    ],
+    "callback": {
+      "cta": "Get a callback",
+      "text": "Our travel experts will help you put together the best day out in Meghalaya.",
+      "title": "Couldn't find what you're looking for? Don't worry!"
     }
+  },
+  "tourOrder": [
+    "6-days-magical-meghalaya-tour",
+    "5-days-shillong-cherrapunji-tour-package",
+    "meghalaya-tour-package-with-dawki",
+    "majestic-cherrapunji-dawki-mawlynnong-tour",
+    "adorable-meghalaya-honeymoon-tour",
+    "double-decker-root-bridge-trek-with-david-scott-trail",
+    "8-days-meghalaya-holiday-tour",
+    "camping-in-nongriat",
+    "camping-at-dawki-shnongpdeng",
+    "camping-in-sohbar",
+    "enchanting-meghalaya-tour",
+    "meghalaya-offbeat-tour",
+    "exotic-meghalaya-rural-tour",
+    "majestic-kaziranga-and-meghalaya-tour",
+    "mesmerising-tour-of-shillong-cherrapunji-dawki",
+    "amazing-shillong-mawphlang-village-tour",
+    "magical-shillong-and-cherrapunji-tour",
+    "splendid-shillong-cherrapunji-tour",
+    "romantic-shillong-cherrapunji-tour",
+    "thrilling-3-days-meghalaya-trip",
+    "4-days-adventure-trip-to-meghalaya",
+    "nongjrong-shillong-tour-package",
+    "mesmerising-7-days-assam-meghalaya-tour",
+    "laitlum-shillong-tour-package",
+    "amazing-meghalaya-tour",
+    "meghalaya-sightseeing-tour-with-laitlum",
+    "meghalaya-tour-with-mawryngkhang-trek",
+    "majestic-10-days-meghalaya-tour",
+    "adventurous-meghalaya-tour",
+    "meghalaya-excursion-with-kaziranga-tour",
+    "awesome-shillong-tour",
+    "wildlife-tour-of-kaziranga-with-meghalaya",
+    "6-days-majestic-meghalaya-tour",
+    "breathtaking-meghalaya-tour",
+    "best-of-shillong-tour",
+    "romantic-meghalaya-tour",
+    "awesome-shillong-honeymoon-tour",
+    "romantic-shillong-honeymoon-tour",
+    "shillong-cherrapunji-honeymoon-tour",
+    "meghalaya-tour-with-mawphlang",
+    "meghalaya-adventure-honeymoon-tour",
+    "adventurous-living-root-bridge-trekking-tour",
+    "amazing-meghalaya-assam-and-arunachal-pradesh-tour",
+    "9-days-meghalaya-assam-arunachal-tour-package",
+    "8-days-tour-of-meghalaya-and-arunachal-pradesh",
+    "camping-at-nongjrong",
+    "camping-in-krang-suri",
+    "camping-in-cafe-cherrapunji",
+    "camping-at-100-waterfalls-cherrapunji",
+    "camping-in-mawmluh-village-cherrapunji",
+    "lakefront-nature-camping-in-mawsynram-meghalaya",
+    "delightful-assam-meghalaya-tour",
+    "mesmerizing-meghalaya-tour",
+    "fascinating-assam-meghalaya-tour",
+    "assam-meghalaya-tour-with-kaziranga",
+    "meghalaya-tour-with-cherrapunji",
+    "amazing-meghalaya-kaziranga-tour",
+    "magical-meghalaya-tour",
+    "shillong-cherrapunji-dawki-guwahati-tour",
+    "captivating-meghalaya-tour",
+    "5-days-4-nights-assam-meghalaya-tour",
+    "splendid-assam-meghalaya-tour",
+    "enthralling-assam-meghalaya-tour",
+    "meghalaya-assam-tour",
+    "kaziranga-meghalaya-wildlife-trip",
+    "awesome-meghalaya-trip",
+    "scuba-diving-in-meghalaya",
+    "guwahati-shillong-cherrapunji-tour-package",
+    "zip-lining-in-dawki-meghalaya",
+    "guwahati-kaziranga-shillong-cherrapunji-tour-package",
+    "splendid-guwahati-shillong-cherrapunji-tour",
+    "snorkeling-in-dawki-shnongpdeng-meghalaya",
+    "cliff-jumping-in-dawki-shnongpdeng",
+    "kayaking-in-dawki-shnongpdeng-meghalaya",
+    "paragliding-in-nongjrong",
+    "private-camping-at-dawki-shnongpdeng",
+    "fascinating-assam-meghalaya-tour-package",
+    "adoring-meghalaya-tour-package",
+    "mesmerizing-assam-and-meghalaya-tour",
+    "bungee-jumping-in-meghalaya",
+    "shillong-one-day-tour",
+    "shillong-sightseeing-tour",
+    "camping-in-dawki-shnongpdeng",
+    "shillong-tour-package-from-guwahati",
+    "enchanting-shillong-day-trip",
+    "splendid-meghalaya-day-trip-from-guwahati",
+    "shillong-lum-er-pyngngad-one-day-sightseeing-tour"
   ],
-  "things": [
-    {
-      "kind": "experience",
-      "slug": "dawki-mawlynnong-day-trip",
-      "themes": [
-        "water",
-        "views",
-        "village"
-      ]
-    },
-    {
-      "kind": "experience",
-      "slug": "shillong-after-dark",
-      "themes": [
-        "night",
-        "food"
-      ]
-    },
-    {
-      "kind": "experience",
-      "slug": "shillong-cherrapunji-dawki-escape",
-      "themes": [
-        "water"
-      ]
-    },
-    {
-      "kind": "tour",
-      "slug": "scuba-diving-in-meghalaya",
-      "themes": [
-        "water"
-      ]
-    },
-    {
-      "kind": "tour",
-      "slug": "zip-lining-in-dawki-meghalaya",
-      "themes": [
-        "water",
-        "views"
-      ]
-    },
-    {
-      "kind": "tour",
-      "slug": "snorkeling-in-dawki-shnongpdeng-meghalaya",
-      "themes": [
-        "water"
-      ]
-    },
-    {
-      "kind": "tour",
-      "slug": "cliff-jumping-in-dawki-shnongpdeng",
-      "themes": [
-        "water"
-      ]
-    },
-    {
-      "kind": "tour",
-      "slug": "kayaking-in-dawki-shnongpdeng-meghalaya",
-      "themes": [
-        "water"
-      ]
-    },
-    {
-      "kind": "tour",
-      "slug": "paragliding-in-nongjrong",
-      "themes": [
-        "views"
-      ]
-    },
-    {
-      "kind": "tour",
-      "slug": "bungee-jumping-in-meghalaya",
-      "themes": [
-        "views"
-      ]
-    },
-    {
-      "kind": "tour",
-      "slug": "shillong-one-day-tour",
-      "themes": [
-        "views"
-      ]
-    },
-    {
-      "kind": "tour",
-      "slug": "shillong-sightseeing-tour",
-      "themes": [
-        "views"
-      ]
-    },
-    {
-      "kind": "tour",
-      "slug": "enchanting-shillong-day-trip",
-      "themes": [
-        "views"
-      ]
-    },
-    {
-      "kind": "tour",
-      "slug": "splendid-meghalaya-day-trip-from-guwahati",
-      "themes": [
-        "views"
-      ]
-    },
-    {
-      "kind": "tour",
-      "slug": "shillong-lum-er-pyngngad-one-day-sightseeing-tour",
-      "themes": [
-        "views",
-        "village"
-      ]
-    }
+  "thingOrder": [
+    "experience:dawki-mawlynnong-day-trip",
+    "experience:shillong-after-dark",
+    "experience:shillong-cherrapunji-dawki-escape",
+    "tour:scuba-diving-in-meghalaya",
+    "tour:zip-lining-in-dawki-meghalaya",
+    "tour:snorkeling-in-dawki-shnongpdeng-meghalaya",
+    "tour:cliff-jumping-in-dawki-shnongpdeng",
+    "tour:kayaking-in-dawki-shnongpdeng-meghalaya",
+    "tour:paragliding-in-nongjrong",
+    "tour:bungee-jumping-in-meghalaya",
+    "tour:shillong-one-day-tour",
+    "tour:shillong-sightseeing-tour",
+    "tour:enchanting-shillong-day-trip",
+    "tour:splendid-meghalaya-day-trip-from-guwahati",
+    "tour:shillong-lum-er-pyngngad-one-day-sightseeing-tour"
   ],
   "attractions": [
     {
-      "name": "Nohkalikai Falls",
-      "place": "Cherrapunji",
-      "text": "One of India's tallest plunge falls, dropping into a green-blue pool.",
-      "image": {
-        "src": "/media/home/Nohkalikai-Falls-1-kaga.jpg",
-        "alt": "Nohkalikai Falls"
-      },
-      "stops": [
-        "Cherrapunji"
-      ],
-      "categories": [
-        "waterfalls"
-      ],
-      "themes": [
-        "waterfalls"
-      ],
-      "images": [
-        {
-          "src": "/media/home/Dainthlen-Falls-1-kaga.jpg",
-          "alt": "Nohkalikai Falls"
-        }
-      ],
-      "slug": "nohkalikai-falls",
-      "details": {
-        "about": [
-          "Nohkalikai drops about 340 metres off the edge of the Cherrapunji plateau into a pool that turns green-blue in winter. It is one of the tallest plunge falls in India, and on a clear day you can follow the water all the way down from the viewing deck.",
-          "The fall is fed by rain gathered on the plateau above, so it is at its fullest from June to September. In the dry months it thins to a ribbon, but the pool is at its brightest."
-        ],
-        "timings": "8:00 AM – 5:00 PM",
-        "entry": "₹20 per person, ₹50 per car",
-        "bestTime": "June to October",
-        "duration": "1 hour",
-        "fromShillong": "55 km · 1 hr 30 min",
-        "tips": [
-          "Go early: cloud often fills the gorge after midday.",
-          "The viewing deck has steps and a railing; there is no path down to the pool.",
-          "Small stalls at the car park sell tea and local snacks."
-        ]
-      }
-    },
-    {
       "name": "Double Decker Root Bridge",
-      "place": "Nongriat",
+      "slug": "double-decker-root-bridge",
       "text": "Two living bridges stacked over one stream, grown from rubber-tree roots.",
       "image": {
-        "src": "/media/home/Double-Decker-5-kaga.jpg",
-        "alt": "Double decker root bridge"
+        "alt": "Double decker root bridge",
+        "src": "/media/home/Double-Decker-5-kaga.jpg"
       },
+      "place": "Nongriat",
       "stops": [
         "Nongriat"
       ],
-      "categories": [
-        "trekking",
-        "adventure"
+      "images": [
+        {
+          "alt": "Double Decker Root Bridge",
+          "src": "/media/tours/Double-Decker-3-kaga.jpg"
+        },
+        {
+          "alt": "Double Decker Root Bridge",
+          "src": "/media/tours/Double-Decker-Trekking-Path-1-kaga.jpg"
+        }
+      ],
+      "labels": [
+        "popular"
       ],
       "themes": [
         "root-bridges"
       ],
-      "images": [
-        {
-          "src": "/media/tours/Double-Decker-3-kaga.jpg",
-          "alt": "Double Decker Root Bridge"
-        },
-        {
-          "src": "/media/tours/Double-Decker-Trekking-Path-1-kaga.jpg",
-          "alt": "Double Decker Root Bridge"
-        }
-      ],
-      "slug": "double-decker-root-bridge",
       "details": {
-        "about": [
-          "At Nongriat, two bridges grown from the roots of rubber-fig trees cross the same stream, one above the other. Khasi villagers have trained and woven these roots for generations, and the bridges still carry people every day.",
-          "Getting there is part of the trip: about 3,500 steps lead down from Tyrna village through forest and small hamlets, with a couple of wire bridges on the way. Below the bridge, natural blue pools are good for a swim."
-        ],
-        "timings": "Daylight hours",
-        "entry": "₹20 per person",
-        "bestTime": "October to April",
-        "duration": "Half day to a full day",
-        "fromShillong": "65 km · 2 hrs to the trailhead",
         "tips": [
           "Start the trek by 8 AM so you climb back before dark.",
           "Wear shoes with a good grip; the steps get slippery after rain.",
           "You can stay overnight in a homestay at Nongriat."
-        ]
+        ],
+        "about": [
+          "At Nongriat, two bridges grown from the roots of rubber-fig trees cross the same stream, one above the other. Khasi villagers have trained and woven these roots for generations, and the bridges still carry people every day.",
+          "Getting there is part of the trip: about 3,500 steps lead down from Tyrna village through forest and small hamlets, with a couple of wire bridges on the way. Below the bridge, natural blue pools are good for a swim."
+        ],
+        "entry": "₹20 per person",
+        "timings": "Daylight hours",
+        "bestTime": "October to April",
+        "duration": "Half day to a full day",
+        "fromShillong": "65 km · 2 hrs to the trailhead"
+      }
+    },
+    {
+      "name": "Nohkalikai Falls",
+      "slug": "nohkalikai-falls",
+      "text": "One of India's tallest plunge falls, dropping into a green-blue pool.",
+      "image": {
+        "alt": "Nohkalikai Falls",
+        "src": "/media/home/Nohkalikai-Falls-1-kaga.jpg"
+      },
+      "place": "Cherrapunji",
+      "stops": [
+        "Cherrapunji"
+      ],
+      "images": [
+        {
+          "alt": "Nohkalikai Falls",
+          "src": "/media/home/Dainthlen-Falls-1-kaga.jpg"
+        }
+      ],
+      "labels": [
+        "popular"
+      ],
+      "themes": [
+        "waterfalls"
+      ],
+      "details": {
+        "tips": [
+          "Go early: cloud often fills the gorge after midday.",
+          "The viewing deck has steps and a railing; there is no path down to the pool.",
+          "Small stalls at the car park sell tea and local snacks."
+        ],
+        "about": [
+          "Nohkalikai drops about 340 metres off the edge of the Cherrapunji plateau into a pool that turns green-blue in winter. It is one of the tallest plunge falls in India, and on a clear day you can follow the water all the way down from the viewing deck.",
+          "The fall is fed by rain gathered on the plateau above, so it is at its fullest from June to September. In the dry months it thins to a ribbon, but the pool is at its brightest."
+        ],
+        "entry": "₹20 per person, ₹50 per car",
+        "timings": "8:00 AM – 5:00 PM",
+        "bestTime": "June to October",
+        "duration": "1 hour",
+        "fromShillong": "55 km · 1 hr 30 min"
       }
     },
     {
       "name": "Umngot River",
-      "place": "Dawki",
+      "slug": "umngot-river",
       "text": "So clear in winter that the boats look like they hang in the air.",
       "image": {
-        "src": "/media/home/Umngot-River-1-kaga.jpg",
-        "alt": "Umngot river at Dawki"
+        "alt": "Umngot river at Dawki",
+        "src": "/media/home/Umngot-River-1-kaga.jpg"
       },
+      "place": "Dawki",
       "stops": [
         "Dawki",
         "Shnongpdeng"
       ],
-      "categories": [
-        "adventure",
-        "family"
+      "images": [
+        {
+          "alt": "Umngot River",
+          "src": "/media/home/dawki-river-4-kaga.jpg"
+        },
+        {
+          "alt": "Umngot River",
+          "src": "/media/home/Shnongpdeng-1-kaga.jpg"
+        }
+      ],
+      "labels": [
+        "popular"
       ],
       "themes": [
         "rivers-lakes"
       ],
-      "images": [
-        {
-          "src": "/media/home/dawki-river-4-kaga.jpg",
-          "alt": "Umngot River"
-        },
-        {
-          "src": "/media/home/Shnongpdeng-1-kaga.jpg",
-          "alt": "Umngot River"
-        }
-      ],
-      "slug": "umngot-river",
       "details": {
-        "about": [
-          "At Dawki, close to the Bangladesh border, the Umngot runs so clear in winter that the wooden boats seem to hang above the riverbed. A boat ride is the thing to do, with fishermen working the shallows around you.",
-          "A little upstream, Shnongpdeng has quieter water, riverside camps, kayaking and cliff jumping."
-        ],
-        "timings": "8:00 AM – 4:00 PM (boats)",
-        "entry": "Boat ride about ₹800–1,000 per boat",
-        "bestTime": "November to April",
-        "duration": "2–3 hours",
-        "fromShillong": "82 km · 2 hrs 15 min",
         "tips": [
           "The water is clearest from December to March.",
           "Weekends get crowded; go on a weekday if you can.",
           "Combine it with Mawlynnong village on the way back."
-        ]
+        ],
+        "about": [
+          "At Dawki, close to the Bangladesh border, the Umngot runs so clear in winter that the wooden boats seem to hang above the riverbed. A boat ride is the thing to do, with fishermen working the shallows around you.",
+          "A little upstream, Shnongpdeng has quieter water, riverside camps, kayaking and cliff jumping."
+        ],
+        "entry": "Boat ride about ₹800–1,000 per boat",
+        "timings": "8:00 AM – 4:00 PM (boats)",
+        "bestTime": "November to April",
+        "duration": "2–3 hours",
+        "fromShillong": "82 km · 2 hrs 15 min"
       }
     },
     {
       "name": "Laitlum Canyons",
-      "place": "Near Shillong",
+      "slug": "laitlum-canyons",
       "text": "A cliff edge above deep valleys, best when the morning cloud rolls in.",
       "image": {
-        "src": "/media/home/Laitlum-Canyons-5-kaga.jpg",
-        "alt": "Laitlum Canyons"
+        "alt": "Laitlum Canyons",
+        "src": "/media/home/Laitlum-Canyons-5-kaga.jpg"
       },
+      "place": "Near Shillong",
       "stops": [
         "Laitlum"
       ],
-      "categories": [
-        "trekking"
+      "images": [
+        {
+          "alt": "Laitlum Canyons",
+          "src": "/media/tours/Laitlum-Canyons-2-kaga.jpg"
+        },
+        {
+          "alt": "Laitlum Canyons",
+          "src": "/media/tours/Laitlum-Canyons-3-kaga.jpg"
+        }
+      ],
+      "labels": [
+        "popular"
       ],
       "themes": [
         "viewpoints"
       ],
-      "images": [
-        {
-          "src": "/media/tours/Laitlum-Canyons-2-kaga.jpg",
-          "alt": "Laitlum Canyons"
-        },
-        {
-          "src": "/media/tours/Laitlum-Canyons-3-kaga.jpg",
-          "alt": "Laitlum Canyons"
-        }
-      ],
-      "slug": "laitlum-canyons",
       "details": {
-        "about": [
-          "Laitlum, 'the end of the hills', is a grassy ridge that ends in sheer drops over deep green valleys. On most mornings cloud fills the valley below and slowly lifts as the sun climbs.",
-          "A long stone stairway leads down towards Rasong village for those who want to walk into the valley."
-        ],
-        "timings": "Sunrise to sunset",
-        "entry": "Free (small parking fee)",
-        "bestTime": "October to May",
-        "duration": "1–2 hours",
-        "fromShillong": "25 km · 1 hr",
         "tips": [
           "Come for sunrise; the light and the cloud are at their best.",
           "It gets windy and cold on the ridge, so carry a jacket.",
           "Keep away from the edge; there are no railings."
-        ]
+        ],
+        "about": [
+          "Laitlum, 'the end of the hills', is a grassy ridge that ends in sheer drops over deep green valleys. On most mornings cloud fills the valley below and slowly lifts as the sun climbs.",
+          "A long stone stairway leads down towards Rasong village for those who want to walk into the valley."
+        ],
+        "entry": "Free (small parking fee)",
+        "timings": "Sunrise to sunset",
+        "bestTime": "October to May",
+        "duration": "1–2 hours",
+        "fromShillong": "25 km · 1 hr"
       }
     },
     {
       "name": "Umiam Lake",
-      "place": "Near Shillong",
+      "slug": "umiam-lake",
       "text": "The big reservoir on the drive up from Guwahati, calm at sunset.",
       "image": {
-        "src": "/media/home/umiam-lake-26-kaga.jpg",
-        "alt": "Umiam Lake"
+        "alt": "Umiam Lake",
+        "src": "/media/home/umiam-lake-26-kaga.jpg"
       },
+      "place": "Near Shillong",
       "stops": [
         "Umiam"
       ],
-      "categories": [
-        "family"
+      "images": [
+        {
+          "alt": "Umiam Lake",
+          "src": "/media/home/Umiam-lake-1-kaga.jpg"
+        }
+      ],
+      "labels": [
+        "popular"
       ],
       "themes": [
         "rivers-lakes",
         "viewpoints"
       ],
-      "images": [
-        {
-          "src": "/media/home/Umiam-lake-1-kaga.jpg",
-          "alt": "Umiam Lake"
-        }
-      ],
-      "slug": "umiam-lake",
       "details": {
-        "about": [
-          "Umiam is the large reservoir you pass on the drive up from Guwahati, ringed by pine-covered hills. Most travellers stop at a viewpoint on the way to Shillong, or come back for a quiet evening.",
-          "The water sports complex offers kayaking and boat rides, and the lakeside cafes are good for watching the sun go down."
-        ],
-        "timings": "9:00 AM – 5:00 PM (boating)",
-        "entry": "Free viewpoints; boating extra",
-        "bestTime": "All year",
-        "duration": "1–2 hours",
-        "fromShillong": "17 km · 30 min",
         "tips": [
           "Stop on the way up from Guwahati to save a separate trip.",
           "Sunset from the lakeside viewpoints is the best time.",
           "Boating may close in heavy rain."
-        ]
+        ],
+        "about": [
+          "Umiam is the large reservoir you pass on the drive up from Guwahati, ringed by pine-covered hills. Most travellers stop at a viewpoint on the way to Shillong, or come back for a quiet evening.",
+          "The water sports complex offers kayaking and boat rides, and the lakeside cafes are good for watching the sun go down."
+        ],
+        "entry": "Free viewpoints; boating extra",
+        "timings": "9:00 AM – 5:00 PM (boating)",
+        "bestTime": "All year",
+        "duration": "1–2 hours",
+        "fromShillong": "17 km · 30 min"
       }
     },
     {
       "name": "Krang Suri Falls",
-      "place": "Jowai",
+      "slug": "krang-suri-falls",
       "text": "A turquoise pool under a curtain of water in the Jaintia hills.",
       "image": {
-        "src": "/media/home/krang-suri-falls-8-kaga.jpg",
-        "alt": "Krang Suri Falls"
+        "alt": "Krang Suri Falls",
+        "src": "/media/home/krang-suri-falls-8-kaga.jpg"
       },
+      "place": "Jowai",
       "stops": [
         "Krang Suri"
       ],
-      "categories": [
-        "waterfalls"
+      "images": [
+        {
+          "alt": "Krang Suri Falls",
+          "src": "/media/tours/Krang-Suri-Falls-1-kaga.jpg"
+        }
+      ],
+      "labels": [
+        "popular"
       ],
       "themes": [
         "waterfalls"
       ],
-      "images": [
-        {
-          "src": "/media/tours/Krang-Suri-Falls-1-kaga.jpg",
-          "alt": "Krang Suri Falls"
-        }
-      ],
-      "slug": "krang-suri-falls",
       "details": {
-        "about": [
-          "In the Jaintia hills near Jowai, Krang Suri falls in a wide curtain into a turquoise pool. The water is cold and clear, and you can swim in the pool with a life jacket.",
-          "A paved path with steps leads down from the car park through the forest to the falls."
-        ],
-        "timings": "9:00 AM – 4:30 PM",
-        "entry": "₹50 per person",
-        "bestTime": "October to May",
-        "duration": "1–2 hours",
-        "fromShillong": "90 km · 2 hrs 30 min",
         "tips": [
           "Life jackets are on hire at the pool.",
           "Combine it with the Nartiang monoliths on the same day.",
           "Closed on some days in heavy monsoon."
-        ]
+        ],
+        "about": [
+          "In the Jaintia hills near Jowai, Krang Suri falls in a wide curtain into a turquoise pool. The water is cold and clear, and you can swim in the pool with a life jacket.",
+          "A paved path with steps leads down from the car park through the forest to the falls."
+        ],
+        "entry": "₹50 per person",
+        "timings": "9:00 AM – 4:30 PM",
+        "bestTime": "October to May",
+        "duration": "1–2 hours",
+        "fromShillong": "90 km · 2 hrs 30 min"
       }
     },
     {
       "name": "Mawphlang Sacred Forest",
-      "place": "Mawphlang",
+      "slug": "mawphlang-sacred-forest",
       "text": "A grove the Khasi have kept untouched for centuries.",
       "image": {
-        "src": "/media/home/mawphlang-sacred-forest-kaga-1.jpg",
-        "alt": "Mawphlang sacred forest"
+        "alt": "Mawphlang sacred forest",
+        "src": "/media/home/mawphlang-sacred-forest-kaga-1.jpg"
       },
+      "place": "Mawphlang",
       "stops": [
         "Mawphlang"
       ],
-      "categories": [
-        "culture"
+      "images": [],
+      "labels": [
+        "popular"
       ],
       "themes": [
         "sacred"
       ],
-      "images": [],
-      "slug": "mawphlang-sacred-forest",
       "details": {
-        "about": [
-          "Mawphlang is a forest the Khasi have protected for centuries as sacred ground. Nothing may be taken out of it, not even a fallen leaf, so the trees, mosses and orchids grow undisturbed.",
-          "Walks are led by local guides, who share the stories and customs connected to the forest and the stone monoliths at its edge."
-        ],
-        "timings": "9:00 AM – 4:00 PM",
-        "entry": "₹50 per person, guide extra",
-        "bestTime": "All year",
-        "duration": "1–2 hours",
-        "fromShillong": "25 km · 1 hr",
         "tips": [
           "Take the guided walk; the stories are the best part.",
           "Remove nothing from the forest, as is the custom.",
           "Wear walking shoes; the trail can be muddy."
-        ]
+        ],
+        "about": [
+          "Mawphlang is a forest the Khasi have protected for centuries as sacred ground. Nothing may be taken out of it, not even a fallen leaf, so the trees, mosses and orchids grow undisturbed.",
+          "Walks are led by local guides, who share the stories and customs connected to the forest and the stone monoliths at its edge."
+        ],
+        "entry": "₹50 per person, guide extra",
+        "timings": "9:00 AM – 4:00 PM",
+        "bestTime": "All year",
+        "duration": "1–2 hours",
+        "fromShillong": "25 km · 1 hr"
       }
     },
     {
       "name": "Seven Sisters Falls",
-      "place": "Cherrapunji",
+      "slug": "seven-sisters-falls",
       "text": "Seven streams over one long cliff, fullest in the monsoon.",
       "image": {
-        "src": "/media/home/Seven-Sisters-Falls-3-kaga.jpg",
-        "alt": "Seven Sisters Falls"
+        "alt": "Seven Sisters Falls",
+        "src": "/media/home/Seven-Sisters-Falls-3-kaga.jpg"
       },
+      "place": "Cherrapunji",
       "stops": [
         "Cherrapunji"
       ],
-      "categories": [
-        "waterfalls"
+      "images": [
+        {
+          "alt": "Seven Sisters Falls",
+          "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
+        }
+      ],
+      "labels": [
+        "popular"
       ],
       "themes": [
         "waterfalls",
         "viewpoints"
       ],
-      "images": [
-        {
-          "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg",
-          "alt": "Seven Sisters Falls"
-        }
-      ],
-      "slug": "seven-sisters-falls",
       "details": {
-        "about": [
-          "Near Mawsmai, seven streams fall side by side over one long limestone cliff. In the monsoon they become a single wide curtain of water; in winter they thin out to separate lines.",
-          "The viewpoint looks across the gorge, and on a clear day you can see the plains of Bangladesh beyond."
-        ],
-        "timings": "Daylight hours",
-        "entry": "Free (small parking fee)",
-        "bestTime": "June to September",
-        "duration": "30–45 minutes",
-        "fromShillong": "55 km · 1 hr 30 min",
         "tips": [
           "Visit with Mawsmai Cave, which is right next to it.",
           "Late afternoon light suits the falls best.",
           "Cloud can hide the falls; wait a few minutes for it to clear."
-        ]
+        ],
+        "about": [
+          "Near Mawsmai, seven streams fall side by side over one long limestone cliff. In the monsoon they become a single wide curtain of water; in winter they thin out to separate lines.",
+          "The viewpoint looks across the gorge, and on a clear day you can see the plains of Bangladesh beyond."
+        ],
+        "entry": "Free (small parking fee)",
+        "timings": "Daylight hours",
+        "bestTime": "June to September",
+        "duration": "30–45 minutes",
+        "fromShillong": "55 km · 1 hr 30 min"
       }
     }
   ],
   "reviews": [
     {
-      "name": "Ananya R.",
-      "from": "Bengaluru",
       "date": "2026-10-12",
-      "rating": 5,
+      "from": "Bengaluru",
+      "name": "Ananya R.",
+      "text": "Our driver knew exactly when to leave so we beat the crowds at Dawki. The root bridge walk was the highlight of the whole trip.",
       "tour": "3-Day Shillong, Cherrapunji & Dawki Private Escape",
-      "text": "Our driver knew exactly when to leave so we beat the crowds at Dawki. The root bridge walk was the highlight of the whole trip."
+      "rating": 5
     },
     {
-      "name": "Mark & Julia",
-      "from": "Berlin",
       "date": "2026-09-28",
-      "rating": 5,
+      "from": "Berlin",
+      "name": "Mark & Julia",
+      "text": "Fell asleep to the river and woke up to fog on the water. Simple tents, very clean, and the kayaking was great fun.",
       "tour": "Riverside Camping at Shnongpdeng",
-      "text": "Fell asleep to the river and woke up to fog on the water. Simple tents, very clean, and the kayaking was great fun."
+      "rating": 5
     },
     {
-      "name": "Rohit S.",
-      "from": "Kolkata",
       "date": "2026-09-03",
-      "rating": 4,
+      "from": "Kolkata",
+      "name": "Rohit S.",
+      "text": "Monsoon visit, so the falls were huge but the views came and went with the clouds. The team changed the plan on the day to work around the rain.",
       "tour": "Cherrapunji Waterfalls Trail",
-      "text": "Monsoon visit, so the falls were huge but the views came and went with the clouds. The team changed the plan on the day to work around the rain."
+      "rating": 4
     },
     {
-      "name": "Priya & Karan",
-      "from": "Mumbai",
       "date": "2026-08-17",
-      "rating": 5,
+      "from": "Mumbai",
+      "name": "Priya & Karan",
+      "text": "Exactly the pace we wanted. The stays were lovely and nobody rushed us anywhere.",
       "tour": "Meghalaya Honeymoon: Clouds & Quiet Stays",
-      "text": "Exactly the pace we wanted. The stays were lovely and nobody rushed us anywhere."
+      "rating": 5
     },
     {
-      "name": "Sneha D.",
-      "from": "Pune",
       "date": "2026-07-30",
-      "rating": 5,
+      "from": "Pune",
+      "name": "Sneha D.",
+      "text": "Ate far too much and heard a brilliant local band. Our host was so warm and full of stories.",
       "tour": "Shillong After Dark: Food & Music Walk",
-      "text": "Ate far too much and heard a brilliant local band. Our host was so warm and full of stories."
+      "rating": 5
     },
     {
-      "name": "Arjun M.",
-      "from": "Delhi",
       "date": "2026-06-22",
-      "rating": 4,
+      "from": "Delhi",
+      "name": "Arjun M.",
+      "text": "Tough on the legs coming back up, but worth every step. Start early and carry water.",
       "tour": "Double Decker Root Bridge Trek",
-      "text": "Tough on the legs coming back up, but worth every step. Start early and carry water."
+      "rating": 4
     }
   ],
   "info": {
-    "bestTime": {
-      "summary": "Come between October and April for clear skies and easy roads. Come in the monsoon (June to August) for the waterfalls at full power, with some rain on most days.",
-      "seasons": [
-        {
-          "name": "Cool & clear",
-          "months": "Oct – Apr",
-          "text": "Crisp days, clear rivers at Dawki and the best views from Laitlum. Nights get cold in December and January.",
-          "verdict": "best"
-        },
-        {
-          "name": "Shoulder",
-          "months": "May & Sep",
-          "text": "Fewer visitors and green hills. Showers come and go, so keep a flexible day.",
-          "verdict": "good"
-        },
-        {
-          "name": "Monsoon",
-          "months": "Jun – Aug",
-          "text": "The falls are at their biggest and the clouds sit low. Some roads slow down and the river at Dawki turns murky.",
-          "verdict": "wet"
-        }
-      ]
-    },
     "reach": [
       {
         "mode": "air",
-        "title": "By air",
-        "text": "Fly into Guwahati (Lokpriya Gopinath Bordoloi airport). We pick you up there; Shillong is about three hours away by road."
+        "text": "Fly into Guwahati (Lokpriya Gopinath Bordoloi airport). We pick you up there; Shillong is about three hours away by road.",
+        "title": "By air"
       },
       {
         "mode": "rail",
-        "title": "By train",
-        "text": "Guwahati railway station is the nearest major station. Our car meets you at the station."
+        "text": "Guwahati railway station is the nearest major station. Our car meets you at the station.",
+        "title": "By train"
       },
       {
         "mode": "road",
-        "title": "By road",
-        "text": "Shillong is about 100 km from Guwahati on a good highway, past Umiam Lake. Most of our tours start from either city."
+        "text": "Shillong is about 100 km from Guwahati on a good highway, past Umiam Lake. Most of our tours start from either city.",
+        "title": "By road"
       }
     ],
     "weather": {
       "note": "Approximate Shillong averages. Cherrapunji and Mawsynram get far more rain.",
       "months": [
         {
-          "month": "Jan",
-          "high": 16,
           "low": 4,
-          "rain": 15
+          "high": 16,
+          "rain": 15,
+          "month": "Jan"
         },
         {
-          "month": "Feb",
-          "high": 18,
           "low": 6,
-          "rain": 30
+          "high": 18,
+          "rain": 30,
+          "month": "Feb"
         },
         {
-          "month": "Mar",
-          "high": 22,
           "low": 10,
-          "rain": 60
-        },
-        {
-          "month": "Apr",
-          "high": 24,
-          "low": 14,
-          "rain": 150
-        },
-        {
-          "month": "May",
-          "high": 24,
-          "low": 16,
-          "rain": 300
-        },
-        {
-          "month": "Jun",
-          "high": 24,
-          "low": 18,
-          "rain": 500
-        },
-        {
-          "month": "Jul",
-          "high": 24,
-          "low": 18,
-          "rain": 450
-        },
-        {
-          "month": "Aug",
-          "high": 24,
-          "low": 18,
-          "rain": 350
-        },
-        {
-          "month": "Sep",
-          "high": 24,
-          "low": 17,
-          "rain": 300
-        },
-        {
-          "month": "Oct",
           "high": 22,
+          "rain": 60,
+          "month": "Mar"
+        },
+        {
+          "low": 14,
+          "high": 24,
+          "rain": 150,
+          "month": "Apr"
+        },
+        {
+          "low": 16,
+          "high": 24,
+          "rain": 300,
+          "month": "May"
+        },
+        {
+          "low": 18,
+          "high": 24,
+          "rain": 500,
+          "month": "Jun"
+        },
+        {
+          "low": 18,
+          "high": 24,
+          "rain": 450,
+          "month": "Jul"
+        },
+        {
+          "low": 18,
+          "high": 24,
+          "rain": 350,
+          "month": "Aug"
+        },
+        {
+          "low": 17,
+          "high": 24,
+          "rain": 300,
+          "month": "Sep"
+        },
+        {
           "low": 13,
-          "rain": 180
+          "high": 22,
+          "rain": 180,
+          "month": "Oct"
         },
         {
-          "month": "Nov",
-          "high": 19,
           "low": 8,
-          "rain": 40
+          "high": 19,
+          "rain": 40,
+          "month": "Nov"
         },
         {
-          "month": "Dec",
-          "high": 17,
           "low": 5,
-          "rain": 10
+          "high": 17,
+          "rain": 10,
+          "month": "Dec"
         }
       ]
+    },
+    "bestTime": {
+      "seasons": [
+        {
+          "name": "Cool & clear",
+          "text": "Crisp days, clear rivers at Dawki and the best views from Laitlum. Nights get cold in December and January.",
+          "months": "Oct – Apr",
+          "verdict": "best"
+        },
+        {
+          "name": "Shoulder",
+          "text": "Fewer visitors and green hills. Showers come and go, so keep a flexible day.",
+          "months": "May & Sep",
+          "verdict": "good"
+        },
+        {
+          "name": "Monsoon",
+          "text": "The falls are at their biggest and the clouds sit low. Some roads slow down and the river at Dawki turns murky.",
+          "months": "Jun – Aug",
+          "verdict": "wet"
+        }
+      ],
+      "summary": "Come between October and April for clear skies and easy roads. Come in the monsoon (June to August) for the waterfalls at full power, with some rain on most days."
     }
   },
   "facts": [
     {
-      "value": "11,800 mm",
+      "text": "Mawsynram, next to Cherrapunji, is one of the wettest places on earth. That rain is why the waterfalls are so loud.",
       "label": "of rain a year",
-      "text": "Mawsynram, next to Cherrapunji, is one of the wettest places on earth. That rain is why the waterfalls are so loud."
+      "value": "11,800 mm"
     },
     {
-      "value": "Abode of clouds",
+      "text": "Meghalaya comes from Sanskrit. On the plateau the clouds really do roll through the roads and villages.",
       "label": "what the name means",
-      "text": "Meghalaya comes from Sanskrit. On the plateau the clouds really do roll through the roads and villages."
+      "value": "Abode of clouds"
     },
     {
-      "value": "Living bridges",
+      "text": "Khasi villagers train rubber-fig roots across streams. A bridge takes decades to grow and then lasts for generations.",
       "label": "grown, not built",
-      "text": "Khasi villagers train rubber-fig roots across streams. A bridge takes decades to grow and then lasts for generations."
+      "value": "Living bridges"
     },
     {
-      "value": "Mother's line",
+      "text": "Khasi and Garo families pass the family name and property through the mother, usually to the youngest daughter.",
       "label": "a matrilineal society",
-      "text": "Khasi and Garo families pass the family name and property through the mother, usually to the youngest daughter."
+      "value": "Mother's line"
     },
     {
-      "value": "Cleanest village",
+      "text": "Often called the cleanest village in Asia: bamboo dustbins on every path and flowers along every fence.",
       "label": "Mawlynnong",
-      "text": "Often called the cleanest village in Asia: bamboo dustbins on every path and flowers along every fence."
+      "value": "Cleanest village"
     },
     {
-      "value": "Under the hills",
+      "text": "The Jaintia hills hide cave systems that run for kilometres. Most visitors only see the first few hundred metres.",
       "label": "some of India's longest caves",
-      "text": "The Jaintia hills hide cave systems that run for kilometres. Most visitors only see the first few hundred metres."
+      "value": "Under the hills"
     }
   ],
   "guides": [
     {
-      "title": "How many days do you need in Meghalaya?",
       "tag": "Planning",
-      "minutes": 6,
       "image": {
-        "src": "/media/home/meghalaya_mountains-1-kaga.jpg",
-        "alt": "Mountain ridges in Meghalaya"
+        "alt": "Mountain ridges in Meghalaya",
+        "src": "/media/home/meghalaya_mountains-1-kaga.jpg"
       },
-      "excerpt": "Two days covers Shillong and Cherrapunji in a rush. Here is how to split four, five or six days so you see more and drive less."
+      "title": "How many days do you need in Meghalaya?",
+      "excerpt": "Two days covers Shillong and Cherrapunji in a rush. Here is how to split four, five or six days so you see more and drive less.",
+      "minutes": 6
     },
     {
-      "title": "When are the waterfalls at their best?",
       "tag": "Seasons",
-      "minutes": 4,
       "image": {
-        "src": "/media/home/Wei-Sawdong-Falls-4-kaga.jpg",
-        "alt": "Wei Sawdong falls"
+        "alt": "Wei Sawdong falls",
+        "src": "/media/home/Wei-Sawdong-Falls-4-kaga.jpg"
       },
-      "excerpt": "Monsoon makes them roar, winter makes them blue. Month by month, which falls are worth the trip."
+      "title": "When are the waterfalls at their best?",
+      "excerpt": "Monsoon makes them roar, winter makes them blue. Month by month, which falls are worth the trip.",
+      "minutes": 4
     },
     {
-      "title": "Root bridge trek: what to pack and when to start",
       "tag": "Trekking",
-      "minutes": 5,
       "image": {
-        "src": "/media/tours/Double-Decker-Trekking-Path-1-kaga.jpg",
-        "alt": "Steps on the root bridge trail"
+        "alt": "Steps on the root bridge trail",
+        "src": "/media/tours/Double-Decker-Trekking-Path-1-kaga.jpg"
       },
-      "excerpt": "The 3,500 steps down to Nongriat are easy going down and hard coming up. Shoes, water, timing and where to stay the night."
+      "title": "Root bridge trek: what to pack and when to start",
+      "excerpt": "The 3,500 steps down to Nongriat are easy going down and hard coming up. Shoes, water, timing and where to stay the night.",
+      "minutes": 5
     },
     {
-      "title": "Dawki: getting the boat ride right",
       "tag": "Places",
-      "minutes": 4,
       "image": {
-        "src": "/media/home/dawki-river-4-kaga.jpg",
-        "alt": "Boats on the Dawki river"
+        "alt": "Boats on the Dawki river",
+        "src": "/media/home/dawki-river-4-kaga.jpg"
       },
-      "excerpt": "When the river is clear, how long the ride lasts, and why going early beats going on a weekend."
+      "title": "Dawki: getting the boat ride right",
+      "excerpt": "When the river is clear, how long the ride lasts, and why going early beats going on a weekend.",
+      "minutes": 4
     },
     {
-      "title": "Eating your way through Shillong",
       "tag": "Food",
-      "minutes": 7,
       "image": {
-        "src": "/media/home/police-bazar-8-kaga.jpg",
-        "alt": "Police Bazar, Shillong"
+        "alt": "Police Bazar, Shillong",
+        "src": "/media/home/police-bazar-8-kaga.jpg"
       },
-      "excerpt": "Jadoh, tungrymbai, pork with black sesame and the stalls of Police Bazar: a local's short list."
+      "title": "Eating your way through Shillong",
+      "excerpt": "Jadoh, tungrymbai, pork with black sesame and the stalls of Police Bazar: a local's short list.",
+      "minutes": 7
     },
     {
-      "title": "Camping in Meghalaya: river, lake or hills?",
       "tag": "Camping",
-      "minutes": 5,
       "image": {
-        "src": "/media/home/Camping-at-100-Waterfalls-Cherrapunji-6-kaga.jpg",
-        "alt": "Tents at 100 Waterfalls camp"
+        "alt": "Tents at 100 Waterfalls camp",
+        "src": "/media/home/Camping-at-100-Waterfalls-Cherrapunji-6-kaga.jpg"
       },
-      "excerpt": "Shnongpdeng by the river, Umiam by the lake or the hills at Laitlum: which camp suits which trip."
+      "title": "Camping in Meghalaya: river, lake or hills?",
+      "excerpt": "Shnongpdeng by the river, Umiam by the lake or the hills at Laitlum: which camp suits which trip.",
+      "minutes": 5
     }
   ],
   "faqs": [
     {
-      "question": "How many days are enough for a Meghalaya trip?",
-      "answer": "Three days covers Shillong, Cherrapunji and Dawki at a comfortable pace. With five or six days you can add the root bridge trek, Mawlynnong and a night camping by the river."
+      "answer": "Three days covers Shillong, Cherrapunji and Dawki at a comfortable pace. With five or six days you can add the root bridge trek, Mawlynnong and a night camping by the river.",
+      "question": "How many days are enough for a Meghalaya trip?"
     },
     {
-      "question": "What is the best time to visit Meghalaya?",
-      "answer": "October to April for clear skies and easy travel. June to August if you want the waterfalls at full power and don't mind rain."
+      "answer": "October to April for clear skies and easy travel. June to August if you want the waterfalls at full power and don't mind rain.",
+      "question": "What is the best time to visit Meghalaya?"
     },
     {
-      "question": "Do your tours start from Guwahati?",
-      "answer": "Yes. Most tours include pickup from Guwahati airport or railway station. Tours that start in Shillong say so on the tour page."
+      "answer": "Yes. Most tours include pickup from Guwahati airport or railway station. Tours that start in Shillong say so on the tour page.",
+      "question": "Do your tours start from Guwahati?"
     },
     {
-      "question": "Are the tours private?",
-      "answer": "Yes. You get your own car and driver-guide; we don't put you in a shared group unless a tour says it is a group departure."
+      "answer": "Yes. You get your own car and driver-guide; we don't put you in a shared group unless a tour says it is a group departure.",
+      "question": "Are the tours private?"
     },
     {
-      "question": "Do I need to pay when I book?",
-      "answer": "No. Send a booking request and we confirm availability and the final price first. You pay only after you're happy with the plan."
+      "answer": "No. Send a booking request and we confirm availability and the final price first. You pay only after you're happy with the plan.",
+      "question": "Do I need to pay when I book?"
     },
     {
-      "question": "Can you change a tour to suit us?",
-      "answer": "Yes. Tell us your dates, pace and budget and we'll adjust the route, stays or number of days."
+      "answer": "Yes. Tell us your dates, pace and budget and we'll adjust the route, stays or number of days.",
+      "question": "Can you change a tour to suit us?"
     }
   ],
   "callback": {
-    "title": "Couldn't find what you're looking for?",
+    "cta": "Get a callback",
     "text": "Don't worry. Our travel experts will put together a trip around your dates, budget and pace.",
-    "cta": "Get a callback"
+    "title": "Couldn't find what you're looking for?"
   },
   "nearby": [
     {
+      "href": "/tours/",
       "name": "Kaziranga",
       "text": "Rhinos and elephant grass",
       "image": {
-        "src": "/media/home/Kaziranga-National-Park-1-kaga.jpg",
-        "alt": "Kaziranga National Park"
-      },
-      "href": "/tours/"
+        "alt": "Kaziranga National Park",
+        "src": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+      }
     },
     {
+      "href": "/tours/",
       "name": "Assam",
       "text": "Tea gardens and the Brahmaputra",
       "image": {
-        "src": "/media/home/assam-unsplash-1-kaga.jpg",
-        "alt": "Tea gardens in Assam"
-      },
-      "href": "/tours/"
+        "alt": "Tea gardens in Assam",
+        "src": "/media/home/assam-unsplash-1-kaga.jpg"
+      }
     },
     {
+      "href": "/tours/",
       "name": "Guwahati",
       "text": "Gateway to the North-East",
       "image": {
-        "src": "/media/home/guwahati-assasm-unsplash-1-kaga.jpg",
-        "alt": "Guwahati by the river"
-      },
-      "href": "/tours/"
+        "alt": "Guwahati by the river",
+        "src": "/media/home/guwahati-assasm-unsplash-1-kaga.jpg"
+      }
     },
     {
+      "href": "/tours/",
       "name": "Arunachal Pradesh",
       "text": "High passes and monasteries",
       "image": {
-        "src": "/media/home/arunachal-pradesh-unsplash-1-kaga.jpg",
-        "alt": "Mountains in Arunachal Pradesh"
-      },
-      "href": "/tours/"
+        "alt": "Mountains in Arunachal Pradesh",
+        "src": "/media/home/arunachal-pradesh-unsplash-1-kaga.jpg"
+      }
     },
     {
+      "href": "/tours/",
       "name": "Tawang",
       "text": "The monastery town in the clouds",
       "image": {
-        "src": "/media/home/tawang-arunachal-pradesh-unsplash-1-kaga.jpg",
-        "alt": "Tawang"
-      },
-      "href": "/tours/"
+        "alt": "Tawang",
+        "src": "/media/home/tawang-arunachal-pradesh-unsplash-1-kaga.jpg"
+      }
     }
   ],
   "why": [
     {
-      "title": "A local team in Shillong",
-      "text": "We live here. We know which falls are running, which roads are slow and where to eat."
+      "text": "We live here. We know which falls are running, which roads are slow and where to eat.",
+      "title": "A local team in Shillong"
     },
     {
-      "title": "Your own car and driver",
-      "text": "Every tour is private, with a driver-guide who knows the hills."
+      "text": "Every tour is private, with a driver-guide who knows the hills.",
+      "title": "Your own car and driver"
     },
     {
-      "title": "Pay after we confirm",
-      "text": "Send a request, get the final plan and price, and pay only when you're happy."
+      "text": "Send a request, get the final plan and price, and pay only when you're happy.",
+      "title": "Pay after we confirm"
     },
     {
-      "title": "Stays we've checked",
-      "text": "We only book hotels and camps our team has stayed at or inspected."
+      "text": "We only book hotels and camps our team has stayed at or inspected.",
+      "title": "Stays we've checked"
     }
   ],
   "tagGroups": [
     {
-      "title": "Things to do in Meghalaya",
       "links": [
         {
-          "label": "Things to do in Shillong",
-          "href": "/things-to-do-in-shillong/"
+          "href": "/things-to-do-in-shillong/",
+          "label": "Things to do in Shillong"
         },
         {
-          "label": "Things to do in Cherrapunji",
-          "href": "/things-to-do-in-cherrapunji/"
+          "href": "/things-to-do-in-cherrapunji/",
+          "label": "Things to do in Cherrapunji"
         },
         {
-          "label": "Things to do in Dawki",
-          "href": "/things-to-do-in-dawki/"
+          "href": "/things-to-do-in-dawki/",
+          "label": "Things to do in Dawki"
         },
         {
-          "label": "Things to do in Mawsynram",
-          "href": "/things-to-do-in-mawsynram/"
+          "href": "/things-to-do-in-mawsynram/",
+          "label": "Things to do in Mawsynram"
         },
         {
-          "label": "Things to do in Jowai",
-          "href": "/things-to-do-in-jowai/"
+          "href": "/things-to-do-in-jowai/",
+          "label": "Things to do in Jowai"
         },
         {
-          "label": "Things to do in Meghalaya",
-          "href": "/things-to-do-in-meghalaya/"
+          "href": "/things-to-do-in-meghalaya/",
+          "label": "Things to do in Meghalaya"
         }
-      ]
+      ],
+      "title": "Things to do in Meghalaya"
     },
     {
-      "title": "Top destinations",
       "links": [
         {
-          "label": "Shillong",
-          "href": "/shillong-tour-packages/"
+          "href": "/shillong-tour-packages/",
+          "label": "Shillong"
         },
         {
-          "label": "Cherrapunji",
-          "href": "/cherrapunji-tourism/"
+          "href": "/cherrapunji-tourism/",
+          "label": "Cherrapunji"
         },
         {
-          "label": "Dawki",
-          "href": "/dawki-tourism/"
+          "href": "/dawki-tourism/",
+          "label": "Dawki"
         },
         {
-          "label": "Kaziranga",
-          "href": "/kaziranga-tour-packages/"
+          "href": "/kaziranga-tour-packages/",
+          "label": "Kaziranga"
         },
         {
-          "label": "Guwahati",
-          "href": "/guwahati-tour-packages/"
+          "href": "/guwahati-tour-packages/",
+          "label": "Guwahati"
         },
         {
-          "label": "Tawang",
-          "href": "/tawang-tour-packages/"
+          "href": "/tawang-tour-packages/",
+          "label": "Tawang"
         },
         {
-          "label": "Majuli",
-          "href": "/majuli-tour-packages/"
+          "href": "/majuli-tour-packages/",
+          "label": "Majuli"
         }
-      ]
+      ],
+      "title": "Top destinations"
     },
     {
-      "title": "Popular attractions",
       "links": [
         {
-          "label": "Places to visit in Shillong",
-          "href": "/places-to-visit-in-shillong/"
+          "href": "/places-to-visit-in-shillong/",
+          "label": "Places to visit in Shillong"
         },
         {
-          "label": "Places to visit in Cherrapunji",
-          "href": "/places-to-visit-in-cherrapunji/"
+          "href": "/places-to-visit-in-cherrapunji/",
+          "label": "Places to visit in Cherrapunji"
         },
         {
-          "label": "Places to visit in Dawki",
-          "href": "/places-to-visit-in-dawki/"
+          "href": "/places-to-visit-in-dawki/",
+          "label": "Places to visit in Dawki"
         },
         {
-          "label": "Places to visit in Meghalaya",
-          "href": "/places-to-visit-in-meghalaya/"
+          "href": "/places-to-visit-in-meghalaya/",
+          "label": "Places to visit in Meghalaya"
         }
-      ]
+      ],
+      "title": "Popular attractions"
     },
     {
-      "title": "Tours in Northeast India",
       "links": [
         {
-          "label": "Meghalaya tour packages",
-          "href": "/meghalaya-tour-packages/"
+          "href": "/meghalaya-tour-packages/",
+          "label": "Meghalaya tour packages"
         },
         {
-          "label": "Shillong tour packages",
-          "href": "/shillong-tour-packages/"
+          "href": "/shillong-tour-packages/",
+          "label": "Shillong tour packages"
         },
         {
-          "label": "Assam tour packages",
-          "href": "/assam-tour-packages/"
+          "href": "/assam-tour-packages/",
+          "label": "Assam tour packages"
         },
         {
-          "label": "Meghalaya honeymoon packages",
-          "href": "/meghalaya-honeymoon-packages/"
+          "href": "/meghalaya-honeymoon-packages/",
+          "label": "Meghalaya honeymoon packages"
         },
         {
-          "label": "Camping in Meghalaya",
-          "href": "/camping-in-meghalaya/"
+          "href": "/camping-in-meghalaya/",
+          "label": "Camping in Meghalaya"
         }
-      ]
+      ],
+      "title": "Tours in Northeast India"
     }
   ],
   "cabs": [
@@ -2079,5 +1417,11 @@
         "groups"
       ]
     }
-  ]
+  ],
+  "sectionLabels": {
+    "tours": "popular",
+    "things": "recommended",
+    "attractions": "popular"
+  },
+  "headings": {}
 }

@@ -16,6 +16,11 @@ import { RelatedTours } from "@/features/tours/components/tour-details";
 import { tourAsExperience } from "@/features/tours/tour-as-experience";
 import { getTour, getTourCards, listLiveTourSlugs } from "@/features/tours/server/tours.service";
 import { Rail } from "@/ui/rail";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { pagePhotosLd } from "@/features/media/server/photo-ld";
+import { sharePhoto } from "@/features/media/server/photo-text";
+import { badgeOf } from "@/content/labels/schema";
+import { getLabels } from "@/features/settings/server/settings.service";
 
 /**
  * The whole page is built from its address (`params`), and each address is prerendered
@@ -59,7 +64,7 @@ export async function generateMetadata({ params }: PageProps<"/tours/[slug]">): 
         siteName: siteConfig.name,
         title: experience.seo.title,
         description: experience.seo.description,
-        ...(experience.gallery[0] && { images: [{ url: experience.gallery[0].src }] }),
+        ...(experience.gallery[0] && { images: [await sharePhoto(experience.gallery[0].src, experience.gallery[0].alt)] }),
         locale: "en_US",
       },
       twitter: { card: "summary_large_image" },
@@ -67,7 +72,7 @@ export async function generateMetadata({ params }: PageProps<"/tours/[slug]">): 
   }
   // Link previews: the tour's share photo, else its first photo, else the site's
   // default (this openGraph replaces the layout's, so it must always name one).
-  const share = tour.seo.ogImage ?? tour.gallery[0]?.src;
+  const share = tour.seo.ogImage ? { src: tour.seo.ogImage, alt: null } : tour.gallery[0];
   // Title and description are the live page's own (Yoast), word for word.
   return {
     title: tour.seo.title,
@@ -79,7 +84,7 @@ export async function generateMetadata({ params }: PageProps<"/tours/[slug]">): 
       siteName: siteConfig.name,
       title: tour.seo.title,
       description: tour.seo.description,
-      images: [share ? { url: share } : await getShareImage()],
+      images: [share ? await sharePhoto(share.src, share.alt) : await getShareImage()],
       locale: "en_US",
     },
     twitter: { card: "summary_large_image" },
@@ -102,9 +107,11 @@ export default async function TourPage({ params }: PageProps<"/tours/[slug]">) {
   const enquiryTitle = tour.enquiry.formTitle || "Send Enquiry";
 
   return (
+    <PhotoTextScope data={[tour, related]}>
     <ExperiencePageView
       experience={experience}
       crumbs={crumbs}
+      badge={badgeOf(tour.labels, await getLabels())}
       tagGroups={[]}
       tour={{ slug: tour.slug, title: tour.title, tiers: tour.price.tiers, adultsMax: tour.enquiry.adultsMax, childrenMax: tour.enquiry.childrenMax }}
       enquiry={{
@@ -122,8 +129,9 @@ export default async function TourPage({ params }: PageProps<"/tours/[slug]">) {
           </div>
         ) : null
       }
-      jsonLd={structuredData(tour, crumbs)}
+      jsonLd={await structuredData(tour, crumbs)}
     />
+    </PhotoTextScope>
   );
 }
 
@@ -145,14 +153,18 @@ async function ExperienceVariant({ slug }: { slug: string }) {
       itemListElement: [...crumbs.map((c) => ({ name: c.label, item: `${siteConfig.url}${c.href}` })), { name: experience.title, item: url }].map((entry, i) => ({ "@type": "ListItem", position: i + 1, ...entry })),
     },
   ];
+  const photos = await pagePhotosLd({ url, name: experience.seo.title, photos: experience.gallery });
+  if (photos) graph.push(photos);
   if (experience.faqs.length) {
     graph.push({ "@type": "FAQPage", url, mainEntity: experience.faqs.map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })) });
   }
 
   return (
+    <PhotoTextScope data={[experience, related]}>
     <ExperiencePageView
       experience={experience}
       crumbs={crumbs}
+      badge={badgeOf(experience.labels, await getLabels())}
       tagGroups={tagGroups}
       enquiry={{ title: "Request to book" }}
       related={
@@ -170,11 +182,12 @@ async function ExperienceVariant({ slug }: { slug: string }) {
       }
       jsonLd={{ "@context": "https://schema.org", "@graph": graph }}
     />
+    </PhotoTextScope>
   );
 }
 
-/** Breadcrumb + FAQ data, as the live pages publish (Yoast). */
-function structuredData(tour: Tour, crumbs: { label: string; href: string }[]) {
+/** Breadcrumb + FAQ data, as the live pages publish (Yoast), the trip, and the page's photos. */
+async function structuredData(tour: Tour, crumbs: { label: string; href: string }[]) {
   const url = `${siteConfig.url}${tourPath(tour.slug)}`;
   const graph: object[] = [
     {
@@ -185,6 +198,8 @@ function structuredData(tour: Tour, crumbs: { label: string; href: string }[]) {
     },
   ];
   graph.push(tripLd(tour, url));
+  const photos = await pagePhotosLd({ url, name: tour.seo.title, photos: [tour.card.image, ...tour.gallery], about: `${url}#trip` });
+  if (photos) graph.push(photos);
   if (tour.faq) {
     graph.push({
       "@type": "FAQPage",
@@ -201,10 +216,12 @@ function structuredData(tour: Tour, crumbs: { label: string; href: string }[]) {
 
 /**
  * The package itself: a TouristTrip, also typed Product so its price can show in
- * search results. Ratings come only from the reviews printed on this page.
+ * search results. The rating is the typed one shown at the top of the page (one rating
+ * everywhere, client decision 14 Dec 2026); the reviews listed on the page go with it.
  */
 function tripLd(tour: Tour, url: string) {
   const prices = tour.price.tiers.flatMap((t) => (t.amount != null ? [t.amount] : []));
+  const rating = tour.card.rating;
   const reviews = tour.reviews?.items.filter((r) => r.rating > 0) ?? [];
   return {
     "@type": ["Product", "TouristTrip"],
@@ -212,7 +229,7 @@ function tripLd(tour: Tour, url: string) {
     name: tour.title,
     description: tour.seo.description,
     url,
-    image: tour.gallery.slice(0, 6).map((g) => new URL(g.src, siteConfig.url).href),
+    image: [...new Set([...tour.gallery.map((g) => g.src), ...(tour.card.image ? [tour.card.image] : [])])].slice(0, 6).map((src) => new URL(src, siteConfig.url).href),
     brand: { "@type": "Brand", name: siteConfig.name },
     ...(tour.duration && { additionalProperty: { "@type": "PropertyValue", name: tour.duration.label, value: tour.duration.value } }),
     ...(prices.length && {
@@ -226,13 +243,16 @@ function tripLd(tour: Tour, url: string) {
         url,
       },
     }),
-    ...(reviews.length && {
+    // Same rule as the page: no stars until the tour has a typed rating with a count.
+    ...(rating && rating.count > 0 && {
       aggregateRating: {
         "@type": "AggregateRating",
-        ratingValue: Number((reviews.reduce((n, r) => n + r.rating, 0) / reviews.length).toFixed(1)),
-        reviewCount: reviews.length,
+        ratingValue: rating.average,
+        ratingCount: rating.count,
         bestRating: 5,
       },
+    }),
+    ...(reviews.length && {
       review: reviews.map((r) => ({
         "@type": "Review",
         author: { "@type": "Person", name: r.name },

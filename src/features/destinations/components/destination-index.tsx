@@ -6,6 +6,7 @@ import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { ArrowRightIcon, ArrowUpRightIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
 import type { DestinationCard } from "../server/destinations.service";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 export const DESTINATIONS_HEADING = "Destinations";
 export const DESTINATIONS_INTRO = "Pick a region to see its tours, things to do, attractions and cabs.";
@@ -13,6 +14,7 @@ export const DESTINATIONS_INTRO = "Pick a region to see its tours, things to do,
 /** /destinations/: every published destination as a card (same layout as the /tours/ list). */
 export function DestinationIndex({ cards }: { cards: DestinationCard[] }) {
   return (
+    <PhotoTextScope data={cards}>
     <SiteShell section="/destinations/" taxiLinks>
       <section className="wrap pt-[calc(var(--header-h)+3rem)] pb-14 md:pt-[calc(var(--header-h)+5rem)] md:pb-18">
         <div className="relative mb-10 md:mb-12">
@@ -67,6 +69,7 @@ export function DestinationIndex({ cards }: { cards: DestinationCard[] }) {
         }}
       />
     </SiteShell>
+    </PhotoTextScope>
   );
 }
 

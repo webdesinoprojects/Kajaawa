@@ -7,6 +7,10 @@
     "ogImage": "/media/home/Kaziranga-national-park-5-kaga.jpg"
   },
   "title": "Jeep Safari at Kaziranga National Park",
+  "card": {
+    "image": "/media/home/Kaziranga-national-park-5-kaga.jpg",
+    "includes": []
+  },
   "duration": {
     "label": "Duration",
     "value": "1-2 hr"

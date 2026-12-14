@@ -7,6 +7,19 @@
     "ogImage": "/media/tours/Nohkalikai-Falls-3-kaga.jpg"
   },
   "title": "Adorable Meghalaya Honeymoon Tour",
+  "labels": ["popular"],
+  "destinations": ["meghalaya"],
+  "themes": ["honeymoon"],
+  "card": {
+    "image": "/media/tours/Nohkalikai-Falls-3-kaga.jpg",
+    "route": "Shillong(1N) Cherrapunji(1N) Shnongpdeng(1N)",
+    "rating": {
+      "count": 106,
+      "average": 4.5
+    },
+    "summary": "We provide couples with a unique Shillong Honeymoon Tour Package that takes them to one of Meghalaya's most stunning honeymoon spots. Meghalaya Tourism, often known as Shillong Tourism, is an excellent place for a special honeymoon. Everything appears joyful and romantic on a honeymoon trip. This isn't your typical vacation. This is the trip you and your loved one will remember for the rest of your lives. Our Meghalaya Honeymoon Tour Package is designed specifically for couples who wish to visit Shillong Cherrapunji.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "4 Days / 3 Nights"

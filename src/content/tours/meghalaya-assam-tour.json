@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Umiam-Lake-13-kaga.jpg"
   },
   "title": "Meghalaya Assam Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/Umiam-Lake-13-kaga.jpg",
+    "route": "Shillong(2N) Kaziranga(2N) Guwahati(1N)",
+    "rating": {
+      "count": 204,
+      "average": 4.7
+    },
+    "summary": "Meghalaya Assam Tour will cover living root bridges, cosy rainforests, green mountains, clean rivers, and breath-taking scenery. Meghalaya has a treasure of least explored nature. The foggy hills, moss and orchid plants, root bridges, terraced slopes, valleys, clean lakes, tumbling waterfalls, forests, and fascinating caverns are all part of this wonderland.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "6 Days / 5 Nights"

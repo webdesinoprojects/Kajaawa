@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { CabPageView } from "@/features/cabs/components/cab-page-view";
 import { getCabIndexPage } from "@/features/cabs/server/cab-pages.service";
+import { sharePhoto } from "@/features/media/server/photo-text";
 
 /** Title and description are the page's own (from the database; the old site's, word for word, on import). */
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: siteConfig.name,
       title: page.seo.title,
       description: page.seo.description,
-      ...(page.heroImage && { images: [{ url: page.heroImage }] }),
+      ...(page.heroImage && { images: [await sharePhoto(page.heroImage)] }),
       locale: "en_US",
     },
   };

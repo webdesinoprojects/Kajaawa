@@ -7,6 +7,18 @@
     "ogImage": "/media/home/scenic-mountains-meghalaya-1-kaga.jpg"
   },
   "title": "Amazing Shillong Tour with Mawphlang Village",
+  "destinations": ["meghalaya"],
+  "themes": ["culture", "family"],
+  "card": {
+    "image": "/media/home/scenic-mountains-meghalaya-1-kaga.jpg",
+    "route": "Shillong(3N) Cherrapunji(1N) Mawlynnong(1N)",
+    "rating": {
+      "count": 72,
+      "average": 4.8
+    },
+    "summary": "Our Amazing Shillong with Mawphlang Village trip is specially designed for all those of you who are looking for a small week-long break to get away from your routine and enjoy a breath of fresh air. You will visit Cherrapunji followed by Mawlynnong and Dawki for an ultimate leisure experience in the hilly region.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "6 Days / 5 Nights"

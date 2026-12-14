@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Elephant-Falls-2-kaga.jpg"
   },
   "title": "Meghalaya Excursion with Kaziranga Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/Elephant-Falls-2-kaga.jpg",
+    "route": "Shillong(1N) Cherrapunji(1N) Mawlynnong (1N) +1 More",
+    "rating": {
+      "count": 74,
+      "average": 4.5
+    },
+    "summary": "Northeast India is known for its green forests and hidden natural jewels. It is the perfect place to visit for nature lovers. Here you can spot exotic wildlife and marvel at the land's natural blessings. With Kaziranga on the 6 Days Meghalaya trip, you will see the legendary double-decker route bridge as well as the Kaziranga national park. Capture the perfect Insta photo and keep good memories. Visit Kaziranga National Park's soaring grasslands in search of One-horned Rhinoceros. You can go on a safari and keep an eye out for Royal Bengal tigers, swamp deer, Asian elephants, and wild water buffaloes.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "6 Days / 5 Nights"

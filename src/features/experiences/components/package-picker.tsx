@@ -96,7 +96,7 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, tour 
 
   return (
     <section id="packages" aria-labelledby="packages-title" className="scroll-mt-32 md:scroll-mt-36 bg-cloud py-12 md:py-16">
-      {tour ? <TourBookingBridge tour={tour} /> : <ExperienceBooking experienceSlug={experienceSlug} experienceTitle={experienceTitle} />}
+      {tour ? <TourBookingBridge tour={tour} /> : <ExperienceBooking experienceSlug={experienceSlug} experienceTitle={experienceTitle} packages={packages} />}
       <div className="wrap flex flex-col gap-12">
         <h2 id="packages-title" data-motion="lines" className="font-display text-title font-bold tracking-[-0.03em]">
           Choose your package

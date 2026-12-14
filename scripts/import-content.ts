@@ -166,19 +166,25 @@ async function main(): Promise<void> {
   }
 }
 
-/** The home page, the /tours/ page's text and the site settings (content/settings/defaults.ts) → `content_settings`. */
+/**
+ * The home page, the /tours/ page's text and the site settings (content/settings/defaults.ts),
+ * and the shared themes list (content/themes/schema.ts: the themes the tour and experience
+ * files tick) → `content_settings`.
+ */
 async function settingsImporter(): Promise<Importer> {
   const { homeSchema, siteSchema, toursIndexSchema, SETTING_KEYS } = await import("@/content/settings/schema");
   const { defaultHome, defaultSite, defaultToursIndex } = await import("@/content/settings/defaults");
+  const { defaultThemes, themesSchema } = await import("@/content/themes/schema");
 
   return {
     name: "Home page and site settings",
     async run(db, dryRun) {
-      // Check all three before writing any.
+      // Check all four before writing any.
       const rows = [
         { key: SETTING_KEYS.home, content: homeSchema.parse(defaultHome) as object },
         { key: SETTING_KEYS.toursIndex, content: toursIndexSchema.parse(defaultToursIndex) as object },
         { key: SETTING_KEYS.site, content: siteSchema.parse(defaultSite) as object },
+        { key: SETTING_KEYS.themes, content: themesSchema.parse(defaultThemes) as object },
       ];
       for (const { key, content } of rows) {
         const plain = JSON.parse(JSON.stringify(content)) as object;
@@ -427,30 +433,17 @@ async function experiencesImporter(): Promise<Importer> {
 /** src/content/destinations/data/*.json → `destinations` (attractions stay inside each destination). */
 async function destinationsImporter(): Promise<Importer> {
   const { destinationSchema } = await import("@/content/destinations/schema");
-  const { experienceSchema } = await import("@/content/experiences/schema");
   const { checkDestinationReferences } = await import("@/features/destinations/server/destination-references");
 
   return {
     name: "Destinations",
     async run(db, dryRun) {
-      // Pages a destination may link to: tours, experiences and /cars/ pages, in the database or
-      // in the files (so a dry run on an empty database still passes). Drafts count.
-      const expDir = path.join("src", "content", "experiences", "data");
-      const fileExperiences = readdirSync(expDir)
-        .filter((f) => f.endsWith(".json"))
-        .map((f) => experienceSchema.parse(JSON.parse(readFileSync(path.join(expDir, f), "utf8"))).slug);
-      const dbExperiences = (await db.experience.findMany({ select: { slug: true } })).map((e) => e.slug);
+      // Pages a destination may link to: /cars/ pages, in the database or in the files (so a
+      // dry run on an empty database still passes). Drafts count. Tours and experiences tick
+      // their own destinations, so a destination doesn't name them.
       const fileCabs = (JSON.parse(readFileSync(path.join("src", "content", "cabs", "index.json"), "utf8")) as { slugs: string[] }).slugs;
       const dbCabs = (await db.cabPage.findMany({ select: { slug: true } })).map((c) => c.slug);
-      const fileTours = readdirSync(path.join("src", "content", "tours"))
-        .filter((f) => f.endsWith(".json") && f !== "index.json")
-        .map((f) => f.replace(/\.json$/, ""));
-      const dbTours = (await db.tour.findMany({ select: { slug: true } })).map((t) => t.slug);
-      const known = {
-        tours: new Set([...fileTours, ...dbTours]),
-        experiences: new Set([...fileExperiences, ...dbExperiences]),
-        cabs: new Set([...fileCabs, ...dbCabs]),
-      };
+      const known = { cabs: new Set([...fileCabs, ...dbCabs]) };
 
       // 1. Read and check every file first.
       const dir = path.join("src", "content", "destinations", "data");
@@ -507,7 +500,8 @@ async function destinationsImporter(): Promise<Importer> {
  * - The card comes from /tours/: its photo (the tour's first photo if it had none) and
  *   its "includes" words. Its title, duration and price now come from the tour itself.
  *   Its route and short description come from the big cards on the package list pages
- *   (src/content/pages), for the tours those pages show.
+ *   (src/content/pages), for the tours those pages show. A file that has its own "card"
+ *   (copied back from the admin: star rating, photo, icons, route, write-up) keeps it.
  * - Suggested tours keep only their slugs; their cards are built from those tours.
  * - The order of /tours/ becomes `sortOrder`.
  */
@@ -550,7 +544,9 @@ async function toursImporter(): Promise<Importer> {
         const converted = {
           ...rest,
           enquiry: { formTitle: enquiry.formTitle, adultsMax: enquiry.adultsMax, childrenMax: enquiry.childrenMax },
-          card: {
+          // A file with its own "card" (edited in the admin, copied back on 14 Dec 2026: the
+          // typed star rating and any changed photo or icons) keeps it; others get it built.
+          card: (old.card as Record<string, unknown> | undefined) ?? {
             image: fromArchive.card.image ?? old.gallery[0]?.src ?? null,
             includes: fromArchive.card.includes,
             ...packageTexts.get(old.slug),

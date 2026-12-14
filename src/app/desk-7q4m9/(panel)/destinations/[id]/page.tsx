@@ -50,7 +50,7 @@ async function DestinationView({ params }: { params: Promise<{ id: string }> }) 
       </div>
 
       {/* The editor keeps its own state after a save (it gets the saved record back), so it isn't remounted. */}
-      <DestinationEditor key={record.id} initial={record} canEdit={hasPermission(user, "destinations:edit")} tours={options.tours} experiences={options.experiences} cabPages={options.cabPages} cabPlaces={options.cabPlaces} />
+      <DestinationEditor key={record.id} initial={record} canEdit={hasPermission(user, "destinations:edit")} tours={options.tours} experiences={options.experiences} cabPages={options.cabPages} cabPlaces={options.cabPlaces} labels={options.labels} blogPosts={options.blogPosts} />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <HistoryPanel user={user} type="destination" id={record.id} />

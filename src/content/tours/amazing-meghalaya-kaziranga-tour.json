@@ -7,6 +7,16 @@
     "ogImage": "/media/home/Umiam-Lake-7-kaga.jpg"
   },
   "title": "Amazing Meghalaya Kaziranga Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/Umiam-Lake-7-kaga.jpg",
+    "rating": {
+      "count": 127,
+      "average": 4.9
+    },
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "7 Days / 6 Nights"

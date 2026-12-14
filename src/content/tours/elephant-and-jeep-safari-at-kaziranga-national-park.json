@@ -7,6 +7,10 @@
     "ogImage": "/media/home/Kaziranga-national-park-4-kaga.jpg"
   },
   "title": "Safari Booking at Kaziranga National Park",
+  "card": {
+    "image": "/media/home/Kaziranga-national-park-4-kaga.jpg",
+    "includes": []
+  },
   "duration": {
     "label": "Duration",
     "value": "1-2 hr"

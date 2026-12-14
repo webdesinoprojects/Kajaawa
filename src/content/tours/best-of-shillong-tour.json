@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Rainbow-Falls-2-kaga.jpg"
   },
   "title": "Best of Shillong Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/Rainbow-Falls-2-kaga.jpg",
+    "route": "Shillong(2N) Cherrapunji(2N)",
+    "rating": {
+      "count": 209,
+      "average": 4.9
+    },
+    "summary": "Best of Shillong Tour Package is ideal for anyone who enjoys spending time outdoors, admiring nature’s splendor. After arriving at the tour location, begin your journey by driving to Shillong. Trek through small villages to the world-famous Double Decker Living Root Bridge, which is over a hundred feet long. Then, drive to Mawphlang Forest and begin a 16-kilometre trek along the David Scott Memorial Trail, witnessing many beautiful waterfalls of Cherrapunji along the way.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "5 Days / 4 Nights"

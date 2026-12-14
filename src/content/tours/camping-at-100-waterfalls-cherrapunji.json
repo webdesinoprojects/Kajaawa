@@ -7,6 +7,17 @@
     "ogImage": "/media/home/Camping-at-100-Waterfalls-Cherrapunji-6-kaga.jpg"
   },
   "title": "Camping at 100 Waterfalls, Cherrapunji",
+  "destinations": ["meghalaya"],
+  "themes": ["camping", "waterfalls"],
+  "card": {
+    "image": "/media/home/Camping-at-100-Waterfalls-Cherrapunji-6-kaga.jpg",
+    "rating": {
+      "count": 236,
+      "average": 4.5
+    },
+    "summary": "Enjoy your camping trip in Cherrapunji at this magnificent 100 waterfalls campsite. There are different tourist attractions around where you may spend the day. Camping in 100 waterfalls offers a comfortable lodging for an overnight stay, as well as a warm campfire that will be specially arranged for you.",
+    "includes": ["Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "2 Days / 1 Night"

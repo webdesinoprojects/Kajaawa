@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Wei-Sawdong-Falls-1-kaga.jpg"
   },
   "title": "7 Days 6 Nights Delightful Assam Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/Wei-Sawdong-Falls-1-kaga.jpg",
+    "route": "Shillong (2N) Guwahati (1N) Cherrapunjee (1N) +1 More",
+    "rating": {
+      "count": 170,
+      "average": 4.5
+    },
+    "summary": "Meghalaya, an Indian state in the northeastern part of the country is bordered to the north and northeast by India's Assam, and to the south and southwest by Bangladesh. This trip wrap will offer a peripheral show of Meghalayan lakes, hilltops, valleys, woodlands, beautiful vegetation, and untrodden fauna are all tempting retreats.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "7 Days / 6 Nights"

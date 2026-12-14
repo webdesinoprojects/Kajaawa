@@ -13,6 +13,8 @@ import { getTourAdmin, tourOptions } from "@/features/tours/server/tours.service
 import { hasPermission } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
+import { getLabels, getThemes } from "@/features/settings/server/settings.service";
+import { destinationChoices } from "@/features/destinations/server/where-it-shows";
 
 export const metadata: Metadata = { title: "Edit tour" };
 
@@ -54,7 +56,7 @@ async function TourView({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       {/* The editor keeps its own state after a save (it gets the saved record back), so it isn't remounted. */}
-      <TourEditor key={record.id} initial={record} canEdit={hasPermission(user, "tours:edit")} tours={options} />
+      <TourEditor key={record.id} initial={record} canEdit={hasPermission(user, "tours:edit")} tours={options} labels={await getLabels()} destinations={await destinationChoices()} themes={await getThemes()} />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <HistoryPanel user={user} type="tour" id={record.id} />

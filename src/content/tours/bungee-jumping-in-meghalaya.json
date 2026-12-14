@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Bungee-Jumping-in-Meghalaya.jpg"
   },
   "title": "Bungee Jumping in Meghalaya",
+  "labels": ["recommended"],
+  "destinations": ["meghalaya"],
+  "themes": ["adventure", "views"],
+  "showOn": "both",
+  "card": {
+    "image": "/media/home/Bungee-Jumping-in-Meghalaya.jpg",
+    "rating": {
+      "count": 217,
+      "average": 4.7
+    },
+    "includes": []
+  },
   "duration": {
     "label": "Duration",
     "value": "30 min"

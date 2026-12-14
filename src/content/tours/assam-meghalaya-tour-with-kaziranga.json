@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/umiam-lake-20-kaga.jpg"
   },
   "title": "6 Days Assam Meghalaya Tour with Kaziranga",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/umiam-lake-20-kaga.jpg",
+    "route": "Guwahati(1N) Shillong(1N) Cherrapunjee(1N) +2 More",
+    "rating": {
+      "count": 185,
+      "average": 4.6
+    },
+    "summary": "Meghalaya, which is surrounded by green mountains, clean rivers, and breathtaking scenery represents both a natural and talented culture.This tour package will prove to give a superficial view of Meghalaya, with enticing escapes to lakes, hilltops, valleys, forests, beautiful foliage, and untrodden animals.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "6 Days / 5 Nights"

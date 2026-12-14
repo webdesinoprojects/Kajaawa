@@ -7,6 +7,17 @@
     "ogImage": "/media/home/Umiam-lake-1-kaga.jpg"
   },
   "title": "8 Days Meghalaya Holiday Tour",
+  "labels": ["popular"],
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/Umiam-lake-1-kaga.jpg",
+    "rating": {
+      "count": 25,
+      "average": 4.7
+    },
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "8 Days / 7 Nights"

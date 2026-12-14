@@ -8,6 +8,7 @@ import { TourCard } from "@/features/tours/components/tour-card";
 import { ArrowUpRightIcon, ChevronDownIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
 import { LEAF } from "@/ui/shape";
+import { PhotoCaption } from "@/ui/photo-text";
 
 /**
  * Renders a cab page's article in reading order. Text-only React nodes — no raw
@@ -92,7 +93,7 @@ function BlockView({ block }: { block: ShownBlock }) {
           <div className={`relative aspect-[16/9] overflow-clip bg-river ${LEAF}`}>
             <Image src={block.src} alt={block.alt} fill sizes="(min-width: 1100px) 1088px, 100vw" className="object-cover" />
           </div>
-          {block.caption ? <figcaption className="label text-moss">{block.caption}</figcaption> : null}
+          <PhotoCaption src={block.src} caption={block.caption} className="label text-moss" />
         </figure>
       );
     case "faq":

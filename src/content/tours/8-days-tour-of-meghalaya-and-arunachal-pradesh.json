@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
   },
   "title": "8 Days Tour of Meghalaya and Arunachal Pradesh",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/Seven-Sisters-Falls-4-kaga.jpg",
+    "route": "Shillong(2N) Kaziranga(1N) Dirang(1N) +2 More",
+    "rating": {
+      "count": 106,
+      "average": 4.6
+    },
+    "summary": "Meghalaya Arunachal Pradesh travel packages are quite popular since they allow you to see some of the most stunningly gorgeous places in northeast India. With a world heritage recognised national park, stunning waterfalls, rising mountains, and lush valleys, this wonderful destination offers something for everyone, whether it is nature lovers, animal enthusiasts, adrenaline junkies, or tranquillity seekers. In this 8 Days tour, you will be visiting the best locations of both Meghalaya and Arunachal Pradesh.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "8 Days / 7 Nights"

@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Laitlum-Canyons-3-kaga.jpg"
   },
   "title": "Shillong One Day Tour - Outskirts",
+  "labels": ["recommended"],
+  "destinations": ["meghalaya"],
+  "themes": ["family", "views"],
+  "showOn": "both",
+  "card": {
+    "image": "/media/tours/Laitlum-Canyons-3-kaga.jpg",
+    "rating": {
+      "count": 169,
+      "average": 4.6
+    },
+    "includes": []
+  },
   "duration": {
     "label": "Duration",
     "value": "1 Day"

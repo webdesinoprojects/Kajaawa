@@ -1,4 +1,5 @@
 import "server-only";
+import { checkWhereItShows } from "@/features/destinations/server/where-it-shows";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { experienceSchema, type Experience, type ExperienceCard } from "@/content/experiences/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
@@ -24,6 +25,8 @@ import {
 } from "../experiences-admin.schema";
 import type { AdminExperience, AdminExperienceRow } from "../experiences-admin.types";
 import { fromPrice, toCard } from "../pricing";
+import { badgeOf } from "@/content/labels/schema";
+import { getLabels } from "@/features/settings/server/settings.service";
 
 /**
  * Experiences: what the website reads, and what the admin changes. Stored in
@@ -73,8 +76,13 @@ export async function listLiveExperienceSlugs(): Promise<string[]> {
 
 /** Cards for the given slugs, skipping unknown and unpublished ones, in the given order. */
 export async function getExperienceCards(slugs: readonly string[]): Promise<ExperienceCard[]> {
-  const items = await Promise.all(slugs.map((s) => getExperience(s)));
-  return items.filter((e): e is Experience => e !== null).map(toCard);
+  const [items, labels] = await Promise.all([Promise.all(slugs.map((s) => getExperience(s))), getLabels()]);
+  return items
+    .filter((e): e is Experience => e !== null)
+    .map((e) => {
+      const badge = badgeOf(e.labels, labels);
+      return { ...toCard(e), ...(badge && { badge }) };
+    });
 }
 
 /** After any change: the website's cached experiences are dropped at once. */
@@ -165,7 +173,8 @@ export async function createExperience(user: SessionUser, raw: unknown): Promise
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const checked = checkExperience(body.data.experience);
   if (!checked.ok) throw ApiError.validation(checked.fields);
-  const { slug, ...content } = checked.experience;
+  // Ticks of deleted destinations and themes come off quietly.
+  const { slug, ...content } = await checkWhereItShows(checked.experience);
   await assertTourAddressFree(slug, "experience");
 
   let doc;
@@ -201,7 +210,7 @@ export async function saveExperience(user: SessionUser, id: string, raw: unknown
   // The address is fixed: whatever slug the body carries, the saved slug is kept.
   const checked = checkExperience({ ...(body.data.experience as object), slug });
   if (!checked.ok) throw ApiError.validation(checked.fields);
-  const content = withoutSlug(checked.experience);
+  const content = withoutSlug(await checkWhereItShows(checked.experience));
 
   const version = new Date(body.data.version);
   if (Number.isNaN(version.getTime())) throw ApiError.validation({ version: "Bad version. Reload the page and try again." });

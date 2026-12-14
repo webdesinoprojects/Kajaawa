@@ -11,8 +11,9 @@ type Crumb = { label: string; href: string };
  * Opener: breadcrumb, badges, title, rating, place and duration. The price
  * ticket lives beside the content below (StickyTicket), not here.
  */
-export function ExperienceHero({ experience, crumbs }: { experience: Experience; crumbs: Crumb[] }) {
-  const { location, rating, duration, badge, categories } = experience;
+/** `badge`: the first of its labels with a badge (Admin → Labels), on the title. */
+export function ExperienceHero({ experience, crumbs, badge }: { experience: Experience; crumbs: Crumb[]; badge?: string }) {
+  const { location, rating, duration, categories } = experience;
   // Location hubs are not built yet; only link them once they exist.
   const locationHref = location.href && isServedPath(location.href) ? location.href : null;
 
@@ -60,7 +61,7 @@ export function ExperienceHero({ experience, crumbs }: { experience: Experience;
                 <RatingStars value={rating.average} className="text-[1rem]" />
                 <a href="#reviews" className="underline-offset-4 hover:underline">
                   <span className="font-semibold tabular-nums">{rating.average.toFixed(1)}</span>
-                  <span className="text-moss"> · {plural(rating.count, "review", "reviews")}</span>
+                  <span className="text-moss"> · {plural(rating.count, "rating", "ratings")}</span>
                 </a>
               </li>
             ) : null}

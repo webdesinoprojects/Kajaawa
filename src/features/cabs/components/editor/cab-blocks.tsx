@@ -123,7 +123,7 @@ export function cabBlockKinds(tours: readonly Option[]): readonly BlockKind[] {
       fields: (path) => (
         <>
           <PhotoField path={[...path, "src"]} altPath={[...path, "alt"]} />
-          <Text path={[...path, "alt"]} label="Description for screen readers" wide />
+          <Text path={[...path, "alt"]} label="Description on this page (optional)" wide hint="Leave empty to use the photo's description from the Gallery. Type here only to say something different on this page." />
           <Text path={[...path, "caption"]} label="Caption" optional wide />
         </>
       ),

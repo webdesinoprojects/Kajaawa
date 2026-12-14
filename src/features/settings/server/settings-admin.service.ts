@@ -3,6 +3,8 @@ import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { cabPath } from "@/content/cabs/slugs";
 import { servedPaths } from "@/content/served-paths";
+import { defaultLabels, labelsSchema, type LabelsSettings } from "@/content/labels/schema";
+import { defaultThemes, themesSchema, type Theme, type ThemesSettings } from "@/content/themes/schema";
 import { homeSchema, SETTING_KEYS, siteSchema, toursIndexSchema, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "@/content/settings/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
@@ -14,7 +16,7 @@ import { getDb } from "@/server/db/prisma";
 import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "@/server/utils/api-error";
 import type { AdminSetting, HomeOptions, LinkablePage } from "../settings-admin.types";
-import { HOME_TAG, SITE_TAG } from "./settings.service";
+import { HOME_TAG, LABELS_TAG, SITE_TAG, THEMES_TAG } from "./settings.service";
 
 /**
  * Admin → Home page (and its /tours/ page) and Admin → Site settings. The home page
@@ -63,6 +65,83 @@ export async function saveSite(user: SessionUser, raw: unknown): Promise<AdminSe
   requireAdmin(user);
   return save(user, raw, { key: SETTING_KEYS.site, schema: siteSchema, label: "the site settings", tag: SITE_TAG });
 }
+
+/** Admin → Labels (admins only). The record is made with the starting list the first time it is opened. */
+export async function getLabelsAdmin(user: SessionUser): Promise<AdminSetting<LabelsSettings>> {
+  requireAdmin(user);
+  await getDb().contentSetting.upsert({
+    where: { key: SETTING_KEYS.labels },
+    create: { key: SETTING_KEYS.labels, content: defaultLabels as unknown as Prisma.InputJsonValue },
+    update: {},
+  });
+  return read(SETTING_KEYS.labels, labelsSchema);
+}
+
+export async function saveLabels(user: SessionUser, raw: unknown): Promise<AdminSetting<LabelsSettings>> {
+  requireAdmin(user);
+  return save(user, raw, { key: SETTING_KEYS.labels, schema: labelsSchema, label: "the labels", tag: LABELS_TAG });
+}
+
+/** Admin → Themes (admins only). The record is made with the starting list the first time it is opened. */
+export async function getThemesAdmin(user: SessionUser): Promise<AdminSetting<ThemesSettings>> {
+  requireAdmin(user);
+  await getDb().contentSetting.upsert({
+    where: { key: SETTING_KEYS.themes },
+    create: { key: SETTING_KEYS.themes, content: defaultThemes as unknown as Prisma.InputJsonValue },
+    update: {},
+  });
+  return read(SETTING_KEYS.themes, themesSchema);
+}
+
+export async function saveThemes(user: SessionUser, raw: unknown): Promise<AdminSetting<ThemesSettings>> {
+  requireAdmin(user);
+  return save(user, raw, { key: SETTING_KEYS.themes, schema: themesSchema, label: "the themes", tag: THEMES_TAG });
+}
+
+/**
+ * Adds one theme from inside a tour's or experience's editor (anyone who can edit tours
+ * or experiences, not only admins). A theme with the same name (any case) is not added
+ * twice: that one is returned. Returns the new theme and the whole list.
+ */
+export async function addTheme(user: SessionUser, raw: unknown): Promise<{ theme: Theme; themes: Theme[] }> {
+  if (!user.active || !(hasPermission(user, "tours:edit") || hasPermission(user, "experiences:edit"))) throw ApiError.forbidden();
+  const body = addThemeSchema.safeParse(raw);
+  if (!body.success) throw ApiError.validation(issueFields(body.error));
+  const name = body.data.name.trim();
+  const db = getDb();
+  const row = await db.contentSetting.upsert({
+    where: { key: SETTING_KEYS.themes },
+    create: { key: SETTING_KEYS.themes, content: defaultThemes as unknown as Prisma.InputJsonValue },
+    update: {},
+  });
+  const current = themesSchema.safeParse(row.content);
+  if (!current.success) throw ApiError.validation({ name: "The themes list has errors. Fix it on Admin → Themes first." });
+  const same = current.data.themes.find((t) => t.name.trim().toLowerCase() === name.toLowerCase());
+  if (same) return { theme: same, themes: current.data.themes };
+
+  // New one at the end; the schema gives it its id from the name.
+  const next = themesSchema.safeParse({ themes: [...current.data.themes, { name }] });
+  if (!next.success) throw ApiError.validation({ name: next.error.issues[0]?.message ?? "This theme can't be added." });
+  try {
+    await db.contentSetting.update({
+      where: { id: row.id, updatedAt: row.updatedAt },
+      data: { content: next.data as unknown as Prisma.InputJsonValue, updatedById: user.id, updatedByName: user.name },
+    });
+  } catch (error) {
+    if (isPrismaError(error, PRISMA_ERRORS.notFound)) throw ApiError.conflict("Someone changed the themes at the same moment. Try again.");
+    throw error;
+  }
+  const theme = next.data.themes[next.data.themes.length - 1];
+  await recordAudit(user, {
+    action: "content_setting.update",
+    target: { type: "content_setting", id: row.id, label: "the themes" },
+    changes: [{ field: "themes", before: null, after: theme.name }],
+  });
+  revalidateTag(THEMES_TAG, { expire: 0 });
+  return { theme, themes: next.data.themes };
+}
+
+const addThemeSchema = z.object({ name: z.string().trim().min(1, "Type the theme's name.").max(40, "At most 40 characters.") });
 
 /** The tours and pages the home page screen can choose from. */
 export async function homeOptions(user: SessionUser): Promise<HomeOptions> {

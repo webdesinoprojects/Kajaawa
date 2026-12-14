@@ -6,6 +6,7 @@ import { siteConfig } from "@/config/site";
 import { getDestination, listLiveDestinations } from "@/features/destinations/server/destinations.service";
 import { attractionPath, destinationPath, destinationSectionPath } from "@/content/destinations/slugs";
 import { FaqWithCallback, Nearby, WhyChoose } from "@/features/destinations/components/hub-sections";
+import { attractionRowTitles, subPageContent } from "@/features/destinations/sub-page";
 import { RAIL_ITEM, RAIL_SIZES } from "@/features/destinations/components/hub-stats";
 import { TourCard } from "@/features/destinations/components/tour-card";
 import { EnquiryDialog } from "@/features/enquiry/components/enquiry-dialog";
@@ -15,6 +16,8 @@ import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { CheckIcon, ClockIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
 import { Rail } from "@/ui/rail";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { sharePhoto } from "@/features/media/server/photo-text";
 
 /**
  * The whole page is built from its address (`params`), and each address is prerendered
@@ -56,7 +59,7 @@ export async function generateMetadata({ params }: PageProps<"/destinations/[slu
     alternates: { canonical: path },
     // Sample content until the admin dashboard publishes real attractions.
     robots: { index: false, follow: true },
-    openGraph: { type: "website", url: path, siteName: siteConfig.name, title, description, images: [{ url: attraction.image.src }], locale: "en_US" },
+    openGraph: { type: "website", url: path, siteName: siteConfig.name, title, description, images: [await sharePhoto(attraction.image.src, attraction.image.alt)], locale: "en_US" },
   };
 }
 
@@ -71,6 +74,10 @@ export default async function AttractionPage({ params }: PageProps<"/destination
   const { name, slug, listings } = destination;
   const d = a.details;
   const placesHref = destinationSectionPath(slug, "attractions");
+  // The Attractions page's content: its FAQs, callback box, nearby cards and reasons show
+  // here too (Phase 4, 14 Dec 2026); each falls back to the main page's.
+  const places = subPageContent(destination, "attractions");
+  const rows = attractionRowTitles(name, destination.attractionsPage.rows);
 
   // Tours and experiences whose route reaches this place.
   const stops = new Set(a.stops.map((s) => s.trim().toLowerCase()));
@@ -89,6 +96,7 @@ export default async function AttractionPage({ params }: PageProps<"/destination
     : [];
 
   return (
+    <PhotoTextScope data={found}>
     <SiteShell section="/destinations/" enquiry={false}>
       <div className="wrap flex flex-col gap-4 pt-[calc(var(--header-h)+1rem)] md:pt-[calc(var(--header-h)+2rem)]">
         <nav aria-label="Breadcrumb">
@@ -189,10 +197,10 @@ export default async function AttractionPage({ params }: PageProps<"/destination
       {others.length ? (
         <section className="pt-12 md:pt-16">
           <Rail
-            label={`More places to visit in ${name}`}
+            label={rows.morePlaces}
             heading={{
               id: "more-places-title",
-              title: `More places to visit in ${name}`,
+              title: rows.morePlaces,
               action: (
                 <Link href={placesHref} className="inline-flex shrink-0 items-center font-display font-semibold whitespace-nowrap underline decoration-mandarin decoration-2 underline-offset-[6px]">
                   See all
@@ -213,11 +221,13 @@ export default async function AttractionPage({ params }: PageProps<"/destination
         </section>
       ) : null}
 
-      <FaqWithCallback title={`Questions about places to visit in ${name}`} faqs={destination.attractionsPage?.faqs ?? destination.faqs} callback={destination.attractionsPage?.callback ?? destination.callback} />
+      {/* The Attractions page's own questions and box, else the main page's. */}
+      <FaqWithCallback title={rows.placeFaqs} faqs={places.faqs} callback={places.callback} />
 
-      <Nearby nearby={destination.nearby} title="Explore nearby places to visit" />
+      {/* A destination's card opens its Attractions page, as on the Attractions page. */}
+      <Nearby nearby={places.nearby} title={places.titles.nearby} />
 
-      <WhyChoose why={destination.why} />
+      <WhyChoose why={places.why} title={places.titles.why} />
 
       <EnquiryDialog title="Plan a trip">
         <EnquirySection title="Plan a trip" inDialog />
@@ -241,6 +251,7 @@ export default async function AttractionPage({ params }: PageProps<"/destination
         }}
       />
     </SiteShell>
+    </PhotoTextScope>
   );
 }
 

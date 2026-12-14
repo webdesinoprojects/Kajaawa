@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Umngot-River-1-kaga.jpg"
   },
   "title": "Romantic Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["honeymoon"],
+  "card": {
+    "image": "/media/home/Umngot-River-1-kaga.jpg",
+    "route": "Shillong(2N) Cherrapunji(2N) Dawki(1N)",
+    "rating": {
+      "count": 211,
+      "average": 4.7
+    },
+    "summary": "When you choose this exclusive 5 nights 6 days Meghalaya honeymoon package, you can expect a romantic getaway that will make your romantic journey unforgettable. Meghalaya, which includes the famous Cherrapunji and Shillong, is a beautiful location and one of the most popular honeymoon destinations in the world. The exciting honeymoon in Meghalaya begins with a trip to Shillong's Umiam Lake, where you may participate in a variety of boating sports while taking in natural beauty. Following that, you'll get the opportunity to discover the magnificent beauty of Mawlynnong Village, which is noted for its gorgeous living root bridges and lush green surroundings. The iconic Double-decker Root Bridge has long been a popular tourist attraction for couples and honeymooners who come to this romantic destination.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "6 Days / 5 Nights"

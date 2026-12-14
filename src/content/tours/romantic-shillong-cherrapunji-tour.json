@@ -7,6 +7,18 @@
     "ogImage": "/media/home/wei-sawdong-falls-3-kaga.jpg"
   },
   "title": "Romantic Shillong Cherrapunji Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["honeymoon", "waterfalls"],
+  "card": {
+    "image": "/media/home/wei-sawdong-falls-3-kaga.jpg",
+    "route": "Shillong(3N) Cherrapunji(1N) Shnongpdeng(1N)",
+    "rating": {
+      "count": 139,
+      "average": 4.7
+    },
+    "summary": "Book our Romantic Shillong Cherrapunji Tour Package of 6 days 5 Nights. We will take you to the most beautiful places in Meghalaya. Spend precious moments in the midst of mountains in Cherrapunji. Enjoy the calmness of the breeze of the cleanst Umngot River while boating. Relax in the nature at the riveside campsite in Shnongpdeng. Explore all this and lot more in this tour with Kajaawa.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "6 Days / 5 Nights"

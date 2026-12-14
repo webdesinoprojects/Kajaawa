@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Cafe-Cherrapunji-1-kaga.jpg"
   },
   "title": "Deluxe Camping in Cafe Cherrapunji",
+  "destinations": ["meghalaya"],
+  "themes": ["camping", "waterfalls"],
+  "card": {
+    "image": "/media/home/Cafe-Cherrapunji-1-kaga.jpg",
+    "route": "Cherrapunji (1N)",
+    "rating": {
+      "count": 203,
+      "average": 4.7
+    },
+    "summary": "Cherrapunji apart from being well renowned for its stunning scenery, it also has a number of camping areas and deluxe camping in Cafe Cherrapunji is one of them. In Cherrapunji, you will spend an overnight camp stay in magnificent, well-constructed camps. Enjoy camping with a sparkling bonfire in one of the wettest places on earth.",
+    "includes": ["Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "2 Days / 1 Night"

@@ -86,7 +86,7 @@ export function tourAsExperience(tour: Tour): Experience {
       ];
 
   const reviews = tour.reviews?.items ?? [];
-  const cover = tour.gallery[0] ?? (tour.card.image ? { src: tour.card.image, alt: tour.title } : null);
+  const cover = tour.gallery[0] ?? (tour.card.image ? { src: tour.card.image, alt: "" } : null);
   const overview = lines(tour.overview);
   // One rating everywhere (client decision, 12 Dec 2026): the card's typed rating.
   const rating = tour.card.rating ?? { average: 0, count: 0 };
@@ -94,6 +94,10 @@ export function tourAsExperience(tour: Tour): Experience {
   return {
     slug: tour.slug,
     title: tour.title,
+    labels: tour.labels,
+    destinations: tour.destinations,
+    themes: tour.themes,
+    showOn: tour.showOn,
     seo: { title: tour.seo.title, description: tour.seo.description },
     // Tours have no single place; the hero leaves the place out when it is empty.
     location: { name: "", region: "" },

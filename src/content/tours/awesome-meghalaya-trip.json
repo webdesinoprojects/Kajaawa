@@ -7,6 +7,18 @@
     "ogImage": "/media/home/police-bazar-8-kaga.jpg"
   },
   "title": "Awesome Meghalaya Trip",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/police-bazar-8-kaga.jpg",
+    "route": "Shillong(2N) Dawki(1N) Guwahati(1N)",
+    "rating": {
+      "count": 92,
+      "average": 4.8
+    },
+    "summary": "In this Meghalaya Trip you will explore nature of northeast India and is mostly untouched. Northeast India is a treasure scape for explorers, thanks to its spinning hills and valleys, waterfalls, culture, traditions, and life celebrations.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "5 Days / 4 Nights"

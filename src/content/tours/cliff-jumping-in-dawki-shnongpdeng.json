@@ -7,6 +7,18 @@
     "ogImage": "/media/home/dawki-river-3-kaga.jpg"
   },
   "title": "Cliff Jumping in Dawki, Shnongpdeng",
+  "labels": ["recommended"],
+  "destinations": ["meghalaya"],
+  "themes": ["adventure", "water"],
+  "showOn": "both",
+  "card": {
+    "image": "/media/home/dawki-river-3-kaga.jpg",
+    "rating": {
+      "count": 211,
+      "average": 4.7
+    },
+    "includes": []
+  },
   "duration": {
     "label": "Duration",
     "value": "20 min"

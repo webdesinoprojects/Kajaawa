@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
   },
   "title": "5 Days Shillong Cherrapunji Tour Package",
+  "labels": ["popular"],
+  "destinations": ["meghalaya"],
+  "themes": ["waterfalls", "family"],
+  "card": {
+    "image": "/media/home/Laitlum-Canyons-1-kaga.jpeg",
+    "route": "Shillong (2N) Cherrapunji (2N)",
+    "rating": {
+      "count": 104,
+      "average": 4.9
+    },
+    "includes": ["Hotel", "Transportation", "Breakfast"]
+  },
   "duration": {
     "label": "Duration",
     "value": "5 Days / 4 Nights"

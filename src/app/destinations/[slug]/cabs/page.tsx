@@ -19,6 +19,8 @@ import { EnquiryDialog } from "@/features/enquiry/components/enquiry-dialog";
 import { EnquirySection } from "@/features/enquiry/components/enquiry-section";
 import { TagGroups } from "@/features/experiences/components/tag-groups";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { sharePhoto } from "@/features/media/server/photo-text";
 
 /**
  * The whole page is built from its address (`params`), and each address is prerendered
@@ -53,7 +55,16 @@ export async function generateMetadata({ params }: PageProps<"/destinations/[slu
     alternates: { canonical: path },
     // Sample content until the admin dashboard publishes real fares.
     robots: { index: false, follow: true },
-    openGraph: { type: "website", url: path, siteName: siteConfig.name, title, description, locale: "en_US" },
+    openGraph: {
+      type: "website",
+      url: path,
+      siteName: siteConfig.name,
+      title,
+      description,
+      // The destination's own photo in link previews, as on its main page.
+      ...(destination.hero.images[0] && { images: [await sharePhoto(destination.hero.images[0].src, destination.hero.images[0].alt)] }),
+      locale: "en_US",
+    },
   };
 }
 
@@ -71,6 +82,7 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
   const tagGroups = destination.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
 
   return (
+    <PhotoTextScope data={[destination, cabs]}>
     <SiteShell section="/destinations/" dockAction={null} enquiry={false}>
       <DestinationHero
         destination={destination}
@@ -150,5 +162,6 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
         <EnquirySection title="Talk to a local expert" inDialog />
       </EnquiryDialog>
     </SiteShell>
+    </PhotoTextScope>
   );
 }

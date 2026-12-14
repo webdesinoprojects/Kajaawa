@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Lady-hydari-park-2-kaga.jpg"
   },
   "title": "Awesome Shillong Honeymoon Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["honeymoon"],
+  "card": {
+    "image": "/media/tours/Lady-hydari-park-2-kaga.jpg",
+    "route": "Shillong(1N) Shnongpdeng(1N)",
+    "rating": {
+      "count": 94,
+      "average": 4.7
+    },
+    "summary": "In this Shillong Tour Package, you will explore the major tourist attractions in Shillong and its nearby areas. With its stunning landscape and pleasant climate, Shillong is a perfect destination for a romantic getaway. This Shillong package offers a variety of services such as planning a peaceful and romantic honeymoon and arranging comfortable transportation tailored to traveller's needs. You’ll also find several beautiful resort hotels in prime locations, featuring pools, fine dining restaurants, and breathtaking views.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "3 Days / 2 Nights"

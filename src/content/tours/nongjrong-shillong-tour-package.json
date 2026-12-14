@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Nongjrong-2-kaga.jpg"
   },
   "title": "Nongjrong Shillong Tour Package",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/Nongjrong-2-kaga.jpg",
+    "route": "Shillong(2N)",
+    "rating": {
+      "count": 225,
+      "average": 4.8
+    },
+    "summary": "Looking for a short Shillong Tour? You’re in the right place! This Shillong Tour Package offers a brief yet memorable visit to the scenic spots of Shillong, including an early morning trip to the charming village of Nongjrong, renowned for its mesmerising sunrise. You will also get to experience the stunning sunset views at Laitlum Canyons.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "3 Days / 2 Nights"

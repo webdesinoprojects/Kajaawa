@@ -7,6 +7,12 @@
     "ogImage": "/media/home/assam-unsplash-2-kaga.jpg"
   },
   "title": "Amazing Majuli Tour",
+  "card": {
+    "image": "/media/home/assam-unsplash-2-kaga.jpg",
+    "route": "Jorhat (1N) Majuli (2N)",
+    "summary": "This is a beautiful tour package to the wonderful river island, probably the largest one in the entire world, the Majuli River Island. It is a must visit place for all nature lovers. A land full of exciting games and water sports with beautiful villages and monuments to witness all around, you will definitely love it",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "4 Days / 3 Nights"

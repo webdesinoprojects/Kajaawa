@@ -7,6 +7,16 @@
     "ogImage": "/media/tours/police-bazar-5-kaga.jpg"
   },
   "title": "7 Days Fascinating Assam Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/police-bazar-5-kaga.jpg",
+    "rating": {
+      "count": 206,
+      "average": 4.9
+    },
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "7 Days / 6 Nights"

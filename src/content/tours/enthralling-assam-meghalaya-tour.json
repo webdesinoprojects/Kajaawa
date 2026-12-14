@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Seven-Sisters-Falls-5-kaga.jpg"
   },
   "title": "Enthralling Assam Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/Seven-Sisters-Falls-5-kaga.jpg",
+    "route": "Shillong (2N) Guwahati (1N)",
+    "rating": {
+      "count": 42,
+      "average": 4.5
+    },
+    "summary": "Nature's wealth abounds in northeast India, a heaven that has mostly been untrodden. Northeast India, with its rolling hills and valleys, waterfalls, culture, traditions, and life celebrations, is a treasure mine for explorers. This tour offers you the finest exposure of Meghalaya with the mesmerizing scapes of Umiam Lake, the gorgeous Seven Sisters Falls, Nohkalikai Falls, majestic caves and a market which is worth to be surveyed– the Police Bazar.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "4 Days / 3 Nights"

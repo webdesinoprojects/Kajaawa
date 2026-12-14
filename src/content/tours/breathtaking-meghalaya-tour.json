@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Dainthlen-Falls-3-kaga.jpg"
   },
   "title": "5 Days Breathtaking Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/Dainthlen-Falls-3-kaga.jpg",
+    "route": "Shillong(2N) Cherrapunji(1N) Dawki(1N)",
+    "rating": {
+      "count": 52,
+      "average": 4.6
+    },
+    "summary": "You will have a good time in your life with this amazing Shillong trip package. There are numerous gorgeous spots in Shillong, as well as several spectacular places in Meghalaya. You will see the breathtaking vista of Umiam Lake and in Shillong, you will see Ward's Lake, Elephant Falls, Shillong Peak, and learn about tribal culture at the Don Bosco Museum. Drive to Cherrapunji to many amazing waterfalls, parks, and caves. On this journey, you will also visit Asia's cleanest village, Mawlynnong and experience boating on the Dawki River's pristine and clear water.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "5 Days / 4 Nights"

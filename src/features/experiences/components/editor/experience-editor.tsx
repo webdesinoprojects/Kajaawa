@@ -13,7 +13,10 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { experienceSchema, FACT_ICONS, type Experience } from "@/content/experiences/schema";
 import { experiencePath } from "@/content/experiences/slugs";
 import { ContentEditor, EditorSectionCard, EditorSubsection, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
-import { Choices, ImageFields, Lines, List, LongText, NumberField, Optional, Row, Select, Text, Toggle, type Path } from "@/features/admin-shell/components/form-kit";
+import { Choices, getAt, ImageFields, Lines, List, LongText, NumberField, Optional, Row, Select, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import type { Label } from "@/content/labels/schema";
+import type { Theme } from "@/content/themes/schema";
+import { ThemePicker } from "@/features/settings/components/theme-picker";
 import { issueFields } from "../../experiences-admin.schema";
 import type { AdminExperience } from "../../experiences-admin.types";
 import { blankExperience, newDay, newHotel, newImage, newPackage, newPriceOption, newReview, newStop } from "./blanks";
@@ -34,7 +37,7 @@ const TABS: readonly EditorTab[] = [
 
 const SECTIONS: readonly EditorSection[] = [
   // Page content, top to bottom.
-  { tab: "page", id: "hero", title: "Top of the page", roots: ["title", "badge", "categories", "location", "duration"] },
+  { tab: "page", id: "hero", title: "Top of the page", roots: ["title", "categories", "location", "duration"] },
   { tab: "page", id: "photos", title: "Photos", roots: ["gallery"] },
   { tab: "page", id: "facts", title: "Key facts", roots: ["facts"] },
   { tab: "page", id: "overview", title: "Overview", roots: ["summary", "highlights", "description"] },
@@ -46,6 +49,7 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "links", title: "Related & links", roots: ["related", "tagGroups"] },
   // Settings.
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
+  { tab: "settings", id: "where", title: "Where this experience shows", roots: ["destinations", "showOn", "themes", "labels"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
 
@@ -67,13 +71,13 @@ const FACT_ICON_LABELS: Record<(typeof FACT_ICONS)[number], string> = {
 
 const EXPERIENCE_NAMES: Record<string, string> = {
   title: "Title", slug: "Address", seo: "Search engines", location: "Place", name: "Name", region: "Region", href: "Link",
-  duration: "Duration", type: "Length", label: "Label", summary: "Summary", badge: "Badge", categories: "Categories",
+  duration: "Duration", type: "Length", label: "Label", summary: "Summary", labels: "Labels", categories: "Categories", showOn: "Show on", destinations: "Destination", themes: "Themes",
   gallery: "Photo", src: "Photo address", alt: "Description", facts: "Key fact", icon: "Icon", text: "Text",
   highlights: "Highlights", description: "Description", includes: "Included", excludes: "Not included", heading: "Subheading", notSuitableFor: "Not suitable for",
   importantInfo: "Good-to-know group", items: "Notes", meetingPoint: "Meeting point",
   packages: "Package", chips: "Facts", pricingMode: "Pricing", askGroupSize: "Ask group size", onlineBooking: "Book online",
   priceOptions: "Price", guests: "People", min: "at least", max: "at most",
-  price: "Price", compareAt: "Was price", itinerary: "Day", stops: "Stop", time: "Time", kind: "Kind", tags: "Tags",
+  price: "Price", compareAt: "Was price", who: "Price for", itinerary: "Day", stops: "Stop", time: "Time", kind: "Kind", tags: "Tags",
   hotels: "Stay", place: "Town", stars: "Stars", nights: "Nights", image: "Photo", images: "Photo",
   rating: "Rating", average: "Average", count: "Number of ratings", breakdown: "Score", score: "Score",
   reviews: "Review", country: "Country", date: "Date", packageName: "Package booked", reply: "Reply",
@@ -89,11 +93,20 @@ export function ExperienceEditor({
   initial,
   canEdit,
   otherExperiences,
+  labels,
+  destinations,
+  themes,
 }: {
   /** null = adding a new experience. */
   initial: AdminExperience | null;
   canEdit: boolean;
   otherExperiences: { slug: string; title: string }[];
+  /** Every label (Admin → Labels). */
+  labels: Label[];
+  /** Every destination (drafts too, marked), to tick where the experience shows. */
+  destinations: { value: string; label: string }[];
+  /** Every theme (Admin → Themes). */
+  themes: Theme[];
 }) {
   const relatedOptions = otherExperiences.map((e) => ({ value: e.slug, label: e.title || e.slug }));
 
@@ -115,9 +128,8 @@ export function ExperienceEditor({
         <>
           {/* ------------------------------------------------ Page content */}
 
-          <EditorSectionCard id="hero" title="Top of the page" text="The title, ribbons, location, and duration shown in the hero. The star rating next to the place comes from Rating & reviews below.">
+          <EditorSectionCard id="hero" title="Top of the page" text="The title, tags, location, and duration shown in the hero. Labels (and the ribbon by the title) are in Settings → Where this experience shows. The star rating next to the place comes from Rating & reviews below.">
             <Text path={["title"]} label="Title" wide />
-            <Text path={["badge"]} label="Badge" optional hint="Small ribbon by the title, e.g. “Top rated”." />
             <Select
               path={["duration", "type"]}
               label="Length"
@@ -275,6 +287,36 @@ export function ExperienceEditor({
             )}
           </EditorSectionCard>
 
+          <EditorSectionCard
+            id="where"
+            title="Where this experience shows"
+            text={
+              <p>
+                Tick the destinations this experience belongs to, choose which of their pages list it, what it&apos;s about (themes), and its labels. Each ticked destination lists it
+                by itself, with these themes as its filter chips; the destination only arranges the order.
+              </p>
+            }
+          >
+            <Choices path={["destinations"]} label="Destinations" options={destinations} hint="The destinations whose pages list this experience. Draft destinations are marked." />
+            <Select
+              path={["showOn"]}
+              label="Show on the destination's"
+              options={[
+                { value: "tours", label: "Tours page" },
+                { value: "things", label: "Things to do page" },
+                { value: "both", label: "Both" },
+              ]}
+              hint="Which page of each ticked destination lists this experience. An experience labelled for “Top tours” (Popular) is in that row either way."
+            />
+            <ThemePicker path={["themes"]} themes={themes} hint="The filter chips this experience shows under on destination pages. The list is on Admin → Themes." />
+            <Choices
+              path={["labels"]}
+              label="Labels"
+              options={labels.map((l) => ({ value: l.id, label: l.badge ? `${l.name} (badge)` : l.name }))}
+              hint="A destination's “Top things to do” shows the experiences with the label it chose. The first label with its badge on is the ribbon by the title and on the cards. Labels are made on Admin → Labels."
+            />
+          </EditorSectionCard>
+
           <EditorSectionCard id="seo" title="Search engines" text="What Google and link previews show for this page.">
             <Text path={["seo", "title"]} label="Page title" wide maxLength={60} hint="About 60 characters at most." />
             <LongText path={["seo", "description"]} label="Description" rows={3} maxLength={160} hint="About 160 characters at most." />
@@ -286,6 +328,7 @@ export function ExperienceEditor({
 }
 
 function PackageFields({ path }: { path: Path }) {
+  const perPerson = getAt(useEditor().data, [...path, "pricingMode"]) === "per-unit";
   return (
     <>
       <EditorSubsection title="Package details & pricing" text="Name, ribbons, booking mode, and price brackets.">
@@ -320,6 +363,18 @@ function PackageFields({ path }: { path: Path }) {
               <NumberField path={[...p, "guests", "max"]} label="Covers at most (people)" min={1} />
               <NumberField path={[...p, "price"]} label="Price" prefix="₹" min={0} hint="Enter 0 to show “Price on request”." />
               <NumberField path={[...p, "compareAt"]} label="Was price" prefix="₹" optional min={0} hint="Optional, shown struck through." />
+              {perPerson ? (
+                <Select
+                  path={[...p, "who"]}
+                  label="Price for"
+                  optional
+                  options={[
+                    { value: "adult", label: "Adult" },
+                    { value: "child", label: "Child" },
+                  ]}
+                  hint="What the booking form's Adults and Children boxes charge. None: worked out from the name (“Adult…”, “Child…”); no child price = children pay the adult price."
+                />
+              ) : null}
             </>
           )}
         </List>

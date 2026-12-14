@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/double-decker-living-root-bridge-1-kaga.jpg"
   },
   "title": "4 Days Adventure Trip to Meghalaya",
+  "destinations": ["meghalaya"],
+  "themes": ["adventure"],
+  "card": {
+    "image": "/media/tours/double-decker-living-root-bridge-1-kaga.jpg",
+    "route": "Cherrapunji(1N) Shnongpdeng(1N) Shillong(1N) +1 More",
+    "rating": {
+      "count": 122,
+      "average": 4.9
+    },
+    "summary": "In this 4 days Meghalaya Tour you will trek the famous Double Decker Living Root Bridge at Tyrna. Experience overnight camping at the riverside and enjoy adventure activities. Also explore village life at Mawlynnong before your adventure tour is over.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "4 Days / 3 Nights"

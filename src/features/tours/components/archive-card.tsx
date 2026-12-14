@@ -29,6 +29,7 @@ export function ArchiveCard({
         ) : (
           <RippleTile />
         )}
+        {card.badge ? <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-mandarin px-3 py-1 label text-ink">{card.badge}</span> : null}
         {card.duration ? (
           <span className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-fog/90 px-3 py-1.5 label text-ink backdrop-blur-sm">
             <ClockIcon className="text-[0.85rem]" />

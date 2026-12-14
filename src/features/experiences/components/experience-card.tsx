@@ -2,8 +2,7 @@ import { BlurImage as Image } from "@/ui/blur-image";
 import Link from "next/link";
 import type { ExperienceCard as Card } from "@/content/experiences/schema";
 import { experiencePath } from "@/content/experiences/slugs";
-import { EnquireLink } from "@/features/tours/components/enquire-link";
-import { ArrowRightIcon, ClockIcon, StarIcon } from "@/ui/icons";
+import { ClockIcon, StarIcon } from "@/ui/icons";
 import { formatInr } from "../format";
 
 /** Listing card, reused by related rails, location hubs and search results. */
@@ -32,17 +31,11 @@ export function ExperienceCard({ card, sizes = "(min-width: 1024px) 28vw, 80vw" 
             <span className="flex items-center gap-1 text-[0.9rem]">
               <StarIcon className="text-mandarin" />
               <span className="font-semibold tabular-nums">{card.rating.average.toFixed(1)}</span>
-              <span className="text-moss tabular-nums">({card.rating.count})</span>
+              <span className="text-moss tabular-nums">({card.rating.count.toLocaleString("en-IN")})</span>
             </span>
           ) : null}
           {card.fromPrice <= 0 ? (
-            <>
-              <span className="font-display text-[1.05rem] font-semibold">Price on request</span>
-              <EnquireLink title={card.title} className="relative z-10 mt-1 w-full inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-mandarin px-4 py-2 font-display text-[0.9rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px">
-                Send query
-                <ArrowRightIcon />
-              </EnquireLink>
-            </>
+            <span className="font-display text-[1.05rem] font-semibold">Price on request</span>
           ) : (
           <span className="flex flex-col items-start">
             <span className="text-[0.75rem] text-moss">From</span>

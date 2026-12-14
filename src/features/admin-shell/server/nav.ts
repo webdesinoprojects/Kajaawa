@@ -22,6 +22,8 @@ const ACCESS: Partial<Record<NavId, { permission: Permission } | { role: Role }>
   // gallery: every logged-in staff member (decision 10.28), so no rule.
   redirects: { permission: "redirects:view" },
   "site-settings": { role: "admin" },
+  labels: { role: "admin" },
+  themes: { role: "admin" },
   staff: { role: "admin" },
   activity: { role: "admin" },
 };

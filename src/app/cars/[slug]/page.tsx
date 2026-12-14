@@ -4,6 +4,7 @@ import { siteConfig } from "@/config/site";
 import { cabPath } from "@/content/cabs/slugs";
 import { CabPageView } from "@/features/cabs/components/cab-page-view";
 import { getCabPage, listLiveCabSlugs } from "@/features/cabs/server/cab-pages.service";
+import { sharePhoto } from "@/features/media/server/photo-text";
 
 /**
  * The whole page is built from its address (`params`), and each address is prerendered
@@ -40,7 +41,7 @@ export async function generateMetadata({ params }: PageProps<"/cars/[slug]">): P
       siteName: siteConfig.name,
       title: page.seo.title,
       description: page.seo.description,
-      ...(page.heroImage && { images: [{ url: page.heroImage }] }),
+      ...(page.heroImage && { images: [await sharePhoto(page.heroImage)] }),
       locale: "en_US",
     },
   };
