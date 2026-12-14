@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Camping-in-Nongriat-1-kaga.jpg"
   },
   "title": "Camping in Nongriat",
+  "labels": ["popular"],
+  "destinations": ["meghalaya"],
+  "themes": ["camping"],
+  "card": {
+    "image": "/media/tours/Camping-in-Nongriat-1-kaga.jpg",
+    "rating": {
+      "count": 77,
+      "average": 4.7
+    },
+    "summary": "Camping in Nongriat is an adventurous experience. This locale is jam-packed with activities, making it a fantastic weekend vacation destination. Camping in Nongriat is an amazing experience as adventure begins with trekking through lush green forest and villages to the campsite. Trek through tiny communities to the Double Decker Living Root Bridge which is over a hundred foot long. Enjoy an overnight camping in Nongriat, complete with a campfire that has been particularly arranged for you.",
+    "includes": ["Breakfast", "Camping", "Activities"]
+  },
   "duration": {
     "label": "Duration",
     "value": "2 Days / 1 Night"

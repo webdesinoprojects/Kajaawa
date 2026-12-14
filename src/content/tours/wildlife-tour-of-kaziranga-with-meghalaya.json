@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Dainthlen-Falls-1-kaga.jpg"
   },
   "title": "Wildlife Tour of Kaziranga with Meghalaya",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/Dainthlen-Falls-1-kaga.jpg",
+    "route": "Shillong(2N) Cherrapunji(2N) Kaziranga(2N)",
+    "rating": {
+      "count": 25,
+      "average": 4.6
+    },
+    "summary": "Explore the wonderful place of Meghalaya and Kaziranga with our wildlife tour package. Shillong, Cherrapunjee, Dawki, and Kaziranga offer you the pleasure of pleasant weather and the company of rhinos, elephants, and nocturnal wildlife. During your excursion, you will visit Nohkalikai Falls, Mawsmai Caves, Seven Sisters Falls, and Shillong Peak. You will not only complete this trip with a camera full of pictures but also with a peaceful mind and memorable experiences you will never forget in your lifetime.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "7 Days / 6 Nights"

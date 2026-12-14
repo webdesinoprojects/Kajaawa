@@ -7,6 +7,10 @@
     "ogImage": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
   },
   "title": "Elephant Safari Booking at Kaziranga National Park",
+  "card": {
+    "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg",
+    "includes": []
+  },
   "duration": {
     "label": "Duration",
     "value": "1-2 hr"

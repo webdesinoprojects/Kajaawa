@@ -7,6 +7,18 @@
     "ogImage": null
   },
   "title": "Splendid Meghalaya Day Trip from Guwahati",
+  "labels": ["recommended"],
+  "destinations": ["meghalaya"],
+  "themes": ["family", "views"],
+  "showOn": "both",
+  "card": {
+    "image": "/media/tours/Guwahati-Shillong-Road-1-kaga.jpg",
+    "rating": {
+      "count": 191,
+      "average": 4.8
+    },
+    "includes": []
+  },
   "duration": {
     "label": "Duration",
     "value": "1 Day"

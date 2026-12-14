@@ -2,8 +2,9 @@
 
 /**
  * "Choose from gallery" and "Upload" for a photo field in an editor (MOVE_PLAN.md 13.1,
- * part B). Both end the same way: `onPick` gets the photo's address and its default
- * description. An upload from here also goes into the gallery.
+ * part B). Both end the same way: `onPick` gets the photo's address, description and
+ * title. An upload from here asks for the description and title first (PhotoDetails),
+ * and also goes into the gallery.
  *
  * The picker has no <form> of its own: React passes events from a popup up to the
  * editor around it, so a submit here would save the page being edited.
@@ -17,8 +18,9 @@ import { CrossIcon, PhotoIcon, UploadIcon } from "@/ui/icons";
 import { MEDIA_FILTER_LABELS, PHOTO_ACCEPT, type MediaFilter } from "../media-admin.schema";
 import type { AdminMedia } from "../media-admin.types";
 import { MEDIA_API, uploadPhoto } from "../upload-photo";
+import { PhotoDetails, type DescribedPhoto } from "./photo-details";
 
-export type PickedPhoto = { url: string; alt: string };
+export type PickedPhoto = { url: string; alt: string; title: string };
 
 const button = `${secondaryButton} h-10 px-4 text-[0.9rem]`;
 
@@ -26,6 +28,8 @@ export function PhotoButtons({ onPick, disabled }: { onPick: (photo: PickedPhoto
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // A chosen file waiting for its description.
+  const [staged, setStaged] = useState<File | null>(null);
   const input = useRef<HTMLInputElement>(null);
   // An upload takes a while: use the field as it is when the upload ends, not when it started.
   const pick = useRef(onPick);
@@ -33,12 +37,13 @@ export function PhotoButtons({ onPick, disabled }: { onPick: (photo: PickedPhoto
     pick.current = onPick;
   });
 
-  async function upload(file: File) {
+  async function upload({ file, text }: DescribedPhoto) {
+    setStaged(null);
     setBusy(true);
     setError("");
-    const result = await uploadPhoto(file);
+    const result = await uploadPhoto(file, text);
     setBusy(false);
-    if (result.ok) pick.current({ url: result.media.url, alt: result.media.alt });
+    if (result.ok) pick.current({ url: result.media.url, alt: result.media.alt, title: result.media.title });
     else setError(`${result.fileName}: ${result.message}`);
   }
 
@@ -62,13 +67,29 @@ export function PhotoButtons({ onPick, disabled }: { onPick: (photo: PickedPhoto
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
-            if (file) void upload(file);
+            if (file) {
+              setError("");
+              setStaged(file);
+            }
           }}
         />
       </div>
       <p role="status" aria-live="polite" className="text-[0.85rem] break-all text-alert empty:hidden">
         {error}
       </p>
+
+      <Dialog.Root open={staged !== null} onOpenChange={(on) => (on ? null : setStaged(null))}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[70] bg-river-deep/50 backdrop-blur-[2px] motion-safe:animate-[fade-in_0.2s_var(--ease-out-expo)]" />
+          <Dialog.Content
+            aria-describedby={undefined}
+            className="fixed top-1/2 left-1/2 z-[71] max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-ink/10 bg-white p-5 shadow-[0_30px_80px_-30px_rgb(8_44_41/0.55)] outline-none"
+          >
+            <Dialog.Title className="sr-only">Describe the photo</Dialog.Title>
+            {staged ? <PhotoDetails files={[staged]} onSubmit={([photo]) => photo && void upload(photo)} onCancel={() => setStaged(null)} /> : null}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Portal>
@@ -156,7 +177,7 @@ function Picker({ onPick }: { onPick: (photo: PickedPhoto) => void }) {
         <input
           type="search"
           aria-label="Search photos"
-          placeholder="Name or description"
+          placeholder="Name, description or title"
           value={q}
           maxLength={100}
           onChange={(e) => {
@@ -178,11 +199,12 @@ function Picker({ onPick }: { onPick: (photo: PickedPhoto) => void }) {
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {list.items.map((m) => (
               <li key={m.id}>
-                <button type="button" onClick={() => onPick({ url: m.url, alt: m.alt })} className="block w-full overflow-clip rounded-xl border border-ink/10 text-left hover:border-river focus-visible:outline-2 focus-visible:outline-mandarin">
+                <button type="button" onClick={() => onPick({ url: m.url, alt: m.alt, title: m.title })} className="block w-full overflow-clip rounded-xl border border-ink/10 text-left hover:border-river focus-visible:outline-2 focus-visible:outline-mandarin">
                   {/* Already a small copy (thumbnailUrl). */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={m.thumbnail} alt={m.alt} loading="lazy" className="aspect-[4/3] w-full bg-fog object-cover" />
-                  <span className="block truncate px-2.5 py-1.5 text-[0.82rem]">{m.fileName}</span>
+                  <span className="block truncate px-2.5 pt-1.5 text-[0.82rem]">{m.fileName}</span>
+                  <span className={`block truncate px-2.5 pb-1.5 text-[0.75rem] ${m.alt ? "text-moss" : "text-alert"}`}>{m.alt || "No description yet"}</span>
                 </button>
               </li>
             ))}

@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Seven-Sisters-Falls-3-kaga.jpg"
   },
   "title": "9 Days Meghalaya Assam Arunachal Tour Package",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/Seven-Sisters-Falls-3-kaga.jpg",
+    "route": "Shillong(3N) Kaziranga(1N) Dirang(1N) +2 More",
+    "rating": {
+      "count": 209,
+      "average": 4.8
+    },
+    "summary": "Explore the lesser-known paradise of India's North East with Kajaawa’s unique 8-day Assam Meghalaya Arunachal Tour. Exploration and travel enthusiasts will like Assam, Meghalaya, and Arunachal Pradesh. The music of the enchanting Noh KaLikai Fall may be heard here, generating waves in the lush valley of Meghalaya. Witness the amazing Monastery of Arunachal Pradesh and a visit to the very famous Kaziranga National Park. Indeed, the North East is a treasure trove of natural and man-made beauties that you can only see and feel during your 9-day trip. This is a realm of incredible beauty where you may experience purely natural beauty and inner tranquilly. So, join Kajaawa in exploring this enchanted area; we guarantee it will be a once-in-a-lifetime adventure.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "9 Days / 8 Nights"

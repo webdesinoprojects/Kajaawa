@@ -16,7 +16,7 @@ import { isDatabaseDown } from "@/server/utils/with-error-handler";
 import { createCabBookingSchema, createExperienceBookingSchema, createPackageBookingSchema, createTourBookingSchema, TOUR_PART_PERCENT, type CabBookingDetails, type CabTrip, type CreateExperienceBooking, type CreatePackageBooking, type CreateTourBooking } from "../bookings.schema";
 import { tourSchema } from "@/content/tours/schema";
 import { experienceSchema } from "@/content/experiences/schema";
-import { quote as experienceQuote } from "@/features/experiences/pricing";
+import { guestProblem, guestSelection, quote as experienceQuote } from "@/features/experiences/pricing";
 import { scheduleHoldExpiry } from "./booking-jobs";
 import { holdingAt } from "./holds";
 
@@ -479,8 +479,11 @@ async function priceExperience(input: CreateExperienceBooking, now: number) {
   if (input.date <= today) refuse("date", "Please choose a date from tomorrow.");
   if (input.date > addDays(today, EXPERIENCE_DAYS_AHEAD)) refuse("date", "Bookings open up to a year ahead.");
 
-  const q = experienceQuote(pkg, input.selection);
-  if (q.total == null || q.total < 1) return refuse("selection", `This group size needs a quote. Please send us an enquiry, or ${(await callUs()).replace(/^Please c/, "c")}`);
+  // Adults and children, as on a tour: a group size, or a count of the adult and child prices.
+  const problem = guestProblem(pkg, input.adults, input.children);
+  if (problem) return refuse(problem.field, problem.message);
+  const q = experienceQuote(pkg, guestSelection(pkg, input.adults, input.children));
+  if (q.total == null || q.total < 1) return refuse("adults", `This group size needs a quote. Please send us an enquiry, or ${(await callUs()).replace(/^Please c/, "c")}`);
 
   const details: CabBookingDetails = {
     service: "experience",
@@ -499,7 +502,8 @@ async function priceExperience(input: CreateExperienceBooking, now: number) {
     extraHour: 0,
     partPercent: 100,
     freeCancelHours: s.freeCancelHours,
-    experience: { slug: experience.slug, title: experience.title, packageId: pkg.id, packageName: pkg.name, people: q.travellers, lines: q.lines },
+    experience: { slug: experience.slug, title: experience.title, packageId: pkg.id, packageName: pkg.name, people: input.adults + input.children, lines: q.lines },
+    travellers: { adults: input.adults, children: input.children },
   };
   // No stock: no days are held, so only the phone lock applies.
   return { quote: { fare: q.total, part: q.total }, settings: s, details, days: [] as string[], stock: 0, vehicleId: "", areaId: "" };

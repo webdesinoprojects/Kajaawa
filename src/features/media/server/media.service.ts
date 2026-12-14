@@ -11,9 +11,10 @@ import { deleteFromCloudinary, uploadToCloudinary } from "@/server/media/cloudin
 import { photoKindOf } from "@/server/media/image-file";
 import { ApiError } from "@/server/utils/api-error";
 import type { ListQuery, Paged } from "@/server/utils/list-query";
-import { GALLERY_PAGE_SIZE, MAX_PHOTO_BYTES, nameFromFile, PHOTO_TYPES_TEXT, saveMediaSchema, thumbnailUrl, type MediaFilter } from "../media-admin.schema";
+import { GALLERY_PAGE_SIZE, MAX_PHOTO_BYTES, nameFromFile, PHOTO_TYPES_TEXT, photoTextSchema, saveMediaSchema, thumbnailUrl, type MediaFilter } from "../media-admin.schema";
 import type { AdminMedia, AdminMediaDetail } from "../media-admin.types";
 import { findPhotoUses } from "./media-usage";
+import { refreshPhotoText } from "./photo-text";
 
 /**
  * The photo gallery (PostgreSQL `media`; uploaded files are on Cloudinary). Every
@@ -28,6 +29,7 @@ type StoredMedia = {
   publicId: string | null;
   fileName: string;
   alt: string;
+  title: string;
   width: number | null;
   height: number | null;
   bytes: number | null;
@@ -38,7 +40,7 @@ type StoredMedia = {
 
 /**
  * One page of the gallery, newest first. Tabs: all, uploaded, old-site, not used
- * (uploads no content uses). Search: name or description.
+ * (uploads no content uses), no description. Search: name, description or title.
  *
  * `countUses: false` (the editors' photo picker) skips reading all content to find where
  * photos are used; `usedCount` and the "unused" count are then 0.
@@ -48,15 +50,17 @@ export async function listMedia(query: ListQuery<MediaFilter>, { countUses = tru
   const needUses = countUses || query.status === "unused";
   const uses = needUses ? await findPhotoUses() : new Map<string, never[]>();
   const unused = { kind: "upload" as const, url: { notIn: [...uses.keys()] } };
-  const filter = query.status === "uploaded" ? { kind: "upload" as const } : query.status === "old_site" ? { kind: "old_site" as const } : query.status === "unused" ? unused : {};
-  const where = { ...filter, ...containsAny(query.q, ["fileName", "alt"]) };
+  const filter =
+    query.status === "uploaded" ? { kind: "upload" as const } : query.status === "old_site" ? { kind: "old_site" as const } : query.status === "unused" ? unused : query.status === "no_alt" ? { alt: "" } : {};
+  const where = { ...filter, ...containsAny(query.q, ["fileName", "alt", "title"]) };
 
-  const [rows, total, uploaded, oldSite, notUsed] = await Promise.all([
+  const [rows, total, uploaded, oldSite, notUsed, noAlt] = await Promise.all([
     db.media.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (query.page - 1) * GALLERY_PAGE_SIZE, take: GALLERY_PAGE_SIZE }),
     db.media.count({ where }),
     db.media.count({ where: { kind: "upload" } }),
     db.media.count({ where: { kind: "old_site" } }),
     needUses ? db.media.count({ where: unused }) : 0,
+    db.media.count({ where: { alt: "" } }),
   ]);
 
   return {
@@ -64,7 +68,7 @@ export async function listMedia(query: ListQuery<MediaFilter>, { countUses = tru
     total,
     page: query.page,
     pageCount: Math.max(1, Math.ceil(total / GALLERY_PAGE_SIZE)),
-    counts: { all: uploaded + oldSite, uploaded, old_site: oldSite, unused: notUsed },
+    counts: { all: uploaded + oldSite, uploaded, old_site: oldSite, unused: notUsed, no_alt: noAlt },
   };
 }
 
@@ -76,10 +80,16 @@ export async function getMedia(id: string): Promise<AdminMediaDetail> {
 }
 
 /**
- * Adds one photo: checks its size and its real type (from its bytes), sends it to
- * Cloudinary, then saves the row. If saving fails the file is removed again.
+ * Adds one photo with its description (required) and title: checks those, its size and
+ * its real type (from its bytes), sends it to Cloudinary, then saves the row. If saving
+ * fails the file is removed again.
  */
-export async function uploadMedia(user: SessionUser, file: File): Promise<AdminMedia> {
+export async function uploadMedia(user: SessionUser, file: File, rawText: unknown): Promise<AdminMedia> {
+  const text = photoTextSchema.safeParse(rawText);
+  if (!text.success) {
+    const fields = issueFields(text.error);
+    throw ApiError.validation(fields, Object.values(fields)[0]);
+  }
   const refuse = (message: string) => ApiError.validation({ file: message }, message);
   if (file.size === 0) throw refuse("This file is empty.");
   if (file.size > MAX_PHOTO_BYTES) throw refuse(`Over ${MAX_PHOTO_BYTES / 1024 / 1024} MB. Make the photo smaller and try again.`);
@@ -95,6 +105,8 @@ export async function uploadMedia(user: SessionUser, file: File): Promise<AdminM
         url: stored.url,
         publicId: stored.publicId,
         fileName: nameFromFile(file.name),
+        alt: text.data.alt,
+        title: text.data.title,
         width: stored.width,
         height: stored.height,
         bytes: stored.bytes || null,
@@ -108,10 +120,11 @@ export async function uploadMedia(user: SessionUser, file: File): Promise<AdminM
   }
 
   await recordAudit(user, { action: "media.upload", target: { type: "media", id: row.id, label: row.fileName } });
+  refreshPhotoText();
   return toAdmin(row, 0);
 }
 
-/** Changes a photo's name and default description. `version` must match, or 409. */
+/** Changes a photo's name, description and title. `version` must match, or 409. */
 export async function updateMedia(user: SessionUser, id: string, raw: unknown): Promise<AdminMediaDetail> {
   if (!hasPermission(user, "gallery:edit")) throw ApiError.forbidden();
   const body = saveMediaSchema.safeParse(raw);
@@ -121,10 +134,11 @@ export async function updateMedia(user: SessionUser, id: string, raw: unknown): 
   try {
     const row = await getDb().media.update({
       where: { id: before.id, updatedAt: new Date(body.data.version) },
-      data: { fileName: body.data.fileName, alt: body.data.alt, updatedById: user.id, updatedByName: user.name.slice(0, 80) },
+      data: { fileName: body.data.fileName, alt: body.data.alt, title: body.data.title, updatedById: user.id, updatedByName: user.name.slice(0, 80) },
     });
-    const changes = diffFields(before, row, ["fileName", "alt"]);
+    const changes = diffFields(before, row, ["fileName", "alt", "title"]);
     if (changes.length) await recordAudit(user, { action: "media.update", target: { type: "media", id, label: row.fileName }, changes });
+    if (changes.some((c) => c.field === "alt" || c.field === "title")) refreshPhotoText();
   } catch (error) {
     if (isPrismaError(error, PRISMA_ERRORS.notFound)) {
       throw ApiError.conflict("Someone else changed this photo after you opened it. Reload the page, then make your change again.");
@@ -153,6 +167,7 @@ export async function deleteMedia(user: SessionUser, id: string): Promise<void> 
     throw error;
   }
   await recordAudit(user, { action: "media.delete", target: { type: "media", id, label: row.fileName } });
+  refreshPhotoText();
 }
 
 async function findById(id: string): Promise<StoredMedia> {
@@ -170,6 +185,7 @@ function toAdmin(row: StoredMedia, usedCount: number): AdminMedia {
     thumbnail: thumbnailUrl(row.url),
     fileName: row.fileName,
     alt: row.alt,
+    title: row.title,
     width: row.width,
     height: row.height,
     bytes: row.bytes,

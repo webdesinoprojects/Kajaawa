@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/umiam-lake-28-kaga.jpg"
   },
   "title": "5 Days Mesmerizing Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/umiam-lake-28-kaga.jpg",
+    "route": "Shillong (2N) Guwahati (2N)",
+    "rating": {
+      "count": 106,
+      "average": 4.6
+    },
+    "summary": "This Meghalaya Trip is a treasure scape for explorers, thanks to Meghalaya's amazing spinning hills and valleys, waterfalls, culture, traditions, and life celebrations.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "5 Days / 4 Nights"

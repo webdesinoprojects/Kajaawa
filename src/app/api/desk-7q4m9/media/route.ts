@@ -16,7 +16,11 @@ export const GET = withErrorHandler(async (request: Request) => {
   return apiSuccess(await listMedia(parseListQuery(params, MEDIA_FILTERS, "all"), { countUses: params.uses !== "0" }));
 });
 
-/** POST multipart form with one photo in `file`: adds it to the gallery. Several photos = several requests. Any staff member. */
+/**
+ * POST multipart form with one photo in `file`, its description in `alt` (required) and
+ * its title in `title` (optional): adds it to the gallery. Several photos = several
+ * requests. Any staff member.
+ */
 export const POST = withErrorHandler(async (request: Request) => {
   const user = await requireUserApi(request);
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
@@ -25,5 +29,6 @@ export const POST = withErrorHandler(async (request: Request) => {
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File)) throw ApiError.badRequest("Send one photo as the form field \"file\".");
-  return apiCreated(await uploadMedia(user, file), "Added to the gallery.");
+  const text = { alt: String(form?.get("alt") ?? ""), title: String(form?.get("title") ?? "") };
+  return apiCreated(await uploadMedia(user, file, text), "Added to the gallery.");
 });

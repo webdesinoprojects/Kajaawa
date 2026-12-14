@@ -7,6 +7,7 @@ import { SiteSearch } from "@/features/search/components/site-search";
 import { ArrowRightIcon, WhatsAppIcon } from "@/ui/icons";
 import { HeroGallery } from "./hero-gallery";
 import { HeroVideo } from "./hero-video";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 /**
  * The headline is the page's own title, set as four masked lines, each with its own look
@@ -29,6 +30,7 @@ export async function HeroSection() {
   const [lead] = intro;
 
   return (
+    <PhotoTextScope data={heroPhotos}>
     <section
       aria-labelledby="hero-title"
       className="relative pt-[calc(var(--header-h)+1.5rem)] md:pt-[calc(var(--header-h)+2.5rem)]"
@@ -129,5 +131,6 @@ export async function HeroSection() {
         </div>
       </div>
     </section>
+    </PhotoTextScope>
   );
 }

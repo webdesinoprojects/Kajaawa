@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/umiam-lake-19-kaga.jpg"
   },
   "title": "Adoring Meghalaya Tour Package",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/umiam-lake-19-kaga.jpg",
+    "route": "Shillong (2N) Shnongpdeng (1N) Mawlynnong (1N) Cherrapunji (2N)",
+    "rating": {
+      "count": 190,
+      "average": 4.9
+    },
+    "summary": "In this Adoring Meghalaya Tour Package you will explore different places of Meghalaya. Meghalaya, probably called the ‘abode of clouds’ stands up to its name. The magical view of the giant green mountains blows the mind. The magical waterfalls and the caves all over add glitter to the eyes.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "7 Days / 6 Nights"

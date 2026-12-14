@@ -20,7 +20,10 @@ import { formatAmount, tourSchema, type Tour } from "@/content/tours/schema";
 import { tourPath } from "@/content/tours/slugs";
 import { InlineText } from "@/features/admin-shell/components/block-editor";
 import { ContentEditor, EditorSectionCard, EditorSubsection, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
-import { ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Row, Select, Text, Toggle } from "@/features/admin-shell/components/form-kit";
+import { Choices, ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Row, Select, Text, Toggle } from "@/features/admin-shell/components/form-kit";
+import type { Label } from "@/content/labels/schema";
+import type { Theme } from "@/content/themes/schema";
+import { ThemePicker } from "@/features/settings/components/theme-picker";
 import { IncludeIconPicker } from "./include-icon-picker";
 import { issueFields } from "../../tours-admin.schema";
 import type { AdminTour, TourOption } from "../../tours-admin.types";
@@ -48,6 +51,7 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "enquiry", title: "Enquiry form", roots: ["enquiry"] },
   // Settings.
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
+  { tab: "settings", id: "where", title: "Where this tour shows", roots: ["destinations", "showOn", "themes", "labels"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
   { tab: "settings", id: "card", title: "Card", roots: ["card"] },
 ];
@@ -59,6 +63,7 @@ const NAMES: Record<string, string> = {
   blocks: "Block", content: "Text", head: "Header", rows: "Row", caption: "Caption", inclusions: "Included / Not included", included: "Included", excluded: "Not included",
   goodToKnow: "Good to know", faq: "FAQs", reviews: "Reviews", related: "Suggested tours", slugs: "Tour", enquiry: "Enquiry form",
   formTitle: "Form title", adultsMax: "Most adults", childrenMax: "Most children",
+  destinations: "Destination", showOn: "Show on", themes: "Themes", labels: "Labels",
 };
 
 const check = (data: Tour) => {
@@ -70,12 +75,21 @@ export function TourEditor({
   initial,
   canEdit,
   tours,
+  labels,
+  destinations,
+  themes,
 }: {
   /** null = adding a new tour. */
   initial: AdminTour | null;
   canEdit: boolean;
   /** Every tour (drafts too) that can be suggested. */
   tours: TourOption[];
+  /** Every label (Admin → Labels). */
+  labels: Label[];
+  /** Every destination (drafts too, marked), to tick where the tour shows. */
+  destinations: { value: string; label: string }[];
+  /** Every theme (Admin → Themes). */
+  themes: Theme[];
 }) {
   return (
     <ContentEditor<Tour>
@@ -201,7 +215,7 @@ export function TourEditor({
               </List>
             </EditorSectionCard>
 
-            <EditorSectionCard id="reviews" title="Reviews" text="Customer reviews, under the star rating. They don't change the rating at the top (that's typed in Top of the page). Their stars go to Google with the tour.">
+            <EditorSectionCard id="reviews" title="Reviews" text="Customer reviews, under the star rating. They don't change the rating at the top (that's typed in Top of the page, and it's also the rating Google gets).">
               <Optional path={["reviews"]} label="Show reviews" nullable make={() => ({ items: [newReview()] })}>
                 <List path={["reviews", "items"]} label="Reviews" make={newReview} addLabel="Add review" title={(r: { name: string; rating: number }) => `${r.name || "New review"} · ${r.rating}★`}>
                   {(p) => (
@@ -262,6 +276,36 @@ export function TourEditor({
                   Address: <span className="font-mono text-ink">/tours/{data.slug}/</span> (fixed)
                 </p>
               )}
+            </EditorSectionCard>
+
+            <EditorSectionCard
+              id="where"
+              title="Where this tour shows"
+              text={
+                <p>
+                  Tick the destinations this tour belongs to, choose which of their pages list it, what it&apos;s about (themes), and its labels. Each ticked destination lists the
+                  tour by itself, with these themes as its filter chips; the destination only arranges the order.
+                </p>
+              }
+            >
+              <Choices path={["destinations"]} label="Destinations" options={destinations} hint="The destinations whose pages list this tour. Draft destinations are marked." />
+              <Select
+                path={["showOn"]}
+                label="Show on the destination's"
+                options={[
+                  { value: "tours", label: "Tours page" },
+                  { value: "things", label: "Things to do page" },
+                  { value: "both", label: "Both" },
+                ]}
+                hint="Which page of each ticked destination lists this tour. A tour labelled for “Top tours” (Popular) is in that row either way."
+              />
+              <ThemePicker path={["themes"]} themes={themes} hint="The filter chips this tour shows under on destination pages. The list is on Admin → Themes." />
+              <Choices
+                path={["labels"]}
+                label="Labels"
+                options={labels.map((l) => ({ value: l.id, label: l.badge ? `${l.name} (badge)` : l.name }))}
+                hint="Popular, Recommended, New… A destination's “Top tours” (and “Top things to do”, for short tours) shows the tours with the label it chose. A label with its badge on shows on this tour's cards. Labels are made on Admin → Labels."
+              />
             </EditorSectionCard>
 
             <EditorSectionCard id="seo" title="Search engines" text="What Google and link previews show.">

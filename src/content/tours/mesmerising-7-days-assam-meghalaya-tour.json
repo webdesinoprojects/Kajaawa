@@ -7,6 +7,18 @@
     "ogImage": "/media/home/scenic-mountains-meghalaya-1-kaga.jpg"
   },
   "title": "Mesmerising 7 Days Assam Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/scenic-mountains-meghalaya-1-kaga.jpg",
+    "route": "Kaziranga(2N) Shillong(2N) Cherrapunji(1N) +1 More",
+    "rating": {
+      "count": 57,
+      "average": 4.6
+    },
+    "summary": "Northeast is also known as the seven sisters of India. North is recognised for numerous things like it has the only floating national park in the world, the wettest place on earth, the cleanest village in Asia and popularly famous for its pleasant weather. In this tour you will visit the best of the places in Meghalaya like the beautiful view of Umiam Lake and witness the amazing Double Decker Root Bridge along with a visit to the cleanest village in Asia, Mawlynnong.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "7 Days / 6 Nights"

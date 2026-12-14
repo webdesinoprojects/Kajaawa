@@ -5,6 +5,7 @@
 import { BlurImage as Image } from "@/ui/blur-image";
 import Link from "next/link";
 import type { Destination } from "@/content/destinations/schema";
+import { blogPath } from "@/content/blog/slugs";
 import { attractionPath } from "@/content/destinations/slugs";
 import { resolveSitePath } from "@/content/routes";
 import { plural } from "@/features/experiences/format";
@@ -40,6 +41,7 @@ export function Attractions({ name, slug, attractions, action }: { name: string;
         {attractions.map((a) => (
           <li key={a.name} className="group relative flex w-[60%] shrink-0 snap-start flex-col gap-4 sm:w-auto">
             <div className="relative aspect-square overflow-hidden rounded-xl bg-cloud">
+              {a.badge ? <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-mandarin px-3 py-1 label text-ink">{a.badge}</span> : null}
               <Image src={a.image.src} alt={a.image.alt} fill sizes="(min-width: 1024px) 24vw, (min-width: 640px) 45vw, 60vw" className="object-cover transition-[scale] duration-700 ease-out-expo group-hover:scale-[1.02]" />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -60,7 +62,7 @@ export function Attractions({ name, slug, attractions, action }: { name: string;
 /* -------------------------------------------------------------------- Reviews */
 
 /** Dark band: the hub's overall score and a wall of short reviews. */
-export function HubReviews({ name, rating, reviewCount, reviews }: { name: string; rating: number; reviewCount: number; reviews: Destination["reviews"] }) {
+export function HubReviews({ name, rating, reviewCount, reviews, title }: { name: string; rating: number; reviewCount: number; reviews: Destination["reviews"]; title?: string }) {
   if (!reviews.length) return null;
   const sorted = [...reviews].sort((a, b) => b.date.localeCompare(a.date));
   return (
@@ -68,15 +70,15 @@ export function HubReviews({ name, rating, reviewCount, reviews }: { name: strin
       <div className="wrap grid gap-12 lg:grid-cols-12 lg:gap-10">
         <div className="flex flex-col gap-6 lg:col-span-4">
           <h2 id="reviews-title" className="font-display text-title font-bold tracking-[-0.03em]">
-            What travellers say about {name}
+            {title ?? `What travellers say about ${name}`}
           </h2>
-          {/* The overall rating only once some tours are rated (never "0.0"). */}
+          {/* The overall rating only once some tours or experiences are rated (never "0.0"). */}
           {reviewCount ? (
           <div className="flex items-end gap-4">
             <span className="font-display text-[clamp(3.5rem,7vw,5.5rem)] leading-[0.85] font-bold tracking-[-0.04em] tabular-nums">{rating.toFixed(1)}</span>
             <span className="flex flex-col gap-1.5 pb-1">
               <RatingStars value={rating} className="text-[1.1rem] [&>span:first-child]:text-fog/20 [&>span:last-child]:text-jade" />
-              <span className="text-[0.9rem] text-fog/60">{plural(reviewCount, "review", "reviews")} across our {name} tours</span>
+              <span className="text-[0.9rem] text-fog/60">{plural(reviewCount, "rating", "ratings")} across our {name} tours and experiences</span>
             </span>
           </div>
           ) : null}
@@ -94,7 +96,7 @@ type Itinerary = Destination["itineraries"][number];
 /** Days shown on a closed itinerary card; the rest sit behind "+N more days". */
 const DAYS_SHOWN = 2;
 
-/** A trip plan: photo, "Meghalaya in 3 days", then what to see each day. Not a package, so no price. */
+/** A trip plan: photo, "Meghalaya in 3 days", then what to see each day, and a link to its blog post if it has one. Not a package, so no price. */
 export function ItineraryCard({ itinerary }: { itinerary: Itinerary }) {
   const more = itinerary.plan.length - DAYS_SHOWN;
   return (
@@ -129,6 +131,16 @@ export function ItineraryCard({ itinerary }: { itinerary: Itinerary }) {
             </details>
           ) : null}
         </div>
+        {itinerary.blog ? (
+          // The full write-up is a blog post. Sits at the card's foot, so buttons line up along the row.
+          <Link
+            href={blogPath(itinerary.blog)}
+            className="group mt-auto inline-flex items-center gap-1.5 self-start pt-1 font-display text-[0.95rem] font-semibold underline decoration-mandarin decoration-2 underline-offset-[6px]"
+          >
+            Read full itinerary
+            <ArrowRightIcon className="transition-transform duration-300 group-hover:translate-x-0.5" />
+          </Link>
+        ) : null}
       </div>
     </article>
   );
@@ -303,12 +315,12 @@ function NearbyArches({ nearby, title }: { nearby: Destination["nearby"]; title:
 
 const WHY_ICONS = [HeadsetIcon, CarIcon, WalletIcon, ShieldCheckIcon];
 
-export function WhyChoose({ why }: { why: Destination["why"] }) {
+export function WhyChoose({ why, title = "Planned by people who live here" }: { why: Destination["why"]; title?: string }) {
   if (!why.length) return null;
   return (
     <section aria-labelledby="why-title" className="bg-cloud py-12 md:py-16">
       <div className="flex flex-col gap-12">
-        <SectionHead id="why-title" title="Planned by people who live here" />
+        <SectionHead id="why-title" title={title} />
         <div className="sm:wrap">
         <ul className="scrollbar-none relative flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-(--gutter-x) px-(--gutter-x) pb-1 sm:grid sm:grid-cols-2 sm:gap-x-8 sm:gap-y-10 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
           {why.map((w, i) => {

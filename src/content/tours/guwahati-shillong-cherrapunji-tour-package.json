@@ -7,6 +7,18 @@
     "ogImage": "/media/home/umiam-lake-26-kaga.jpg"
   },
   "title": "Guwahati Shillong Cherrapunji Tour Package",
+  "destinations": ["meghalaya"],
+  "themes": ["waterfalls", "family"],
+  "card": {
+    "image": "/media/home/umiam-lake-26-kaga.jpg",
+    "route": "Guwahati(2N) Kaziranga (2N) Cherrapunji(2N)",
+    "rating": {
+      "count": 28,
+      "average": 4.8
+    },
+    "summary": "The northeast region of India also referred to as the seven sisters of the country is considered to be the most endearing, and wondrous place across the globe. In addition to being the only floating national park in the world, Northeast India is also known for having the cleanest hamlet in Asia and the wettest spot on the planet. This tour visit will take you around some of the most mesmerizing and fascinating places around Assam and Meghalaya as you visit the Kaziranga National Park and witness the beauty of Cherrapunjii as you travel around Shillong.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "7 Days / 6 Nights"

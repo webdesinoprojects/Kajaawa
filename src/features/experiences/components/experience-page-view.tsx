@@ -30,6 +30,7 @@ export function ExperiencePageView({
   tour,
   enquiry,
   jsonLd,
+  badge,
 }: {
   experience: Experience;
   crumbs: { label: string; href: string }[];
@@ -39,11 +40,13 @@ export function ExperiencePageView({
   tour?: TourBookingInfo;
   enquiry: { title: string; context?: { tourSlug: string; adultsMax?: number; childrenMax?: number } };
   jsonLd: object;
+  /** The first of its labels with a badge (Admin → Labels), shown on the title. */
+  badge?: string;
 }) {
   const from = fromPrice(experience);
   return (
     <SiteShell section={tour ? "/tours/" : "/destinations/"} dockAction={<BookingDockButton />} enquiry={false} taxiLinks={Boolean(tour)}>
-      <ExperienceHero experience={experience} crumbs={crumbs} />
+      <ExperienceHero experience={experience} crumbs={crumbs} badge={badge} />
       <ExperienceGallery photos={experience.gallery} title={experience.title} />
       <KeyFacts facts={experience.facts} />
       <SectionNav links={sectionLinks(experience)} />

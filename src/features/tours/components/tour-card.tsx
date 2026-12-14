@@ -1,6 +1,5 @@
 import { BlurImage as Image } from "@/ui/blur-image";
-import { ArrowRightIcon, ClockIcon } from "@/ui/icons";
-import { EnquireLink } from "./enquire-link";
+import { ClockIcon } from "@/ui/icons";
 
 /** What a card shows. `href` must already be resolved (see `content/routes.ts`). */
 export type TourCardData = {
@@ -13,8 +12,10 @@ export type TourCardData = {
   priceLabel?: string;
   /** e.g. "per person" — shown after the amount when the source page has it. */
   priceUnit?: string;
-  /** The tour has no price (a custom package): say so and offer "Send query". */
+  /** The tour has no price (a custom package): the card says "Price on request". */
   priceOnRequest?: boolean;
+  /** The first of its labels with a badge (Admin → Labels), on the photo. */
+  badge?: string;
 };
 
 type TourCardProps = {
@@ -47,6 +48,7 @@ export function TourCard({ tour, layout, tone = "light", sizes }: TourCardProps)
         ) : (
           <RippleTile />
         )}
+        {tour.badge ? <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-mandarin px-3 py-1 label text-ink">{tour.badge}</span> : null}
       </div>
 
       <div className="flex flex-1 flex-col gap-1.5">
@@ -74,24 +76,10 @@ export function TourCard({ tour, layout, tone = "light", sizes }: TourCardProps)
     </>
   );
 
-  if (!tour.priceOnRequest) {
-    return (
-      <a href={tour.href} draggable={false} className={box}>
-        {body}
-      </a>
-    );
-  }
-  // The button is its own link, so it sits beside the card's link, not inside it.
   return (
-    <div className={box}>
-      <a href={tour.href} draggable={false} className="flex flex-1 flex-col gap-3">
-        {body}
-      </a>
-      <EnquireLink title={tour.title} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-mandarin px-4 py-2 font-display text-[0.9rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px">
-        Send query
-        <ArrowRightIcon />
-      </EnquireLink>
-    </div>
+    <a href={tour.href} draggable={false} className={box}>
+      {body}
+    </a>
   );
 }
 

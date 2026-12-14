@@ -7,6 +7,18 @@
     "ogImage": "/media/home/dawki-river-4-kaga.jpg"
   },
   "title": "Splendid Shillong Cherrapunji Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["waterfalls", "family"],
+  "card": {
+    "image": "/media/home/dawki-river-4-kaga.jpg",
+    "route": "Shillong(2N) Shnongpdeng(1N) Cherrapunji(2N)",
+    "rating": {
+      "count": 36,
+      "average": 4.5
+    },
+    "summary": "Shillong is a beautiful hill station that serves as a major attraction for many tourists. Visitors come here, create unforgettable memories, and return home filled with the calmness of this place. Tourists from around the world are mesmerized by the beauty of Shillong and are eager to explore all that nature has to offer here. The city is incredibly blessed with the scenic beauty of mountains, trees, and birds. Numerous waterfalls, parks, and rolling hills add to its charm.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "6 Days / 5 Nights"

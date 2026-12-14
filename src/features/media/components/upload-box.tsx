@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * Add photos to the gallery: choose them or drop them in, up to 20 at once. They are
- * sent one after another; a file that is refused is named with the reason and the
- * others still go (decision 10.30).
+ * Add photos to the gallery: choose them or drop them in, up to 20 at once, then give
+ * each a description (required) and a title (PhotoDetails). They are sent one after
+ * another; a file that is refused is named with the reason and the others still go
+ * (decision 10.30).
  */
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -11,6 +12,7 @@ import { errorBox, primaryButton, spinner, successBox } from "@/features/admin-s
 import { UploadIcon } from "@/ui/icons";
 import { MAX_PHOTO_BYTES, MAX_PHOTOS_AT_ONCE, PHOTO_ACCEPT, PHOTO_TYPES_TEXT } from "../media-admin.schema";
 import { uploadPhoto } from "../upload-photo";
+import { PhotoDetails, type DescribedPhoto } from "./photo-details";
 
 type Failure = { fileName: string; message: string };
 type State = { busy: { done: number; total: number } | null; added: number; failures: Failure[] };
@@ -20,15 +22,22 @@ export function UploadBox() {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [{ busy, added, failures }, setState] = useState<State>({ busy: null, added: 0, failures: [] });
+  // Chosen photos waiting for their descriptions; `skipped`: the ones over the limit.
+  const [staged, setStaged] = useState<{ files: File[]; skipped: Failure[] } | null>(null);
 
-  async function send(files: File[]) {
-    if (busy || !files.length) return;
-    const batch = files.slice(0, MAX_PHOTOS_AT_ONCE);
-    const tooMany: Failure[] = files.slice(MAX_PHOTOS_AT_ONCE).map((f) => ({ fileName: f.name, message: `Only ${MAX_PHOTOS_AT_ONCE} photos at once. Add this one next.` }));
-    let state: State = { busy: { done: 0, total: batch.length }, added: 0, failures: tooMany };
+  function choose(files: File[]) {
+    if (busy || staged || !files.length) return;
+    const skipped: Failure[] = files.slice(MAX_PHOTOS_AT_ONCE).map((f) => ({ fileName: f.name, message: `Only ${MAX_PHOTOS_AT_ONCE} photos at once. Add this one next.` }));
+    setState({ busy: null, added: 0, failures: [] });
+    setStaged({ files: files.slice(0, MAX_PHOTOS_AT_ONCE), skipped });
+  }
+
+  async function send(batch: DescribedPhoto[], skipped: Failure[]) {
+    setStaged(null);
+    let state: State = { busy: { done: 0, total: batch.length }, added: 0, failures: skipped };
     setState(state);
-    for (const [i, file] of batch.entries()) {
-      const result = await uploadPhoto(file);
+    for (const [i, { file, text }] of batch.entries()) {
+      const result = await uploadPhoto(file, text);
       state = {
         busy: i + 1 < batch.length ? { done: i + 1, total: batch.length } : null,
         added: state.added + (result.ok ? 1 : 0),
@@ -51,17 +60,17 @@ export function UploadBox() {
       onDrop={(e) => {
         e.preventDefault();
         setOver(false);
-        void send([...e.dataTransfer.files]);
+        choose([...e.dataTransfer.files]);
       }}
       className={`rounded-2xl border border-dashed p-5 transition-colors ${over ? "border-river bg-river/5" : "border-ink/20 bg-white"}`}
     >
       <div className="flex flex-wrap items-center gap-4">
-        <button type="button" disabled={Boolean(busy)} onClick={() => input.current?.click()} className={primaryButton}>
+        <button type="button" disabled={Boolean(busy) || Boolean(staged)} onClick={() => input.current?.click()} className={primaryButton}>
           {busy ? <span aria-hidden="true" className={spinner} /> : <UploadIcon />}
           {busy ? `Uploading ${busy.done + 1} of ${busy.total}…` : "Upload photos"}
         </button>
         <p className="text-[0.88rem] text-moss">
-          Or drop them here. {PHOTO_TYPES_TEXT}, up to {MAX_PHOTO_BYTES / 1024 / 1024} MB each, {MAX_PHOTOS_AT_ONCE} at once.
+          Or drop them here. {PHOTO_TYPES_TEXT}, up to {MAX_PHOTO_BYTES / 1024 / 1024} MB each, {MAX_PHOTOS_AT_ONCE} at once. Each needs a description.
         </p>
         <input
           ref={input}
@@ -72,11 +81,17 @@ export function UploadBox() {
           tabIndex={-1}
           aria-hidden="true"
           onChange={(e) => {
-            void send([...(e.target.files ?? [])]);
+            choose([...(e.target.files ?? [])]);
             e.target.value = "";
           }}
         />
       </div>
+
+      {staged ? (
+        <div className="mt-5 border-t border-ink/10 pt-5">
+          <PhotoDetails files={staged.files} onSubmit={(photos) => void send(photos, staged.skipped)} onCancel={() => setStaged(null)} />
+        </div>
+      ) : null}
 
       <div role="status" aria-live="polite" className="empty:hidden">
         {!busy && added ? <p className={`${successBox} mt-4`}>{added === 1 ? "1 photo added." : `${added} photos added.`}</p> : null}

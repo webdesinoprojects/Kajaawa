@@ -10,11 +10,13 @@ import { DayToursSection, ToursSection } from "@/features/home/components/tours-
 import { getContact, getHomeSettings, getSiteSettings } from "@/features/settings/server/settings.service";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
+import { pagePhotosLd } from "@/features/media/server/photo-ld";
 
-/** Organization + WebSite data, matching what the live site publishes. */
+/** Organization + WebSite data, matching what the live site publishes, and the home page with its photos. */
 async function structuredData() {
-  const [{ seo }, site, contact] = await Promise.all([getHomeSettings(), getSiteSettings(), getContact()]);
+  const [{ seo, heroPhotos }, site, contact] = await Promise.all([getHomeSettings(), getSiteSettings(), getContact()]);
   const logo = `${siteConfig.url}${home.brand.logo}`;
+  const photos = await pagePhotosLd({ url: `${siteConfig.url}/`, name: seo.title, photos: heroPhotos });
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -37,6 +39,8 @@ async function structuredData() {
         description: seo.description,
         publisher: { "@id": `${siteConfig.url}/#organization` },
       },
+      // The home page itself, with its top photos (image SEO).
+      ...(photos ? [{ ...photos, isPartOf: { "@id": `${siteConfig.url}/#website` } }] : []),
     ],
   };
 }

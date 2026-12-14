@@ -10,12 +10,12 @@ import { ArrowUpRightIcon } from "@/ui/icons";
 
 export type Way = { label: string; count: number; unit: string; href: string; image: { src: string; alt: string } };
 
-export function ExploreWays({ name, ways }: { name: string; ways: Way[] }) {
+export function ExploreWays({ name, ways, title }: { name: string; ways: Way[]; title?: string }) {
   if (!ways.length) return null;
   return (
     <section aria-labelledby="ways-title" className="wrap flex flex-col gap-8 pt-12 md:gap-10 md:pt-16">
       <h2 id="ways-title" className="font-display text-title font-bold tracking-[-0.03em]">
-        Explore {name} your way
+        {title ?? `Explore ${name} your way`}
       </h2>
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-12 md:grid-rows-2 md:gap-4">
         {ways.map((w, i) => (

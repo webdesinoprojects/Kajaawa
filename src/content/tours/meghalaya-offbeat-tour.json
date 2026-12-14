@@ -7,6 +7,18 @@
     "ogImage": "/media/home/mawphlang-sacred-forest-kaga-1.jpg"
   },
   "title": "5 Days Meghalaya Offbeat Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["culture", "family"],
+  "card": {
+    "image": "/media/home/mawphlang-sacred-forest-kaga-1.jpg",
+    "route": "Shillong(3N) Cherrapunji(1N)",
+    "rating": {
+      "count": 230,
+      "average": 4.9
+    },
+    "summary": "This is an offbeat Meghalaya Tour that is packed with adventure and sightseeing. This tour involves trekking to the Double Decker Root Bridge, Mawphlang and Nongjrong Village excursion. Along with adventure, you will also have sightseeing of some of the amazing tourist attractions in Shillong.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "5 Days / 4 Nights"

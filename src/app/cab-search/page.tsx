@@ -14,6 +14,7 @@ import type { CabTrip } from "@/features/bookings/bookings.schema";
 import { clock, defaultPickup, instant, pickupProblem, returnProblem, toWhen, tripDates, tripDays, whenLabel, type When } from "@/features/cab-booking/rules";
 import { parseSearch } from "@/features/cab-booking/search";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 export const metadata: Metadata = {
   title: "Search Cabs",
@@ -129,6 +130,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
   const body = detail ? detail.blocks : [];
 
   return (
+    <PhotoTextScope data={[live.catalog, detail]}>
     <>
       <ResultsView
         summary={summary}
@@ -152,6 +154,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
         </div>
       ) : null}
     </>
+    </PhotoTextScope>
   );
 }
 

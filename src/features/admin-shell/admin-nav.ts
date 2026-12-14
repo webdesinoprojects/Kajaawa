@@ -23,6 +23,8 @@ export type NavId =
   | "blog"
   | "home-page"
   | "site-settings"
+  | "labels"
+  | "themes"
   | "gallery"
   | "redirects"
   | "staff"
@@ -53,6 +55,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "blog", label: "Blog", href: ADMIN_PATHS.blog, ready: true },
   { id: "home-page", label: "Home page", href: ADMIN_PATHS.homePage, ready: true },
   { id: "gallery", label: "Gallery", href: ADMIN_PATHS.gallery, ready: true },
+  { id: "labels", label: "Labels", href: ADMIN_PATHS.labels, ready: true },
+  { id: "themes", label: "Themes", href: ADMIN_PATHS.themes, ready: true },
   { id: "redirects", label: "Redirects", href: ADMIN_PATHS.redirects, ready: true },
   { id: "site-settings", label: "Site settings", href: ADMIN_PATHS.siteSettings, ready: true },
   { id: "staff", label: "Staff", href: ADMIN_PATHS.staff, ready: true },

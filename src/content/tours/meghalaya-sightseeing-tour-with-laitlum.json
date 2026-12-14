@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/nokhalikai_falls2-kaga.jpg"
   },
   "title": "Meghalaya Sightseeing Tour With Laitlum",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/nokhalikai_falls2-kaga.jpg",
+    "route": "Shillong(2N) Dawki(1N) Cherrapunji(1N)",
+    "rating": {
+      "count": 206,
+      "average": 4.7
+    },
+    "summary": "In this Meghalaya Tour Package you will visit many beautiful locations of Meghalaya. This itinerary includes some of Meghalaya's most beautiful sites and attractions. The Khasi Hills provide layers of life, from the natural and cultural attractions of Sohra to the beautiful beauty of Laitlum Canyon, mixed with the vitality of Shillong.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "5 Days / 4 Nights"

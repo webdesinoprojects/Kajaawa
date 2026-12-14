@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * A photo's name and default description, and deleting it. Saving is refused if
- * someone else saved in between (`version`); deleting is refused while it is used.
+ * A photo's name, description (alt text, required) and title, and deleting it. Saving
+ * is refused if someone else saved in between (`version`); deleting is refused while it
+ * is used.
  */
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -11,7 +12,7 @@ import { ConfirmProvider, useConfirm } from "@/features/admin-shell/components/c
 import { dangerButton, errorBox, inputClass, labelClass, primaryButton, spinner, successBox } from "@/features/admin-shell/components/ui";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import type { ApiBody } from "@/server/utils/api-response";
-import { saveMediaSchema } from "../media-admin.schema";
+import { ALT_HINT, ALT_MAX, saveMediaSchema, TITLE_HINT, TITLE_MAX } from "../media-admin.schema";
 import type { AdminMediaDetail } from "../media-admin.types";
 import { MEDIA_API } from "../upload-photo";
 
@@ -30,6 +31,7 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
   const confirm = useConfirm();
   const [fileName, setFileName] = useState(initial.fileName);
   const [alt, setAlt] = useState(initial.alt);
+  const [title, setTitle] = useState(initial.title);
   const [version, setVersion] = useState(initial.version);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -52,7 +54,7 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (disabled) return;
-    const local = saveMediaSchema.safeParse({ fileName, alt, version });
+    const local = saveMediaSchema.safeParse({ fileName, alt, title, version });
     if (!local.success) {
       setErrors(issueFields(local.error));
       return setStatus({ kind: "failed", message: "Please fix the highlighted fields." });
@@ -68,6 +70,7 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
     setVersion(reply.data!.version);
     setFileName(reply.data!.fileName);
     setAlt(reply.data!.alt);
+    setTitle(reply.data!.title);
     setStatus({ kind: "saved" });
     router.refresh();
   }
@@ -87,7 +90,7 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
     router.refresh();
   }
 
-  const field = (name: "fileName" | "alt", label: string, hint: string, value: string, set: (v: string) => void) => (
+  const field = (name: "fileName" | "alt" | "title", label: string, hint: string, value: string, set: (v: string) => void, max = 200) => (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={`m-${name}`} className={labelClass}>
         {label}
@@ -95,6 +98,7 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
       <input
         id={`m-${name}`}
         value={value}
+        maxLength={max}
         disabled={disabled}
         onChange={(e) => {
           set(e.target.value);
@@ -115,7 +119,9 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
     <form onSubmit={save} noValidate className="flex flex-col gap-5">
       {!canEdit ? <p className="text-[0.9rem] text-moss">View only. Ask an admin for Gallery edit access to rename or delete photos.</p> : null}
       {field("fileName", "Name", "Shown in the gallery and used by its search.", fileName, setFileName)}
-      {field("alt", "Description for screen readers", "Filled in when this photo is picked for a page. Changing it here doesn't change pages that already use it.", alt, setAlt)}
+      {!initial.alt ? <p className={errorBox}>This photo has no description yet. Search engines and screen readers can&apos;t tell what it shows. Add one below.</p> : null}
+      {field("alt", "Description (alt text)", `${ALT_HINT} Every page using this photo shows it, unless that page wrote its own.`, alt, setAlt, ALT_MAX)}
+      {field("title", "Title (optional)", TITLE_HINT, title, setTitle, TITLE_MAX)}
 
       <div role="status" aria-live="polite" className="empty:hidden">
         {status.kind === "failed" ? <p className={errorBox}>{status.message}</p> : null}

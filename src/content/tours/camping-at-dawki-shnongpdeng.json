@@ -3,10 +3,12 @@
   "url": "/tours/camping-at-dawki-shnongpdeng/",
   "seo": {
     "title": "Camping in Dawki Shnongpdeng | Umngot Riverside Camping",
-    "description": "Book camping in Dawki with riverside tents, Umngot River views, bonfire and local meals starting at Rs.400/-. Experience adventure & nature.",
-    "ogImage": null
+    "ogImage": "/media/tours/Shnongpdeng-Camping-2-kaga-scaled.jpg",
+    "description": "Book camping in Dawki with riverside tents, Umngot River views, bonfire and local meals starting at Rs.400/-. Experience adventure & nature."
   },
   "title": "Adventure Camping in Dawki",
+  "destinations": ["meghalaya"],
+  "themes": ["camping", "adventure"],
   "duration": {
     "label": "Duration",
     "value": "2 Days / 1 Night"
@@ -53,11 +55,7 @@
     {
       "kind": "includes",
       "title": "Package Includes",
-      "items": [
-        "Breakfast",
-        "Camping",
-        "Activities"
-      ]
+      "items": ["Breakfast", "Camping", "Activities"]
     },
     {
       "kind": "generic",
@@ -104,22 +102,10 @@
       "blocks": [
         {
           "type": "table",
-          "head": [
-            "Product",
-            "What's Included",
-            "Price (Per Person)"
-          ],
+          "head": ["Product", "What's Included", "Price (Per Person)"],
           "rows": [
-            [
-              "Camping",
-              "Tent & Bedding",
-              "₹ 400/-"
-            ],
-            [
-              "Camping Package",
-              "Tent, Bedding, Bonfire Arrangement, Dinner(Veg), Breakfast",
-              "₹ 1,200/-"
-            ],
+            ["Camping", "Tent & Bedding", "₹ 400/-"],
+            ["Camping Package", "Tent, Bedding, Bonfire Arrangement, Dinner(Veg), Breakfast", "₹ 1,200/-"],
             [
               "Camping Pkg. with Activities",
               "Tent, Bedding, Kayaking, Cliff Jumping, Snorkeling, Bonfire Arrangement, Dinner(Veg) and Breakfast",
@@ -195,9 +181,7 @@
             "As night falls, we'll set up a bonfire for you. Get some warmth from the outdoors and discover a different way of life outside of the hustle and bustle of the city life.",
             "Savour your meal with loved ones while camping by the Dawki River and enjoying a bonfire outdoors. Go back to your tent later, rest and sleep soundly."
           ],
-          "notes": [
-            "Overnight camping in Shnongpdeng."
-          ]
+          "notes": ["Overnight camping in Shnongpdeng."]
         },
         {
           "title": "Day 2 : Adventure and Departure",
@@ -208,10 +192,7 @@
             "Afterward, enjoy the thrilling activities included in your package after savouring your meal.",
             "Following your departure, check out of the campsite."
           ],
-          "notes": [
-            "Breakfast",
-            "Departure"
-          ]
+          "notes": ["Breakfast", "Departure"]
         }
       ]
     },
@@ -392,12 +373,49 @@
   "price": {
     "tiers": [
       {
+        "name": "Camping",
+        "unit": "per person",
+        "stays": [],
         "amount": 400,
-        "unit": "per person"
+        "description": "Test description: Camping includes a riverside tent stay in Dawki with dinner, bonfire and breakfast."
+      },
+      {
+        "name": "Camping Package",
+        "unit": "per person",
+        "stays": [],
+        "amount": 1200,
+        "description": "Test description: Camping Package includes a riverside tent stay in Dawki with dinner, bonfire and breakfast."
+      },
+      {
+        "name": "Camping Pkg. with Activities",
+        "unit": "per person",
+        "stays": [],
+        "amount": 2500,
+        "description": "Test description: Camping Pkg. with Activities includes a riverside tent stay in Dawki with dinner, bonfire and breakfast."
+      },
+      {
+        "name": "Camping Pkg. with Activities & Scuba Diving",
+        "unit": "per person",
+        "stays": [],
+        "amount": 6000,
+        "description": "Test description: Camping Pkg. with Activities & Scuba Diving includes a riverside tent stay in Dawki with dinner, bonfire and breakfast."
+      },
+      {
+        "name": "Private Camping",
+        "unit": "per person",
+        "stays": [],
+        "amount": 2100,
+        "description": "Test description: Private Camping includes a riverside tent stay in Dawki with dinner, bonfire and breakfast."
+      },
+      {
+        "name": "Private Camping with Activities",
+        "unit": "per person",
+        "stays": [],
+        "amount": 3400,
+        "description": "Test description: Private Camping with Activities includes a riverside tent stay in Dawki with dinner, bonfire and breakfast."
       }
     ],
-    "note": "Package price may vary at the time of booking.",
-    "enquireLabel": "Send Enquiry"
+    "onlineBooking": true
   },
   "inclusions": {
     "includedLabel": "Inclusions",
@@ -930,5 +948,15 @@
     "cf7FormId": "1295",
     "adultsMax": 20,
     "childrenMax": 15
+  },
+  "card": {
+    "image": "/media/home/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg",
+    "route": "Dawki Shnongpdeng",
+    "rating": {
+      "count": 89,
+      "average": 4.8
+    },
+    "summary": "Book camping in Dawki, Shnongpdeng and enjoy the serene atmosphere admiring the peaceful overnight camping with your friends and family. We provide best camping facilities and different adventurous activities during your stay.",
+    "includes": ["Breakfast", "Camping", "Activities", "Hotel"]
   }
 }

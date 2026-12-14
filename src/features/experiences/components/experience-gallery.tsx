@@ -487,7 +487,8 @@ function LightboxSlide({ photo, title, eager }: { photo: GalleryPhoto; title: st
         ) : null}
         <Image
           src={photo.src}
-          alt={photo.alt || title}
+          alt={photo.alt}
+          altFallback={title}
           fill
           sizes="(min-width: 1024px) 900px, (min-width: 640px) 78vw, 100vw"
           loading={eager ? "eager" : "lazy"}

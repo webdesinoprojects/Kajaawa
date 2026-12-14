@@ -24,6 +24,9 @@ import {
   type AdminTourStatus,
 } from "../tours-admin.schema";
 import type { AdminTour, AdminTourRow, TourOption } from "../tours-admin.types";
+import { badgeOf, type Label } from "@/content/labels/schema";
+import { getLabels, LABELS_TAG } from "@/features/settings/server/settings.service";
+import { checkWhereItShows } from "@/features/destinations/server/where-it-shows";
 
 /**
  * Tours: what the website reads, and what the admin changes. Stored in PostgreSQL (`tours`, via Prisma): the
@@ -66,6 +69,8 @@ export type TourListCard = {
   route?: string;
   /** A few sentences, for the big package-list cards. */
   summary?: string;
+  /** The first of its labels with a badge (Admin → Labels), shown on the photo. */
+  badge?: string;
 };
 
 /** Shown before a card's price. */
@@ -87,7 +92,8 @@ export async function getTour(slug: string): Promise<Tour | null> {
 export async function listTourCards(): Promise<TourListCard[]> {
   "use cache";
   cacheLife("hours");
-  cacheTag(TOURS_TAG);
+  cacheTag(TOURS_TAG, LABELS_TAG);
+  const labels = await getLabels();
   const rows = await getDb().tour.findMany({
     where: { status: "published" },
     select: { slug: true, content: true },
@@ -96,7 +102,7 @@ export async function listTourCards(): Promise<TourListCard[]> {
   });
   return rows.flatMap((r) => {
     const tour = parse(r.slug, r.content);
-    return tour ? [toCard(tour)] : [];
+    return tour ? [toCard(tour, labels)] : [];
   });
 }
 
@@ -121,8 +127,9 @@ export async function tourTitle(slug: string): Promise<string | null> {
   return (await getTourCards([slug]))[0]?.title ?? null;
 }
 
-function toCard(tour: Tour): TourListCard {
+function toCard(tour: Tour, labels: Label[]): TourListCard {
   const first = tour.price.tiers.find((t) => t.amount != null);
+  const badge = badgeOf(tour.labels, labels);
   return {
     slug: tour.slug,
     href: tourPath(tour.slug),
@@ -133,6 +140,7 @@ function toCard(tour: Tour): TourListCard {
     includes: tour.card.includes,
     ...(tour.card.route && { route: tour.card.route }),
     ...(tour.card.summary && { summary: tour.card.summary }),
+    ...(badge && { badge }),
   };
 }
 
@@ -339,7 +347,8 @@ async function checkForSave(raw: unknown, message?: string): Promise<Tour> {
     });
     if (Object.keys(broken).length) throw ApiError.validation(broken, message ?? "Some suggested tours don't exist.");
   }
-  return checked.tour;
+  // Ticks of deleted destinations and themes come off quietly.
+  return checkWhereItShows(checked.tour);
 }
 
 async function findById(id: string): Promise<StoredTour> {

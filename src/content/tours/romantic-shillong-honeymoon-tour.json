@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
   },
   "title": "Romantic Shillong Honeymoon Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["honeymoon"],
+  "card": {
+    "image": "/media/home/Seven-Sisters-Falls-4-kaga.jpg",
+    "route": "Shillong(3N) Cherrapunji(1N)",
+    "rating": {
+      "count": 154,
+      "average": 4.7
+    },
+    "summary": "Begin your romantic Shillong holiday Package with this 5 Days 4 Nights journey that takes you to Shillong's gorgeous hills, Cherrapunjee, and Mawlynnong region of timeless beauty. The mesmerising Umiam Lake, one of Meghalaya's largest manmade lakes, is a sight to see. It is adorned by Sylvan Hills and lush Khasi pines, giving it a peaceful sight to see. Famous magnificent sites such as Shillong Peak, Garden of Caves, Elephant Falls, Mawsmai Caves, Nohkalikai Falls, and Living Root Bridge will make this an unforgettable Shillong trip for you.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "5 Days / 4 Nights"

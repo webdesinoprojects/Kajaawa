@@ -10,6 +10,8 @@ import { PACKAGES_PATH, packagePath } from "@/features/cab-booking/search";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { CheckIcon, CrossIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { sharePhoto } from "@/features/media/server/photo-text";
 
 /**
  * The whole page is built from its address (`params`), and each address is prerendered
@@ -31,7 +33,7 @@ export async function generateMetadata({ params }: PageProps<"/taxi-packages/[sl
     alternates: { canonical: packagePath(p.slug) },
     // Design preview until the booking backend is live.
     robots: { index: false, follow: true },
-    openGraph: { type: "website", url: packagePath(p.slug), title: p.title, description: p.excerpt, images: [{ url: p.cover }] },
+    openGraph: { type: "website", url: packagePath(p.slug), title: p.title, description: p.excerpt, images: [await sharePhoto(p.cover)] },
   };
 }
 
@@ -46,6 +48,7 @@ export default async function TaxiPackagePage({ params }: PageProps<"/taxi-packa
   const home = fares.locationName(p.locations[0]!);
 
   return (
+    <PhotoTextScope data={p}>
     <SiteShell section="/cars/" dockAction={null}>
       <div className="wrap flex flex-col gap-8 pt-[calc(var(--header-h)+1.5rem)] md:pt-[calc(var(--header-h)+2.5rem)]">
         <nav aria-label="Breadcrumb">
@@ -184,5 +187,6 @@ export default async function TaxiPackagePage({ params }: PageProps<"/taxi-packa
         <div className="pb-14" />
       )}
     </SiteShell>
+    </PhotoTextScope>
   );
 }

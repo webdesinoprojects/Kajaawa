@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Laitlum-Canyons-5-kaga.jpg"
   },
   "title": "Amazing Meghalaya Assam and Arunachal Pradesh Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/Laitlum-Canyons-5-kaga.jpg",
+    "route": "Shillong(3N) Cherrapunji(1N) Kaziranga(1N) +5 More",
+    "rating": {
+      "count": 123,
+      "average": 4.9
+    },
+    "summary": "Explore the lush wonders of Northeast India on a spectacular road trip to satisfy your wanderlust with this 10 days tour package. It is the region of the rising sun and lighted mountains, with snowy foggy peaks, unknown routes, and stunning colourful gompas. Enjoy the moment with an expert driver/guide familiar with the area and have beautiful recollections. Witness the fascinating waterfall that creates a song with the fall in Meghalaya's lush valley. Visit the Beautiful Tawang Monastery, the world's oldest and second biggest monastery. Witness the amazing artificial Umiam Lake in Meghalaya and visit Cherrapunji which is the wettest place on Earth. Head to the border state of Assam and Meghalaya, Bhalukpong and enjoy the best sightseeing locations of Arunachal Pradesh.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "13 Days / 12 Nights"

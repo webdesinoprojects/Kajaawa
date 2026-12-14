@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/meghalaya-mountains-2-kaga.jpg"
   },
   "title": "Shillong Sightseeing Tour",
+  "labels": ["recommended"],
+  "destinations": ["meghalaya"],
+  "themes": ["family", "views"],
+  "showOn": "both",
+  "card": {
+    "image": "/media/tours/meghalaya-mountains-2-kaga.jpg",
+    "rating": {
+      "count": 50,
+      "average": 4.7
+    },
+    "includes": []
+  },
   "duration": {
     "label": "Duration",
     "value": "1-Day"

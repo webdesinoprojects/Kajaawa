@@ -7,6 +7,16 @@
     "ogImage": "/media/home/Shnongpdeng-Kayaking-1-kaga.jpg"
   },
   "title": "Thrilling 3 Days Meghalaya Trip",
+  "destinations": ["meghalaya"],
+  "themes": ["adventure"],
+  "card": {
+    "image": "/media/home/Shnongpdeng-Kayaking-1-kaga.jpg",
+    "rating": {
+      "count": 64,
+      "average": 4.8
+    },
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "3 Days / 2 Nights"

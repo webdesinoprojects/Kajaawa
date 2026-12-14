@@ -7,6 +7,17 @@
     "ogImage": "/media/tours/david-scott-trail-1-kaga.jpg"
   },
   "title": "Double Decker Root Bridge Trek with David Scott Trail",
+  "labels": ["popular"],
+  "destinations": ["meghalaya"],
+  "themes": ["trekking", "family"],
+  "card": {
+    "image": "/media/tours/david-scott-trail-1-kaga.jpg",
+    "rating": {
+      "count": 18,
+      "average": 4.5
+    },
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "4 Days / 3 Nights"

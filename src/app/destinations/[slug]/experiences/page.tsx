@@ -8,7 +8,9 @@ import { destinationPath, destinationSectionPath } from "@/content/destinations/
 import { resolveSitePath } from "@/content/routes";
 import { DestinationHero } from "@/features/destinations/components/destination-hero";
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
-import { Attractions, FaqWithCallback, GuideCard, HubReviews, Nearby, ItineraryCard, WhyChoose } from "@/features/destinations/components/hub-sections";
+import { Attractions, FaqWithCallback, HubReviews, Nearby, ItineraryCard, WhyChoose } from "@/features/destinations/components/hub-sections";
+import { Handbook } from "@/features/destinations/components/handbook";
+import { subPageContent } from "@/features/destinations/sub-page";
 import { hubStats, RAIL_ITEM, RAIL_SIZES } from "@/features/destinations/components/hub-stats";
 import { StickyTabs } from "@/features/destinations/components/sticky-tabs";
 import { ThingsBrowser } from "@/features/destinations/components/things-browser";
@@ -20,6 +22,8 @@ import { TagGroups } from "@/features/experiences/components/tag-groups";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
 import { Rail } from "@/ui/rail";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { sharePhoto } from "@/features/media/server/photo-text";
 
 /**
  * The whole page is built from its address (`params`), and each address is prerendered
@@ -46,15 +50,24 @@ export async function generateMetadata({ params }: PageProps<"/destinations/[slu
   const destination = await getDestination((await params).slug);
   if (!destination) return {};
   const path = destinationSectionPath(destination.slug, "experiences");
-  const title = `Things to Do in ${destination.name}`;
-  const description = destination.thingsToDo?.intro[0] ?? destination.seo.description;
+  // Its own Google title and description, else the standard title and its intro.
+  const { title, description } = subPageContent(destination, "things").seo;
   return {
     title,
     description,
     alternates: { canonical: path },
     // Sample content until the admin dashboard publishes real experiences.
     robots: { index: false, follow: true },
-    openGraph: { type: "website", url: path, siteName: siteConfig.name, title, description, locale: "en_US" },
+    openGraph: {
+      type: "website",
+      url: path,
+      siteName: siteConfig.name,
+      title,
+      description,
+      // The destination's own photo in link previews, as on its main page.
+      ...(destination.hero.images[0] && { images: [await sharePhoto(destination.hero.images[0].src, destination.hero.images[0].alt)] }),
+      locale: "en_US",
+    },
   };
 }
 
@@ -67,18 +80,25 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
   const destination = await getDestination((await params).slug);
   if (!destination) notFound();
 
-  const { name, slug, listings } = destination;
-  const page = destination.thingsToDo;
+  const { name, slug } = destination;
+  // The Things to do page's own title, intro, reviews, info, FAQs…; each falls back to the main page's.
+  const page = subPageContent(destination, "things");
   const overview = destinationPath(slug);
   const toursHref = destinationSectionPath(slug, "tours");
+  // The reviews band keeps the destination's number (tours and experiences); the numbers
+  // under the photos describe this page's things to do (14 Dec 2026).
   const stats = hubStats(destination);
+  const thingStats = hubStats(destination, "things");
   // The picked things to do (experiences and short tours), in the admin's order.
   const things = destination.outings;
-  const top = [...things].sort((a, b) => b.rating.average - a.rating.average || b.rating.count - a.rating.count).slice(0, 6);
-  const recommended = [...things].reverse();
-  const popularTours = listings.filter((l) => l.popular);
+  // The two rows: the things to do carrying the label chosen for each (Top rated and
+  // Recommended unless changed), in this page's order. A row with none is hidden (14 Dec 2026).
+  const top = things.filter((l) => l.labels.includes(destination.sectionLabels.topThings));
+  const recommended = things.filter((l) => l.labels.includes(destination.sectionLabels.recommendedThings));
+  // Every tour and experience here with the "Top tours" label (14 Dec 2026).
+  const popularTours = destination.popular;
   const itineraries = destination.itineraries;
-  const tagGroups = destination.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
+  const tagGroups = page.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
 
   const seeAll = (href: string, label: string) => (
     <Link href={href} className="inline-flex shrink-0 items-center font-display font-semibold whitespace-nowrap underline decoration-mandarin decoration-2 underline-offset-[6px]">
@@ -87,6 +107,7 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
   );
 
   return (
+    <PhotoTextScope data={destination}>
     <SiteShell section="/destinations/" enquiry={false}>
       {/* Breadcrumb, title, full-width cover, the destination's tabs. */}
       <DestinationHero
@@ -95,12 +116,13 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
           { label: "Home", href: "/" },
           { label: name, href: overview },
         ]}
-        stats={stats}
+        stats={thingStats}
         toursHref="#all"
         cta="Browse all things to do"
         current="Things to do"
-        title={`Things to do in ${name}`}
-        intro={page?.intro}
+        title={page.title}
+        tagline={page.tagline}
+        intro={page.intro}
         tabs={
           <StickyTabs floating={<DestinationTabs slug={slug} current="experiences" counts={tabCounts(destination)} variant="float" />}>
             <DestinationTabs slug={slug} current="experiences" counts={tabCounts(destination)} variant="glass" />
@@ -142,9 +164,10 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
         </section>
       ) : null}
 
-      <Attractions name={name} slug={destination.slug} attractions={destination.attractions} action={seeAll(destinationSectionPath(slug, "attractions"), "See all")} />
+      {/* The attractions with the label chosen for this row on the Things to do page tab (Popular unless changed). */}
+      <Attractions name={name} slug={destination.slug} attractions={destination.attractions.filter((a) => a.labels.includes(destination.sectionLabels.thingsAttractions))} action={seeAll(destinationSectionPath(slug, "attractions"), "See all")} />
 
-      <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={destination.reviews} />
+      <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={page.reviews} title={page.titles.reviews} />
 
       {itineraries.length ? (
         <section className="pt-12 md:pt-16">
@@ -158,27 +181,22 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
         </section>
       ) : null}
 
-      {destination.info ? (
+      {page.info ? (
         <section aria-labelledby="info-title" className="mt-12 bg-cloud py-12 md:mt-16 md:py-16">
           <div className="wrap flex flex-col gap-10">
             <h2 id="info-title" className="font-display text-title font-bold tracking-[-0.03em]">
-              Important information about {name}
+              {page.titles.info}
             </h2>
-            <TravelInfo name={name} info={destination.info} />
+            <TravelInfo name={name} info={page.info} />
           </div>
         </section>
       ) : null}
 
-      {destination.guides.length ? (
-        <section className="pt-12 md:pt-16">
-          <Rail label={`${name} travel guide`} heading={{ id: "guides-title", title: `${name} travel guide`, action: seeAll(`${overview}#handbook`, "See all") }}>
-            {destination.guides.map((g) => (
-              <div key={g.title} className={RAIL_ITEM}>
-                <GuideCard guide={g} />
-              </div>
-            ))}
-          </Rail>
-        </section>
+      {/* Same story box as the main page; its own cards, else the main page's. */}
+      {page.guides.length ? (
+        <div className="pt-12 md:pt-16">
+          <Handbook name={name} guides={page.guides} title={page.titles.guides} />
+        </div>
       ) : null}
 
       {recommended.length ? (
@@ -193,15 +211,16 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
         </section>
       ) : null}
 
-      <FaqWithCallback title={`Frequently asked questions about things to do in ${name}`} faqs={page?.faqs.length ? page.faqs : destination.faqs} callback={page?.callback ?? destination.callback} />
+      <FaqWithCallback title={page.titles.faqs} faqs={page.faqs} callback={page.callback} />
 
-      <Nearby nearby={destination.nearby} title="Explore nearby things to do" />
+      {/* Same cards as the main page; a destination's card opens its Things to do page. */}
+      <Nearby nearby={page.nearby} title={page.titles.nearby} />
 
-      <WhyChoose why={destination.why} />
+      <WhyChoose why={page.why} title={page.titles.why} />
 
       {tagGroups.length ? (
         <div className="wrap py-12 md:py-14">
-          <TagGroups groups={tagGroups} title={`More from ${name}`} />
+          <TagGroups groups={tagGroups} title={page.titles.links} />
         </div>
       ) : null}
 
@@ -209,15 +228,15 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
         <EnquirySection title="Talk to a local expert" inDialog />
       </EnquiryDialog>
 
-      <JsonLd data={structuredData(destination, things)} />
+      <JsonLd data={structuredData(destination, things, page.faqs)} />
     </SiteShell>
+    </PhotoTextScope>
   );
 }
 
 /** Breadcrumb, FAQ and the list of things to do. */
-function structuredData(destination: Destination, things: Destination["listings"]) {
+function structuredData(destination: Destination, things: Destination["listings"], faqs: Destination["faqs"]) {
   const url = `${siteConfig.url}${destinationSectionPath(destination.slug, "experiences")}`;
-  const faqs = destination.thingsToDo?.faqs.length ? destination.thingsToDo.faqs : destination.faqs;
   return {
     "@context": "https://schema.org",
     "@graph": [

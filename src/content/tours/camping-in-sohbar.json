@@ -7,6 +7,17 @@
     "ogImage": "/media/tours/Sohbar-campsite-sunset.jpg"
   },
   "title": "Camping in Sohbar",
+  "destinations": ["meghalaya"],
+  "themes": ["camping"],
+  "card": {
+    "image": "/media/tours/Sohbar-campsite-sunset.jpg",
+    "rating": {
+      "count": 40,
+      "average": 4.6
+    },
+    "summary": "Sohbar Campsite is located at a distance of about12 km from Cherrapunji and is nearby the Wahrew Arch Bridge. It is riverside camping where you will get the best experience of camping beside the river under the open sky. Riverside and its surroundings are green and clean with no pollution making it one of the best places for Camping in Meghalaya. Along with Camping you can enjoy boating and swim under the supervision of experts. The campsite is equipped with toilet facilities. The Sohbar campsite staffs are friendly, polite and helpful. You can experience a comfortable tent stay with a bonfire, meals and breakfast Sohbar. The beauty of the Sohbar Campsite is further added by the majestic Wahrew Arch Bridge.",
+    "includes": ["Breakfast", "Camping", "Activities"]
+  },
   "duration": {
     "label": "Duration",
     "value": "2 Days / 1 Night"

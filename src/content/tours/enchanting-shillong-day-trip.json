@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Shillong-Golf-Course-1-kaga.jpeg"
   },
   "title": "Enchanting Shillong Day Trip",
+  "labels": ["recommended"],
+  "destinations": ["meghalaya"],
+  "themes": ["family", "views"],
+  "showOn": "both",
+  "card": {
+    "image": "/media/tours/Shillong-Golf-Course-1-kaga.jpeg",
+    "rating": {
+      "count": 203,
+      "average": 4.9
+    },
+    "includes": []
+  },
   "duration": {
     "label": "Duration",
     "value": "1 Day"

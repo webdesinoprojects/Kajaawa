@@ -1,6 +1,5 @@
 import { taxiPageBox } from "@/content/cab-booking/taxi-pages";
 import { BlurImage as Image } from "@/ui/blur-image";
-import { EnquireLink } from "@/features/tours/components/enquire-link";
 import { FIXED_PAGE_CATEGORIES } from "@/content/pages/categories";
 import type { Page, PageBlock } from "@/content/pages/schema";
 import { resolveSitePath } from "@/content/routes";
@@ -14,6 +13,7 @@ import { ArrowRightIcon, CheckIcon, ClockIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
 import { Rail } from "@/ui/rail";
 import { BlockView, CardRail, CarCards, Heading, hiddenPagePaths, isHiddenLinkItem, PageHero, pageStructuredData, PROSE, WIDE } from "./legacy-page-view";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 /** A block as shown: a tour block carries its published tours' cards. */
 type ShownBlock =
@@ -38,6 +38,7 @@ export async function PageView({ page }: { page: Page }) {
   const faqs = page.blocks.flatMap((b) => (b.type === "faq" ? b.items : []));
 
   return (
+    <PhotoTextScope data={[page, live]}>
     <SiteShell section={section} dockAction={taxi ? null : undefined} taxiLinks>
       <PageHero
         title={page.title}
@@ -59,6 +60,7 @@ export async function PageView({ page }: { page: Page }) {
 
       <JsonLd data={await pageStructuredData({ path: page.path, title: page.title, fallbackTitle: page.seo.title, faqs })} />
     </SiteShell>
+    </PhotoTextScope>
   );
 }
 
@@ -228,17 +230,10 @@ function PackageCards({ cards, place }: { cards: TourListCard[]; place?: string 
               ) : (
                 <p className="font-display text-[1.15rem] font-semibold">Price on request</p>
               )}
-              {card.price ? (
-                <span className="relative z-10 inline-flex shrink-0 items-center gap-2 rounded-xl bg-ink px-4 py-2.5 font-display text-[0.92rem] font-semibold text-fog">
-                  View Details
-                  <ArrowRightIcon />
-                </span>
-              ) : (
-                <EnquireLink title={card.title} className="relative z-10 shrink-0 inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-mandarin px-4 py-2 font-display text-[0.9rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px">
-                  Send query
-                  <ArrowRightIcon />
-                </EnquireLink>
-              )}
+              <span className="relative z-10 inline-flex shrink-0 items-center gap-2 rounded-xl bg-ink px-4 py-2.5 font-display text-[0.92rem] font-semibold text-fog">
+                View Details
+                <ArrowRightIcon />
+              </span>
             </div>
           </div>
         </li>

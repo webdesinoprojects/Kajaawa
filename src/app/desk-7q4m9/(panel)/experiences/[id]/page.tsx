@@ -13,6 +13,8 @@ import { experienceOptions, getExperienceAdmin } from "@/features/experiences/se
 import { hasPermission } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
+import { getLabels, getThemes } from "@/features/settings/server/settings.service";
+import { destinationChoices } from "@/features/destinations/server/where-it-shows";
 
 export const metadata: Metadata = { title: "Edit experience" };
 
@@ -59,6 +61,9 @@ async function ExperienceView({ params }: { params: Promise<{ id: string }> }) {
         initial={record}
         canEdit={hasPermission(user, "experiences:edit")}
         otherExperiences={options.filter((o) => o.slug !== record.slug)}
+        labels={await getLabels()}
+        destinations={await destinationChoices()}
+        themes={await getThemes()}
       />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">

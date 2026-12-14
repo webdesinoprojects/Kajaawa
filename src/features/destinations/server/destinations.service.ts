@@ -2,7 +2,9 @@ import "server-only";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { cabPath } from "@/content/cabs/slugs";
 import { CAB_TYPES } from "@/content/cabs/types";
-import { destinationSchema, type Destination, type DestinationData, type DestinationListing, type DestinationThingPick, type DestinationTourPick, type HubCabCard } from "@/content/destinations/schema";
+import { destinationSchema, type Destination, type DestinationData, type DestinationListing, type HubCabCard } from "@/content/destinations/schema";
+import { knownThemes, type Theme } from "@/content/themes/schema";
+import { arrange } from "../arrange";
 import { experiencePath } from "@/content/experiences/slugs";
 import type { Experience } from "@/content/experiences/schema";
 import type { Tour } from "@/content/tours/schema";
@@ -13,10 +15,13 @@ import { cabPlaceNames } from "@/features/cab-booking/cab-places";
 import { cabPageTouches } from "@/features/cab-booking/cab-places";
 import { CAB_FARES_TAG, getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import { CAB_PAGES_TAG, getCabPage, listLiveCabSlugs } from "@/features/cabs/server/cab-pages.service";
+import { BLOG_TAG, listLiveBlogSlugs } from "@/features/blog/server/blog.service";
 import { EXPERIENCES_TAG, getExperience } from "@/features/experiences/server/experiences.service";
 import { fromPrice } from "@/features/experiences/pricing";
 import { getTour, TOURS_TAG } from "@/features/tours/server/tours.service";
 import { daysFromDuration, placesFromRoute } from "../destination-picks";
+import { badgeOf, knownLabels, sectionLabel, type Label } from "@/content/labels/schema";
+import { getLabels, getThemes, LABELS_TAG, THEMES_TAG } from "@/features/settings/server/settings.service";
 import type { Prisma } from "@/generated/prisma/client";
 import { hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
@@ -66,29 +71,59 @@ export type LiveDestination = { slug: string; name: string; attractions: string[
 
 /**
  * One published destination, or null (unknown slug, draft, or data that fails the
- * check), as the website shows it: its picked tours and things to do become cards
- * read from the tours and experiences themselves, in the picked order, leaving out
- * any that aren't published; cab cards only for cab pages that exist. Tagged with
- * tours, experiences and cab pages too, so editing one of those changes the cards.
+ * check), as the website shows it. Its Tours page lists every published tour that ticks
+ * it, and its Things to do page every published experience that ticks it plus those
+ * tours that last a day or less (decided 14 Dec 2026), each in the order arranged in its
+ * admin, unarranged ones first. Cards are read from the tours and experiences themselves;
+ * the filter chips are the themes (Admin → Themes) those cards use. Cab cards only for cab
+ * pages that exist. Tagged with tours, experiences, cab pages, labels and themes too, so
+ * editing one of those changes the cards.
  */
 export async function getDestination(slug: string): Promise<Destination | null> {
   "use cache";
   cacheLife("hours");
-  cacheTag(DESTINATIONS_TAG, TOURS_TAG, EXPERIENCES_TAG, CAB_PAGES_TAG, CAB_FARES_TAG);
+  cacheTag(DESTINATIONS_TAG, TOURS_TAG, EXPERIENCES_TAG, CAB_PAGES_TAG, CAB_FARES_TAG, LABELS_TAG, THEMES_TAG, BLOG_TAG);
   if (!SLUG.test(slug)) return null;
   const row = await getDb().destination.findUnique({ where: { slug, status: "published" }, select: { content: true } });
   if (!row) return null;
   const data = parse(slug, row.content);
   if (!data) return null;
-  const { tours, things, ...destination } = data;
-  // Picks whose tour or experience isn't published (or is gone) come back null and are
-  // dropped, so the cards keep the picked order with gaps closed.
-  const [listings, outings, cabPages, fares] = await Promise.all([
-    Promise.all(tours.map(tourListing)),
-    Promise.all(things.map(thingListing)),
+  const destination = data;
+  // Labels (Admin → Labels): each section shows the items carrying its chosen label; a
+  // deleted label is ignored on items, and a section that used it shows Popular.
+  const labels = await getLabels();
+  const sectionLabels = {
+    tours: sectionLabel(destination.sectionLabels.tours, labels),
+    attractions: sectionLabel(destination.sectionLabels.attractions, labels),
+    things: sectionLabel(destination.sectionLabels.things, labels),
+    recommended: sectionLabel(destination.sectionLabels.recommended, labels),
+    topThings: sectionLabel(destination.sectionLabels.topThings, labels),
+    recommendedThings: sectionLabel(destination.sectionLabels.recommendedThings, labels),
+    toursAttractions: sectionLabel(destination.sectionLabels.toursAttractions, labels),
+    thingsAttractions: sectionLabel(destination.sectionLabels.thingsAttractions, labels),
+    attractionsTours: sectionLabel(destination.sectionLabels.attractionsTours, labels),
+  };
+  const [{ listings, outings, popular }, themes, cabPages, fares, blogSlugs] = await Promise.all([
+    tickedListings(destination, labels, sectionLabels.tours),
+    getThemes(),
     listLiveCabSlugs(),
     getCabFares(),
+    listLiveBlogSlugs(),
   ]);
+  // An itinerary's blog link only while that post is published, so it never leads to a 404.
+  const liveBlogs = new Set(blogSlugs);
+  const itineraries = destination.itineraries.map(({ blog, ...it }) => (blog && liveBlogs.has(blog) ? { ...it, blog } : it));
+  // Filter chips: the themes the cards use, in Admin → Themes order.
+  const chips = (used: (l: DestinationListing) => string[], list: DestinationListing[]) =>
+    themes.filter((t) => list.some((l) => used(l).includes(t.id))).map((t) => ({ id: t.id, label: t.name }));
+  const withThemes = (l: DestinationListing, ids: string[]) => ({ ...l, categories: ids, experienceThemes: ids });
+  const ownThemes = (l: DestinationListing & { themes: string[] }) => withThemes(l, knownThemes(l.themes, themes).map((t: Theme) => t.id));
+  const tourCards = listings.map(ownThemes);
+  const thingCards = outings.map(ownThemes);
+  const attractions = destination.attractions.map((a) => {
+    const badge = badgeOf(a.labels, labels);
+    return { ...a, labels: knownLabels(a.labels, labels), ...(badge && { badge }) };
+  });
   // Cab cards fill themselves: every published cab page whose trip starts or ends at one
   // of the destination's places (Cab fares knows each page's trip). Each card's kind is
   // the cab page's own (its "Cab type", else worked out from Cab fares), and the filter
@@ -105,29 +140,70 @@ export async function getDestination(slug: string): Promise<Destination | null> 
   });
   const present = new Set(cabs.flatMap((c) => c.themes));
   const cabThemes = CAB_TYPES.filter((t) => present.has(t.id)).map((t) => ({ id: t.id, label: t.label }));
-  return { ...destination, cabs, cabThemes, listings: listings.flatMap((l) => l ?? []), outings: outings.flatMap((l) => l ?? []) };
+  return {
+    ...destination,
+    attractions,
+    itineraries,
+    sectionLabels,
+    cabs,
+    cabThemes,
+    categories: chips((l) => l.categories, tourCards),
+    experienceThemes: chips((l) => l.experienceThemes, thingCards),
+    listings: tourCards,
+    outings: thingCards,
+    popular: popular.map(ownThemes),
+  };
 }
 
-/** A picked tour as a card, or null if it isn't published (or fails its check). */
-async function tourListing(pick: DestinationTourPick): Promise<DestinationListing | null> {
-  const tour = await getTour(pick.slug);
-  return tour ? { ...fromTour(tour), popular: pick.popular, categories: pick.categories } : null;
+/** The published tours and experiences that tick a destination, with when each was added. */
+async function tickedBy(slug: string) {
+  const db = getDb();
+  const where = { status: "published" as const, content: { path: ["destinations"], array_contains: [slug] } };
+  const [tours, experiences] = await Promise.all([
+    db.tour.findMany({ where, select: { slug: true, createdAt: true } }),
+    db.experience.findMany({ where, select: { slug: true, createdAt: true } }),
+  ]);
+  return { tours, experiences };
 }
 
-/** A picked thing to do as a card, or null if it isn't published. */
-async function thingListing(pick: DestinationThingPick): Promise<DestinationListing | null> {
-  if (pick.kind === "tour") {
-    const tour = await getTour(pick.slug);
-    return tour ? { ...fromTour(tour), experienceThemes: pick.themes } : null;
-  }
-  const experience = await getExperience(pick.slug);
-  return experience ? { ...fromExperience(experience), experienceThemes: pick.themes } : null;
+/**
+ * The destination's Tours page cards and Things to do cards, each in the arranged order
+ * (unarranged ones first), and its "Popular" cards. Every published tour and experience
+ * that ticks the destination goes on the page(s) its "Show on" names (14 Dec 2026). The
+ * Popular cards ("Top tours" / "Popular … tours") are all of them that carry the label
+ * chosen for that row, tours and experiences, whatever page they are on: those on the
+ * Tours page in its order, then the rest in the Things to do order. A tour or experience
+ * that fails its check on read is left out, as on its page.
+ */
+async function tickedListings(destination: DestinationData, labels: Label[], topLabel: string) {
+  const ticked = await tickedBy(destination.slug);
+  const [tours, experiences] = await Promise.all([
+    Promise.all(ticked.tours.map((t) => getTour(t.slug))),
+    Promise.all(ticked.experiences.map((e) => getExperience(e.slug))),
+  ]);
+  const added = new Map([...ticked.tours, ...ticked.experiences].map((r) => [r.slug, r.createdAt.toISOString()]));
+  type Item = { kind: "tour" | "experience"; slug: string; showOn: "tours" | "things" | "both"; card: DestinationListing & { themes: string[] } };
+  const items: Item[] = [
+    ...tours.flatMap((t) => (t ? [{ kind: "tour" as const, slug: t.slug, showOn: t.showOn, card: { ...fromTour(t, labels), themes: t.themes } }] : [])),
+    ...experiences.flatMap((e) => (e ? [{ kind: "experience" as const, slug: e.slug, showOn: e.showOn, card: { ...fromExperience(e, labels), themes: e.themes } }] : [])),
+  ].map((i) => ({ ...i, card: { ...i.card, popular: i.card.labels.includes(topLabel) } }));
+
+  // Tours page order: addresses (tours and experiences share them); Things to do: "kind:slug".
+  const onTours = items.filter((i) => i.showOn !== "things").map((i) => ({ ...i, key: i.slug, createdAt: added.get(i.slug)! }));
+  const onThings = items.filter((i) => i.showOn !== "tours").map((i) => ({ ...i, key: `${i.kind}:${i.slug}`, createdAt: added.get(i.slug)! }));
+  const listings = arrange(onTours, destination.tourOrder).map((i) => i.card);
+  const outings = arrange(onThings, destination.thingOrder).map((i) => i.card);
+  const seen = new Set<string>();
+  const popular = [...listings, ...outings].filter((c) => c.popular && !seen.has(c.id) && seen.add(c.id));
+  return { listings, outings, popular };
 }
 
 /** What a tour's card shows. The photos: its card photo, then its gallery. */
-function fromTour(tour: Tour): DestinationListing {
+function fromTour(tour: Tour, labels: Label[]): DestinationListing {
+  const badge = badgeOf(tour.labels, labels);
   const first = tour.price.tiers.find((t) => t.amount != null);
-  const photos = [...(tour.card.image ? [{ src: tour.card.image, alt: tour.title }] : []), ...tour.gallery.map((g) => ({ src: g.src, alt: g.alt || tour.title }))];
+  // Empty descriptions stay empty: the photos' Gallery descriptions fill them on the page (cards fall back to the tour's name).
+  const photos = [...(tour.card.image ? [{ src: tour.card.image, alt: "" }] : []), ...tour.gallery.map((g) => ({ src: g.src, alt: g.alt }))];
   const images = photos.filter((p, i) => photos.findIndex((q) => q.src === p.src) === i);
   const duration = tour.duration?.value ?? "";
   return {
@@ -143,14 +219,17 @@ function fromTour(tour: Tour): DestinationListing {
     route: placesFromRoute(tour.card.route),
     rating: tour.card.rating ?? { average: 0, count: 0 },
     price: { from: first?.amount ?? 0, unit: first?.unit ?? "" },
+    ...(badge && { badge }),
     categories: [],
     experienceThemes: [],
+    labels: knownLabels(tour.labels, labels),
     popular: false,
   };
 }
 
 /** What an experience's card shows. */
-function fromExperience(experience: Experience): DestinationListing {
+function fromExperience(experience: Experience, labels: Label[]): DestinationListing {
+  const badge = badgeOf(experience.labels, labels);
   const { price, compareAt, unit } = fromPrice(experience);
   const days = experience.duration.type === "multi" ? daysFromDuration(experience.duration.label) : 1;
   return {
@@ -166,9 +245,10 @@ function fromExperience(experience: Experience): DestinationListing {
     route: [],
     rating: { average: experience.rating.average, count: experience.rating.count },
     price: { from: price, ...(compareAt ? { compareAt } : {}), unit },
-    ...(experience.badge ? { badge: experience.badge } : {}),
+    ...(badge && { badge }),
     categories: [],
     experienceThemes: [],
+    labels: knownLabels(experience.labels, labels),
     popular: false,
   };
 }
@@ -188,7 +268,7 @@ export async function getHubCabs(destination: Destination): Promise<HubCabCard[]
     const page = pages[i];
     if (!page) return [];
     const fare = fares.cardFare(c.slug)?.fare ?? page.cardFare;
-    return [{ slug: c.slug, title: page.title, href: cabPath(c.slug), image: { src: page.heroImage ?? PLACEHOLDER_PHOTO, alt: page.title }, ...(fare ? { fare } : {}), themes: c.themes }];
+    return [{ slug: c.slug, title: page.title, href: cabPath(c.slug), image: { src: page.heroImage ?? PLACEHOLDER_PHOTO, alt: "" }, ...(fare ? { fare } : {}), themes: c.themes }];
   });
 }
 
@@ -298,6 +378,7 @@ export async function listDestinationsAdmin(user: SessionUser, query: ListQuery<
   };
   // Declared on its own: Prisma's groupBy types can't be inferred from pagedList's parameter.
   const countByStatus = () => db.destination.groupBy({ by: ["status"], _count: { _all: true } });
+  const tourCounts = await tourCountsByDestination();
   return pagedList({
     query,
     statuses: DESTINATION_STATUS_LIST,
@@ -305,7 +386,7 @@ export async function listDestinationsAdmin(user: SessionUser, query: ListQuery<
     page: ({ skip, take }) =>
       Promise.all([db.destination.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip, take }), db.destination.count({ where })]),
     countByStatus,
-    toItem: toRow,
+    toItem: (d) => toRow(d, tourCounts),
   });
 }
 
@@ -317,20 +398,43 @@ export async function listDestinationsAdmin(user: SessionUser, query: ListQuery<
  */
 export async function destinationLinkOptions(
   user: SessionUser,
-): Promise<{ tours: PickOption[]; experiences: PickOption[]; cabPages: CabPickOption[]; cabPlaces: string[] }> {
+): Promise<{ tours: PickOption[]; experiences: PickOption[]; cabPages: CabPickOption[]; cabPlaces: string[]; labels: Label[]; blogPosts: { value: string; label: string }[] }> {
   if (!hasPermission(user, "destinations:view")) throw ApiError.forbidden();
   const db = getDb();
-  const [tourRows, rows, cabRows, fares] = await Promise.all([
-    db.tour.findMany({ select: { id: true, slug: true, title: true, status: true, content: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
-    db.experience.findMany({ select: { id: true, slug: true, status: true, content: true }, orderBy: { slug: "asc" } }),
+  const idsOf = (content: unknown, key: "labels" | "destinations") => {
+    const list = (content as Record<string, unknown> | null)?.[key];
+    return Array.isArray(list) ? list.filter((l): l is string => typeof l === "string") : [];
+  };
+  const labelsOf = (content: unknown) => idsOf(content, "labels");
+  // A tour starts on the Tours page, an experience on the Things to do page (their schema defaults).
+  const showOnOf = (content: unknown, fallback: "tours" | "things") => {
+    const v = (content as { showOn?: unknown } | null)?.showOn;
+    return v === "tours" || v === "things" || v === "both" ? v : fallback;
+  };
+  const [tourRows, rows, cabRows, fares, labels, postRows] = await Promise.all([
+    db.tour.findMany({ select: { id: true, slug: true, title: true, status: true, content: true, createdAt: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
+    db.experience.findMany({ select: { id: true, slug: true, status: true, content: true, createdAt: true }, orderBy: { slug: "asc" } }),
     db.cabPage.findMany({ select: { id: true, slug: true, title: true, status: true, content: true }, orderBy: { slug: "asc" } }),
     getCabFares(),
+    getLabels(),
+    db.blogPost.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
   ]);
   const label = (r: { slug: string; title: string; status: string }) => `${r.title || r.slug}${r.status === "draft" ? " (draft)" : ""}`;
   return {
     tours: tourRows.map((r) => {
       const duration = String((r.content as { duration?: { value?: unknown } | null } | null)?.duration?.value ?? "");
-      return { id: r.id, slug: r.slug, title: r.title || r.slug, draft: r.status === "draft", duration, days: daysFromDuration(duration) };
+      return {
+        id: r.id,
+        slug: r.slug,
+        title: r.title || r.slug,
+        draft: r.status === "draft",
+        duration,
+        days: daysFromDuration(duration),
+        labels: labelsOf(r.content),
+        destinations: idsOf(r.content, "destinations"),
+        showOn: showOnOf(r.content, "tours"),
+        createdAt: r.createdAt.toISOString(),
+      };
     }),
     experiences: rows.map((r) => {
       const c = (r.content ?? {}) as { title?: unknown; duration?: { type?: unknown; label?: unknown } };
@@ -342,6 +446,10 @@ export async function destinationLinkOptions(
         draft: r.status === "draft",
         duration,
         days: c.duration?.type === "multi" ? daysFromDuration(duration) : 1,
+        labels: labelsOf(r.content),
+        destinations: idsOf(r.content, "destinations"),
+        showOn: showOnOf(r.content, "things"),
+        createdAt: r.createdAt.toISOString(),
       };
     }),
     cabPages: cabRows.map((r) => {
@@ -360,6 +468,8 @@ export async function destinationLinkOptions(
       };
     }),
     cabPlaces: cabPlaceNames(fares.catalog),
+    labels,
+    blogPosts: postRows.map((r) => ({ value: r.slug, label: label(r) })),
   };
 }
 
@@ -468,24 +578,15 @@ export async function setDestinationStatus(user: SessionUser, id: string, raw: u
 
 /**
  * The checks every save and publish runs: the destination's own data (zod), then its
- * links to other pages (every picked tour and experience exists, every cab card's
- * /cars/ page exists). Throws 422 with field errors.
+ * links to other pages (every cab card's /cars/ page exists). Throws 422 with field errors.
  */
 async function checkForSave(raw: unknown, message?: string): Promise<DestinationData> {
   const checked = checkDestination(raw);
   if (!checked.ok) throw ApiError.validation(checked.fields, message);
   // Drafts count: the website leaves out cards whose page isn't published.
   const db = getDb();
-  const [tours, experiences, cabPages] = await Promise.all([
-    db.tour.findMany({ select: { slug: true } }),
-    db.experience.findMany({ select: { slug: true } }),
-    db.cabPage.findMany({ select: { slug: true } }),
-  ]);
-  const broken = checkDestinationReferences(checked.destination, {
-    tours: new Set(tours.map((t) => t.slug)),
-    experiences: new Set(experiences.map((e) => e.slug)),
-    cabs: new Set(cabPages.map((c) => c.slug)),
-  });
+  const cabPages = await db.cabPage.findMany({ select: { slug: true } });
+  const broken = checkDestinationReferences(checked.destination, { cabs: new Set(cabPages.map((c) => c.slug)) });
   if (Object.keys(broken).length) throw ApiError.validation(broken, message ?? "Some links point to pages that don't exist.");
   return checked.destination;
 }
@@ -499,14 +600,25 @@ async function findById(id: string): Promise<StoredDestination> {
 
 const nameOf = (d: StoredDestination) => String((d.content as { name?: unknown } | null)?.name ?? d.slug);
 
-function toRow(d: StoredDestination): AdminDestinationRow {
+/** How many published tours tick each destination (the admin list's tour count). */
+async function tourCountsByDestination(): Promise<Map<string, number>> {
+  const rows = await getDb().tour.findMany({ where: { status: "published" }, select: { content: true } });
+  const counts = new Map<string, number>();
+  for (const r of rows) {
+    const ticked = (r.content as { destinations?: unknown } | null)?.destinations;
+    if (Array.isArray(ticked)) for (const slug of new Set(ticked)) if (typeof slug === "string") counts.set(slug, (counts.get(slug) ?? 0) + 1);
+  }
+  return counts;
+}
+
+function toRow(d: StoredDestination, tourCounts: ReadonlyMap<string, number>): AdminDestinationRow {
   const c = (d.content ?? {}) as Partial<DestinationData>;
   return {
     id: d.id,
     slug: d.slug,
     name: nameOf(d),
     status: statusOf(d.status),
-    listingCount: Array.isArray(c.tours) ? c.tours.length : 0,
+    listingCount: tourCounts.get(d.slug) ?? 0,
     attractionCount: Array.isArray(c.attractions) ? c.attractions.length : 0,
     updatedAt: d.updatedAt.toISOString(),
     updatedBy: d.updatedByName,

@@ -7,6 +7,17 @@
     "ogImage": "/media/home/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
   },
   "title": "Camping in Dawki, Shnongpdeng",
+  "destinations": ["meghalaya"],
+  "themes": ["camping"],
+  "card": {
+    "image": "/media/home/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg",
+    "route": "Dawki Shnongpdeng",
+    "rating": {
+      "count": 167,
+      "average": 4.9
+    },
+    "includes": ["Breakfast", "Camping", "Sightseeing", "Activities"]
+  },
   "duration": {
     "label": "Duration",
     "value": "2 Days / 1 Night"

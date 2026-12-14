@@ -465,10 +465,12 @@ function PhotoRow({ src, children }: { src: string | null | undefined; children:
 }
 
 const PHOTO_HINT = "Choose or upload a photo, or type an address such as /media/…jpg.";
+const PAGE_ALT_HINT = "Leave empty to use the photo's description from the Gallery (edit it there and every page using the photo follows). Type here only to say something different on this page.";
 
 /**
  * One photo address: gallery and upload buttons, and the box to type it. `altPath`:
- * where the photo's description goes, filled in from the gallery when it has one.
+ * this page's own description of the photo. Choosing a photo empties it, so the page
+ * uses the photo's Gallery description (image SEO) until someone types one here.
  */
 export function PhotoField({ path, altPath, label = "Photo", hint, nullable }: { path: Path; altPath?: Path; label?: string; hint?: string; nullable?: boolean }) {
   const { data, set, disabled } = useEditor();
@@ -479,7 +481,7 @@ export function PhotoField({ path, altPath, label = "Photo", hint, nullable }: {
         disabled={disabled}
         onPick={(photo) => {
           set(path, photo.url);
-          if (altPath && photo.alt) set(altPath, photo.alt);
+          if (altPath) set(altPath, "");
         }}
       />
       <Text path={path} label={`${label} address`} nullable={nullable} hint={hint ? `${PHOTO_HINT} ${hint}` : PHOTO_HINT} />
@@ -487,7 +489,7 @@ export function PhotoField({ path, altPath, label = "Photo", hint, nullable }: {
   );
 }
 
-/** A photo: its address and description, with a small preview. */
+/** A photo: its address and this page's own description (empty = the Gallery's), with a small preview. */
 export function ImageFields({ path, label = "Photo" }: { path: Path; label?: string }) {
   const { data, set, disabled } = useEditor();
   const src = getAt(data, [...path, "src"]) as string | undefined;
@@ -497,11 +499,11 @@ export function ImageFields({ path, label = "Photo" }: { path: Path; label?: str
         disabled={disabled}
         onPick={(photo) => {
           set([...path, "src"], photo.url);
-          if (photo.alt) set([...path, "alt"], photo.alt);
+          set([...path, "alt"], "");
         }}
       />
       <Text path={[...path, "src"]} label={`${label} address`} hint={PHOTO_HINT} />
-      <Text path={[...path, "alt"]} label="Description for screen readers" />
+      <Text path={[...path, "alt"]} label="Description on this page (optional)" hint={PAGE_ALT_HINT} />
     </PhotoRow>
   );
 }

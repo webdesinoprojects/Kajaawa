@@ -7,6 +7,16 @@
     "ogImage": "/media/home/Umiam-Lake-10-kaga.jpg"
   },
   "title": "Magical Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/Umiam-Lake-10-kaga.jpg",
+    "rating": {
+      "count": 209,
+      "average": 4.9
+    },
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "8 Days / 7 Nights"

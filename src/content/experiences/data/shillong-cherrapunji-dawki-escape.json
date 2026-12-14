@@ -1,28 +1,26 @@
 {
   "slug": "shillong-cherrapunji-dawki-escape",
   "title": "3-Day Shillong, Cherrapunji & Dawki Private Escape",
+  "labels": ["recommended", "top-rated"],
+  "destinations": ["meghalaya"],
+  "themes": ["water"],
   "seo": {
     "title": "3-Day Shillong, Cherrapunji & Dawki Private Tour | Kajaawa",
     "description": "A private 3-day Meghalaya escape: Umiam Lake, the living root bridges of Cherrapunji and the glass-clear Dawki river, with car, driver and handpicked stays."
   },
   "location": {
+    "href": "/destinations/shillong/",
     "name": "Shillong",
-    "region": "Meghalaya",
-    "href": "/destinations/shillong/"
+    "region": "Meghalaya"
   },
-  "categories": [
-    "Multi-day tours",
-    "Private tours",
-    "Nature & waterfalls"
-  ],
-  "badge": "Top rated",
+  "categories": ["Multi-day tours", "Private tours", "Nature & waterfalls"],
   "duration": {
     "type": "multi",
     "label": "3 days · 2 nights"
   },
   "rating": {
-    "average": 4.8,
     "count": 126,
+    "average": 4.8,
     "breakdown": [
       {
         "label": "Driver & guide",
@@ -40,78 +38,78 @@
   },
   "gallery": [
     {
-      "src": "/media/home/Nohkalikai-Falls-1-.jpg",
-      "alt": "Nohkalikai Falls dropping into a green gorge"
+      "alt": "Nohkalikai Falls dropping into a green gorge",
+      "src": "/media/home/Nohkalikai-Falls-1-.jpg"
     },
     {
-      "src": "/media/home/Dawki-River-5.jpg",
-      "alt": "A boat on the clear water of the Dawki river"
+      "alt": "A boat on the clear water of the Dawki river",
+      "src": "/media/home/Dawki-River-5.jpg"
     },
     {
-      "src": "/media/home/Umiam-Lake-7-kaga.jpg",
-      "alt": "Umiam Lake in the morning mist"
+      "alt": "Umiam Lake in the morning mist",
+      "src": "/media/home/Umiam-Lake-7-kaga.jpg"
     },
     {
-      "src": "/media/home/Double-Decker-5-kaga.jpg",
-      "alt": "The double decker living root bridge"
+      "alt": "The double decker living root bridge",
+      "src": "/media/home/Double-Decker-5-kaga.jpg"
     },
     {
-      "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg",
-      "alt": "Clouds over Laitlum Canyons"
+      "alt": "Clouds over Laitlum Canyons",
+      "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
     },
     {
-      "src": "/media/home/wei-sawdong-falls-2-kaga.jpg",
-      "alt": "Wei Sawdong Falls"
+      "alt": "Wei Sawdong Falls",
+      "src": "/media/home/wei-sawdong-falls-2-kaga.jpg"
     },
     {
-      "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg",
-      "alt": "Seven Sisters Falls"
+      "alt": "Seven Sisters Falls",
+      "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
     },
     {
-      "src": "/media/tours/Balancing-Rock-1-kaga.jpg",
-      "alt": "The balancing rock near Mawlynnong"
+      "alt": "The balancing rock near Mawlynnong",
+      "src": "/media/tours/Balancing-Rock-1-kaga.jpg"
     }
   ],
   "facts": [
     {
       "icon": "cancel",
-      "title": "Free cancellation",
-      "text": "Cancel up to 72 hours before for a full refund"
+      "text": "Cancel up to 72 hours before for a full refund",
+      "title": "Free cancellation"
     },
     {
       "icon": "pay-later",
-      "title": "Reserve now, pay later",
-      "text": "Hold your dates today and pay closer to the trip"
+      "text": "Hold your dates today and pay closer to the trip",
+      "title": "Reserve now, pay later"
     },
     {
       "icon": "duration",
-      "title": "3 days · 2 nights",
-      "text": "Starts and ends in Guwahati or Shillong"
+      "text": "Starts and ends in Guwahati or Shillong",
+      "title": "3 days · 2 nights"
     },
     {
       "icon": "pickup",
-      "title": "Pickup included",
-      "text": "Guwahati airport, railway station or your hotel"
+      "text": "Guwahati airport, railway station or your hotel",
+      "title": "Pickup included"
     },
     {
       "icon": "guide",
-      "title": "Local driver-guide",
-      "text": "English, Hindi and Khasi"
+      "text": "English, Hindi and Khasi",
+      "title": "Local driver-guide"
     },
     {
       "icon": "group",
-      "title": "Private group",
-      "text": "Only your party in the car"
+      "text": "Only your party in the car",
+      "title": "Private group"
     },
     {
       "icon": "hotel",
-      "title": "Handpicked stays",
-      "text": "3★ or 4★ hotels with breakfast, or bring your own"
+      "text": "3★ or 4★ hotels with breakfast, or bring your own",
+      "title": "Handpicked stays"
     },
     {
       "icon": "confirm",
-      "title": "Instant confirmation",
-      "text": "We reply on WhatsApp within the hour"
+      "text": "We reply on WhatsApp within the hour",
+      "title": "Instant confirmation"
     }
   ],
   "summary": "Three slow days through the abode of the clouds: a lakeside drive into Shillong, waterfalls and living root bridges around Cherrapunji, and a boat on the clearest river in India at Dawki — with your own car, driver and stays sorted.",
@@ -140,998 +138,985 @@
     "Personal expenses and tips",
     "Anything not listed under included"
   ],
-  "notSuitableFor": [
-    "Wheelchair users",
-    "Travellers with serious knee problems (root bridge trail has steps)"
-  ],
+  "notSuitableFor": ["Wheelchair users", "Travellers with serious knee problems (root bridge trail has steps)"],
   "importantInfo": [
     {
-      "title": "What to bring",
-      "items": [
-        "Valid photo ID",
-        "Comfortable walking shoes",
-        "Light rain jacket — it rains here a lot"
-      ]
+      "items": ["Valid photo ID", "Comfortable walking shoes", "Light rain jacket — it rains here a lot"],
+      "title": "What to bring"
     },
     {
-      "title": "Know before you go",
       "items": [
         "All visitors must register on the Meghalaya Tourism app and carry the e-invite",
         "Boat rides at Dawki depend on river levels and may close after heavy rain",
         "Itinerary order can change with weather; every stop is still covered"
-      ]
+      ],
+      "title": "Know before you go"
     },
     {
-      "title": "Cancellation policy",
       "items": [
         "Full refund up to 72 hours before the trip",
         "50% refund between 72 and 24 hours",
         "No refund within 24 hours or for no-shows"
-      ]
+      ],
+      "title": "Cancellation policy"
     },
     {
-      "title": "Accessibility",
       "items": [
         "Most viewpoints are a short walk from the car",
         "The root bridge trail has around 300 steps each way"
-      ]
+      ],
+      "title": "Accessibility"
     }
   ],
   "meetingPoint": {
-    "title": "Pickup",
-    "text": "We pick you up from Guwahati airport (LGBI), Guwahati railway station or any hotel in Guwahati or Shillong."
+    "text": "We pick you up from Guwahati airport (LGBI), Guwahati railway station or any hotel in Guwahati or Shillong.",
+    "title": "Pickup"
   },
   "packages": [
     {
       "id": "car-guide-4-star",
-      "name": "Private car, driver-guide & 4★ hotels",
       "tag": "Most popular",
-      "summary": "Comfortable 4-star stays in Shillong and Cherrapunji.",
+      "name": "Private car, driver-guide & 4★ hotels",
       "chips": [
         "Free cancellation (72 hours notice)",
         "Group size: 1 to 15",
         "Instant confirmation",
         "Breakfast included"
       ],
+      "hotels": [
+        {
+          "name": "Hotel Polo Tower or similar",
+          "place": "Shillong",
+          "stars": 4,
+          "images": [
+            {
+              "alt": "Umiam Lake on the drive into Shillong",
+              "src": "/media/home/Umiam-Lake-7-kaga.jpg"
+            },
+            {
+              "alt": "Laitlum Canyons near Shillong",
+              "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+            }
+          ],
+          "nights": 1
+        },
+        {
+          "name": "Polo Orchid Resort or similar",
+          "image": {
+            "alt": "Cherrapunji valley",
+            "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
+          },
+          "place": "Cherrapunji",
+          "stars": 4,
+          "images": [
+            {
+              "alt": "Seven Sisters Falls, Cherrapunji",
+              "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
+            },
+            {
+              "alt": "Wei Sawdong falls, Cherrapunji",
+              "src": "/media/home/wei-sawdong-falls-2-kaga.jpg"
+            }
+          ],
+          "nights": 1
+        }
+      ],
+      "summary": "Comfortable 4-star stays in Shillong and Cherrapunji.",
+      "itinerary": [
+        {
+          "stops": [
+            {
+              "kind": "start",
+              "tags": [],
+              "text": "Your driver-guide meets you at the airport, station or hotel.",
+              "time": "10:00",
+              "title": "Pickup in Guwahati"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Photo stop"],
+              "text": "A misty reservoir ringed by pine hills — the gateway to Shillong.",
+              "time": "12:30",
+              "image": {
+                "alt": "Umiam Lake",
+                "src": "/media/home/Umiam-Lake-7-kaga.jpg"
+              },
+              "title": "Umiam Lake viewpoint",
+              "duration": "45 min"
+            },
+            {
+              "kind": "meal",
+              "tags": [],
+              "text": "Settle into your hotel and grab lunch at a local Khasi eatery.",
+              "time": "14:30",
+              "title": "Check in & lunch break",
+              "duration": "1 hour"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Free time"],
+              "text": "A lamplit lake walk, then the bustle of the city's busiest market.",
+              "time": "16:00",
+              "image": {
+                "alt": "Police Bazar, Shillong",
+                "src": "/media/home/police-bazar-8-kaga.jpg"
+              },
+              "title": "Ward's Lake & Police Bazar",
+              "duration": "2 hours"
+            },
+            {
+              "kind": "stay",
+              "tags": [],
+              "text": "Hotel Polo Tower or similar.",
+              "title": "Overnight in Shillong"
+            }
+          ],
+          "title": "Guwahati → Shillong"
+        },
+        {
+          "stops": [
+            {
+              "kind": "visit",
+              "tags": ["Guided", "Photo stop"],
+              "text": "Clouds drift through the valleys below — best early in the morning.",
+              "time": "08:30",
+              "image": {
+                "alt": "Laitlum Canyons",
+                "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+              },
+              "title": "Laitlum Canyons",
+              "duration": "1 hour"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Entry included"],
+              "text": "A 340-metre plunge into a turquoise pool.",
+              "time": "11:00",
+              "image": {
+                "alt": "Nohkalikai Falls",
+                "src": "/media/home/Nohkalikai-Falls-1-.jpg"
+              },
+              "title": "Nohkalikai Falls",
+              "duration": "45 min"
+            },
+            {
+              "kind": "meal",
+              "tags": [],
+              "text": "Try jadoh, the Khasi rice-and-meat dish, at a roadside kitchen.",
+              "time": "13:00",
+              "title": "Lunch in Sohra",
+              "duration": "1 hour"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Guided"],
+              "text": "A short trail down to a bridge woven from rubber-tree roots.",
+              "time": "14:30",
+              "image": {
+                "alt": "Living root bridge",
+                "src": "/media/home/Double-Decker-5-kaga.jpg"
+              },
+              "title": "Living root bridge trail",
+              "duration": "2 hours"
+            },
+            {
+              "kind": "stay",
+              "tags": [],
+              "text": "Polo Orchid Resort or similar, with valley views.",
+              "title": "Overnight in Cherrapunji"
+            }
+          ],
+          "title": "Shillong → Cherrapunji"
+        },
+        {
+          "stops": [
+            {
+              "kind": "transfer",
+              "tags": [],
+              "text": "Down through the Jaintia hills, with views over the Bangladesh plains.",
+              "time": "08:00",
+              "title": "Drive to Dawki",
+              "duration": "2.5 hours"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Paid locally"],
+              "text": "So clear the boats seem to float on air. Boats are paid locally.",
+              "time": "10:30",
+              "image": {
+                "alt": "Dawki river",
+                "src": "/media/home/Dawki-River-5.jpg"
+              },
+              "title": "Boat ride on the Umngot river",
+              "duration": "1 hour"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Guided"],
+              "text": "Flower-lined lanes, a bamboo skywalk and a rock balanced on a stone.",
+              "time": "13:00",
+              "image": {
+                "alt": "Balancing rock",
+                "src": "/media/tours/Balancing-Rock-1-kaga.jpg"
+              },
+              "title": "Mawlynnong village & balancing rock",
+              "duration": "1.5 hours"
+            },
+            {
+              "kind": "end",
+              "tags": [],
+              "text": "Your driver drops you at your hotel, the airport or the station.",
+              "time": "18:30",
+              "title": "Drop-off in Shillong or Guwahati"
+            }
+          ],
+          "title": "Cherrapunji → Dawki → drop-off"
+        },
+        {
+          "stops": [
+            {
+              "kind": "meal",
+              "tags": ["Airport Drop"],
+              "text": "Drop to Airport on time",
+              "time": "08:00 PM",
+              "title": "Dawki - Guwahati Airport Drop",
+              "duration": "5 hr"
+            }
+          ],
+          "title": "Departure"
+        }
+      ],
+      "pricingMode": "group",
+      "askGroupSize": true,
       "priceOptions": [
         {
           "id": "p1",
           "label": "1 person",
-          "guests": {
-            "min": 1,
-            "max": 1
-          },
           "price": 18400,
+          "guests": {
+            "max": 1,
+            "min": 1
+          },
           "compareAt": 23000
         },
         {
           "id": "p2",
           "label": "2 people",
-          "guests": {
-            "min": 2,
-            "max": 2
-          },
           "price": 24600,
+          "guests": {
+            "max": 2,
+            "min": 2
+          },
           "compareAt": 30750
         },
         {
           "id": "p3-4",
           "label": "3 – 4 people",
-          "guests": {
-            "min": 3,
-            "max": 4
-          },
           "price": 34800,
+          "guests": {
+            "max": 4,
+            "min": 3
+          },
           "compareAt": 43500
         },
         {
           "id": "p5-7",
           "label": "5 – 7 people",
-          "guests": {
-            "min": 5,
-            "max": 7
-          },
           "price": 52900,
+          "guests": {
+            "max": 7,
+            "min": 5
+          },
           "compareAt": 66100
         },
         {
           "id": "p8-15",
           "label": "8 – 15 people",
-          "guests": {
-            "min": 8,
-            "max": 15
-          },
           "price": 96500,
+          "guests": {
+            "max": 15,
+            "min": 8
+          },
           "compareAt": 120600
         }
       ],
-      "hotels": [
-        {
-          "place": "Shillong",
-          "name": "Hotel Polo Tower or similar",
-          "stars": 4,
-          "nights": 1,
-          "image": {
-            "src": "/media/home/police-bazar-8-kaga.jpg",
-            "alt": "Shillong city"
-          },
-          "images": [
-            {
-              "src": "/media/home/Umiam-Lake-7-kaga.jpg",
-              "alt": "Umiam Lake on the drive into Shillong"
-            },
-            {
-              "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg",
-              "alt": "Laitlum Canyons near Shillong"
-            }
-          ]
-        },
-        {
-          "place": "Cherrapunji",
-          "name": "Polo Orchid Resort or similar",
-          "stars": 4,
-          "nights": 1,
-          "image": {
-            "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg",
-            "alt": "Cherrapunji valley"
-          },
-          "images": [
-            {
-              "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg",
-              "alt": "Seven Sisters Falls, Cherrapunji"
-            },
-            {
-              "src": "/media/home/wei-sawdong-falls-2-kaga.jpg",
-              "alt": "Wei Sawdong falls, Cherrapunji"
-            }
-          ]
-        }
-      ],
-      "itinerary": [
-        {
-          "title": "Guwahati → Shillong",
-          "stops": [
-            {
-              "time": "10:00",
-              "title": "Pickup in Guwahati",
-              "kind": "start",
-              "text": "Your driver-guide meets you at the airport, station or hotel."
-            },
-            {
-              "time": "12:30",
-              "title": "Umiam Lake viewpoint",
-              "kind": "visit",
-              "duration": "45 min",
-              "tags": [
-                "Photo stop"
-              ],
-              "text": "A misty reservoir ringed by pine hills — the gateway to Shillong.",
-              "image": {
-                "src": "/media/home/Umiam-Lake-7-kaga.jpg",
-                "alt": "Umiam Lake"
-              }
-            },
-            {
-              "time": "14:30",
-              "title": "Check in & lunch break",
-              "kind": "meal",
-              "duration": "1 hour",
-              "text": "Settle into your hotel and grab lunch at a local Khasi eatery."
-            },
-            {
-              "time": "16:00",
-              "title": "Ward's Lake & Police Bazar",
-              "kind": "visit",
-              "duration": "2 hours",
-              "tags": [
-                "Free time"
-              ],
-              "text": "A lamplit lake walk, then the bustle of the city's busiest market.",
-              "image": {
-                "src": "/media/home/police-bazar-8-kaga.jpg",
-                "alt": "Police Bazar, Shillong"
-              }
-            },
-            {
-              "title": "Overnight in Shillong",
-              "kind": "stay",
-              "text": "Hotel Polo Tower or similar."
-            }
-          ]
-        },
-        {
-          "title": "Shillong → Cherrapunji",
-          "stops": [
-            {
-              "time": "08:30",
-              "title": "Laitlum Canyons",
-              "kind": "visit",
-              "duration": "1 hour",
-              "tags": [
-                "Guided",
-                "Photo stop"
-              ],
-              "image": {
-                "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg",
-                "alt": "Laitlum Canyons"
-              },
-              "text": "Clouds drift through the valleys below — best early in the morning."
-            },
-            {
-              "time": "11:00",
-              "title": "Nohkalikai Falls",
-              "kind": "visit",
-              "duration": "45 min",
-              "tags": [
-                "Entry included"
-              ],
-              "text": "A 340-metre plunge into a turquoise pool.",
-              "image": {
-                "src": "/media/home/Nohkalikai-Falls-1-.jpg",
-                "alt": "Nohkalikai Falls"
-              }
-            },
-            {
-              "time": "13:00",
-              "title": "Lunch in Sohra",
-              "kind": "meal",
-              "duration": "1 hour",
-              "text": "Try jadoh, the Khasi rice-and-meat dish, at a roadside kitchen."
-            },
-            {
-              "time": "14:30",
-              "title": "Living root bridge trail",
-              "kind": "visit",
-              "duration": "2 hours",
-              "tags": [
-                "Guided"
-              ],
-              "text": "A short trail down to a bridge woven from rubber-tree roots.",
-              "image": {
-                "src": "/media/home/Double-Decker-5-kaga.jpg",
-                "alt": "Living root bridge"
-              }
-            },
-            {
-              "title": "Overnight in Cherrapunji",
-              "kind": "stay",
-              "text": "Polo Orchid Resort or similar, with valley views."
-            }
-          ]
-        },
-        {
-          "title": "Cherrapunji → Dawki → drop-off",
-          "stops": [
-            {
-              "time": "08:00",
-              "title": "Drive to Dawki",
-              "kind": "transfer",
-              "duration": "2.5 hours",
-              "text": "Down through the Jaintia hills, with views over the Bangladesh plains."
-            },
-            {
-              "time": "10:30",
-              "title": "Boat ride on the Umngot river",
-              "kind": "visit",
-              "duration": "1 hour",
-              "tags": [
-                "Paid locally"
-              ],
-              "image": {
-                "src": "/media/home/Dawki-River-5.jpg",
-                "alt": "Dawki river"
-              },
-              "text": "So clear the boats seem to float on air. Boats are paid locally."
-            },
-            {
-              "time": "13:00",
-              "title": "Mawlynnong village & balancing rock",
-              "kind": "visit",
-              "duration": "1.5 hours",
-              "tags": [
-                "Guided"
-              ],
-              "text": "Flower-lined lanes, a bamboo skywalk and a rock balanced on a stone.",
-              "image": {
-                "src": "/media/tours/Balancing-Rock-1-kaga.jpg",
-                "alt": "Balancing rock"
-              }
-            },
-            {
-              "time": "18:30",
-              "title": "Drop-off in Shillong or Guwahati",
-              "kind": "end",
-              "text": "Your driver drops you at your hotel, the airport or the station."
-            }
-          ]
-        }
-      ]
+      "onlineBooking": true
     },
     {
       "id": "car-guide-3-star",
-      "name": "Private car, driver-guide & 3★ hotels",
       "tag": "Best value",
-      "summary": "Clean, well-reviewed 3-star stays.",
+      "name": "Private car, driver-guide & 3★ hotels",
       "chips": [
         "Free cancellation (72 hours notice)",
         "Group size: 1 to 15",
         "Instant confirmation",
         "Breakfast included"
       ],
+      "hotels": [
+        {
+          "name": "Hotel Rainbow or similar",
+          "image": {
+            "alt": "Shillong",
+            "src": "/media/tours/Lady-Hydari-Park-1-kaga.jpg"
+          },
+          "place": "Shillong",
+          "stars": 3,
+          "images": [
+            {
+              "alt": "Umiam Lake on the drive into Shillong",
+              "src": "/media/home/Umiam-Lake-7-kaga.jpg"
+            },
+            {
+              "alt": "Laitlum Canyons near Shillong",
+              "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+            }
+          ],
+          "nights": 1
+        },
+        {
+          "name": "Cordial Lodge or similar",
+          "image": {
+            "alt": "Cherrapunji",
+            "src": "/media/tours/Dainthlen-Falls-2-kaga.jpg"
+          },
+          "place": "Cherrapunji",
+          "stars": 3,
+          "images": [
+            {
+              "alt": "Seven Sisters Falls, Cherrapunji",
+              "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
+            },
+            {
+              "alt": "Wei Sawdong falls, Cherrapunji",
+              "src": "/media/home/wei-sawdong-falls-2-kaga.jpg"
+            }
+          ],
+          "nights": 1
+        }
+      ],
+      "summary": "Clean, well-reviewed 3-star stays.",
+      "itinerary": [
+        {
+          "stops": [
+            {
+              "kind": "start",
+              "tags": [],
+              "text": "Your driver-guide meets you at the airport, station or hotel.",
+              "time": "10:00",
+              "title": "Pickup in Guwahati"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Photo stop"],
+              "text": "A misty reservoir ringed by pine hills — the gateway to Shillong.",
+              "time": "12:30",
+              "image": {
+                "alt": "Umiam Lake",
+                "src": "/media/home/Umiam-Lake-7-kaga.jpg"
+              },
+              "title": "Umiam Lake viewpoint",
+              "duration": "45 min"
+            },
+            {
+              "kind": "meal",
+              "tags": [],
+              "text": "Settle into your hotel and grab lunch at a local Khasi eatery.",
+              "time": "14:30",
+              "title": "Check in & lunch break",
+              "duration": "1 hour"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Free time"],
+              "text": "A lamplit lake walk, then the bustle of the city's busiest market.",
+              "time": "16:00",
+              "image": {
+                "alt": "Police Bazar, Shillong",
+                "src": "/media/home/police-bazar-8-kaga.jpg"
+              },
+              "title": "Ward's Lake & Police Bazar",
+              "duration": "2 hours"
+            },
+            {
+              "kind": "stay",
+              "tags": [],
+              "text": "Hotel Rainbow or similar.",
+              "title": "Overnight in Shillong"
+            }
+          ],
+          "title": "Guwahati → Shillong"
+        },
+        {
+          "stops": [
+            {
+              "kind": "visit",
+              "tags": ["Guided", "Photo stop"],
+              "text": "Clouds drift through the valleys below — best early in the morning.",
+              "time": "08:30",
+              "image": {
+                "alt": "Laitlum Canyons",
+                "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+              },
+              "title": "Laitlum Canyons",
+              "duration": "1 hour"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Entry included"],
+              "text": "A 340-metre plunge into a turquoise pool.",
+              "time": "11:00",
+              "image": {
+                "alt": "Nohkalikai Falls",
+                "src": "/media/home/Nohkalikai-Falls-1-.jpg"
+              },
+              "title": "Nohkalikai Falls",
+              "duration": "45 min"
+            },
+            {
+              "kind": "meal",
+              "tags": [],
+              "text": "Try jadoh, the Khasi rice-and-meat dish, at a roadside kitchen.",
+              "time": "13:00",
+              "title": "Lunch in Sohra",
+              "duration": "1 hour"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Guided"],
+              "text": "A short trail down to a bridge woven from rubber-tree roots.",
+              "time": "14:30",
+              "image": {
+                "alt": "Living root bridge",
+                "src": "/media/home/Double-Decker-5-kaga.jpg"
+              },
+              "title": "Living root bridge trail",
+              "duration": "2 hours"
+            },
+            {
+              "kind": "stay",
+              "tags": [],
+              "text": "Cordial Lodge or similar.",
+              "title": "Overnight in Cherrapunji"
+            }
+          ],
+          "title": "Shillong → Cherrapunji"
+        },
+        {
+          "stops": [
+            {
+              "kind": "transfer",
+              "tags": [],
+              "text": "Down through the Jaintia hills, with views over the Bangladesh plains.",
+              "time": "08:00",
+              "title": "Drive to Dawki",
+              "duration": "2.5 hours"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Paid locally"],
+              "text": "So clear the boats seem to float on air. Boats are paid locally.",
+              "time": "10:30",
+              "image": {
+                "alt": "Dawki river",
+                "src": "/media/home/Dawki-River-5.jpg"
+              },
+              "title": "Boat ride on the Umngot river",
+              "duration": "1 hour"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Guided"],
+              "text": "Flower-lined lanes, a bamboo skywalk and a rock balanced on a stone.",
+              "time": "13:00",
+              "image": {
+                "alt": "Balancing rock",
+                "src": "/media/tours/Balancing-Rock-1-kaga.jpg"
+              },
+              "title": "Mawlynnong village & balancing rock",
+              "duration": "1.5 hours"
+            },
+            {
+              "kind": "end",
+              "tags": [],
+              "text": "Your driver drops you at your hotel, the airport or the station.",
+              "time": "18:30",
+              "title": "Drop-off in Shillong or Guwahati"
+            }
+          ],
+          "title": "Cherrapunji → Dawki → drop-off"
+        }
+      ],
+      "pricingMode": "group",
+      "askGroupSize": true,
       "priceOptions": [
         {
           "id": "p1",
           "label": "1 person",
+          "price": 14200,
           "guests": {
-            "min": 1,
-            "max": 1
-          },
-          "price": 14200
+            "max": 1,
+            "min": 1
+          }
         },
         {
           "id": "p2",
           "label": "2 people",
+          "price": 18900,
           "guests": {
-            "min": 2,
-            "max": 2
-          },
-          "price": 18900
+            "max": 2,
+            "min": 2
+          }
         },
         {
           "id": "p3-4",
           "label": "3 – 4 people",
+          "price": 27400,
           "guests": {
-            "min": 3,
-            "max": 4
-          },
-          "price": 27400
+            "max": 4,
+            "min": 3
+          }
         },
         {
           "id": "p5-7",
           "label": "5 – 7 people",
+          "price": 41800,
           "guests": {
-            "min": 5,
-            "max": 7
-          },
-          "price": 41800
+            "max": 7,
+            "min": 5
+          }
         },
         {
           "id": "p8-15",
           "label": "8 – 15 people",
+          "price": 77900,
           "guests": {
-            "min": 8,
-            "max": 15
-          },
-          "price": 77900
+            "max": 15,
+            "min": 8
+          }
         }
       ],
-      "hotels": [
-        {
-          "place": "Shillong",
-          "name": "Hotel Rainbow or similar",
-          "stars": 3,
-          "nights": 1,
-          "image": {
-            "src": "/media/tours/Lady-Hydari-Park-1-kaga.jpg",
-            "alt": "Shillong"
-          },
-          "images": [
-            {
-              "src": "/media/home/Umiam-Lake-7-kaga.jpg",
-              "alt": "Umiam Lake on the drive into Shillong"
-            },
-            {
-              "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg",
-              "alt": "Laitlum Canyons near Shillong"
-            }
-          ]
-        },
-        {
-          "place": "Cherrapunji",
-          "name": "Cordial Lodge or similar",
-          "stars": 3,
-          "nights": 1,
-          "image": {
-            "src": "/media/tours/Dainthlen-Falls-2-kaga.jpg",
-            "alt": "Cherrapunji"
-          },
-          "images": [
-            {
-              "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg",
-              "alt": "Seven Sisters Falls, Cherrapunji"
-            },
-            {
-              "src": "/media/home/wei-sawdong-falls-2-kaga.jpg",
-              "alt": "Wei Sawdong falls, Cherrapunji"
-            }
-          ]
-        }
-      ],
-      "itinerary": [
-        {
-          "title": "Guwahati → Shillong",
-          "stops": [
-            {
-              "time": "10:00",
-              "title": "Pickup in Guwahati",
-              "kind": "start",
-              "text": "Your driver-guide meets you at the airport, station or hotel."
-            },
-            {
-              "time": "12:30",
-              "title": "Umiam Lake viewpoint",
-              "kind": "visit",
-              "duration": "45 min",
-              "tags": [
-                "Photo stop"
-              ],
-              "text": "A misty reservoir ringed by pine hills — the gateway to Shillong.",
-              "image": {
-                "src": "/media/home/Umiam-Lake-7-kaga.jpg",
-                "alt": "Umiam Lake"
-              }
-            },
-            {
-              "time": "14:30",
-              "title": "Check in & lunch break",
-              "kind": "meal",
-              "duration": "1 hour",
-              "text": "Settle into your hotel and grab lunch at a local Khasi eatery."
-            },
-            {
-              "time": "16:00",
-              "title": "Ward's Lake & Police Bazar",
-              "kind": "visit",
-              "duration": "2 hours",
-              "tags": [
-                "Free time"
-              ],
-              "text": "A lamplit lake walk, then the bustle of the city's busiest market.",
-              "image": {
-                "src": "/media/home/police-bazar-8-kaga.jpg",
-                "alt": "Police Bazar, Shillong"
-              }
-            },
-            {
-              "title": "Overnight in Shillong",
-              "kind": "stay",
-              "text": "Hotel Rainbow or similar."
-            }
-          ]
-        },
-        {
-          "title": "Shillong → Cherrapunji",
-          "stops": [
-            {
-              "time": "08:30",
-              "title": "Laitlum Canyons",
-              "kind": "visit",
-              "duration": "1 hour",
-              "tags": [
-                "Guided",
-                "Photo stop"
-              ],
-              "image": {
-                "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg",
-                "alt": "Laitlum Canyons"
-              },
-              "text": "Clouds drift through the valleys below — best early in the morning."
-            },
-            {
-              "time": "11:00",
-              "title": "Nohkalikai Falls",
-              "kind": "visit",
-              "duration": "45 min",
-              "tags": [
-                "Entry included"
-              ],
-              "text": "A 340-metre plunge into a turquoise pool.",
-              "image": {
-                "src": "/media/home/Nohkalikai-Falls-1-.jpg",
-                "alt": "Nohkalikai Falls"
-              }
-            },
-            {
-              "time": "13:00",
-              "title": "Lunch in Sohra",
-              "kind": "meal",
-              "duration": "1 hour",
-              "text": "Try jadoh, the Khasi rice-and-meat dish, at a roadside kitchen."
-            },
-            {
-              "time": "14:30",
-              "title": "Living root bridge trail",
-              "kind": "visit",
-              "duration": "2 hours",
-              "tags": [
-                "Guided"
-              ],
-              "text": "A short trail down to a bridge woven from rubber-tree roots.",
-              "image": {
-                "src": "/media/home/Double-Decker-5-kaga.jpg",
-                "alt": "Living root bridge"
-              }
-            },
-            {
-              "title": "Overnight in Cherrapunji",
-              "kind": "stay",
-              "text": "Cordial Lodge or similar."
-            }
-          ]
-        },
-        {
-          "title": "Cherrapunji → Dawki → drop-off",
-          "stops": [
-            {
-              "time": "08:00",
-              "title": "Drive to Dawki",
-              "kind": "transfer",
-              "duration": "2.5 hours",
-              "text": "Down through the Jaintia hills, with views over the Bangladesh plains."
-            },
-            {
-              "time": "10:30",
-              "title": "Boat ride on the Umngot river",
-              "kind": "visit",
-              "duration": "1 hour",
-              "tags": [
-                "Paid locally"
-              ],
-              "image": {
-                "src": "/media/home/Dawki-River-5.jpg",
-                "alt": "Dawki river"
-              },
-              "text": "So clear the boats seem to float on air. Boats are paid locally."
-            },
-            {
-              "time": "13:00",
-              "title": "Mawlynnong village & balancing rock",
-              "kind": "visit",
-              "duration": "1.5 hours",
-              "tags": [
-                "Guided"
-              ],
-              "text": "Flower-lined lanes, a bamboo skywalk and a rock balanced on a stone.",
-              "image": {
-                "src": "/media/tours/Balancing-Rock-1-kaga.jpg",
-                "alt": "Balancing rock"
-              }
-            },
-            {
-              "time": "18:30",
-              "title": "Drop-off in Shillong or Guwahati",
-              "kind": "end",
-              "text": "Your driver drops you at your hotel, the airport or the station."
-            }
-          ]
-        }
-      ]
+      "onlineBooking": true
     },
     {
       "id": "car-guide-only",
-      "name": "Private car & driver-guide only — no hotels",
       "tag": "Flexible",
+      "name": "Private car & driver-guide only — no hotels",
+      "chips": ["Free cancellation (24 hours notice)", "Group size: 1 to 15", "Instant confirmation"],
+      "hotels": [],
       "summary": "Book your own homestays; we handle the driving, the route and the stories.",
-      "chips": [
-        "Free cancellation (24 hours notice)",
-        "Group size: 1 to 15",
-        "Instant confirmation"
+      "itinerary": [
+        {
+          "stops": [
+            {
+              "kind": "start",
+              "tags": [],
+              "text": "Your driver-guide meets you at the airport, station or hotel.",
+              "time": "10:00",
+              "title": "Pickup in Guwahati"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Photo stop"],
+              "text": "A misty reservoir ringed by pine hills — the gateway to Shillong.",
+              "time": "12:30",
+              "image": {
+                "alt": "Umiam Lake",
+                "src": "/media/home/Umiam-Lake-7-kaga.jpg"
+              },
+              "title": "Umiam Lake viewpoint",
+              "duration": "45 min"
+            },
+            {
+              "kind": "meal",
+              "tags": [],
+              "text": "Your driver suggests a local place.",
+              "time": "14:30",
+              "title": "Lunch break",
+              "duration": "1 hour"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Free time"],
+              "text": "A lamplit lake walk, then the bustle of the city's busiest market.",
+              "time": "16:00",
+              "image": {
+                "alt": "Police Bazar, Shillong",
+                "src": "/media/home/police-bazar-8-kaga.jpg"
+              },
+              "title": "Ward's Lake & Police Bazar",
+              "duration": "2 hours"
+            },
+            {
+              "kind": "stay",
+              "tags": [],
+              "text": "You book the stay; we pick you up there next morning.",
+              "title": "Drop at your own stay in Shillong"
+            }
+          ],
+          "title": "Guwahati → Shillong"
+        },
+        {
+          "stops": [
+            {
+              "kind": "visit",
+              "tags": ["Guided", "Photo stop"],
+              "text": "Clouds drift through the valleys below — best early in the morning.",
+              "time": "08:30",
+              "image": {
+                "alt": "Laitlum Canyons",
+                "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+              },
+              "title": "Laitlum Canyons",
+              "duration": "1 hour"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Entry included"],
+              "text": "A 340-metre plunge into a turquoise pool.",
+              "time": "11:00",
+              "image": {
+                "alt": "Nohkalikai Falls",
+                "src": "/media/home/Nohkalikai-Falls-1-.jpg"
+              },
+              "title": "Nohkalikai Falls",
+              "duration": "45 min"
+            },
+            {
+              "kind": "meal",
+              "tags": [],
+              "text": "Try jadoh, the Khasi rice-and-meat dish, at a roadside kitchen.",
+              "time": "13:00",
+              "title": "Lunch in Sohra",
+              "duration": "1 hour"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Guided"],
+              "text": "A short trail down to a bridge woven from rubber-tree roots.",
+              "time": "14:30",
+              "image": {
+                "alt": "Living root bridge",
+                "src": "/media/home/Double-Decker-5-kaga.jpg"
+              },
+              "title": "Living root bridge trail",
+              "duration": "2 hours"
+            },
+            {
+              "kind": "stay",
+              "tags": [],
+              "text": "You book the stay; we pick you up there next morning.",
+              "title": "Drop at your own stay in Cherrapunji"
+            }
+          ],
+          "title": "Shillong → Cherrapunji"
+        },
+        {
+          "stops": [
+            {
+              "kind": "transfer",
+              "tags": [],
+              "text": "Down through the Jaintia hills, with views over the Bangladesh plains.",
+              "time": "08:00",
+              "title": "Drive to Dawki",
+              "duration": "2.5 hours"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Paid locally"],
+              "text": "So clear the boats seem to float on air. Boats are paid locally.",
+              "time": "10:30",
+              "image": {
+                "alt": "Dawki river",
+                "src": "/media/home/Dawki-River-5.jpg"
+              },
+              "title": "Boat ride on the Umngot river",
+              "duration": "1 hour"
+            },
+            {
+              "kind": "visit",
+              "tags": ["Guided"],
+              "text": "Flower-lined lanes, a bamboo skywalk and a rock balanced on a stone.",
+              "time": "13:00",
+              "image": {
+                "alt": "Balancing rock",
+                "src": "/media/tours/Balancing-Rock-1-kaga.jpg"
+              },
+              "title": "Mawlynnong village & balancing rock",
+              "duration": "1.5 hours"
+            },
+            {
+              "kind": "end",
+              "tags": [],
+              "text": "Your driver drops you at your hotel, the airport or the station.",
+              "time": "18:30",
+              "title": "Drop-off in Shillong or Guwahati"
+            }
+          ],
+          "title": "Cherrapunji → Dawki → drop-off"
+        }
       ],
+      "pricingMode": "group",
+      "askGroupSize": true,
       "priceOptions": [
         {
           "id": "p1-4",
           "label": "1 – 4 people (sedan)",
-          "guests": {
-            "min": 1,
-            "max": 4
-          },
           "price": 9800,
+          "guests": {
+            "max": 4,
+            "min": 1
+          },
           "compareAt": 11300
         },
         {
           "id": "p5-7",
           "label": "5 – 7 people (SUV)",
-          "guests": {
-            "min": 5,
-            "max": 7
-          },
           "price": 13600,
+          "guests": {
+            "max": 7,
+            "min": 5
+          },
           "compareAt": 15600
         },
         {
           "id": "p8-15",
           "label": "8 – 15 people (tempo traveller)",
-          "guests": {
-            "min": 8,
-            "max": 15
-          },
           "price": 24500,
+          "guests": {
+            "max": 15,
+            "min": 8
+          },
           "compareAt": 28200
         }
       ],
-      "itinerary": [
-        {
-          "title": "Guwahati → Shillong",
-          "stops": [
-            {
-              "time": "10:00",
-              "title": "Pickup in Guwahati",
-              "kind": "start",
-              "text": "Your driver-guide meets you at the airport, station or hotel."
-            },
-            {
-              "time": "12:30",
-              "title": "Umiam Lake viewpoint",
-              "kind": "visit",
-              "duration": "45 min",
-              "tags": [
-                "Photo stop"
-              ],
-              "text": "A misty reservoir ringed by pine hills — the gateway to Shillong.",
-              "image": {
-                "src": "/media/home/Umiam-Lake-7-kaga.jpg",
-                "alt": "Umiam Lake"
-              }
-            },
-            {
-              "time": "14:30",
-              "title": "Lunch break",
-              "kind": "meal",
-              "duration": "1 hour",
-              "text": "Your driver suggests a local place."
-            },
-            {
-              "time": "16:00",
-              "title": "Ward's Lake & Police Bazar",
-              "kind": "visit",
-              "duration": "2 hours",
-              "tags": [
-                "Free time"
-              ],
-              "text": "A lamplit lake walk, then the bustle of the city's busiest market.",
-              "image": {
-                "src": "/media/home/police-bazar-8-kaga.jpg",
-                "alt": "Police Bazar, Shillong"
-              }
-            },
-            {
-              "title": "Drop at your own stay in Shillong",
-              "kind": "stay",
-              "text": "You book the stay; we pick you up there next morning."
-            }
-          ]
-        },
-        {
-          "title": "Shillong → Cherrapunji",
-          "stops": [
-            {
-              "time": "08:30",
-              "title": "Laitlum Canyons",
-              "kind": "visit",
-              "duration": "1 hour",
-              "tags": [
-                "Guided",
-                "Photo stop"
-              ],
-              "image": {
-                "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg",
-                "alt": "Laitlum Canyons"
-              },
-              "text": "Clouds drift through the valleys below — best early in the morning."
-            },
-            {
-              "time": "11:00",
-              "title": "Nohkalikai Falls",
-              "kind": "visit",
-              "duration": "45 min",
-              "tags": [
-                "Entry included"
-              ],
-              "text": "A 340-metre plunge into a turquoise pool.",
-              "image": {
-                "src": "/media/home/Nohkalikai-Falls-1-.jpg",
-                "alt": "Nohkalikai Falls"
-              }
-            },
-            {
-              "time": "13:00",
-              "title": "Lunch in Sohra",
-              "kind": "meal",
-              "duration": "1 hour",
-              "text": "Try jadoh, the Khasi rice-and-meat dish, at a roadside kitchen."
-            },
-            {
-              "time": "14:30",
-              "title": "Living root bridge trail",
-              "kind": "visit",
-              "duration": "2 hours",
-              "tags": [
-                "Guided"
-              ],
-              "text": "A short trail down to a bridge woven from rubber-tree roots.",
-              "image": {
-                "src": "/media/home/Double-Decker-5-kaga.jpg",
-                "alt": "Living root bridge"
-              }
-            },
-            {
-              "title": "Drop at your own stay in Cherrapunji",
-              "kind": "stay",
-              "text": "You book the stay; we pick you up there next morning."
-            }
-          ]
-        },
-        {
-          "title": "Cherrapunji → Dawki → drop-off",
-          "stops": [
-            {
-              "time": "08:00",
-              "title": "Drive to Dawki",
-              "kind": "transfer",
-              "duration": "2.5 hours",
-              "text": "Down through the Jaintia hills, with views over the Bangladesh plains."
-            },
-            {
-              "time": "10:30",
-              "title": "Boat ride on the Umngot river",
-              "kind": "visit",
-              "duration": "1 hour",
-              "tags": [
-                "Paid locally"
-              ],
-              "image": {
-                "src": "/media/home/Dawki-River-5.jpg",
-                "alt": "Dawki river"
-              },
-              "text": "So clear the boats seem to float on air. Boats are paid locally."
-            },
-            {
-              "time": "13:00",
-              "title": "Mawlynnong village & balancing rock",
-              "kind": "visit",
-              "duration": "1.5 hours",
-              "tags": [
-                "Guided"
-              ],
-              "text": "Flower-lined lanes, a bamboo skywalk and a rock balanced on a stone.",
-              "image": {
-                "src": "/media/tours/Balancing-Rock-1-kaga.jpg",
-                "alt": "Balancing rock"
-              }
-            },
-            {
-              "time": "18:30",
-              "title": "Drop-off in Shillong or Guwahati",
-              "kind": "end",
-              "text": "Your driver drops you at your hotel, the airport or the station."
-            }
-          ]
-        }
-      ]
+      "onlineBooking": true
     }
   ],
   "reviews": [
     {
-      "name": "Ananya",
-      "country": "India",
       "date": "2026-10-28",
-      "rating": 5,
-      "packageName": "Private car, driver-guide & 4★ hotels",
+      "name": "Ananya",
       "text": "Our driver Bah Donbok knew every shortcut and every viewpoint. The root bridge walk was the highlight — tiring but absolutely worth it. Hotels were spotless.",
       "reply": {
         "date": "2026-10-30",
         "text": "Thank you, Ananya! We'll pass your kind words to Donbok."
-      }
+      },
+      "rating": 5,
+      "country": "India",
+      "packageName": "Private car, driver-guide & 4★ hotels"
     },
     {
-      "name": "Marcus",
-      "country": "Germany",
       "date": "2026-10-12",
+      "name": "Marcus",
+      "text": "Booked our own homestays and used this for the driving — perfect. Dawki really is that clear.",
       "rating": 5,
-      "packageName": "Private car & driver-guide only — no hotels",
-      "text": "Booked our own homestays and used this for the driving — perfect. Dawki really is that clear."
+      "country": "Germany",
+      "packageName": "Private car & driver-guide only — no hotels"
     },
     {
-      "name": "Priya & Rahul",
-      "country": "India",
       "date": "2026-09-30",
+      "name": "Priya & Rahul",
+      "text": "Great trip overall. It rained a lot on day two so we swapped the order of stops, and the team handled it smoothly. The 3-star hotel in Cherrapunji was basic but clean.",
       "rating": 4,
-      "packageName": "Private car, driver-guide & 3★ hotels",
-      "text": "Great trip overall. It rained a lot on day two so we swapped the order of stops, and the team handled it smoothly. The 3-star hotel in Cherrapunji was basic but clean."
+      "country": "India",
+      "packageName": "Private car, driver-guide & 3★ hotels"
     },
     {
-      "name": "Sofia",
-      "country": "Spain",
       "date": "2026-09-14",
+      "name": "Sofia",
+      "text": "Laitlum at sunrise with clouds below us — unforgettable. Communication on WhatsApp before the trip was quick and clear.",
       "rating": 5,
-      "text": "Laitlum at sunrise with clouds below us — unforgettable. Communication on WhatsApp before the trip was quick and clear."
+      "country": "Spain"
     },
     {
-      "name": "Arjun",
-      "country": "India",
       "date": "2026-08-22",
+      "name": "Arjun",
+      "text": "Travelled with my parents. The pace was relaxed and the driver made sure they were comfortable at every stop.",
       "rating": 5,
-      "packageName": "Private car, driver-guide & 4★ hotels",
-      "text": "Travelled with my parents. The pace was relaxed and the driver made sure they were comfortable at every stop."
-    },
-    {
-      "name": "Lukas",
-      "country": "Austria",
-      "date": "2026-08-03",
-      "rating": 5,
-      "packageName": "Private car & driver-guide only — no hotels",
-      "text": "We stayed in homestays and this was the perfect middle ground. The driver even waited while we swam at Shnongpdeng."
-    },
-    {
-      "name": "Neha",
       "country": "India",
+      "packageName": "Private car, driver-guide & 4★ hotels"
+    },
+    {
+      "date": "2026-08-03",
+      "name": "Lukas",
+      "text": "We stayed in homestays and this was the perfect middle ground. The driver even waited while we swam at Shnongpdeng.",
+      "rating": 5,
+      "country": "Austria",
+      "packageName": "Private car & driver-guide only — no hotels"
+    },
+    {
       "date": "2026-07-19",
-      "rating": 3,
-      "packageName": "Private car, driver-guide & 3★ hotels",
+      "name": "Neha",
       "text": "Monsoon meant the Dawki boats were closed on our day, which was disappointing. Everything else went to plan.",
       "reply": {
         "date": "2026-07-21",
         "text": "Sorry the river was closed, Neha — we have refunded the boat portion and hope to see you in the dry season."
-      }
-    },
-    {
-      "name": "James",
-      "country": "Australia",
-      "date": "2026-06-30",
-      "rating": 5,
-      "packageName": "Private car, driver-guide & 4★ hotels",
-      "text": "Best three days of our India trip. The hotel in Cherrapunji had a view straight down the valley."
-    },
-    {
-      "name": "Riya",
+      },
+      "rating": 3,
       "country": "India",
+      "packageName": "Private car, driver-guide & 3★ hotels"
+    },
+    {
+      "date": "2026-06-30",
+      "name": "James",
+      "text": "Best three days of our India trip. The hotel in Cherrapunji had a view straight down the valley.",
+      "rating": 5,
+      "country": "Australia",
+      "packageName": "Private car, driver-guide & 4★ hotels"
+    },
+    {
       "date": "2026-06-11",
+      "name": "Riya",
+      "text": "Lovely trip with friends. Pickup was ten minutes late at the airport but the driver called ahead.",
       "rating": 4,
-      "text": "Lovely trip with friends. Pickup was ten minutes late at the airport but the driver called ahead."
+      "country": "India"
     }
   ],
   "faqs": [
     {
-      "question": "Can we start from Shillong instead of Guwahati?",
-      "answer": "Yes. Choose either city at booking; the itinerary stays the same and the price doesn't change."
+      "answer": "Yes. Choose either city at booking; the itinerary stays the same and the price doesn't change.",
+      "question": "Can we start from Shillong instead of Guwahati?"
     },
     {
-      "question": "Is the living root bridge walk difficult?",
-      "answer": "The short trail on day two has around 300 steps each way. Your guide will suggest an easier viewpoint if you prefer."
+      "answer": "The short trail on day two has around 300 steps each way. Your guide will suggest an easier viewpoint if you prefer.",
+      "question": "Is the living root bridge walk difficult?"
     },
     {
-      "question": "What happens if it rains?",
-      "answer": "Rain is part of Meghalaya's magic. We reorder stops to catch the clearest windows; the falls are at their best after a downpour."
+      "answer": "Rain is part of Meghalaya's magic. We reorder stops to catch the clearest windows; the falls are at their best after a downpour.",
+      "question": "What happens if it rains?"
     },
     {
-      "question": "Do we need a permit?",
-      "answer": "No permit, but every visitor must register on the Meghalaya Tourism app and carry the e-invite. We'll send you the link."
+      "answer": "No permit, but every visitor must register on the Meghalaya Tourism app and carry the e-invite. We'll send you the link.",
+      "question": "Do we need a permit?"
     },
     {
-      "question": "Which season is best?",
-      "answer": "October to April for clear views and calm rivers. June to September is monsoon: the waterfalls are at their biggest but Dawki boating may close."
+      "answer": "October to April for clear views and calm rivers. June to September is monsoon: the waterfalls are at their biggest but Dawki boating may close.",
+      "question": "Which season is best?"
     },
     {
-      "question": "Can you add a day or a stop?",
-      "answer": "Yes. Tell us in your request and we will send a revised itinerary and price."
+      "answer": "Yes. Tell us in your request and we will send a revised itinerary and price.",
+      "question": "Can you add a day or a stop?"
     },
     {
-      "question": "Is it suitable for children and older travellers?",
-      "answer": "Yes — the pace is relaxed and you can skip the root bridge trail. Child seats are available on request."
+      "answer": "Yes — the pace is relaxed and you can skip the root bridge trail. Child seats are available on request.",
+      "question": "Is it suitable for children and older travellers?"
     }
   ],
-  "related": [
-    "dawki-mawlynnong-day-trip",
-    "shillong-after-dark"
-  ],
+  "related": ["dawki-mawlynnong-day-trip", "shillong-after-dark"],
   "tagGroups": [
     {
-      "title": "Things to do in Meghalaya",
       "links": [
         {
-          "label": "Things to do in Shillong",
-          "href": "/things-to-do-in-shillong/"
+          "href": "/things-to-do-in-shillong/",
+          "label": "Things to do in Shillong"
         },
         {
-          "label": "Things to do in Cherrapunji",
-          "href": "/things-to-do-in-cherrapunji/"
+          "href": "/things-to-do-in-cherrapunji/",
+          "label": "Things to do in Cherrapunji"
         },
         {
-          "label": "Things to do in Dawki",
-          "href": "/things-to-do-in-dawki/"
+          "href": "/things-to-do-in-dawki/",
+          "label": "Things to do in Dawki"
         },
         {
-          "label": "Things to do in Mawsynram",
-          "href": "/things-to-do-in-mawsynram/"
+          "href": "/things-to-do-in-mawsynram/",
+          "label": "Things to do in Mawsynram"
         },
         {
-          "label": "Things to do in Jowai",
-          "href": "/things-to-do-in-jowai/"
+          "href": "/things-to-do-in-jowai/",
+          "label": "Things to do in Jowai"
         },
         {
-          "label": "Things to do in Meghalaya",
-          "href": "/things-to-do-in-meghalaya/"
+          "href": "/things-to-do-in-meghalaya/",
+          "label": "Things to do in Meghalaya"
         }
-      ]
+      ],
+      "title": "Things to do in Meghalaya"
     },
     {
-      "title": "Top destinations",
       "links": [
         {
-          "label": "Shillong",
-          "href": "/shillong-tour-packages/"
+          "href": "/shillong-tour-packages/",
+          "label": "Shillong"
         },
         {
-          "label": "Cherrapunji",
-          "href": "/cherrapunji-tourism/"
+          "href": "/cherrapunji-tourism/",
+          "label": "Cherrapunji"
         },
         {
-          "label": "Dawki",
-          "href": "/dawki-tourism/"
+          "href": "/dawki-tourism/",
+          "label": "Dawki"
         },
         {
-          "label": "Kaziranga",
-          "href": "/kaziranga-tour-packages/"
+          "href": "/kaziranga-tour-packages/",
+          "label": "Kaziranga"
         },
         {
-          "label": "Guwahati",
-          "href": "/guwahati-tour-packages/"
+          "href": "/guwahati-tour-packages/",
+          "label": "Guwahati"
         },
         {
-          "label": "Tawang",
-          "href": "/tawang-tour-packages/"
+          "href": "/tawang-tour-packages/",
+          "label": "Tawang"
         },
         {
-          "label": "Majuli",
-          "href": "/majuli-tour-packages/"
+          "href": "/majuli-tour-packages/",
+          "label": "Majuli"
         }
-      ]
+      ],
+      "title": "Top destinations"
     },
     {
-      "title": "Popular attractions",
       "links": [
         {
-          "label": "Places to visit in Shillong",
-          "href": "/places-to-visit-in-shillong/"
+          "href": "/places-to-visit-in-shillong/",
+          "label": "Places to visit in Shillong"
         },
         {
-          "label": "Places to visit in Cherrapunji",
-          "href": "/places-to-visit-in-cherrapunji/"
+          "href": "/places-to-visit-in-cherrapunji/",
+          "label": "Places to visit in Cherrapunji"
         },
         {
-          "label": "Places to visit in Dawki",
-          "href": "/places-to-visit-in-dawki/"
+          "href": "/places-to-visit-in-dawki/",
+          "label": "Places to visit in Dawki"
         },
         {
-          "label": "Places to visit in Meghalaya",
-          "href": "/places-to-visit-in-meghalaya/"
+          "href": "/places-to-visit-in-meghalaya/",
+          "label": "Places to visit in Meghalaya"
         }
-      ]
+      ],
+      "title": "Popular attractions"
     },
     {
-      "title": "Tours in Northeast India",
       "links": [
         {
-          "label": "Meghalaya tour packages",
-          "href": "/meghalaya-tour-packages/"
+          "href": "/meghalaya-tour-packages/",
+          "label": "Meghalaya tour packages"
         },
         {
-          "label": "Shillong tour packages",
-          "href": "/shillong-tour-packages/"
+          "href": "/shillong-tour-packages/",
+          "label": "Shillong tour packages"
         },
         {
-          "label": "Assam tour packages",
-          "href": "/assam-tour-packages/"
+          "href": "/assam-tour-packages/",
+          "label": "Assam tour packages"
         },
         {
-          "label": "Meghalaya honeymoon packages",
-          "href": "/meghalaya-honeymoon-packages/"
+          "href": "/meghalaya-honeymoon-packages/",
+          "label": "Meghalaya honeymoon packages"
         },
         {
-          "label": "Camping in Meghalaya",
-          "href": "/camping-in-meghalaya/"
+          "href": "/camping-in-meghalaya/",
+          "label": "Camping in Meghalaya"
         }
-      ]
+      ],
+      "title": "Tours in Northeast India"
+    }
+  ],
+  "notes": [
+    {
+      "text": "cabs are not included in this package",
+      "heading": "Cabs"
     }
   ]
 }

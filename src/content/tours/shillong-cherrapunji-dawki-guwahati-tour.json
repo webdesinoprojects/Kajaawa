@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Umiam-Lake-3-kaga.jpg"
   },
   "title": "Book Shillong Cherrapunji Dawki Guwahati Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["waterfalls", "family"],
+  "card": {
+    "image": "/media/tours/Umiam-Lake-3-kaga.jpg",
+    "route": "Shillong (2N) Guwahati (2N)",
+    "rating": {
+      "count": 159,
+      "average": 4.9
+    },
+    "summary": "Nature's bounty abounds in northeast India, a paradise mostly untouched by humans. Northeast India is a treasure scape for explorers, thanks to its rolling hills and valleys, waterfalls, culture, traditions, and life celebrations.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "5 Days / 4 Nights"

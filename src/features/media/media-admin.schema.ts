@@ -13,17 +13,33 @@ export const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/he
 export const PHOTO_TYPES_TEXT = "JPG, PNG, WebP or iPhone HEIC";
 
 /** Gallery filters (the list's tabs). */
-export const MEDIA_FILTERS = ["uploaded", "old_site", "unused"] as const;
+export const MEDIA_FILTERS = ["uploaded", "old_site", "unused", "no_alt"] as const;
 export type MediaFilter = (typeof MEDIA_FILTERS)[number];
-export const MEDIA_FILTER_LABELS: Record<MediaFilter, string> = { uploaded: "Uploaded", old_site: "Old site photos", unused: "Not used" };
+export const MEDIA_FILTER_LABELS: Record<MediaFilter, string> = { uploaded: "Uploaded", old_site: "Old site photos", unused: "Not used", no_alt: "No description" };
 
 /** Photos per gallery page. */
 export const GALLERY_PAGE_SIZE = 30;
 
-/** PATCH a photo: its name in the gallery and its default description. `version` is the one it was opened with. */
-export const saveMediaSchema = z.object({
+/**
+ * What a photo says about itself, for screen readers and search engines (image SEO).
+ * The description (alt text) is required; the title is optional.
+ */
+export const ALT_MAX = 300;
+export const TITLE_MAX = 200;
+export const ALT_HINT = "Say what the photo shows, in a plain sentence, e.g. “Nohkalikai Falls plunging into a green pool, Cherrapunji”. Name the place. About 8 to 15 words; no “photo of”, no keyword lists.";
+export const TITLE_HINT = "Optional. A short name, e.g. “Nohkalikai Falls”. Shown when the photo is pointed at, and as its caption where a page shows captions.";
+/** Hint for the file itself, shown where photos are uploaded: search engines read the file name a little. */
+export const FILE_NAME_HINT = "Name files after what they show before uploading, e.g. nohkalikai-falls.jpg, not IMG_2034.jpg: the name becomes part of the photo's address.";
+
+export const photoTextSchema = z.object({
+  alt: z.string().trim().min(1, "Describe the photo: search engines and screen readers need it.").max(ALT_MAX, `At most ${ALT_MAX} characters.`),
+  title: z.string().trim().max(TITLE_MAX, `At most ${TITLE_MAX} characters.`).default(""),
+});
+export type PhotoText = z.infer<typeof photoTextSchema>;
+
+/** PATCH a photo: its name in the gallery, its description and title. `version` is the one it was opened with. */
+export const saveMediaSchema = photoTextSchema.extend({
   fileName: z.string().trim().min(1, "Give the photo a name.").max(200, "At most 200 characters."),
-  alt: z.string().trim().max(300, "At most 300 characters."),
   version: z.iso.datetime("Bad version. Reload the page and try again."),
 });
 export type SaveMedia = z.infer<typeof saveMediaSchema>;

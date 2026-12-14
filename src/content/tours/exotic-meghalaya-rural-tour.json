@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Dawki-River-6.jpg"
   },
   "title": "Exotic Meghalaya Rural Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["culture", "family"],
+  "card": {
+    "image": "/media/tours/Dawki-River-6.jpg",
+    "route": "Shillong (2N) Kongthong (1N) Mawlynnong (1N)",
+    "rating": {
+      "count": 147,
+      "average": 4.9
+    },
+    "summary": "In this Meghalaya Tour you will be exploring the rural tourism of Meghalaya. Visit unique villages of Meghalaya starting with Kongthong. Day 3 will be your tour of Umden Village where you will witness its Eri Silk production followed by tour of Mawlynnong Viillage.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "5 Days / 4 Nights"

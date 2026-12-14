@@ -122,13 +122,13 @@ const FLOAT = [
   "right-0 bottom-0 w-[12%] aspect-[3/4] rounded-xl",
 ];
 
-export function MustVisit({ destination }: { destination: Destination }) {
+export function MustVisit({ destination, title }: { destination: Destination; title?: string }) {
   const { name, hero, statement } = destination;
   const photos = destination.statementImages.slice(0, FLOAT.length);
   return (
     <section aria-labelledby="must-title" className="wrap flex flex-col gap-10 pt-14 md:pt-18">
       <h2 id="must-title" className="font-display text-title font-bold tracking-[-0.03em]">
-        What makes {name} a must-visit destination?
+        {title ?? `What makes ${name} a must-visit destination?`}
       </h2>
       <div className="relative flex flex-col items-center gap-10 lg:min-h-[34rem] lg:justify-center lg:py-10">
         {photos.map((p, i) => (
@@ -189,6 +189,7 @@ export function PlacesToVisit({
     node: (
       <Link href={attractionPath(slug, a.slug)} className="contents">
         <div className="relative aspect-square overflow-hidden rounded-xl bg-cloud">
+          {a.badge ? <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-mandarin px-3 py-1 label text-ink">{a.badge}</span> : null}
           <Image src={a.image.src} alt={a.image.alt} fill sizes="(min-width: 640px) 420px, 80vw" className="object-cover transition-[scale] duration-[1.2s] ease-out-expo group-hover:scale-[1.02]" />
         </div>
         <span className="line-clamp-2 min-h-[2lh] font-display text-[0.98rem] leading-snug font-semibold tracking-[-0.01em]">{a.name}</span>
@@ -243,7 +244,7 @@ export function ThingsToDo({
           {String(i + 1).padStart(2, "0")}
         </span>
         <div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-xl bg-cloud md:w-32">
-          <Image src={l.images[0]!.src} alt={l.images[0]!.alt} fill sizes="640px" className="object-cover transition-[scale] duration-700 ease-out-expo group-hover:scale-[1.02]" />
+          <Image src={l.images[0]!.src} alt={l.images[0]!.alt} altFallback={l.title} fill sizes="640px" className="object-cover transition-[scale] duration-700 ease-out-expo group-hover:scale-[1.02]" />
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <h3 className="font-display text-[1rem] leading-snug font-semibold tracking-[-0.01em] md:text-[1.1rem]">
@@ -251,6 +252,7 @@ export function ThingsToDo({
               {l.title}
             </Link>
           </h3>
+          {l.badge ? <span className="self-start rounded-full bg-mandarin px-2.5 py-0.5 label text-[0.7rem] text-ink">{l.badge}</span> : null}
           <p className="line-clamp-2 hidden text-[0.9rem] leading-relaxed text-moss sm:block">{l.summary}</p>
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.84rem] text-moss">
             <span>{l.durationLabel}</span>
@@ -258,7 +260,7 @@ export function ThingsToDo({
               <span className="inline-flex items-center gap-1">
                 <StarIcon className="text-mandarin" />
                 <span className="font-medium text-ink tabular-nums">{l.rating.average.toFixed(1)}</span>
-                <span className="tabular-nums">({l.rating.count})</span>
+                <span className="tabular-nums">({l.rating.count.toLocaleString("en-IN")})</span>
               </span>
             ) : null}
             <span className="font-mono font-semibold text-ink tabular-nums">{formatPrice(l.price.from)}</span>
@@ -286,12 +288,12 @@ export function ThingsToDo({
 /* ----------------------------------------------------------------- Good to know */
 
 /** Tips and facts: big figures, an outlined label, a short line. Hairline columns; a swipe row on phones. */
-export function GoodToKnow({ name, facts }: { name: string; facts: Destination["facts"] }) {
+export function GoodToKnow({ name, facts, title }: { name: string; facts: Destination["facts"]; title?: string }) {
   if (!facts.length) return null;
   return (
     <section aria-labelledby="facts-title" className="mt-14 rounded-t-[2.5rem] bg-cloud pt-12 pb-12 md:mt-18 md:rounded-t-[4rem] md:pt-16 md:pb-16">
       <div className="flex flex-col gap-12">
-        <SectionHead id="facts-title" title={`Tips and interesting facts about ${name}`} />
+        <SectionHead id="facts-title" title={title ?? `Tips and interesting facts about ${name}`} />
         <div className="md:wrap">
           <ul className="scrollbar-none flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-(--gutter-x) px-(--gutter-x) pb-1 md:grid md:grid-cols-2 md:gap-0 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3">
             {facts.map((f) => (

@@ -42,6 +42,8 @@ export const ADMIN_PATHS = {
   homePage: `${ADMIN_BASE}/home-page/`,
   toursPage: `${ADMIN_BASE}/home-page/tours-page/`,
   siteSettings: `${ADMIN_BASE}/site-settings/`,
+  labels: `${ADMIN_BASE}/labels/`,
+  themes: `${ADMIN_BASE}/themes/`,
   /** A saved post drawn as the website would, before it is published (outside the admin frame). */
   blogPreview: `${ADMIN_BASE}/blog-preview/`,
   staff: `${ADMIN_BASE}/staff/`,

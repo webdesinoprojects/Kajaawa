@@ -7,6 +7,17 @@
     "ogImage": "/media/tours/Nongjrong-unsplash-1-kaga.jpg"
   },
   "title": "Camping at Nongjrong",
+  "destinations": ["meghalaya"],
+  "themes": ["camping"],
+  "card": {
+    "image": "/media/tours/Nongjrong-unsplash-1-kaga.jpg",
+    "rating": {
+      "count": 214,
+      "average": 4.5
+    },
+    "summary": "Camping in Nongjrong offers breathtaking views of nature and magnificent valleys that are cloud-covered in the sunrise. If you travel all the way to the corner of the hilltop to obtain a better view of the clouds, you will not be disappointed. Overnight camping is offered in the lovely Nongjrong valley. Spend quality time with your friends or family while camping at Nongjrong with a bonfire.",
+    "includes": ["Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "2 Days / 1 Night"

@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Double-Decker-4-kaga.jpg"
   },
   "title": "Adventurous Living Root Bridge Trekking Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["trekking", "adventure"],
+  "card": {
+    "image": "/media/tours/Double-Decker-4-kaga.jpg",
+    "route": "Shillong(1N) Cherrapunji(1N)",
+    "rating": {
+      "count": 97,
+      "average": 4.6
+    },
+    "summary": "You will be visiting the amazing city of Shillong and exploring its local culture. You will be taken to Cherrapunji for trekking to reach the Living Root Bridge which is about 3500 steps down. En route, you will enjoy looking at the greenery surrounding the trek path and get a glimpse of the beautiful nature and the crystal clear water running below the root bridge. Visit the incredible root bridge and refresh yourself in the cool and freshwater of the pool beneath the bridge.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "3 Days / 2 Nights"

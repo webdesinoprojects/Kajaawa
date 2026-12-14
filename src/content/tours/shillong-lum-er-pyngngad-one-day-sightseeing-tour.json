@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Lum-er-Pyngngad-3-kaga.jpeg"
   },
   "title": "Shillong & Lum 'er Pyngngad (Mini Pahalgam) One-Day Sightseeing Tour",
+  "labels": ["recommended"],
+  "destinations": ["meghalaya"],
+  "themes": ["culture", "views", "village"],
+  "showOn": "both",
+  "card": {
+    "image": "/media/tours/Lum-er-Pyngngad-3-kaga.jpeg",
+    "rating": {
+      "count": 234,
+      "average": 4.6
+    },
+    "includes": []
+  },
   "duration": {
     "label": "Duration",
     "value": "1 Day"

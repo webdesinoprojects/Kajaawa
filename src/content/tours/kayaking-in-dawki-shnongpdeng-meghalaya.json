@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Shnongpdeng-Kayaking-1-kaga.jpg"
   },
   "title": "Kayaking in Dawki, Shnongpdeng Meghalaya",
+  "labels": ["recommended"],
+  "destinations": ["meghalaya"],
+  "themes": ["adventure", "water"],
+  "showOn": "both",
+  "card": {
+    "image": "/media/home/Shnongpdeng-Kayaking-1-kaga.jpg",
+    "rating": {
+      "count": 181,
+      "average": 4.6
+    },
+    "includes": []
+  },
   "duration": {
     "label": "Duration",
     "value": "1 hr"

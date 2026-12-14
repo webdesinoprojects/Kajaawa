@@ -112,7 +112,7 @@ export function BlogEditor({
             <Text path={["title"]} label="Title" wide hint="The big heading on the post and the title on its card." />
             <Optional path={["cover"]} label="Has a cover photo" make={() => ({ src: "", alt: "" })} nullable>
               <PhotoField path={["cover", "src"]} altPath={["cover", "alt"]} label="Cover photo" hint="Behind the title, on the card and in link previews." />
-              <Text path={["cover", "alt"]} label="Description for screen readers" wide />
+              <Text path={["cover", "alt"]} label="Description on this page (optional)" wide hint="Leave empty to use the photo's description from the Gallery. Type here only to say something different on this page." />
             </Optional>
             <DateField />
             <Text path={["author"]} label="Author" hint="The name shown on the post." />

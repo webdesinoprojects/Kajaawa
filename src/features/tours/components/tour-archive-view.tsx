@@ -7,6 +7,7 @@ import { getToursIndexSettings } from "@/features/settings/server/settings.servi
 import { ArchiveCard } from "./archive-card";
 import { listTourCards } from "../server/tours.service";
 import { ArchiveGrid } from "./archive-grid";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 /** "Our Tours" listing — shared by /tours/ and the /tours/page/<n>/ URLs (which repeat it, as on the live site). */
 export async function TourArchiveView() {
@@ -15,6 +16,7 @@ export async function TourArchiveView() {
   const cards = await listTourCards();
 
   return (
+    <PhotoTextScope data={cards}>
     <SiteShell section="/tours/" taxiLinks>
       <section className="wrap pt-[calc(var(--header-h)+1.5rem)] pb-14 md:pt-[calc(var(--header-h)+2.5rem)] md:pb-18">
         <div className="relative mb-6 md:mb-8">
@@ -50,5 +52,6 @@ export async function TourArchiveView() {
         }}
       />
     </SiteShell>
+    </PhotoTextScope>
   );
 }

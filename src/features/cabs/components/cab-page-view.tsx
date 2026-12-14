@@ -13,6 +13,7 @@ import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-b
 import { CabsOverview } from "@/features/cab-booking/components/cabs-overview";
 import { OtherServices } from "@/features/cab-booking/components/other-services";
 import { RouteCabOptions, RouteSummary } from "@/features/cab-booking/components/route-sections";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 /**
  * /cars/ (`slug` null) and /cars/<slug>/: hero with the page's title (h1) and the
@@ -28,6 +29,7 @@ export async function CabPageView({ page, slug }: { page: CabIndexPage; slug: st
   const booking = fares.cabPageBooking(slug ?? "");
 
   return (
+    <PhotoTextScope data={[page, fares.catalog]}>
     <SiteShell section="/cars/" dockAction={null} taxiLinks>
       <section aria-labelledby={title ? "cab-title" : undefined} className="wrap pt-[calc(var(--header-h)+1.5rem)] md:pt-[calc(var(--header-h)+2.5rem)]">
         {/* Inset "window" (like the homepage panorama) so the header always sits on the light page. */}
@@ -106,6 +108,7 @@ export async function CabPageView({ page, slug }: { page: CabIndexPage; slug: st
 
       <JsonLd data={structuredData(page, slug ? cabPath(slug) : "/cars/", crumbs, title)} />
     </SiteShell>
+    </PhotoTextScope>
   );
 }
 

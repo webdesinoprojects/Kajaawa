@@ -9,6 +9,11 @@ export async function SiteFooter() {
   const { footer, brand } = home;
   // The links to our own pages are fixed; the social links and copyright line are site settings.
   const { social, copyright } = await getSiteSettings();
+  // Blog lives here, not in the header (client decision, 14 Dec 2026): after Contact Us. Added in
+  // code so a re-sync of the old site's footer (home.snapshot.json) can't lose it.
+  const links = [...footer.getInTouch.links];
+  const afterContact = links.findIndex((link) => link.href === "/contact-us/") + 1;
+  links.splice(afterContact || links.length, 0, { label: "Blog", href: "/blog/" });
 
   return (
     <footer className="relative overflow-clip bg-river-deep text-cloud">
@@ -19,7 +24,7 @@ export async function SiteFooter() {
         </p>
 
         <FooterColumn title={footer.getInTouch.title}>
-          {footer.getInTouch.links.map((link) => (
+          {links.map((link) => (
             <li key={link.href}>
               <a href={resolveSitePath(link.href)} className="hover:text-jade">
                 {link.label}

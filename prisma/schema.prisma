@@ -1033,8 +1033,12 @@ model Media {
   publicId       String?   @unique @map("public_id") @db.VarChar(255)
   /// The name shown in the gallery and searched; starts as the uploaded file's name.
   fileName       String    @map("file_name") @db.VarChar(200)
-  /// Default description for screen readers, filled in when the photo is picked.
+  /// The photo's description (alt text) for screen readers and search engines. Required
+  /// for new uploads; pages that leave their own description empty use this one.
   alt            String    @default("") @db.VarChar(300)
+  /// Optional short title: the photo's tooltip, and its caption where a page shows
+  /// captions and has none of its own.
+  title          String    @default("") @db.VarChar(200)
   width          Int?
   height         Int?
   /// File size in bytes, as stored.

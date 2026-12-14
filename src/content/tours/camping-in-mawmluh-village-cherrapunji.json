@@ -7,6 +7,17 @@
     "ogImage": "/media/tours/Camping-in-Mawmluh-Village-Cherrapunji-1-kaga.jpg"
   },
   "title": "Camping in Mawmluh Village",
+  "destinations": ["meghalaya"],
+  "themes": ["camping", "waterfalls", "culture"],
+  "card": {
+    "image": "/media/tours/Camping-in-Mawmluh-Village-Cherrapunji-1-kaga.jpg",
+    "rating": {
+      "count": 164,
+      "average": 4.6
+    },
+    "summary": "Mawmluh Village in Sohra is one of the area's oldest settlements and it also provides overnight camping. Enjoy overnight camping in Mawmluh village and spend some quality time with your friends and family.",
+    "includes": ["Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "2 Days / 1 Night"

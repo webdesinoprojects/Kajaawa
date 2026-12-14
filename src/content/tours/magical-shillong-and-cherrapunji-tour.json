@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Nohkalikai-Falls-1-kaga.jpg"
   },
   "title": "Magical Shillong and Cherrapunji Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["waterfalls", "family"],
+  "card": {
+    "image": "/media/home/Nohkalikai-Falls-1-kaga.jpg",
+    "route": "Cherrapunji(2N) Shillong(1N)",
+    "rating": {
+      "count": 50,
+      "average": 4.9
+    },
+    "summary": "These four days Magical Shillong and Cherrapunji Tour will be the most amazing days you will ever experience. The scenic beauty of Meghalaya is worth seeing at least once in your life. With this special Shillong Tour, you will get to see the best parts of the region.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "4 Days / 3 Nights"

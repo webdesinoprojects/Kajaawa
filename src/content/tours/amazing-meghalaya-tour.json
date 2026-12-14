@@ -7,6 +7,16 @@
     "ogImage": "/media/home/dawki-river-5-kaga.jpg"
   },
   "title": "Amazing Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/dawki-river-5-kaga.jpg",
+    "rating": {
+      "count": 85,
+      "average": 4.8
+    },
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "9 Days / 8 Nights"

@@ -5,6 +5,7 @@ import { TourCard } from "@/features/tours/components/tour-card";
 import { liveTourCardsBySlug, type TourListCard } from "@/features/tours/server/tours.service";
 import { getHomeSettings } from "@/features/settings/server/settings.service";
 import { TourCollections } from "./tour-collections";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 /**
  * The home page's settings pick which tours each rail shows; what a card says (title,
@@ -33,15 +34,18 @@ function homeCard(card: TourListCard, href: string): TourCollection["items"][num
     ...(card.duration && { duration: shortDuration(card.duration) }),
     ...(card.price && { price: card.price.amount }),
     priceOnRequest: !card.price,
+    ...(card.badge && { badge: card.badge }),
   };
 }
 
 export async function ToursSection() {
   const collections = await withLiveTours((await getHomeSettings()).tourRows);
   return (
+    <PhotoTextScope data={collections}>
     <section id="tours" aria-label="Tour packages" className="scroll-mt-24 pb-14 md:pb-20">
       <TourCollections collections={collections} />
     </section>
+    </PhotoTextScope>
   );
 }
 
@@ -50,6 +54,7 @@ export async function DayToursSection() {
   if (!dayTours) return null;
 
   return (
+    <PhotoTextScope data={dayTours}>
     <section aria-labelledby="day-tours-title" className="bg-river py-14 text-cloud md:py-20">
       <div className="wrap flex flex-col gap-10 md:gap-12">
         <h2
@@ -69,5 +74,6 @@ export async function DayToursSection() {
         </ul>
       </div>
     </section>
+    </PhotoTextScope>
   );
 }

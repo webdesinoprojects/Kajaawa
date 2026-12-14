@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Mawryngkhang-Trek-1-kaga.jpg"
   },
   "title": "Meghalaya Tour with Mawryngkhang Trek",
+  "destinations": ["meghalaya"],
+  "themes": ["trekking", "culture", "family"],
+  "card": {
+    "image": "/media/tours/Mawryngkhang-Trek-1-kaga.jpg",
+    "route": "Shillong(2N) Cherrapunji(2N) Shnongpdeng(1N)",
+    "rating": {
+      "count": 105,
+      "average": 4.8
+    },
+    "summary": "Meghalaya Holiday Tour gets you away from the hustle and bustle of city life and allows you to see the highlights of this magnificent state. This excursion will take you to Cherrapunji, Asia's second wettest spot. You'll also see the cleanest river in the world, the \"Umngot,\" in Shnongdpeng, and the Krang Suri Waterfalls in Jowai.To witness the wonders of nature, walk down 3000 stairs to Double Decker Root Bridge. Also, trek to the famous Bamboo trek in Mawryngkhang which is about 4 to 5 hours trek. You will visit Krang Suri Waterfalls, India's magnificent waterfall hidden within the highlands of the Jaintia Hills.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "6 Days / 5 Nights"

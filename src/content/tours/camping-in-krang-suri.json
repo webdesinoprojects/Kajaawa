@@ -7,6 +7,17 @@
     "ogImage": "/media/tours/Krang-Suri-Falls-3.jpg"
   },
   "title": "Camping in Krang Suri",
+  "destinations": ["meghalaya"],
+  "themes": ["camping", "waterfalls"],
+  "card": {
+    "image": "/media/tours/Krang-Suri-Falls-3.jpg",
+    "rating": {
+      "count": 32,
+      "average": 4.5
+    },
+    "summary": "Krang Suri is endowed with hidden beauty, greenery and its waterfalls. Camping in Krang Suri gives you an opportunity to enjoy camping around nature and greenery. The environment at the Krang Suri campsite will rejuvenate you. Travellers go for boating and swim in the blue water with life jackets under the supervision of experts. You can enjoy overnight camping at Krang Suri in front of a warm bonfire.",
+    "includes": ["Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "2 Days / 1 Night"

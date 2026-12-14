@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Shnongpdeng-1-kaga.jpg"
   },
   "title": "Zip Lining in Dawki, Meghalaya",
+  "labels": ["recommended"],
+  "destinations": ["meghalaya"],
+  "themes": ["adventure", "water", "views"],
+  "showOn": "both",
+  "card": {
+    "image": "/media/home/Shnongpdeng-1-kaga.jpg",
+    "rating": {
+      "count": 194,
+      "average": 4.6
+    },
+    "includes": []
+  },
   "duration": {
     "label": "Duration",
     "value": "15 min"

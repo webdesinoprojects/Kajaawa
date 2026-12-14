@@ -3,6 +3,7 @@ import { hiddenPagePaths } from "@/features/pages/components/legacy-page-view";
 import { getHomeSettings } from "@/features/settings/server/settings.service";
 import { ArrowUpRightIcon } from "@/ui/icons";
 import { FlapText } from "./flap-text";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 /** "Our Cab Services" as a departure board: one row per route, flips on hover. */
 export async function CabServicesSection() {
@@ -12,6 +13,7 @@ export async function CabServicesSection() {
   if (!routes.length) return null;
 
   return (
+    <PhotoTextScope data={routes}>
     <section id="cabs" aria-labelledby="cabs-title" className="scroll-mt-24 bg-ink py-14 text-cloud md:py-20">
       <div className="wrap flex flex-col gap-10 md:gap-12">
         <h2
@@ -37,5 +39,6 @@ export async function CabServicesSection() {
         </ul>
       </div>
     </section>
+    </PhotoTextScope>
   );
 }

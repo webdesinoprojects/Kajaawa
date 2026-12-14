@@ -7,6 +7,18 @@
     "ogImage": null
   },
   "title": "Scuba Diving in Meghalaya",
+  "labels": ["recommended"],
+  "destinations": ["meghalaya"],
+  "themes": ["adventure", "water"],
+  "showOn": "both",
+  "card": {
+    "image": null,
+    "rating": {
+      "count": 57,
+      "average": 4.9
+    },
+    "includes": []
+  },
   "duration": {
     "label": "Duration",
     "value": "45 min"

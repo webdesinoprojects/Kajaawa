@@ -2,12 +2,13 @@
  * Starting values for a new destination and for each item the editor can add.
  * Safe for the browser.
  */
-import type { DestinationData as Destination } from "@/content/destinations/schema";
+import { blankAttractionsPage, blankSubPage, type DestinationData as Destination } from "@/content/destinations/schema";
 
 export const newImage = () => ({ src: "", alt: "" });
 export const newTheme = () => ({ id: "", label: "" });
 
 export const newAttraction = (): Destination["attractions"][number] => ({
+  labels: [],
   name: "",
   slug: "",
   place: "",
@@ -15,7 +16,6 @@ export const newAttraction = (): Destination["attractions"][number] => ({
   image: newImage(),
   images: [],
   stops: [],
-  categories: [],
   themes: [],
 });
 
@@ -31,7 +31,6 @@ export const newTravelInfo = (): NonNullable<Destination["info"]> => ({
   weather: { note: "", months: MONTHS.map((month) => ({ month, high: 0, low: 0, rain: 0 })) },
 });
 
-export const newSectionPage = () => ({ intro: [] as string[], faqs: [] as { question: string; answer: string }[] });
 
 /** A new destination: the least the website needs, to be filled in before saving. */
 export function blankDestination(): Destination {
@@ -40,13 +39,14 @@ export function blankDestination(): Destination {
     name: "",
     seo: { title: "", description: "" },
     hero: { tagline: "", intro: [], images: [newImage(), newImage(), newImage()] },
-    categories: [newTheme()],
-    experienceThemes: [],
     attractionThemes: [],
     cabThemes: [],
-    tours: [],
-    things: [],
     interlude: { title: "", text: "", cta: "" },
+    toursPage: blankSubPage(),
+    thingsPage: blankSubPage(),
+    attractionsPage: blankAttractionsPage(),
+    tourOrder: [],
+    thingOrder: [],
     attractions: [],
     cabs: [],
     places: [],
@@ -55,6 +55,8 @@ export function blankDestination(): Destination {
     itineraries: [],
     quickFacts: [],
     statementImages: [],
+    sectionLabels: { tours: "popular", attractions: "popular", things: "recommended", recommended: "recommended", topThings: "top-rated", recommendedThings: "recommended", toursAttractions: "popular", thingsAttractions: "popular", attractionsTours: "recommended" },
+    headings: {},
     facts: [],
     faqs: [],
     nearby: [],

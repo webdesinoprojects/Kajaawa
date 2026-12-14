@@ -7,6 +7,16 @@
     "ogImage": "/media/home/Umiam-Lake-7-kaga.jpg"
   },
   "title": "Enchanting Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/Umiam-Lake-7-kaga.jpg",
+    "rating": {
+      "count": 124,
+      "average": 4.6
+    },
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "10 Days / 9 Nights"

@@ -7,6 +7,18 @@
     "ogImage": "/media/home/wei-sawdong-falls-2-kaga.jpg"
   },
   "title": "Majestic 10 Days Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/wei-sawdong-falls-2-kaga.jpg",
+    "route": "Shillong(5N) Dawki(1N) Cherrapunji(2N) +1 More",
+    "rating": {
+      "count": 30,
+      "average": 4.9
+    },
+    "summary": "Enjoy your 10 days holiday with this majestic tour package where you will be visiting almost all the famous sites and tourist spots of Meghalaya and Shillong. Meghalaya will mesmerise you with its hills, valleys, lakes, caves, and waterfalls, which, when coupled with the lovely clouds, give it a very tranquil, attractive appearance. Visit Asia's cleanest village and take a boat ride along with the crystal clear Umngot River, where riverbeds can be seen from the water's surface. Visit the stunning Krang Suri Falls in Jowai and take in the breathtaking views of the Liatlum Canyon. The fascinating Mawryngkhang Bamboo hike will turn up your daring side. Visit Cherrapunji's spectacular waterfalls and hike to the Double Decker Root Bridge. Visit the area of the Seven Lakes, Mawphanlur, and the Nongkhnum River Island. See the famous bee farming output in the old Kongthong Village. Finally, this itinerary includes a boat excursion on the enormous Brahmaputra River as well as visits to the top locations in Shillong.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "10 Days / 9 Nights"

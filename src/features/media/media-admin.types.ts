@@ -15,7 +15,10 @@ export type AdminMedia = {
   url: string;
   thumbnail: string;
   fileName: string;
+  /** Description (alt text). Empty only on photos from before it was required. */
   alt: string;
+  /** Optional title (tooltip and caption). */
+  title: string;
   width: number | null;
   height: number | null;
   bytes: number | null;

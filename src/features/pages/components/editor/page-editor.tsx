@@ -202,10 +202,10 @@ function HeroFields() {
   return (
     <>
       <div className="sm:col-span-2">
-        <PhotoButtons disabled={disabled} onPick={(photo) => set(["hero"], (current: { src: string; alt: string } | null | undefined) => ({ src: photo.url, alt: photo.alt || current?.alt || "" }))} />
+        <PhotoButtons disabled={disabled} onPick={(photo) => set(["hero"], (current: { src: string; alt: string } | null | undefined) => ({ ...(current ?? {}), src: photo.url, alt: "" }))} />
       </div>
       {field("src", "Hero photo address", "Behind the title, darkened. Also the photo in link previews. Choose or upload a photo, or type an address. Empty both boxes for a plain dark panel.")}
-      {field("alt", "Photo description", "For screen readers. Can stay empty: the photo is decoration.")}
+      {field("alt", "Description on this page (optional)", "Leave empty to use the photo's description from the Gallery. Type here only to say something different on this page.")}
     </>
   );
 }

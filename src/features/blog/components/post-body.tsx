@@ -5,6 +5,7 @@ import { tourSlugFromHref } from "@/content/tours/slugs";
 import { hiddenPagePaths, PROSE, WIDE } from "@/features/pages/components/legacy-page-view";
 import { TourCard } from "@/features/tours/components/tour-card";
 import { liveTourCardsBySlug, type TourListCard } from "@/features/tours/server/tours.service";
+import { PhotoCaption } from "@/ui/photo-text";
 
 /**
  * Draws the Word-style editor's content (blog posts, the company and legal pages) in
@@ -95,7 +96,7 @@ function Node({ node, context, nested }: { node: BlogNode; context: Context; nes
           <div className="relative aspect-[16/10] overflow-clip rounded-xl bg-river">
             <Image src={node.attrs.src} alt={node.attrs.alt} fill sizes="(min-width: 760px) 736px, 100vw" className="object-cover" />
           </div>
-          {node.attrs.caption ? <figcaption className="text-[0.88rem] text-moss">{node.attrs.caption}</figcaption> : null}
+          <PhotoCaption src={node.attrs.src} caption={node.attrs.caption} className="text-[0.88rem] text-moss" />
         </figure>
       );
     case "tourCard": {

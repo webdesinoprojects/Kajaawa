@@ -4,6 +4,7 @@ import { siteConfig } from "@/config/site";
 import { blogPath } from "@/content/blog/slugs";
 import { BlogPostView } from "@/features/blog/components/post-view";
 import { getBlogPost, listLiveBlogSlugs } from "@/features/blog/server/blog.service";
+import { sharePhoto } from "@/features/media/server/photo-text";
 
 /**
  * The whole page is built from its address (`params`), and each address is prerendered
@@ -41,7 +42,7 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
       description,
       publishedTime: post.publishedOn,
       authors: [post.author],
-      ...(post.cover && { images: [{ url: post.cover.src }] }),
+      ...(post.cover && { images: [await sharePhoto(post.cover.src, post.cover.alt)] }),
       locale: "en_US",
     },
   };

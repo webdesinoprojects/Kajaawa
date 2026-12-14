@@ -4,13 +4,14 @@ import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { getDestination, getHubCabs, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
 import type { Destination } from "@/content/destinations/schema";
+import { headingsFor } from "@/content/destinations/headings";
 import { destinationPath, destinationSectionPath } from "@/content/destinations/slugs";
 import { resolveSitePath } from "@/content/routes";
 import type { Crumb } from "@/features/destinations/components/destination-hero";
 import { ExploreWays, type Way } from "@/features/destinations/components/explore-ways";
 import { GoodToKnow, GuideHero, MustVisit, PlacesToVisit, ThingsToDo } from "@/features/destinations/components/guide-sections";
 import { Handbook } from "@/features/destinations/components/handbook";
-import { FaqWithCallback, HubReviews, Nearby, SectionHead, WhyChoose } from "@/features/destinations/components/hub-sections";
+import { FaqWithCallback, HubReviews, ItineraryCard, Nearby, SectionHead, WhyChoose } from "@/features/destinations/components/hub-sections";
 import { hubStats, RAIL_ITEM, RAIL_SIZES } from "@/features/destinations/components/hub-stats";
 import { CabCard } from "@/features/destinations/components/result-cards";
 import { ThemedList } from "@/features/destinations/components/themed-list";
@@ -22,6 +23,10 @@ import { TagGroups } from "@/features/experiences/components/tag-groups";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
 import { Rail } from "@/ui/rail";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { pagePhotosLd } from "@/features/media/server/photo-ld";
+import { sharePhoto } from "@/features/media/server/photo-text";
+import { getLabels } from "@/features/settings/server/settings.service";
 
 /**
  * The whole page is built from its address (`params`), and each address is prerendered
@@ -60,7 +65,7 @@ export async function generateMetadata({ params }: PageProps<"/destinations/[slu
       siteName: siteConfig.name,
       title: destination.seo.title,
       description: destination.seo.description,
-      ...(destination.hero.images[0] && { images: [{ url: destination.hero.images[0].src }] }),
+      ...(destination.hero.images[0] && { images: [await sharePhoto(destination.hero.images[0].src, destination.hero.images[0].alt)] }),
       locale: "en_US",
     },
     twitter: { card: "summary_large_image" },
@@ -81,10 +86,23 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
   const toursHref = destinationSectionPath(destination.slug, "tours");
   const crumbs: Crumb[] = [{ label: "Home", href: "/" }, { label: "India" }];
   const stats = hubStats(destination);
+  // Section titles: the admin's own where written, else the standard ones.
+  // A row not typed a title is named after its label (“New tours in Meghalaya”).
+  const labels = await getLabels();
+  const labelOf = (id: string) => labels.find((l) => l.id === id);
+  const titles = headingsFor(name, destination.headings, {
+    tours: labelOf(destination.sectionLabels.tours),
+    attractions: labelOf(destination.sectionLabels.attractions),
+    things: labelOf(destination.sectionLabels.things),
+  });
   const cabs = await getHubCabs(destination);
   // The Things to do page's picks: experiences and short tours.
   const experiences = destination.outings;
-  const popular = listings.filter((l) => l.popular);
+  // The top rows show only the items carrying the label the destination chose for them (Admin → Labels).
+  const topAttractions = attractions.filter((a) => a.labels.includes(destination.sectionLabels.attractions));
+  const topThings = experiences.filter((o) => o.labels.includes(destination.sectionLabels.things));
+  // Every tour and experience here with the "Top tours" label (14 Dec 2026).
+  const popular = destination.popular;
   const tagGroups = destination.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
 
   const ways: Way[] = [
@@ -101,16 +119,17 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
   );
 
   return (
+    <PhotoTextScope data={[destination, cabs]}>
     <SiteShell section="/destinations/" enquiry={false}>
       <GuideHero destination={destination} crumbs={crumbs} />
 
-      <MustVisit destination={destination} />
+      <MustVisit destination={destination} title={titles.mustVisit} />
 
-      <ExploreWays name={name} ways={ways} />
+      <ExploreWays name={name} ways={ways} title={titles.ways} />
 
       {popular.length ? (
         <section aria-labelledby="popular-title" className="flex flex-col gap-8 pt-14 md:pt-18">
-          <Rail label={`Top ${name} tours`} heading={{ id: "popular-title", title: `Top ${name} tours`, action: seeAll(toursHref, "See all") }}>
+          <Rail label={titles.tours} heading={{ id: "popular-title", title: titles.tours, action: seeAll(toursHref, "See all") }}>
             {popular.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
                 <TourCard listing={l} sizes={RAIL_SIZES} />
@@ -120,16 +139,16 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
         </section>
       ) : null}
 
-      <PlacesToVisit name={name} slug={destination.slug} attractions={attractions} themes={[]} action={seeAll(destinationSectionPath(destination.slug, "attractions"), "See all")} />
+      <PlacesToVisit name={name} slug={destination.slug} attractions={topAttractions} themes={[]} title={titles.attractions} action={seeAll(destinationSectionPath(destination.slug, "attractions"), "See all")} />
 
-      <ThingsToDo name={name} experiences={experiences} themes={[]} action={seeAll(destinationSectionPath(destination.slug, "experiences"), "See all")} />
+      <ThingsToDo name={name} experiences={topThings} themes={[]} title={titles.things} action={seeAll(destinationSectionPath(destination.slug, "experiences"), "See all")} />
 
       {/* One pale band: facts, then the practical information. */}
-      <GoodToKnow name={name} facts={destination.facts} />
+      <GoodToKnow name={name} facts={destination.facts} title={titles.facts} />
       {destination.info ? (
         <section aria-labelledby="info-title" className={`bg-cloud pb-12 md:pb-16 ${destination.facts.length ? "" : "pt-12 md:pt-16"}`}>
           <div className="flex flex-col gap-10">
-            <SectionHead id="info-title" title="Essential travel information" />
+            <SectionHead id="info-title" title={titles.info} />
             <div className="wrap">
               <TravelInfo name={name} info={destination.info} />
             </div>
@@ -137,14 +156,26 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
         </section>
       ) : null}
 
-      <Handbook name={name} guides={destination.guides} />
+      {destination.itineraries.length ? (
+        <section aria-labelledby="itineraries-title" className="flex flex-col gap-10 pt-14 md:pt-18">
+          <Rail label={`${name} travel itineraries`} heading={{ id: "itineraries-title", title: `${name} travel itineraries` }}>
+            {destination.itineraries.map((it) => (
+              <div key={it.title} className="w-[80vw] max-w-[21rem] shrink-0 snap-start sm:w-[21rem]">
+                <ItineraryCard itinerary={it} />
+              </div>
+            ))}
+          </Rail>
+        </section>
+      ) : null}
+
+      <Handbook name={name} guides={destination.guides} title={titles.guides} />
 
       {cabs.length ? (
         <section id="cabs" aria-labelledby="cabs-title" className="flex scroll-mt-28 flex-col gap-8 py-14 md:scroll-mt-36 md:py-18">
           <ThemedList
             rail
-            heading={{ id: "cabs-title", title: `Cabs in ${name}`, action: seeAll(destinationSectionPath(destination.slug, "cabs"), "See all") }}
-            label={`Cabs in ${name}`}
+            heading={{ id: "cabs-title", title: titles.cabs, action: seeAll(destinationSectionPath(destination.slug, "cabs"), "See all") }}
+            label={titles.cabs}
             themes={destination.cabThemes}
             itemClassName={RAIL_ITEM}
             items={cabs.map((c) => ({ key: c.slug, themes: c.themes, node: <CabCard cab={c} tall /> }))}
@@ -152,17 +183,17 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
         </section>
       ) : null}
 
-      <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={destination.reviews} />
+      <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={destination.reviews} title={titles.reviews} />
 
-      <FaqWithCallback title={`Questions about ${name}`} faqs={destination.faqs} callback={destination.callback} />
+      <FaqWithCallback title={titles.faqs} faqs={destination.faqs} callback={destination.callback} />
 
-      <Nearby nearby={destination.nearby} title="Popular related destinations" />
+      <Nearby nearby={destination.nearby} title={titles.nearby} />
 
-      <WhyChoose why={destination.why} />
+      <WhyChoose why={destination.why} title={titles.why} />
 
       {tagGroups.length ? (
         <div className="wrap py-12 md:py-14">
-          <TagGroups groups={tagGroups} title={`Explore ${name}`} />
+          <TagGroups groups={tagGroups} title={titles.links} />
         </div>
       ) : null}
 
@@ -171,14 +202,17 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
         <EnquirySection title="Talk to a local expert" inDialog />
       </EnquiryDialog>
 
-      <JsonLd data={structuredData(destination)} />
+      <JsonLd data={await structuredData(destination)} />
     </SiteShell>
+    </PhotoTextScope>
   );
 }
 
-/** Breadcrumb and FAQ. No rating markup while tours and reviews are sample content. */
-function structuredData(destination: Destination) {
+/** Breadcrumb, FAQ, the destination and the page's photos. No rating markup while tours and reviews are sample content. */
+async function structuredData(destination: Destination) {
   const url = `${siteConfig.url}${destinationPath(destination.slug)}`;
+  const id = `${url}#destination`;
+  const photos = await pagePhotosLd({ url, name: destination.seo.title, photos: [...destination.hero.images, ...destination.statementImages], about: id });
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -198,7 +232,15 @@ function structuredData(destination: Destination) {
             },
           ]
         : []),
-      { "@type": "TouristDestination", name: destination.name, url, description: destination.seo.description },
+      {
+        "@type": "TouristDestination",
+        "@id": id,
+        name: destination.name,
+        url,
+        description: destination.seo.description,
+        ...(photos && { image: photos.image.slice(0, 4).map((p) => ({ "@id": p["@id"] })) }),
+      },
+      ...(photos ? [photos] : []),
     ],
   };
 }

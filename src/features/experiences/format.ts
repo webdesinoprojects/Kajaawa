@@ -17,4 +17,5 @@ export const formatMonthYear = (iso: string) => (iso ? monthYear.format(new Date
 export const savingPercent = (price: number, compareAt?: number) =>
   price > 0 && compareAt && compareAt > price ? Math.floor(((compareAt - price) / compareAt) * 100) : 0;
 
-export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** "1 rating", "11,479 ratings" (Indian commas: "1,23,456"). */
+export const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;

@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Double-Decker-5-kaga.jpg"
   },
   "title": "Meghalaya Adventure Honeymoon Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["honeymoon", "adventure"],
+  "card": {
+    "image": "/media/home/Double-Decker-5-kaga.jpg",
+    "route": "Shillong(1N) Cherrapunji(1N) Shnongpdeng(1N) +1 More",
+    "rating": {
+      "count": 18,
+      "average": 4.8
+    },
+    "summary": "You will have one of the the best time of your life by booking this Meghalaya Travel Package. At the start of this tour, you will visit the beautiful Umiam Lake and explore the amazing culture of Shillong and its people. Visit the Romantic view of Shillong, Mawlynnong and Dawki. Enjoy boating on the crystal clear Umngot River and spend your lovely time admiring the beauty of its beauty. Have many adventurous activities with your loved one at the riverside of Shnongpdeng.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "5 Days / 4 Nights"

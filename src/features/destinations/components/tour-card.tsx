@@ -12,8 +12,8 @@ import { useRef, useState } from "react";
 import { BlurImage as Image } from "@/ui/blur-image";
 import type { DestinationListing } from "@/content/destinations/schema";
 import { formatInr, savingPercent } from "@/features/experiences/format";
-import { EnquireLink } from "@/features/tours/components/enquire-link";
 import { ArrowLeftIcon, ArrowRightIcon, ClockIcon, StarIcon } from "@/ui/icons";
+import { PhotoDots } from "./photo-dots";
 
 type Props = {
   listing: DestinationListing;
@@ -83,18 +83,7 @@ export function TourCard({ listing, gallery = false, rowOnPhone = false, sizes =
         {photos.length > 1 ? (
           <>
             <span className={`absolute inset-x-0 z-20 flex items-center justify-center gap-1.5 ${row ? "bottom-2 sm:bottom-5" : "bottom-5"}`}>
-              {photos.map((p, i) => (
-                <button
-                  key={p.src}
-                  type="button"
-                  aria-label={`Photo ${i + 1} of ${photos.length}`}
-                  aria-pressed={i === index}
-                  onClick={() => go(i)}
-                  className="grid size-4 cursor-pointer place-items-center"
-                >
-                  <span className={`block rounded-full bg-fog transition-all duration-300 ${i === index ? "h-1.5 w-4" : "size-1.5 opacity-60"}`} />
-                </button>
-              ))}
+              <PhotoDots count={photos.length} index={index} onGo={go} />
             </span>
             <span className="pointer-events-none absolute inset-x-3 top-1/2 z-20 hidden -translate-y-1/2 justify-between opacity-0 transition-opacity duration-300 group-hover/card:opacity-100 md:flex">
               <button type="button" aria-label="Previous photo" onClick={() => go(index - 1)} className="pointer-events-auto grid size-9 cursor-pointer place-items-center rounded-full bg-fog/90 text-ink backdrop-blur transition-colors hover:bg-fog">
@@ -126,17 +115,11 @@ export function TourCard({ listing, gallery = false, rowOnPhone = false, sizes =
               <span className="flex items-center gap-1 text-[0.8rem]">
                 <StarIcon className="shrink-0 text-mandarin" />
                 <span className="font-semibold tabular-nums">{listing.rating.average.toFixed(1)}</span>
-                <span className="text-moss tabular-nums">({listing.rating.count})</span>
+                <span className="text-moss tabular-nums">({listing.rating.count.toLocaleString("en-IN")})</span>
               </span>
             ) : null}
             {price.from <= 0 ? (
-              <>
-                <span className="font-display text-[0.98rem] font-semibold">Price on request</span>
-                <EnquireLink title={listing.title} className="relative z-20 self-start inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-mandarin px-4 py-2 font-display text-[0.9rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px">
-                  Send query
-                  <ArrowRightIcon />
-                </EnquireLink>
-              </>
+              <span className="font-display text-[0.98rem] font-semibold">Price on request</span>
             ) : (
             <span className="flex flex-col">
               <span className="text-[0.72rem] text-moss">
@@ -175,17 +158,11 @@ export function TourCard({ listing, gallery = false, rowOnPhone = false, sizes =
             <span className="flex items-center gap-1 text-[0.9rem]">
               <StarIcon className="text-mandarin" />
               <span className="font-semibold tabular-nums">{listing.rating.average.toFixed(1)}</span>
-              <span className="text-moss tabular-nums">({listing.rating.count})</span>
+              <span className="text-moss tabular-nums">({listing.rating.count.toLocaleString("en-IN")})</span>
             </span>
           ) : null}
           {price.from <= 0 ? (
-            <>
-              <span className="font-display text-[1.05rem] font-semibold">Price on request</span>
-              <EnquireLink title={listing.title} className="relative z-20 mt-1 w-full inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-mandarin px-4 py-2 font-display text-[0.9rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px">
-                Send query
-                <ArrowRightIcon />
-              </EnquireLink>
-            </>
+            <span className="font-display text-[1.05rem] font-semibold">Price on request</span>
           ) : (
           <span className="flex flex-col items-start">
             {price.compareAt && saving ? <s className="font-mono text-[0.78rem] text-moss tabular-nums">{formatInr(price.compareAt)}</s> : <span aria-hidden="true" className="font-mono text-[0.78rem]">&nbsp;</span>}

@@ -11,6 +11,8 @@ import { PageHero, pageStructuredData, PROSE, WIDE } from "@/features/pages/comp
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { RippleTile } from "@/features/tours/components/tour-card";
 import { JsonLd } from "@/ui/json-ld";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { sharePhoto } from "@/features/media/server/photo-text";
 
 export async function generateMetadata(): Promise<Metadata> {
   const index = await getBlogIndex();
@@ -25,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: siteConfig.name,
       title: index.seo.title,
       description: index.seo.description,
-      ...(index.hero && { images: [{ url: index.hero.src }] }),
+      ...(index.hero && { images: [await sharePhoto(index.hero.src, index.hero.alt)] }),
       locale: "en_US",
     },
   };
@@ -37,6 +39,7 @@ export default async function BlogRoute() {
   if (!index) notFound();
 
   return (
+    <PhotoTextScope data={[index, posts]}>
     <SiteShell section="/blog/">
       <PageHero title={index.title} crumb={index.title} heroImage={index.hero?.src ?? null} bookingBox={false} />
 
@@ -81,5 +84,6 @@ export default async function BlogRoute() {
 
       <JsonLd data={await pageStructuredData({ path: "/blog/", title: index.title, fallbackTitle: index.seo.title, faqs: [] })} />
     </SiteShell>
+    </PhotoTextScope>
   );
 }

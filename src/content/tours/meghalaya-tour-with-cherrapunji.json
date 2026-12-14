@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Shillong-Golf-Course-1-kaga.jpg"
   },
   "title": "6 Days Meghalaya Tour with Cherrapunji",
+  "destinations": ["meghalaya"],
+  "themes": ["waterfalls", "family"],
+  "card": {
+    "image": "/media/tours/Shillong-Golf-Course-1-kaga.jpg",
+    "route": "Shillong (3N) Cherrapunjee (2N)",
+    "rating": {
+      "count": 20,
+      "average": 4.9
+    },
+    "summary": "Root bridges, cozy rainforests for unique species, and pitch black tunnels may all be found in Meghalaya, which is surrounded by green mountains, clean rivers, and breathtaking scenery. Meghalaya is a representation of culture that is both natural and gifted.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "6 Days / 5 Nights"

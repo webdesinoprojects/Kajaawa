@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/meghalaya-mountains-3-kaga.jpg"
   },
   "title": "Shillong Tour Package From Guwahati",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/tours/meghalaya-mountains-3-kaga.jpg",
+    "route": "Shillong (1N) Shnongpdeng (1N) Cherrapunji (1N)",
+    "rating": {
+      "count": 204,
+      "average": 4.6
+    },
+    "summary": "Discover the charm of Meghalaya with this exciting 4-Day Shillong Tour Package from Guwahati. Explore the best of Shillong's beauty by witnessing some of the most famous attractions like Umiam Lake, Elephant Falls and the clean village of Mawlynnong while conveniently travelling from Guwahati. This tour package let's the travellers enjoy and experience the best of Shillong with family, friends or loved ones.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": null,
   "gallery": [
     {

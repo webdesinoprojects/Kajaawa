@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
   },
   "title": "Majestic Kaziranga and Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["family"],
+  "card": {
+    "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg",
+    "route": "Guwahati(1N) Kaziranga(2N) Shillong(1N) +2 More",
+    "rating": {
+      "count": 98,
+      "average": 4.9
+    },
+    "summary": "Explore Elephant Safari and Jeep Safari in the famous Kaziranga National Park of Assam and head for an experiential tour to Shillong. witness the wettest landscapes and gorgeous waterfalls of Cherrapunji. Also, go for a village tour in Mawlynnong, which is the cleanest village in Asia followed by Dawki River and camping ovenight.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "7 Days / 6 Nights"

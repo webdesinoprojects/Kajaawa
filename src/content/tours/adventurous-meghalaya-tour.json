@@ -7,6 +7,18 @@
     "ogImage": "/media/tours/Umiam-lake-2-kaga.jpg"
   },
   "title": "Adventurous Meghalaya Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["adventure"],
+  "card": {
+    "image": "/media/tours/Umiam-lake-2-kaga.jpg",
+    "route": "Shillong(2N) Cherrapunji(2N) Shnongpdeng(1N)",
+    "rating": {
+      "count": 233,
+      "average": 4.5
+    },
+    "summary": "This 6-day Meghalaya Adventure Tour is great for resting and refreshing amid Meghalaya's natural splendour. This journey will take you to several lovely places in Meghalaya and Shillong, including a visit to Nehru Park in Barapani and a sightseeing tour of the stunning man-made Umiam Lake. You'll be seeing Cherrapunji, the world's wettest area, with its incredible waterfalls and caverns. Trek to visit the enigmatic Double Decker Root Bridge, which is around 3500 steps long and passes through lush foliage. Witness the Indo-Bangladesh border and take a boat ride on the pristine Umngot River. Enjoy camping beside the Shnongpdeng River and participating in a variety of adventure activities.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Camping"]
+  },
   "duration": {
     "label": "Duration",
     "value": "6 Days / 5 Nights"

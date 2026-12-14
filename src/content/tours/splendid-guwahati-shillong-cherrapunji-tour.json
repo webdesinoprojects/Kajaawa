@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
   },
   "title": "Splendid Guwahati Shillong Cherrapunji Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["waterfalls", "family"],
+  "card": {
+    "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg",
+    "route": "Guwahati(1N) Shillong(1N) Cherrapunji(1N) +1 More",
+    "rating": {
+      "count": 143,
+      "average": 4.5
+    },
+    "summary": "The northeast region of India, seven sisters of the country is considered to be the most gorgeous and endearing place across the globe. In addition to having region-specific beauties like the only floating national park in the world, and the wettest place on land, Northeast India is also known for having the cleanest hamlet in Asia among many other great. This tour visit will take you around some of the most intriguing places around Assam. You will also get to visit the wettest place on and-Cherrapunji and also get to see the beauty of the cleanest village on the Asian continent- Mawlynnong village.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "5 Days / 4 Nights"

@@ -47,7 +47,7 @@ function PhotoView({ node, updateAttributes, deleteNode, selected, editor }: Nod
       </div>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         {field("caption", caption, "Caption (shown under the photo)")}
-        {field("alt", alt, "Description for screen readers")}
+        {field("alt", alt, "Description (empty = the Gallery's)")}
       </div>
     </NodeViewWrapper>
   );

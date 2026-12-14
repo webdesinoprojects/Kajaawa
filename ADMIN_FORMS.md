@@ -2,7 +2,11 @@
 
 This file explains why the destination edit form in the admin panel confused the client, the decisions we made, everything that has been changed, and what is still open.
 
-Started 2026-12-12. Last updated 2026-12-12. Branch: `feature/admin-and-experiences`.
+Started 2026-12-12. Last updated 2026-12-15. Branch: `feature/admin-and-experiences`.
+
+**Read this first (2026-12-14):** a lot changed on 14 Dec. Tours and experiences now say for themselves which destinations they belong to, the destination's extra pages (Tours, Things to do) got their own editable content, and the star rating is one typed number everywhere. The new work is in **section 9**, and **section 10** is what's next. Older parts that no longer match are marked *"Replaced on 2026-12-14"*.
+
+**Then (2026-12-15):** the destination's **Attractions page** got the same treatment, in five phases: its own content, one theme list per attraction, rows chosen by label, attraction pages following the Attractions page, and editable row titles. That work is in **section 11**; parts it replaced are marked *"Replaced on 2026-12-15"*.
 
 ---
 
@@ -122,6 +126,41 @@ Under "Cab routes in Meghalaya", the Cabs page has four blocks (outstation route
 | 29 | Home page intro | **Three boxes** instead of one where the paragraph's position mattered |
 | 30 | Taxi pages' Cabs search form | **Editable on the page**, saved with the page (was fixed in the code) |
 
+**Decisions of 2026-12-14** (what was built is in section 9):
+
+| # | Question | Decision |
+|---|---|---|
+| 31 | Where the star number comes from | **The typed rating, everywhere**: tour and experience pages, cards, destination numbers, and what Google gets. Review lists are testimonials only; their stars never change the number. (Replaces decisions 13 and 27, and the "kept on purpose" Google rule in the tour form section.) |
+| 32 | A destination's big rating number | Count-weighted average of the typed ratings of its **tours and experiences** |
+| 33 | Destination Tours and Things to do pages | Each gets **its own version** of title, line under the title, intro, reviews, travel info, guides, FAQs, nearby, Why choose us, links, section titles and Google text. **Empty = the main page's.** |
+| 34 | Nearby destination card on a sub-page | A card for `/destinations/<other>/` opens that destination's **same page** (Tours → its Tours page, Things to do → its Things to do page) |
+| 35 | Travel guide cards | Stay typed by hand, **not linked to blog posts**; shown in the main page's one-at-a-time box on every page |
+| 36 | Tour and experience themes | **One shared list** (Admin → Themes), used by tours and experiences; themes can be added from inside a tour's or experience's editor |
+| 37 | Who decides where a tour shows | **The tour (or experience) itself** ticks its destinations; the destination only **arranges the order** |
+| 38 | Order of a destination's lists | Arranged per destination; an item not arranged yet goes to the **top** |
+| 39 | A theme in use is deleted | Allowed: it comes off every tour and experience |
+| 40 | A ticked destination is deleted | Its tick comes off **quietly** on the next save (unpublished destinations keep their ticks) |
+| 41 | "Recommended … tours" row | Follows a **label** chosen per destination (Recommended); **hidden** when nothing carries it |
+| 42 | Things to do page cover photo | **Removed** (the page never showed it) |
+| 43 | "Top … experiences" and "Recommended things to do" rows | Follow labels (**Top rated** and **Recommended**); hidden when empty. "Top … experiences" works the same on the Tours, Things to do and Attractions pages. |
+| 44 | Which page an item shows on | A **Show on** choice on every tour and experience: **Tours page / Things to do page / Both**. A new tour starts on Tours page, a new experience on Things to do page. |
+| 45 | "Popular … tours" / "Top tours" row | Every **tour and experience** of the destination with the chosen label (Popular), **whatever Show on says** |
+| 46 | Numbers under the photos on the Things to do page | Worked out from **its things to do**, not the tours |
+| 47 | Admin edits that existed only in the test database | **Copied into the JSON files** (destination, experiences, tours incl. the 87 typed ratings) |
+
+**Decisions of 2026-12-15** (what was built is in section 11):
+
+| # | Question | Decision |
+|---|---|---|
+| 48 | The Attractions page tab | **Same treatment as the Tours and Things to do pages**: its own title, line under the title, intro, reviews, info, guides, FAQs, callback, nearby, Why choose us, links, section titles and Google text. **Empty = the main page's.** The old cover photo (never shown) is removed. |
+| 49 | Attraction filter chips | Stay the **destination's own list** (place types: Waterfalls, Living root bridges…), not Admin → Themes. The unused shared **"Themes" box on each attraction is removed.** |
+| 50 | "Top attractions" row on the Tours and Things to do pages | Follows a **label**, with **its own dropdown on each of the two tabs** (both start as Popular); hidden when none. Separate from the main page's "Places to visit". |
+| 51 | "More … tours" row on the Attractions page | Follows a **label** (starts as Recommended): the Tours page's tours with it, in that page's order; hidden when none. (Was every longer tour not in Popular: 66 for Meghalaya.) |
+| 52 | Each attraction's own page | Its FAQs, callback box, nearby cards and Why choose us come from the **Attractions page's** content (else the main page's). |
+| 53 | Row titles on the Attractions page and attraction pages | **Editable**, the standard title shown greyed. "Tours and experiences that visit …" stays automatic (it names each attraction). |
+| 54 | Itinerary cards | Each itinerary can **link to a blog post** ("Read full itinerary →"); none picked, or a post that isn't published: no button. |
+| 55 | Adults and children in the experience booking form | **The same boxes as the tour form**; per-person prices are marked Adult or Child in the experience form. |
+
 ---
 
 ## 4. Status
@@ -142,8 +181,19 @@ Under "Cab routes in Meghalaya", the Cabs page has four blocks (outstation route
 | L | Cab types set once on the cab; filter chips built from them (phase 2) | Done |
 | M | Cab page form says where the cab shows; warnings when it can't show anywhere (phase 3) | Done |
 | N | Remove the old stored cab list and cab themes (phase 4) | Not started |
+| O | One typed rating everywhere, incl. Google; "ratings" wording; commas in counts (9.A) | Done 2026-12-14 |
+| P | Tours page: its own title, intro, reviews, info, guides, FAQs, nearby, reasons, links, Google text (9.B) | Done 2026-12-14 |
+| Q | Admin → Themes, one shared list (9.C) | Done 2026-12-14 |
+| R | Tours and experiences tick their destinations; destinations only arrange, by drag and drop (9.D) | Done 2026-12-14 |
+| S | Rows chosen by label: Recommended tours, Top experiences, Recommended things to do (9.E) | Done 2026-12-14 |
+| T | Things to do page: its own content like the Tours page; numbers from its things to do (9.F) | Done 2026-12-14 |
+| U | Show on: Tours page / Things to do page / Both; Popular row includes experiences (9.G) | Done 2026-12-14 |
+| V | Test-database-only edits copied into the JSON files (9.H) | Done 2026-12-14 |
+| W | Attractions page: the same treatment, five phases (11.A–E) | Done 2026-12-15 |
+| X | Itinerary cards link to a blog post (11.F) | Done 2026-12-15 |
+| Y | Experience price options: "Price for" Adult / Child, for the booking form (11.F) | Done 2026-12-15 |
 
-Everything passes the type check and lint. The **website pages** have been checked in the browser. The **admin form** changes have **not** been checked in the browser yet, because the admin needs a login.
+Everything passes the type check and lint. The **website pages** have been checked in the browser. Since 2026-12-14 there is a **test admin login**, and the Show on / label rows were tested with it (9.I); most of the other admin forms still need a look while logged in (section 10).
 
 ---
 
@@ -183,11 +233,13 @@ The destination form has tabs along the top:
 
 "Filled in automatically" cards have no fields: they keep their place in the list, say where the part is really edited, and show a count.
 
+*Replaced on 2026-12-14: the Tours page and Things to do page tabs now have many more sections, see 9.B and 9.F.*
+
 **Tours page:** 1 Filters (tour themes) · 2 Tours on this page (picker, see H) · 3 Box between the tours
 
 **Things to do page:** 1 Intro, cover and FAQs · 2 Filters (things to do themes) · 3 Things to do on this page (picker, see H)
 
-**Attractions page:** 1 Intro, cover and FAQs · 2 Filters (attraction themes) · 3 Attractions · 4 Itineraries
+**Attractions page:** 1 Intro, cover and FAQs · 2 Filters (attraction themes) · 3 Attractions · 4 Itineraries *(Replaced on 2026-12-15: see 11.A.)*
 
 **Cabs page:** 1 Filters (read-only note: the chips are the cab types, see L) · 2 Cab cards (read-only list, filled in automatically, see K)
 
@@ -246,7 +298,9 @@ What the Meghalaya Cabs page shows now (checked in the browser):
 
 ### H. The destination picks tours and things to do
 
-**What the destination stores now:** for each picked tour only its address, **Popular** and its **tour themes**; for each thing to do only what it is (experience or tour), its address and its **things to do themes**. The list order is the card order. The 13 made-up tour cards (and their typed titles, prices, photos and ratings) are gone.
+*Replaced on 2026-12-14 by 9.D: the destination no longer picks anything. Each tour and experience ticks its destinations, themes come from Admin → Themes, and the destination only arranges the order. Kept below as history.*
+
+**What the destination stored then:** for each picked tour only its address, **Popular** and its **tour themes**; for each thing to do only what it is (experience or tour), its address and its **things to do themes**. The list order is the card order. The 13 made-up tour cards (and their typed titles, prices, photos and ratings) are gone.
 
 **What the card shows is read from the tour or experience itself** each time the page is built:
 
@@ -293,6 +347,7 @@ These are **sample values**, for showing the client how the page will look. The 
 - **Things to do themes**, the same way: Dawki/Shnongpdeng/water sports → On the water; sightseeing/day trips/Laitlum/paragliding/zip lining/bungee → Sunrise & views; Mawlynnong/village → Village life; Shillong After Dark → After dark + Food & culture.
 - **Ratings** on the 87 picked tours (rating box in the Tours section): 4.5 to 4.9 stars, 18 to 240 ratings each. The destination now shows "4.7 from 10,973 reviews".
 - The ratings are only in the **test database**: the tour content files don't have a card section, so they won't come with the content import. Popular and themes are also in `meghalaya.json`.
+- *Updated 2026-12-14:* the ratings are now in the tour files too (each file carries its own card, 9.H), and themes live on each tour (9.C, 9.D).
 
 ### J. Cab cards read everything from the cab (Cab pages and Cab fares)
 
@@ -395,28 +450,39 @@ These are **sample values**, for showing the client how the page will look. The 
 
 Each destination page only reads **its own** record (`/destinations/meghalaya/` loads Meghalaya), so nothing is mixed between destinations.
 
+*Rewritten 2026-12-14 to match today.* "Ticks the destination" means the tour or experience has the destination ticked in its own editor (Settings → Where this shows). Drafts never show.
+
 | Part of the page | Where it comes from |
 |---|---|
-| **Ways to explore** (4 big links) | Links to this destination's own Tours, Things to do, Attractions and Cabs pages. Numbers: picked tours, picked things to do, attractions, cabs shown. Photos: big photo 1, the first thing to do's photo, the first attraction's cover, the first cab's top photo. A link with nothing in it is hidden (except Tours). |
-| **Top tours** | Picked tours ticked **Popular**, in list order. Hidden if none. |
-| **Places to visit** | Every attraction, in the form's order. Hidden if none. |
-| **Things to do** | The things-to-do picks, in list order, numbered 01, 02… Hidden if none. |
+| **Ways to explore** (4 big links) | Links to this destination's own Tours, Things to do, Attractions and Cabs pages. Numbers: items on the Tours page, items on the Things to do page, attractions, cabs shown. A link with nothing in it is hidden (except Tours). |
+| **Top tours** (main page) and **Popular … tours** (Tours, Things to do and Attractions pages) | Every tour **and experience** that ticks the destination and carries the label chosen in Main page tab → Top tours (Popular), **whatever its Show on**. Tours page order first, then the Things to do order. Hidden if none. |
+| **Tours page list** ("… tour packages") | Every tour and experience that ticks the destination with **Show on = Tours page or Both**, in the order arranged in the destination admin; new ones first. Filter chips: the themes (Admin → Themes) those items use. |
+| **Things to do page list** and the main page's **Things to do** numbered rows | Every tour and experience with **Show on = Things to do page or Both**, in the Things to do order. On the main page only those with the label chosen there (Recommended). |
+| **Top … experiences** (Tours, Things to do and Attractions pages) | The items on the Things to do page with the label chosen in Things to do page tab → Top experiences (**Top rated**). Hidden if none. |
+| **Recommended … tours** (Tours page) | The items on the **Tours page** with the label chosen in Tours page tab → Recommended tours (**Recommended**). Hidden if none. |
+| **Recommended things to do** (Things to do page) | The items on the **Things to do page** with the label chosen in Things to do page tab → Recommended things to do (**Recommended**). Hidden if none. |
+| **Places to visit** (main page) | The attractions with the label chosen there (Popular). |
+| **Top attractions** (Tours and Things to do pages) | The attractions with the label chosen **on that page's tab** (Tours page tab / Things to do page tab → Top attractions; both start as Popular), in the Attractions tab's order. Hidden if none (11.C). |
+| **More … tours** (Attractions page) | The items on the **Tours page** with the label chosen in Attractions page tab → More tours (**Recommended**). Hidden if none (11.C). |
 | **Cabs row** and **Cabs page cards** | Every published cab page whose trip touches the destination's places (K). Title and photo from the cab page, price from Cab fares (or the cab page's starting price), filter chips from the cab types (L). Hidden if none. |
 | **Cabs page: the four blocks** (routes, sightseeing packages, airport transfers, hourly rentals) | Straight from Cab fares, only the parts that touch the destination's places (G). |
-| **Rating at the top and in Reviews** | Added up from the ratings on the picked tours (decision 13, waiting for the client). Hidden when no tour is rated. |
+| **Numbers under the photos** | Main, Tours, Attractions and Cabs pages: the destination's tours (count, length, lowest price) and the rating of its tours and experiences. Things to do page: all four from its own things to do (9.F). |
+| **Big rating in the Reviews band** | The count-weighted average of the typed ratings of the destination's tours and experiences, on every page. Hidden when nothing is rated. |
 
-On the main page, Top tours, Places to visit and Things to do show no filter chips; the filters are on the Tours, Things to do and Attractions pages.
+On the main page, Top tours, Places to visit and Things to do show no filter chips; the filters are on the Tours, Things to do and Attractions pages. The row titles on the Tours and Things to do pages ("Popular Meghalaya tours", "Top attractions in Meghalaya"…) are fixed in the code for now; the Attractions page's can be typed (11.E).
 
 ---
 
 ## 7. Still open
 
+*The full, current list of what's next is in **section 10**. The items below are from 2026-12-12; the ones still open are repeated there.*
+
 **Destination form**
 1. **Phase 4, clean-up:** remove the old stored cab list (`cabs`, now only used for the card order) and the typed cab themes (`cabThemes`) from the destination data, `meghalaya.json`, the test database, the import script and the save check.
 2. **Decision, cab card order:** by type, then cheapest first? Or the order of the Cab pages list? Today: the old saved order, new cabs A–Z after it.
 3. **Decision, hiding a cab:** should a destination be able to hide one matching cab (e.g. keep Kaziranga → Shillong off Meghalaya), or always show every match?
-4. **Ratings (decisions 13 and 27):** waiting for the client. Built for now: one typed rating per tour, on its cards and its page. The other option discussed: stars only from real reviews (only 1 tour has reviews today).
-5. **Check the admin forms in the browser** (needs a login): the destination form, the cab page form (tabs, "Top of the page" with the Cabs search form, "Destination card" with "Shows on"), the taxi package form, the experience form, the tour form (both tabs, packages with hotels), the route form's no-cab-page note, the page form (tabs, taxi search form fields, guide note, heading outline), the blog form and the home page form (intro boxes, banner note).
+4. **Ratings (decisions 13 and 27):** waiting for the client. Built for now: one typed rating per tour, on its cards and its page. The other option discussed: stars only from real reviews (only 1 tour has reviews today). *Since 2026-12-14 (decision 31) the typed rating also goes to Google; the client should still confirm.*
+5. **Check the admin forms in the browser** (needed a login; a test login exists since 2026-12-14, see section 10): the destination form, the cab page form (tabs, "Top of the page" with the Cabs search form, "Destination card" with "Shows on"), the taxi package form, the experience form, the tour form (both tabs, packages with hotels), the route form's no-cab-page note, the page form (tabs, taxi search form fields, guide note, heading outline), the blog form and the home page form (intro boxes, banner note).
 6. **Sample values** (section 5.I) should be replaced by the client: which tours are Popular, their themes, their ratings.
 7. **The demo tour** "Custom Meghalaya Package (Demo)" exists only in the test database; it was left out of Meghalaya's picks.
 
@@ -534,6 +600,7 @@ Type check and lint pass; not checked in the browser (needs a login).
 **The page:** the icon row shows the duration, the card's icons, then "Book with a 30% advance" ("Planned by local experts" is gone); the rating at the top is the typed one (e.g. Enthralling Assam Meghalaya Tour: "4.5 · 42 reviews"); each package shows its own hotels. The icon list of experiences gained Breakfast, Camping, Sightseeing, Activities and a tick, so experiences can use them too.
 
 **Kept on purpose:** the star rating sent to Google (structured data) still comes only from real reviews, since typed numbers sent to Google can count as fake reviews.
+*Replaced on 2026-12-14 (decision 31): Google now gets the typed rating too, so every place shows the same number; the reviews on the page still go to Google as reviews.*
 
 **Removed (unused since 10 Dec):** `tour-sections.tsx`, and the old page parts in `tour-details.tsx` (only the suggested tours rail is left).
 
@@ -597,3 +664,256 @@ Only the forms changed; no data. Files: `src/features/pages/components/editor/pa
 Files: `src/content/pages/schema.ts` (`bookingBox`), `src/features/pages/components/page-view.tsx`, `src/features/pages/server/pages.service.ts` (the form starts from the fixed setting), `src/features/pages/components/editor/page-edit-screen.tsx`, `page-editor.tsx`, `page-blocks.tsx`, `src/features/admin-shell/components/block-editor.tsx` (outline). Type check and lint pass; the 4 taxi pages, `/meghalaya-tourism/`, `/about-us/` and `/blog/` load with no errors. Not checked: the forms themselves (need a login).
 
 **Overall progress (2026-12-12):** destination form nearly done (phase 4, two decisions, ratings and the browser check left); taxi package, cab page, experience, tour, company & legal, blog, home page and Pages forms done; shared form frame done. Left: the Pages decisions (taxi car prices, page cards, the two place pages), the logged-in browser check of every form, and the client's answer on ratings.
+
+---
+
+## 9. What changed on 2026-12-14
+
+The decisions behind each part are 31–47 in section 3. Every part was built in small phases; after each one the type check and lint passed, the content import's dry run accepted the files, and Meghalaya's pages were compared before and after.
+
+### A. One star rating everywhere
+
+- **The typed rating is the only star number** (decision 31): tours have it on their card (Top of the page → star rating), experiences in Rating & reviews. It shows on the page, on the cards, in the destination's numbers, and **Google now gets it too** (it used to get an average worked out from the reviews list, e.g. a page showing "4.8 · 89" while Google got a different number).
+- **Review lists are testimonials:** their stars never change the number. The 5★/4★/3★ bars on experience pages were removed (they counted only the few reviews in the list, e.g. "4 reviews" next to "126").
+- **"126 reviews" → "126 ratings"** on cards, heroes and review sections, so 5 review cards under "126 ratings" don't look wrong.
+- **Destination big number** (decision 32): the count-weighted average of the typed ratings of its tours **and** experiences, e.g. Meghalaya "4.7 · 11,479 ratings across our Meghalaya tours and experiences".
+- **Counts have commas**, Indian style: "11,479", "1,23,456".
+
+### B. The destination's Tours page has its own content
+
+Destination form → **Tours page** tab, top to bottom (decision 33). Every part left empty shows the main page's version, so nothing changed until someone fills something in.
+
+| # | Section | What's in it |
+|---|---|---|
+| 1 | Top of the page | Big title (empty = the destination's name), line under the title (empty = the main tagline), text under the photos |
+| 2 | Filters | Note only: the chips are the themes the tours on the page use (9.C) |
+| 3 | Tours on this page | Arrange only, by drag and drop (9.D) |
+| 4 | Box between the tours | As before |
+| 5 | Reviews | Section title, review cards |
+| 6 | Important information | Section title, its own Best time / How to reach / Weather |
+| 7 | Travel guides | Section title, guide cards |
+| 8 | Recommended tours | Label dropdown (9.E) |
+| 9 | Questions (FAQs) | Section title, questions, callback box |
+| 10 | Explore tours nearby | Section title, destination cards |
+| 11 | Why choose us | Section title ("Planned by people who live here"), reasons |
+| 12 | Explore links | Section title ("More from Meghalaya"), link blocks |
+| 13 | Search engines | Google title (empty = "Meghalaya Tour Packages") and description |
+
+- **Travel guide design:** the Tours page now uses the main page's dark one-at-a-time box instead of a row of small cards. The guide cards are **not linked to blog posts** (decision 35).
+- **Nearby cards** use the main page's design. A card for `/destinations/kaziranga/` opens Kaziranga's **Tours page** (decision 34); any other link opens as typed.
+- **Meghalaya's Tours page nearby cards** were filled with the old tour-package pages: Kaziranga → `/kaziranga-tour-packages/`, Assam → `/assam-tour-packages/`, Guwahati → `/guwahati-tour-packages/`, Arunachal Pradesh → `/arunachal-pradesh-tour-packages/`, Tawang → `/tawang-tour-packages/` (the main page's cards all pointed to `/tours/`).
+
+### C. Admin → Themes: one shared list
+
+- New page **Admin → Themes** (admins only, in the menu under Labels), built like Labels: add, rename, remove, reorder, with a history (decision 36).
+- **Starting list:** Meghalaya's 13 old themes with the same ids: Waterfalls, Trekking, Honeymoon, Family, Adventure, Camping, Culture & food, Walks & treks, On the water, Sunrise & views, Village life, Food & culture, After dark. Two pairs are near-duplicates, left for the client to merge (section 10).
+- **Add a theme from a tour or experience:** the theme box in "Where this shows" has **New theme + Add theme**; it is saved to the list at once and ticked. Anyone who can edit tours or experiences can do this. A name that already exists (any capitals) is ticked instead of added twice.
+- **Renaming** a theme changes it everywhere. **Deleting** one takes it off every tour and experience and its chip from every destination (decision 39).
+- **Attractions** keep their own themes inside each destination; their old "Tour themes" box now uses the shared list (not shown on the website yet). *Replaced on 2026-12-15: that box is removed (11.B).*
+
+### D. Tours and experiences choose their destinations
+
+The biggest change (decisions 37, 38, 40): instead of each destination picking tours by hand, **each tour and experience says where it belongs**, once.
+
+**Tour form and experience form → Settings → "Where this tour shows" / "Where this experience shows":**
+- **Destinations:** tick boxes (draft destinations marked).
+- **Show on the destination's:** Tours page / Things to do page / Both (9.G).
+- **Themes:** tick boxes from Admin → Themes, plus Add theme.
+- **Labels:** Popular, Recommended, New, Top rated… (moved here; in the experience form they used to be in Top of the page).
+
+**Destination form → Tours page tab → "Tours on this page", and Things to do page tab → "Things to do on this page":**
+- **Arrange only.** Adding or removing happens in the tour or experience (tick or untick the destination). Each row has an **Edit ↗** link.
+- **Drag and drop:** hold the **⠿** handle and drop the row anywhere; the page scrolls when dragging near the top or bottom edge; Esc cancels. The ⤒ ↑ ↓ ⤓ buttons stay (also the keyboard way). Save keeps the order.
+- **New items go to the top** (newest first), marked **"New, not arranged yet"**, until the list is arranged and saved. A **Keep this order** button arranges them where they are.
+- Rows are marked "experience" / "tour", "also on the other page" (Show on = Both) and "draft, not shown until published".
+- With nothing ticked: a note says where to tick the destination.
+- **Filters** cards are notes now: the chips are the shared themes the listed items use, in Admin → Themes order; a theme shows once an item uses it.
+
+**Saving a tour or experience:** a ticked destination that no longer exists, or a deleted theme, comes off quietly (unpublished destinations keep their ticks).
+
+**Admin → Destinations list:** the tour count is the published tours that tick each destination.
+
+**Removed:** the destination's own hand-picked lists (`tours`, `things`), its own tour and things-to-do theme lists (`categories`, `experienceThemes`), the old picker with "Add tours / Add all suggested", and the save check on picked tours. Meghalaya's 87 picked tours and 15 things to do were moved first: each tour and experience got "Meghalaya" and its themes, and Meghalaya keeps its order (`tourOrder`, `thingOrder`).
+
+### E. Rows chosen by label
+
+| Row | Where | Label (dropdown in the destination form) | Starts as |
+|---|---|---|---|
+| Top tours / Popular … tours | Main, Tours, Things to do, Attractions pages | Main page tab → Top tours | Popular |
+| Recommended … tours | Tours page | Tours page tab → Recommended tours | Recommended |
+| Top … experiences | Tours, Things to do, Attractions pages | Things to do page tab → Top experiences | Top rated |
+| Recommended things to do | Things to do page | Things to do page tab → Recommended things to do | Recommended |
+
+- A row with nothing carrying its label is **hidden**. A deleted label falls back to Popular.
+- Each card shows how many items carry the label now ("12 of 87 now").
+- A label is shared: a tour labelled Recommended is recommended on every destination it ticks. For a different choice on one destination, make a label of its own on Admin → Labels.
+- Before: Recommended tours were the 6 highest rated; Top experiences were the 6 highest rated (or, on the Tours page, every thing to do); Recommended things to do were the whole list in reverse. The tick-box list for Recommended tours (built first that day) was replaced by the label.
+- "See all" on the Tours page's Top experiences row now opens the Things to do page.
+
+### F. The Things to do page has its own content
+
+Destination form → **Things to do page** tab, built from the same shared cards as the Tours page tab:
+
+Top of the page (title, empty = "Things to do in Meghalaya"; line under it; intro) · Filters (note) · Things to do on this page (drag and drop) · Top experiences (label) · Reviews · Important information · Travel guides · Recommended things to do (label) · Questions (FAQs) · Explore nearby things to do · Why choose us · Explore links · Search engines.
+
+- Meghalaya's own intro (3 paragraphs), 5 FAQs and callback box were moved into it (from the old `thingsToDo`), checked equal before the old field was removed.
+- **Cover photo removed** (decision 42): the page never showed it.
+- **Nearby cards** for `/destinations/<other>/` open that destination's **Things to do page**.
+- **Travel guides** in the main page's box, like the Tours page.
+- Google: empty title = "Things to Do in Meghalaya"; empty description = its first intro paragraph, else the main page's.
+- **Numbers under the photos** (decision 46) now describe its things to do: Meghalaya **15 things to do**, **4.7 from 2,533 ratings**, **1–3 days** ("from a few hours to a few days"), **₹400 per person** (was 87 tours, 11,479 ratings, 1–13 days). The Reviews band further down keeps the destination's number (11,479).
+
+### G. Show on: Tours page, Things to do page, or Both
+
+- Every tour and experience has **Show on the destination's: Tours page / Things to do page / Both** (decision 44). It applies to every destination it ticks.
+- A **new tour** starts on Tours page, a **new experience** on Things to do page. The old automatic rule (one-day tours also on Things to do) is gone.
+- **Popular … tours / Top tours** take every tour and experience with the label, **whatever Show on says** (decision 45). So labelling an experience Popular puts it in that row.
+- **Today's data:** the 12 one-day Meghalaya tours that were on Things to do are set to **Both** (Bungee Jumping, Cliff Jumping, Enchanting Shillong Day Trip, Kayaking, Paragliding, Scuba Diving, Lum Er Pyngngad, Shillong One Day Tour, Shillong Sightseeing, Snorkeling, Splendid Meghalaya Day Trip, Zip Lining); other tours on Tours page; the 3 experiences on Things to do page. Meghalaya's pages looked exactly the same afterwards.
+
+### H. The content files and the test database
+
+- **The JSON files are what the client's database gets at launch** (`npm run content:import`). Admin edits that existed only in the test database were copied into them (decision 47): Meghalaya's arranged tour order, attractions and section headings; the 3 experiences' packages and notes; "Camping at Dawki Shnongpdeng"'s Google text and prices; and **every tour's card, including the 87 typed star ratings**, which a full import would otherwise have wiped.
+- **Tour files may now carry their own `card`**, and the import keeps it instead of building it from `tour-archive.json`.
+- **The import writes the themes list** (`--only settings`). Labels still come only from the code (section 10).
+- **Checked:** after the same check the website uses, the files and the test database hold the same content for Meghalaya, all 3 experiences and all 93 tours. The dry run still says "updated" for some, only because the database leaves out empty lists that the import writes as `[]`.
+- Changes written straight into the test database show on the website only after a save in the admin, or after up to an hour.
+
+### I. Tested in the admin (test login)
+
+With the test admin, on "Shillong After Dark" (Show on → Both, ticked Popular and Top rated, saved), and compared with "Dawki Crystal River & Mawlynnong Day Trip" (Things to do only, Recommended):
+
+| Label / setting | Where it showed |
+|---|---|
+| Show on = Both | Tours page list **and** Things to do page list |
+| Popular | Popular Meghalaya tours on the Tours, Things to do and Attractions pages, and Top Meghalaya tours on the main page |
+| Top rated | Top Meghalaya experiences on the Things to do page (Tours and Attractions pages fixed afterwards to follow it too, then checked: only the Top rated item shows) |
+| Recommended | Recommended Meghalaya tours (Tours page) only when on the Tours page; Recommended things to do only when on the Things to do page; Top things to do on the main page |
+
+The experience was put back exactly as before (its change history keeps the two test saves).
+
+### Checks done
+
+Type check clean; lint has no errors (one old warning in the date picker); the full content import dry run passes; all **114** public pages load (home, `/tours/`, `/destinations/`, sitemap, Meghalaya's 5 pages and attraction pages, every tour and experience); logged out, admin pages go to the login and admin saves are refused (401).
+
+### Files changed (2026-12-14)
+
+| Area | Files |
+|---|---|
+| Ratings | `src/app/tours/[slug]/page.tsx` (Google rating), `src/features/experiences/components/experience-reviews.tsx`, `experience-hero.tsx`, `src/features/experiences/format.ts`, `src/features/destinations/components/hub-stats.ts`, `hub-sections.tsx`, `destination-hero.tsx`, `tour-card.tsx`, `guide-sections.tsx`, `src/features/experiences/components/experience-card.tsx` |
+| Sub-pages | `src/features/destinations/sub-page.ts` (new: own-or-main rules for both pages), `src/app/destinations/[slug]/tours/page.tsx`, `experiences/page.tsx`, `attractions/page.tsx`, `page.tsx`, `src/features/destinations/components/handbook.tsx` (used on sub-pages) |
+| Themes | `src/content/themes/schema.ts` (new), `src/features/settings/components/themes-editor.tsx` (new), `theme-picker.tsx` (new), `src/app/desk-7q4m9/(panel)/themes/page.tsx` (new), `src/app/api/desk-7q4m9/settings/themes/route.ts` and `add/route.ts` (new), `src/features/settings/server/settings.service.ts`, `settings-admin.service.ts`, `src/content/settings/schema.ts`, `src/config/admin.ts`, `src/features/admin-shell/admin-nav.ts`, `server/nav.ts`, `components/admin-shell.tsx` |
+| Where this shows | `src/content/tours/schema.ts`, `src/content/experiences/schema.ts` (`destinations`, `themes`, `showOn`), `src/features/tours/components/editor/tour-editor.tsx`, `src/features/experiences/components/editor/experience-editor.tsx`, both `blanks.ts`, both admin pages, `src/features/destinations/server/where-it-shows.ts` (new: choices and save check), `src/features/tours/server/tours.service.ts`, `src/features/experiences/server/experiences.service.ts`, `src/features/tours/tour-as-experience.ts` |
+| Destination | `src/content/destinations/schema.ts` (`toursPage`, `thingsPage`, `tourOrder`, `thingOrder`, new section labels; old picks and theme lists removed), `src/features/destinations/server/destinations.service.ts` (lists from ticks and Show on, Popular list, tour counts), `destination-references.ts`, `src/features/destinations/arrange.ts` (new), `components/editor/arrange-list.tsx` (new: drag and drop), `destination-editor.tsx` (shared sub-page cards), `pickers.tsx` (only the places field left), `blanks.ts`, `destinations-admin.types.ts`, `src/content/labels/schema.ts` (`TOP_RATED`) |
+| Import and data | `scripts/import-content.ts` (themes, tour files' own card, simpler destination check), `src/content/destinations/data/meghalaya.json`, 93 tour files, 3 experience files |
+
+---
+
+## 10. What's next
+
+**To decide or build**
+1. ~~**Attractions page tab, same treatment** as Tours and Things to do.~~ **Done 2026-12-15 (11.A).**
+2. ~~**"Top attractions" row** on the Tours and Things to do pages shows every attraction.~~ **Done 2026-12-15:** each page has its own label dropdown (11.C).
+3. **Row titles on the sub-pages are fixed in the code** ("Popular Meghalaya tours", "Top attractions in Meghalaya", "Meghalaya tour packages"…): make them editable like the main page's section titles? *Done for the Attractions page and attraction pages on 2026-12-15 (11.E); the Tours and Things to do pages' rows are still fixed.*
+4. **Cabs page tab:** its two intro paragraphs and Google description are fixed in the code, and its FAQs are always the main page's; it could get its own content like the other two sub-pages.
+5. **Reviews band on the Things to do page** shows the destination's rating (11,479) while the numbers at the top show its things to do (2,533): keep, or make the band count only its things to do?
+6. **Before launch, turn on Google indexing**: every destination page (main, Tours, Things to do, Attractions, attraction pages, Cabs) is still set to "don't show in Google".
+7. **Labels aren't in the content import**: labels created in the test admin won't reach the client's database at launch (themes now do).
+8. **Merge the near-duplicate themes** on Admin → Themes: "Culture & food" / "Food & culture", "Trekking" / "Walks & treks". Because tours and experiences now share one theme list, some chips appeared on the other page (Tours page: On the water, Sunrise & views, Village life; Things to do page: Family, Adventure, Culture & food); untick or merge to tidy them.
+9. **Still only in the test database:** 1 cab page, 6 taxi packages, 1 old-site page (copy into the files?), and the demo tour "custom-meghalaya-package-demo" (keep or delete?).
+10. **Cabs clean-up (old phase 4, section 7):** remove the destination's stored cab list and cab themes; decide the cab card order and whether a destination can hide a cab.
+11. **Ratings:** the client should confirm the one typed rating, now also sent to Google (decision 31). Google asks that rating markup reflect real reviews, so a typed number backed by only a few review cards may not get stars in Google results.
+
+**To check in the admin (test login)**
+12. The destination form's **drag and drop** in both lists, the label dropdowns, and the Tours / Things to do page cards (fill one and look at the page).
+13. **Admin → Themes**, and **Add theme** from a tour or experience.
+14. The other forms listed in section 7 item 5 (cab page, taxi package, tour, experience, page, blog, home page forms).
+
+**Small things noticed**
+15. ~~Meghalaya's main page has a new **"Meghalaya travel itineraries"** section; check that it's wanted.~~ *Kept: on 2026-12-15 its cards got a link to a blog post (11.F).*
+16. Tour reviews show no date; `src/features/tours/components/tour-review-list.tsx` is no longer used and can be deleted.
+17. The sample Popular ticks, themes and ratings (5.I) are still sample values for the client to replace.
+
+---
+
+## 11. What changed on 2026-12-15: the Attractions page
+
+The decisions are 48–55 in section 3. Built in five phases; after each one the type check and lint passed, the content import's dry run accepted Meghalaya's file, and Meghalaya's Attractions page and an attraction page (Double Decker Root Bridge) were compared before and after. **Not yet checked while logged in to the admin**: the new cards were checked by the type check only.
+
+### A. The Attractions page has its own content (phase 1)
+
+Destination form → **Attractions page** tab, top to bottom, built from the same shared cards as the Tours and Things to do tabs:
+
+| # | Section | What's in it |
+|---|---|---|
+| 1 | Top of the page | Big title (empty = "The 8 must-visit attractions in Meghalaya", counting the attractions), line under the title, intro |
+| 2 | Top experiences & Popular tours | Titles only (E); the rows follow their labels |
+| 3 | Filters | The destination's attraction themes (B) |
+| 4 | Attractions | The attractions, plus the "tourist places" title and two titles for each attraction's own page (E) |
+| 5 | Itineraries | The itineraries (with their blog link, F) and this page's row title |
+| 6 | Reviews | Section title, review cards |
+| 7 | Important information | Section title, its own Best time / How to reach / Weather |
+| 8 | Travel guides | Section title, guide cards |
+| 9 | More tours | Label dropdown and row title (C) |
+| 10 | Questions (FAQs) | Section title, questions, callback box |
+| 11 | Explore nearby places to visit | Section title, destination cards |
+| 12 | Why choose us | Section title, reasons |
+| 13 | Explore links | Section title, link blocks |
+| 14 | Search engines | Google title (empty = "Places to Visit in Meghalaya") and description (empty = this page's first intro paragraph, else the main page's) |
+
+- **Empty = the main page's**, as on the other two pages. Meghalaya's own attractions intro (3 paragraphs), 4 FAQs and callback box carried over unchanged.
+- **Cover photo removed:** the page never showed it. It was dropped from `meghalaya.json`; the test database's copy is ignored and goes on the next save.
+- **Nearby cards:** a card for `/destinations/kaziranga/` opens Kaziranga's **Attractions page**.
+- **Travel guides** use the main page's dark one-at-a-time box instead of a row of small cards, like the other sub-pages. This was the only visible change on Meghalaya's page.
+
+### B. One theme box per attraction (phase 2)
+
+- Each attraction keeps only **"Attraction themes"**, chosen from the destination's own list on the Attractions tab (Meghalaya: Waterfalls, Living root bridges, Rivers & lakes, Viewpoints, Sacred forests). These are the filter chips.
+- The **"Themes" box** (from Admin → Themes, never shown on the website) is removed, with its ticks: e.g. Double Decker Root Bridge's "Trekking, Adventure". Removed from Meghalaya's 8 attractions in `meghalaya.json`; the test database drops them on the next save.
+- The destination editor no longer loads the shared theme list (nothing in it uses it now).
+
+### C. Rows chosen by label (phase 3)
+
+| Row | Where | Label (dropdown) | Starts as |
+|---|---|---|---|
+| Top attractions in … | Tours page | Tours page tab → Top attractions | Popular |
+| Top attractions in … | Things to do page | Things to do page tab → Top attractions | Popular |
+| More … tours | Attractions page | Attractions page tab → More tours | Recommended |
+
+- Each card shows how many items carry the label now, and a row with none is **hidden**.
+- Old saved destinations need no change: the new choices start at the values above.
+- **Meghalaya today:** Top attractions still shows all 8 (all carry Popular). More Meghalaya tours went from **66 tours to 12**, the same 12 as the Tours page's "Recommended Meghalaya tours" row. All 12 are one-day activities and day trips (Scuba Diving, Zip Lining…), because Recommended is still a sample label (5.I).
+
+### D. Attraction pages follow the Attractions page (phases 1 and 4)
+
+Each attraction's page (`/destinations/<destination>/attractions/<name>/`) takes its **FAQs, callback box, nearby cards and Why choose us** from the Attractions page tab, each falling back to the main page's. Meghalaya's nearby cards all point to `/tours/`, so nothing on its attraction pages changed.
+
+### E. Editable row titles (phase 5)
+
+Each box shows today's title greyed; empty keeps it.
+
+| Title | Page | Edited in (Attractions page tab) |
+|---|---|---|
+| Top Meghalaya experiences | Attractions page | Top experiences & Popular tours |
+| Popular Meghalaya tours | Attractions page | Top experiences & Popular tours |
+| Meghalaya tourist places | Attractions page | Attractions |
+| Best Meghalaya travel itineraries | Attractions page | Itineraries |
+| More Meghalaya tours | Attractions page | More tours |
+| More places to visit in Meghalaya | Each attraction's page | Attractions → On each attraction's own page |
+| Questions about places to visit in Meghalaya | Each attraction's page | Attractions → On each attraction's own page |
+
+"Tours and experiences that visit …" stays automatic: it names each attraction.
+
+### F. Also changed in the forms
+
+- **Itinerary blog link** (destination form → Attractions page tab → Itineraries): each itinerary has a **Blog post** dropdown (drafts marked). With a post picked, the card shows **"Read full itinerary →"** on every page the itineraries show; with none, or a post that is a draft or deleted, no button.
+- **Experience form → Packages → Prices:** per-person packages have **"Price for: Adult / Child"** on each price. The experience booking form now asks **Adults** and **Children** like the tour form and prices them with these; left empty, the price's name decides ("Adult…", "Child…"), and with no child price children pay the adult price. Experience bookings now save adults and children separately.
+
+### Files changed (2026-12-15)
+
+| Area | Files |
+|---|---|
+| Attractions page content | `src/content/destinations/schema.ts` (`attractionsPage` in the shared sub-page shape, plus `rows`; new section labels `toursAttractions`, `thingsAttractions`, `attractionsTours`; attraction `categories` removed), `src/features/destinations/sub-page.ts` (third page kind, `attractionRowTitles`), `src/app/destinations/[slug]/attractions/page.tsx`, `attractions/[place]/page.tsx`, `tours/page.tsx`, `experiences/page.tsx`, `src/features/destinations/server/destinations.service.ts` |
+| Destination form | `src/features/destinations/components/editor/destination-editor.tsx` (Attractions tab cards, label cards, title boxes, blog dropdown), `blanks.ts`, `src/app/desk-7q4m9/(panel)/destinations/[id]/page.tsx` and `new/page.tsx` |
+| Itinerary blog link | `src/features/destinations/components/hub-sections.tsx` (card button), `destinations.service.ts` (published posts only, post list for the dropdown) |
+| Booking forms | `src/features/bookings/components/guest-fields.tsx` (new, shared Adults / Children boxes), `src/features/tours/components/tour-booking.tsx`, `src/features/experiences/components/experience-booking.tsx`, `package-picker.tsx`, `src/features/experiences/pricing.ts`, `src/content/experiences/schema.ts` (`who`), `src/features/experiences/components/editor/experience-editor.tsx`, `src/features/bookings/bookings.schema.ts`, `src/features/bookings/server/bookings.service.ts` |
+| Data | `src/content/destinations/data/meghalaya.json` (cover photo and attraction `categories` removed) |

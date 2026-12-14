@@ -10,6 +10,7 @@ export type AdminDestinationRow = {
   slug: string;
   name: string;
   status: AdminDestinationStatus;
+  /** Published tours that tick this destination. */
   listingCount: number;
   attractionCount: number;
   updatedAt: string;
@@ -40,6 +41,14 @@ export type PickOption = {
   duration: string;
   /** Whole days read from the duration; null when it can't be read. */
   days: number | null;
+  /** Its label ids (Admin → Labels), to count what each section will show. */
+  labels: string[];
+  /** The destinations it ticks ("Where this shows"): the lists it is on. */
+  destinations: string[];
+  /** Which page of those destinations lists it (its "Show on"). */
+  showOn: "tours" | "things" | "both";
+  /** When it was added (ISO), for the order of items not arranged yet. */
+  createdAt: string;
 };
 
 /** A /cars/ page a cab card can open, with what its card would show. */

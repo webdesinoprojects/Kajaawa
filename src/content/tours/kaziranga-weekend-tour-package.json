@@ -7,6 +7,12 @@
     "ogImage": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
   },
   "title": "Kaziranga Weekend Tour Package",
+  "card": {
+    "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg",
+    "route": "Kaziranga(1N)",
+    "summary": "The northeast region of India also referred to as the country's seven sisters are considered among the most gorgeous, endearing, and wondrous places across the globe. In addition to being the only floating national park in the world, Northeast India is also known for having the cleanest hamlet in Asia and the wettest spot on the planet. This weekend, plan a trip around the beautiful and astounding park of Kaziranga and get a glimpse of the beautiful flora and fauna that belong to this native.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "2 Days / 1 Night"

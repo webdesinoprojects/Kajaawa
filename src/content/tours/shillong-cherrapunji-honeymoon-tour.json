@@ -7,6 +7,18 @@
     "ogImage": "/media/home/Wei-Sawdong-Falls-4-kaga.jpg"
   },
   "title": "Shillong Cherrapunji Honeymoon Tour",
+  "destinations": ["meghalaya"],
+  "themes": ["honeymoon", "waterfalls"],
+  "card": {
+    "image": "/media/home/Wei-Sawdong-Falls-4-kaga.jpg",
+    "route": "Shillong(3N) Dawki(1N)",
+    "rating": {
+      "count": 114,
+      "average": 4.8
+    },
+    "summary": "Your Shillong Honeymoon Tour will begin with a pickup from Guwahati and a transfer to Shillong. Spend your day in Shillong shopping and seeing the mesmerising Umiam Lake. You'll also see Shillong Peak's stunning scenery before heading to Cherrapunji to see Nohkalikai Falls, Wei Sawdong Falls, Seven Sister Falls, and Dainthlen Falls. Explore the enigmatic Mawsmai and Arwah Caves. Enjoy boating on the Umngot River in Dawki. Visit Asia's cleanest hamlet before heading to the famed Laitlum Canyons. The Krang Suri Falls in Jowai will captivate you. Make some of the finest moments of your life by visiting Shillong and its gorgeous spots with your loved ones.",
+    "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
+  },
   "duration": {
     "label": "Duration",
     "value": "5 Days / 4 Nights"
