@@ -4,8 +4,9 @@
  * on every read. Safe for the browser.
  */
 import { z } from "zod";
+import { labelIdFrom } from "@/content/labels/schema";
 
-export const SETTING_KEYS = { home: "home", toursIndex: "tours.index", site: "site", labels: "labels", themes: "themes" } as const;
+export const SETTING_KEYS = { home: "home", toursIndex: "tours.index", site: "site", labels: "labels", themes: "themes", themeLists: "themes.lists", blogCategories: "blog.categories" } as const;
 
 const photoSrc = z
   .string()
@@ -56,7 +57,77 @@ const uniqueTitles = (rows: { title: string }[]) => new Set(rows.map((r) => r.ti
 
 const tourRow = z.object({ title, tours: z.array(slug).max(24) });
 
-export const homeSchema = z.object({
+/**
+ * The home page's small texts that used to be fixed in the code (made editable 15 Dec
+ * 2026), with the wording the page has always had. Settings saved before then don't have
+ * them, so each group falls back to these.
+ */
+export const HOME_TEXT_DEFAULTS = {
+  hero: {
+    enquiryButton: "Send Enquiry",
+    whatsappLabel: "WhatsApp Us:",
+    searchHints: ["Search destinations…", "Search cabs…", "Search tours…", "Search experiences…", "Search attractions…"],
+    searchButton: "Search",
+    filmDescription: "Snow-capped mountains above the valleys",
+  },
+  readMore: { more: "Read more", less: "Read less" },
+  findBanner: { title: "Couldn't find what you're looking for?", text: "Tell us your plan and we'll call you back." },
+};
+
+const shortText = (max: number) => z.string().trim().min(1, "Type the text.").max(max, `At most ${max} characters.`);
+
+/** A home photo-card row's id ("our-camping-tours"): what pages store when they tick it. Never changes once saved. */
+export const HOME_ROW_ID = /^[a-z0-9-]+$/;
+
+/**
+ * A row of photo cards that open pages ("Our Camping Tours"). Which pages it shows is ticked
+ * on each page (Admin → Pages, `home.rows`); `order` is the order arranged here, page
+ * addresses, unarranged ones first (decided 15 Dec 2026).
+ */
+const pageRow = z.object({
+  id: z.string().regex(HOME_ROW_ID).max(60),
+  title,
+  order: z.array(sitePath).max(200),
+});
+export type HomePageRow = z.infer<typeof pageRow>;
+
+/**
+ * Stored home settings from before 15 Dec 2026 had typed cards (`pageRows[].cards`) and
+ * three automatic guide rows (`guideTitles`). Read as the new rows, so the site keeps
+ * working until the switch-over (scripts/switch-home-rows.ts) has ticked the pages. Rows
+ * typed in the admin without an id get one from their title.
+ */
+function withRowIds(value: unknown) {
+  if (!value || typeof value !== "object") return value;
+  const home = value as Record<string, unknown> & { pageRows?: unknown; guideTitles?: unknown };
+  if (!Array.isArray(home.pageRows)) return value;
+  const rows = home.pageRows as { id?: unknown; title?: unknown; order?: unknown; cards?: { href?: unknown }[] }[];
+  const guides = home.guideTitles as Record<string, unknown> | undefined;
+  const old = guides
+    ? [
+        { id: "tourism", title: guides.tourism, order: [] },
+        { id: "places-to-visit", title: guides.placesToVisit, order: [] },
+        { id: "things-to-do", title: guides.thingsToDo, order: [] },
+      ]
+    : [];
+  const all = [...old, ...rows.map((r) => (r && typeof r === "object" && !("order" in r) && Array.isArray(r.cards) ? { id: r.id, title: r.title, order: r.cards.map((c) => c?.href) } : r))];
+  const taken = new Set(all.map((r) => r?.id).filter((id): id is string => typeof id === "string" && HOME_ROW_ID.test(id)));
+  const rest = { ...home };
+  delete rest.guideTitles;
+  return {
+    ...rest,
+    pageRows: all.map((r) => {
+      if (!r || typeof r !== "object" || (typeof r.id === "string" && r.id)) return r;
+      const base = labelIdFrom(String(r.title ?? "")) || "row";
+      let id = base;
+      for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+      taken.add(id);
+      return { ...r, id };
+    }),
+  };
+}
+
+export const homeSchema = z.preprocess(withRowIds, z.object({
   seo,
   /** The big heading, four short lines, each drawn its own way. */
   headline: z.array(z.string().trim().min(1).max(18, "At most 18 letters, so the line fits.")).length(4),
@@ -68,15 +139,28 @@ export const homeSchema = z.object({
   tourRows: z.array(tourRow).max(8).refine(uniqueTitles, "Two rows have the same title."),
   /** The single-activity tours, in their own dark section. */
   dayTours: tourRow,
-  /** Rows of cards that link to pages, each card with its own short title and photo. */
+  /** The rows of photo cards that open pages, in page order; pages tick the rows they are in. */
   pageRows: z
-    .array(z.object({ title, cards: z.array(z.object({ title, href: sitePath, image: photoSrc.nullable() })).max(24) }))
-    .max(8)
-    .refine(uniqueTitles, "Two rows have the same title."),
-  /** Titles of the three automatic guide sections. */
-  guideTitles: z.object({ tourism: title, placesToVisit: title, thingsToDo: title }),
+    .array(pageRow)
+    .max(12)
+    .refine(uniqueTitles, "Two rows have the same title.")
+    .refine((rows) => new Set(rows.map((r) => r.id)).size === rows.length, "Two rows have the same id."),
   cabServices: z.object({ title, links: z.array(z.object({ label: title, href: sitePath })).max(24) }),
-});
+  /** The top of the page's buttons, search bar and film description (screen readers only). */
+  heroTexts: z
+    .object({
+      enquiryButton: shortText(30),
+      whatsappLabel: shortText(30),
+      searchHints: z.array(shortText(40)).min(1, "Keep at least one hint.").max(8),
+      searchButton: shortText(20),
+      filmDescription: shortText(200),
+    })
+    .default(HOME_TEXT_DEFAULTS.hero),
+  /** Phones: the intro's "Read more" / "Read less" button. */
+  readMore: z.object({ more: shortText(30), less: shortText(30) }).default(HOME_TEXT_DEFAULTS.readMore),
+  /** The "Couldn't find what you're looking for?" banner that opens the enquiry form. */
+  findBanner: z.object({ title: shortText(80), text: shortText(160) }).default(HOME_TEXT_DEFAULTS.findBanner),
+}));
 export type HomeSettings = z.infer<typeof homeSchema>;
 
 // ─── /tours/ ─────────────────────────────────────────────────────────────────

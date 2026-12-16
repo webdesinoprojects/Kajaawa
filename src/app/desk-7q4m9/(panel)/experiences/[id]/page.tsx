@@ -8,12 +8,13 @@ import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton"
 import { formatDateTime } from "@/features/admin-shell/format";
 import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { requirePermission } from "@/features/auth/server/guards";
+import { reviewCountsFor } from "@/features/reviews/server/reviews.service";
 import { ExperienceEditor } from "@/features/experiences/components/editor/experience-editor";
 import { experienceOptions, getExperienceAdmin } from "@/features/experiences/server/experiences.service";
 import { hasPermission } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
-import { getLabels, getThemes } from "@/features/settings/server/settings.service";
+import { getLabels, getThemeLists } from "@/features/settings/server/settings.service";
 import { destinationChoices } from "@/features/destinations/server/where-it-shows";
 
 export const metadata: Metadata = { title: "Edit experience" };
@@ -60,10 +61,11 @@ async function ExperienceView({ params }: { params: Promise<{ id: string }> }) {
         key={record.id}
         initial={record}
         canEdit={hasPermission(user, "experiences:edit")}
+        reviews={{ counts: await reviewCountsFor("experience", record.slug), canOpen: hasPermission(user, "reviews:view") }}
         otherExperiences={options.filter((o) => o.slug !== record.slug)}
         labels={await getLabels()}
         destinations={await destinationChoices()}
-        themes={await getThemes()}
+        themes={await getThemeLists()}
       />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">

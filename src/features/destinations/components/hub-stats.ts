@@ -5,15 +5,18 @@ import type { HubStats } from "./destination-hero";
  * The numbers under a destination page's photos: how many there are, the rating, the
  * day range and the lowest price.
  *
- * - "tours" (the destination's own pages): its tours; the rating (decided 14 Dec 2026)
- *   covers its tours and its things to do, each one's typed rating weighted by its
- *   number of ratings, a tour on both pages counted once.
- * - "things" (its Things to do page, 14 Dec 2026): all four numbers from the things to
+ * - The rating and its number of ratings (decided 14 Dec 2026, widened 15 Dec 2026) always
+ *   cover the destination's tours AND its things to do together, each one's typed rating
+ *   weighted by its number of ratings, a tour on both pages counted once. So the Overview,
+ *   Tours, Things to do and Attractions pages show the same total.
+ * - "tours" (the destination's own pages): the other three numbers (count, days, price)
+ *   come from its tours.
+ * - "things" (its Things to do page, 14 Dec 2026): those three come from the things to
  *   do on that page (experiences and one-day tours) only.
  */
 export function hubStats({ listings, outings }: Destination, kind: "tours" | "things" = "tours"): HubStats {
   const items = kind === "things" ? outings : listings;
-  const rated = kind === "things" ? outings : [...listings, ...outings].filter((l, i, all) => all.findIndex((m) => m.id === l.id) === i);
+  const rated = [...listings, ...outings].filter((l, i, all) => all.findIndex((m) => m.id === l.id) === i);
   const reviews = rated.reduce((n, l) => n + l.rating.count, 0);
   const weighted = reviews ? rated.reduce((n, l) => n + l.rating.average * l.rating.count, 0) / reviews : 0;
   // Items whose duration can't be read are left out of the day range.

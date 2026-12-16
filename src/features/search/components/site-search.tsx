@@ -101,27 +101,29 @@ const SEARCH_HINTS = [
   "Search attractions…",
 ] as const;
 
-function SearchHintTicker() {
-  const rows = [...SEARCH_HINTS, SEARCH_HINTS[0]];
+function SearchHintTicker({ hints }: { hints: readonly string[] }) {
+  const rows = [...hints, hints[0]];
   const [step, setStep] = useState(0);
   const [instant, setInstant] = useState(false);
 
   useEffect(() => {
+    // One hint: nothing to rotate.
+    if (hints.length < 2) return;
     const id = window.setInterval(() => {
       setInstant(false);
-      setStep((s) => (s >= SEARCH_HINTS.length ? 1 : s + 1));
+      setStep((s) => (s >= hints.length ? 1 : s + 1));
     }, 2400);
     return () => window.clearInterval(id);
-  }, []);
+  }, [hints.length]);
 
   useEffect(() => {
-    if (step !== SEARCH_HINTS.length) return;
+    if (step !== hints.length) return;
     const t = window.setTimeout(() => {
       setInstant(true);
       setStep(0);
     }, 550);
     return () => window.clearTimeout(t);
-  }, [step]);
+  }, [step, hints.length]);
 
   return (
     <span aria-hidden="true" className="relative block h-6 min-w-0 flex-1 overflow-hidden text-[0.95rem] leading-6 text-moss/80">
@@ -144,7 +146,16 @@ function SearchHintTicker() {
   );
 }
 
-export function SiteSearch({ variant = "icon" }: { variant?: "icon" | "bar" }) {
+export function SiteSearch({
+  variant = "icon",
+  hints = SEARCH_HINTS,
+  button = "Search",
+}: {
+  variant?: "icon" | "bar";
+  /** The bar's rotating hints and its button text (the home page's, from Admin → Home page). */
+  hints?: readonly string[];
+  button?: string;
+}) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   useEffect(() => {
@@ -172,9 +183,9 @@ export function SiteSearch({ variant = "icon" }: { variant?: "icon" | "bar" }) {
         >
           <SearchIcon className="shrink-0 text-xl text-moss" />
           <span className="sr-only">Search destinations, tours, cabs</span>
-          <SearchHintTicker />
+          <SearchHintTicker hints={hints.length ? hints : SEARCH_HINTS} />
           <span className="grid h-9 shrink-0 place-items-center rounded-full bg-ink px-4 font-display text-[0.85rem] font-semibold text-fog transition-colors group-hover:bg-river">
-            Search
+            {button}
           </span>
         </Dialog.Trigger>
       ) : (

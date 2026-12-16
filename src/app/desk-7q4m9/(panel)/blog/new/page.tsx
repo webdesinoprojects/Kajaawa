@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { ADMIN_PATHS } from "@/config/admin";
 import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton";
 import { requirePermission } from "@/features/auth/server/guards";
+import { getBlogCategories } from "@/features/settings/server/settings.service";
+import { destinationChoices } from "@/features/destinations/server/where-it-shows";
 import { BlogEditor } from "@/features/blog/components/editor/blog-editor";
 import { blogTourOptions } from "@/features/blog/server/blog-admin.service";
 import { ArrowLeftIcon } from "@/ui/icons";
@@ -32,7 +34,7 @@ async function NewPost() {
         <h1 className="mt-3 font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Write a post</h1>
         <p className="mt-2 mb-6 text-moss">It&apos;s saved as a draft. Preview it, then publish when it&apos;s ready.</p>
       </div>
-      <BlogEditor initial={null} canEdit tours={tours} />
+      <BlogEditor initial={null} canEdit tours={tours} categories={(await getBlogCategories()).map((c) => ({ value: c.id, label: c.name }))} destinations={await destinationChoices()} />
     </div>
   );
 }

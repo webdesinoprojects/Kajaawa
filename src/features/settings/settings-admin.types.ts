@@ -18,4 +18,9 @@ export type HomeOptions = {
   tours: { value: string; label: string }[];
   /** Every page and cab page (drafts marked). */
   pages: LinkablePage[];
+  /** Every page that ticks a home photo-card row, drafts too: for arranging each row. */
+  rowPages: HomeRowTick[];
 };
+
+/** A page ticked into home rows (`home.rows`), as the Home page screen lists it. */
+export type HomeRowTick = { id: string; path: string; title: string; draft: boolean; rows: string[]; createdAt: string };

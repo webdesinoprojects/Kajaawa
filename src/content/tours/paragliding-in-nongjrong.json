@@ -10,6 +10,7 @@
   "labels": ["recommended"],
   "destinations": ["meghalaya"],
   "themes": ["adventure", "views"],
+  "thingsThemes": ["adventure", "views"],
   "showOn": "both",
   "card": {
     "image": "/media/home/Paragliding-Unsplash-1-kaga.jpg",

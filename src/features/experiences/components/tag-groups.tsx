@@ -6,19 +6,22 @@
  * so crawlers see all of them, not only the open tab.
  */
 import * as Tabs from "@radix-ui/react-tabs";
+import { useId } from "react";
 import { ArrowUpRightIcon } from "@/ui/icons";
 
 type Group = { title: string; links: { label: string; href: string }[] };
 
 export function TagGroups({ groups, title = "Keep exploring" }: { groups: Group[]; title?: string }) {
+  // A page can have several of these (more Explore sections, 15 Dec 2026): each its own id.
+  const titleId = useId();
   if (!groups.length || !groups[0]) return null;
   return (
-    <section aria-labelledby="tags-title" className="flex flex-col gap-8">
-      <h2 id="tags-title" className="font-display text-[clamp(1.4rem,2.4vw,2rem)] font-bold tracking-[-0.02em]">
+    <section aria-labelledby={titleId} className="flex flex-col gap-8">
+      <h2 id={titleId} className="font-display text-[clamp(1.4rem,2.4vw,2rem)] font-bold tracking-[-0.02em]">
         {title}
       </h2>
       <Tabs.Root defaultValue="0" className="flex flex-col gap-6">
-        <Tabs.List aria-label="Explore by" className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        <Tabs.List aria-label={`${title}: explore by`} className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           {groups.map((g, i) => (
             <Tabs.Trigger
               key={g.title}

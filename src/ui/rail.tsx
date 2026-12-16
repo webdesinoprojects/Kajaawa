@@ -95,7 +95,7 @@ export function Rail({ label, children, heading }: { label: string; children: Re
     <div className={`flex flex-col ${heading ? "gap-5 md:gap-6" : "md:gap-5"}`}>
       {heading ? (
         <div className="wrap flex items-end justify-between gap-4 md:gap-8">
-          <h2 id={heading.id} className="min-w-0 flex-1 font-display text-title font-bold tracking-[-0.03em]">
+          <h2 id={heading.id} className="scroll-mt-28 min-w-0 flex-1 font-display text-title font-bold tracking-[-0.03em]">
             {heading.title}
           </h2>
           <div className="flex shrink-0 items-center gap-6 pb-1">

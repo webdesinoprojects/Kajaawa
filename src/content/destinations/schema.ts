@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { POPULAR, RECOMMENDED, TOP_RATED } from "../labels/schema";
 import { HEADING_KEYS, type HeadingKey } from "./headings";
+import { attractionItemSchema } from "../attractions/schema";
+import { DESTINATION_POST_PAGES } from "../blog/schema";
 
 const image = z.object({ src: z.string().min(1), alt: z.string() });
 
@@ -47,34 +49,12 @@ export type DestinationListing = {
   popular: boolean;
 };
 
-const attraction = z.object({
-  name: z.string().min(1),
-  place: z.string(),
-  text: z.string().min(1),
-  image,
-  /** More photos for the card's gallery (the cover `image` comes first). */
-  images: z.array(image).default([]),
-  /** Route stops that reach it; "show tours that visit it" matches these against each tour's route. */
-  stops: z.array(z.string()).min(1),
-  /** Its own page: /destinations/<destination>/attractions/<slug>/. */
-  slug: z.string().regex(/^[a-z0-9-]+$/),
-  /** The attraction page's details (sample until the admin fills them). */
-  details: z
-    .object({
-      about: z.array(z.string()).min(1),
-      timings: z.string().optional(),
-      entry: z.string().optional(),
-      bestTime: z.string().optional(),
-      duration: z.string().optional(),
-      fromShillong: z.string().optional(),
-      tips: z.array(z.string()).default([]),
-    })
-    .optional(),
-  /** Attraction themes (ids from `attractionThemes`; the destination page uses these). */
-  themes: z.array(z.string()).default([]),
-  /** Label ids (Admin → Labels): "Top attractions" shows the ones with the label the destination chose. */
-  labels: z.array(z.string().regex(SLUG)).max(50).default([]),
-});
+/**
+ * An attraction as the destination stores it. Since 16 Dec 2026 attractions are their own
+ * records (src/content/attractions/schema.ts, the `attractions` table); the destination
+ * keeps this copy until that work is deployed, for the live site's older code (TODO.md).
+ */
+const attraction = attractionItemSchema;
 
 /**
  * A cab route picked for the hub. It opens the real /cars/<slug>/ page, and everything
@@ -100,7 +80,13 @@ const hubReview = z.object({
   text: z.string().min(1),
 });
 
+/** The travel information's three tab titles as standard (empty in the admin = these). */
+export const TRAVEL_TAB_TITLES = { bestTime: "Best time to visit", reach: "How to reach", weather: "Weather" } as const;
+const tabTitle = z.string().trim().max(40, "At most 40 characters").optional();
+
 const travelInfo = z.object({
+  /** Each tab's own title (client request, 15 Dec 2026); empty = TRAVEL_TAB_TITLES. */
+  tabTitles: z.object({ bestTime: tabTitle, reach: tabTitle, weather: tabTitle }).optional(),
   bestTime: z.object({
     summary: z.string().min(1),
     seasons: z.array(z.object({ name: z.string(), months: z.string(), text: z.string(), verdict: z.enum(["best", "good", "wet"]) })).min(1),
@@ -120,9 +106,36 @@ const callbackBox = z.object({ title: z.string(), text: z.string(), cta: z.strin
 const nearbyPlace = z.object({ name: z.string().min(1), text: z.string(), image, href: z.string().min(1) });
 const reason = z.object({ title: z.string().min(1), text: z.string().min(1) });
 const tagGroup = z.object({ title: z.string().min(1), links: z.array(link).min(1) });
+/**
+ * One more "Explore …" section under the page's own (client request, 15 Dec 2026): its
+ * title ("Explore Delhi") and its tabs of links, the same as the first section's.
+ */
+const linkSection = z.object({
+  title: z.string().trim().min(1, "Give the section a title.").max(120, "At most 120 characters"),
+  groups: z.array(tagGroup).min(1),
+});
+/** The extra Explore sections, in page order. */
+const moreLinks = z.array(linkSection).max(10, "At most 10 sections").default([]);
 /** A travel guide card (the handbook): typed by hand, not linked to a blog post. */
 const guide = z.object({ title: z.string().min(1), tag: z.string(), minutes: z.number().int().positive(), image, excerpt: z.string().optional() });
 const pageHeading = z.string().trim().max(120, "At most 120 characters").optional();
+
+/**
+ * One page's itineraries and travel guides rows (16 Dec 2026): their titles (empty = the
+ * standard one) and the order of their blog posts, by address. Posts not arranged yet
+ * (new) come first, newest first, like tours.
+ */
+const postRow = z.object({
+  itinerariesTitle: pageHeading,
+  guidesTitle: pageHeading,
+  itineraries: z.array(z.string().regex(SLUG)).max(500).default([]),
+  guides: z.array(z.string().regex(SLUG)).max(500).default([]),
+});
+export type DestinationPostRow = z.infer<typeof postRow>;
+const blankPostRow = (): DestinationPostRow => ({ itineraries: [], guides: [] });
+const postRows = z
+  .object(Object.fromEntries(DESTINATION_POST_PAGES.map((p) => [p, postRow.default(blankPostRow)])) as Record<(typeof DESTINATION_POST_PAGES)[number], ReturnType<typeof postRow.default>>)
+  .default(() => Object.fromEntries(DESTINATION_POST_PAGES.map((p) => [p, blankPostRow()])) as Record<(typeof DESTINATION_POST_PAGES)[number], DestinationPostRow>);
 
 /** The section titles a sub-page can change; empty = that page's standard title. */
 export const SUB_PAGE_HEADING_KEYS = ["reviews", "info", "guides", "faqs", "nearby", "why", "links"] as const;
@@ -137,9 +150,46 @@ const subPage = z.object({
   title: pageHeading,
   /** The line under the title; empty = the main page's tagline. */
   tagline: z.string().trim().max(300).optional(),
+  /**
+   * Tours and Things to do pages (client request, 15 Dec 2026): its one background photo at
+   * the top, no film or slideshow; empty = the main page's first photo.
+   */
+  photo: image.optional(),
+  /**
+   * Tours page only: the "Popular … tours" row's title; empty = named after the label the
+   * row shows (its own, `sectionLabels.toursPopular`): "Popular Meghalaya tours", "New
+   * tours in Meghalaya"… (15 Dec 2026).
+   */
+  popularTitle: pageHeading,
+  /**
+   * Tours page only: the "Top … experiences" row's title; empty = named after the label the
+   * row shows (its own, `sectionLabels.toursThings`) (15 Dec 2026).
+   */
+  thingsTitle: pageHeading,
+  /**
+   * Tours page only: the "Top attractions in …" row's title; empty = named after the label
+   * the row shows (`sectionLabels.toursAttractions`) (15 Dec 2026).
+   */
+  attractionsTitle: pageHeading,
+  /**
+   * Things to do page only (15 Dec 2026, mirroring the Tours page): the title of the row under
+   * the photo ("Top … experiences", its label `sectionLabels.topThings`) and of its "Popular …
+   * tours" row (its own label `sectionLabels.thingsTours`); empty = named after the label.
+   */
+  topTitle: pageHeading,
+  toursTitle: pageHeading,
+  /** Things to do page only: the dark box after the first few cards; absent or all empty = none. */
+  interlude: z.object({ title: z.string(), text: z.string(), cta: z.string() }).optional(),
   intro: z.array(z.string().trim().min(1)).default([]),
   reviews: z.array(hubReview).default([]),
   info: travelInfo.optional(),
+  /**
+   * Tours, Things to do and Attractions pages (client request, 16 Dec 2026): the admin's own
+   * HTML design for the "Important information" section, shown instead of the travel
+   * information tabs. Shown in a sandboxed frame: no script in it runs, and its styles
+   * don't touch the rest of the page. Empty = the tabs.
+   */
+  infoHtml: z.string().max(100_000, "At most 100,000 characters.").optional(),
   guides: z.array(guide).default([]),
   faqs: z.array(faq).default([]),
   callback: callbackBox.optional(),
@@ -147,12 +197,17 @@ const subPage = z.object({
   nearby: z.array(nearbyPlace).default([]),
   why: z.array(reason).default([]),
   tagGroups: z.array(tagGroup).default([]),
+  /** Extra Explore sections; empty = the main page's. */
+  moreLinks,
   headings: z.object(Object.fromEntries(SUB_PAGE_HEADING_KEYS.map((k) => [k, pageHeading])) as Record<(typeof SUB_PAGE_HEADING_KEYS)[number], typeof pageHeading>).default({}),
-  /** What Google shows for this page; empty = the page's standard title and the main page's description. */
-  seo: z.object({ title: z.string().trim().max(120).optional(), description: z.string().trim().max(300).optional() }).default({}),
+  /**
+   * What Google shows for this page; empty = the page's standard title and the main page's
+   * description. `image`: its share photo (15 Dec 2026); empty = the main page's.
+   */
+  seo: z.object({ title: z.string().trim().max(120).optional(), description: z.string().trim().max(300).optional(), image: image.optional() }).default({}),
 });
 export type DestinationSubPage = z.infer<typeof subPage>;
-export const blankSubPage = (): DestinationSubPage => ({ intro: [], reviews: [], guides: [], faqs: [], nearby: [], why: [], tagGroups: [], headings: {}, seo: {} });
+export const blankSubPage = (): DestinationSubPage => ({ intro: [], reviews: [], guides: [], faqs: [], nearby: [], why: [], tagGroups: [], moreLinks: [], headings: {}, seo: {} });
 
 /**
  * The Attractions page's row titles that can be typed (Phase 5, 14 Dec 2026); empty = the
@@ -188,16 +243,37 @@ const withAttractionLabels = (value: unknown) => {
   return { ...value, attractions: attractions.map((a) => (a && typeof a === "object" && !("labels" in a) ? { ...a, labels: [POPULAR] } : a)) };
 };
 
+/**
+ * Records saved before the Tours page's "Top … experiences" row had its own label shared the
+ * Things to do page's (`topThings`): they start with that one, so the row stays the same.
+ */
+const withToursThings = (value: unknown) => {
+  if (!value || typeof value !== "object") return value;
+  const labels = (value as { sectionLabels?: unknown }).sectionLabels;
+  if (!labels || typeof labels !== "object") return value;
+  const l = labels as { topThings?: unknown; tours?: unknown };
+  const start = {
+    ...(!("toursThings" in labels) && typeof l.topThings === "string" && { toursThings: l.topThings }),
+    // The Things to do page's Popular tours row used the main page's Top tours label.
+    ...(!("thingsTours" in labels) && typeof l.tours === "string" && { thingsTours: l.tours }),
+  };
+  return Object.keys(start).length ? { ...value, sectionLabels: { ...labels, ...start } } : value;
+};
+
 /** "tour:<slug>" or "experience:<slug>": one item in a Things to do page's order. */
 export const THING_KEY = /^(tour|experience):[a-z0-9-]+$/;
 
 export const destinationSchema = z.preprocess(
-  (value) => withAttractionLabels(withStatementImages(value)),
+  (value) => withToursThings(withAttractionLabels(withStatementImages(value))),
   z
   .object({
     slug: z.string().regex(/^[a-z0-9-]+$/),
     name: z.string().min(1),
-    seo: z.object({ title: z.string().min(1), description: z.string().min(1) }),
+    /**
+     * `image`: the photo shown when the page is shared or found (Google, WhatsApp, Facebook),
+     * 15 Dec 2026; empty = the first big photo. The Cabs page uses it too.
+     */
+    seo: z.object({ title: z.string().min(1), description: z.string().min(1), image: image.optional() }),
     hero: z.object({
       tagline: z.string().min(1),
       /** Intro copy; the first paragraph shows in full, the rest sit behind "Read more". */
@@ -209,8 +285,13 @@ export const destinationSchema = z.preprocess(
     }),
     /**
      * Tours and experiences aren't listed here: each one ticks its destinations, and the
-     * filter chips are the themes (Admin → Themes) they use (14 Dec 2026). Attractions and
-     * cabs keep their own theme lists.
+     * filter chips are the themes (Admin → Themes) they use (14 Dec 2026). Cabs keep their
+     * own theme list.
+     *
+     * `attractionThemes` is no longer edited or read by this code: attractions tick the
+     * shared attraction list on Admin → Themes (15 Dec 2026). Every save stores a copy of
+     * that list here, because the live site's older code checks each attraction's ticks
+     * against it. Remove after this work is deployed (TODO.md).
      */
     attractionThemes: z.array(category).default([]),
     cabThemes: z.array(category).default([]),
@@ -222,15 +303,22 @@ export const destinationSchema = z.preprocess(
     tourOrder: z.array(z.string().regex(SLUG)).max(2000).default([]),
     /** The same for the Things to do page: "experience:<slug>" and "tour:<slug>" (tours of a day or less). */
     thingOrder: z.array(z.string().regex(THING_KEY)).max(2000).default([]),
+    /**
+     * The order of its attractions (their own records since 16 Dec 2026), by address: those
+     * not in this list yet (new, or just published) come first, newest first, like tours.
+     */
+    attractionOrder: z.array(z.string().regex(SLUG)).max(2000).default([]),
+    /** Each page's itineraries and travel guides rows, from the blog: titles and order. */
+    postRows,
     /** Shown inside the tour grid, after the first row ("content in between"). */
     interlude: z.object({ title: z.string(), text: z.string(), cta: z.string() }),
     attractions: z.array(attraction).default([]),
     cabs: z.array(hubCab).default([]),
     /**
-     * The destination's places ("Shillong", "Shillong Airport (Umroi)", "Nongriat"…).
-     * Its Cabs page lists only the cab routes, transfers, packages and hourly rentals
-     * that start or end at one of them (empty = all), and the admin suggests the tours
-     * and experiences whose name mentions one of them (or the destination's name).
+     * The destination's places ("Shillong", "Shillong Airport (Umroi)", "Nongriat"…): a
+     * setting, never shown on the website. Its cab cards and its Cabs page's routes,
+     * transfers, packages and hourly rentals are the ones that start or end at one of
+     * them. Empty: no cab cards, and the Cabs page's lists show everything.
      */
     places: z.array(z.string().trim().min(1)).default([]),
     reviews: z.array(hubReview).default([]),
@@ -284,6 +372,8 @@ export const destinationSchema = z.preprocess(
     why: z.array(z.object({ title: z.string().min(1), text: z.string().min(1) })).default([]),
     /** SEO link blocks at the bottom; titles and links are written per hub. */
     tagGroups: z.array(z.object({ title: z.string().min(1), links: z.array(link).min(1) })).default([]),
+    /** More "Explore …" sections under the first, each with its own title and link tabs (15 Dec 2026). */
+    moreLinks,
     /**
      * Which label (Admin → Labels) each section shows: tours, attractions, and things to do
      * carrying it on the main page, and `recommended` for the Tours page's "Recommended …
@@ -307,6 +397,23 @@ export const destinationSchema = z.preprocess(
         thingsAttractions: z.string().default(POPULAR),
         /** "More … tours" on the Attractions page: the Tours page's tours with this label. */
         attractionsTours: z.string().default(RECOMMENDED),
+        /**
+         * The Tours page's row under the photo ("Popular … tours"): its own label, apart from
+         * the main page's Top tours (client request, 15 Dec 2026).
+         */
+        toursPopular: z.string().default(POPULAR),
+        /**
+         * The Tours page's "Top … experiences" row: its own label, apart from the Things to do
+         * page's (15 Dec 2026). Records saved before start with that page's choice
+         * (`withToursThings`), so the row doesn't change.
+         */
+        toursThings: z.string().default(TOP_RATED),
+        /**
+         * The Things to do page's "Popular … tours" row: its own label, apart from the main
+         * page's Top tours (15 Dec 2026). Records saved before start with that one
+         * (`withToursThings`), so the row doesn't change.
+         */
+        thingsTours: z.string().default(POPULAR),
       })
       .default({
         tours: POPULAR,
@@ -318,6 +425,9 @@ export const destinationSchema = z.preprocess(
         toursAttractions: POPULAR,
         thingsAttractions: POPULAR,
         attractionsTours: RECOMMENDED,
+        toursPopular: POPULAR,
+        toursThings: TOP_RATED,
+        thingsTours: POPULAR,
       }),
     /** The main page's section titles, each optional: empty = the standard title (headings.ts). */
     headings: z.object(Object.fromEntries(HEADING_KEYS.map((k) => [k, z.string().trim().max(120, "At most 120 characters").optional()])) as Record<HeadingKey, z.ZodOptional<z.ZodString>>).default({}),
@@ -327,8 +437,8 @@ export const destinationSchema = z.preprocess(
       const ids = new Set(list.map((c) => c.id));
       for (const c of used) if (!ids.has(c)) ctx.addIssue({ code: "custom", message: `${who} uses unknown theme "${c}"` });
     };
-    // Attractions use the destination's own list (decided 14 Dec 2026: place types, not trip themes).
-    for (const a of d.attractions) check(d.attractionThemes, a.themes, `Attraction "${a.name}"`);
+    // Attractions tick the shared attraction list (Admin → Themes, 15 Dec 2026): unknown
+    // ticks are dropped on save (destinations.service.ts), not refused here.
     for (const c of d.cabs) check(d.cabThemes, c.themes, `Cab "${c.slug}"`);
     // Each attraction has its own page at …/attractions/<slug>/, so two can't share one.
     const seen = new Set<string>();
@@ -349,8 +459,13 @@ export type Destination = Omit<DestinationData, "attractions"> & {
   outings: DestinationListing[];
   /** "Top tours" / "Popular … tours": every tour and experience here carrying the label chosen for that row. */
   popular: DestinationListing[];
-  /** The Tours page's filter chips: the themes its tours use, in Admin → Themes order. */
-  categories: { id: string; label: string }[];
+  /** The Tours page's row under the photo: every tour and experience here with that row's own label. */
+  toursPopular: DestinationListing[];
+  /**
+   * The Tours page's filter chips: the themes its tours use, in Admin → Themes order. Each
+   * also has a theme page; `wording` is how the theme reads in its titles, if set.
+   */
+  categories: { id: string; label: string; wording?: string }[];
   /** The Things to do page's filter chips, the same way. */
   experienceThemes: { id: string; label: string }[];
   /** With `badge`: the first of its labels with a badge (Admin → Labels). */

@@ -5,8 +5,8 @@ import { readJsonBody } from "@/server/utils/request";
 import { withErrorHandler } from "@/server/utils/with-error-handler";
 
 /**
- * POST { name }: adds one theme from a tour's or experience's editor and returns it with
- * the whole list. Anyone who can edit tours or experiences (checked in addTheme).
+ * POST { kind: "tours" | "experiences" | "attractions", name }: adds one theme to that list
+ * from an editor and returns it with the whole list. Anyone who can edit what that list is for (checked in addTheme).
  */
 export const POST = withErrorHandler(async (request: Request) => {
   const user = await requireUserApi(request);

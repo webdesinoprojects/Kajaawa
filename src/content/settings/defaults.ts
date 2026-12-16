@@ -6,7 +6,10 @@
  */
 import snapshot from "../home.snapshot.json";
 import tourArchive from "../tour-archive.json";
-import type { HomeSettings, SiteSettings, ToursIndexSettings } from "./schema";
+import { labelIdFrom } from "../labels/schema";
+import { legacyPagesInOrder } from "../pages/categories";
+import { GUIDE_ROWS, type TypedCardRow } from "./home-rows";
+import { HOME_TEXT_DEFAULTS, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "./schema";
 
 const PLACEHOLDER_IMAGE = "/media/home/placeholder-image.png";
 const DAY_TOURS_TITLE = "Adventure Day Tours";
@@ -18,8 +21,23 @@ const sections = snapshot.sections as unknown as Section[];
 const tourSlugs = (s: Section) => s.items.flatMap((i) => /^\/tours\/([a-z0-9-]+)\/$/.exec(i.href)?.[1] ?? []);
 const rowsOf = (kind: string) => sections.filter((s) => s.kind === kind);
 
-/** The live site's fixed guide lists, replaced by the three automatic sections. */
+/** The live site's fixed guide lists, replaced by the three guide rows. */
 const REPLACED_ROWS = new Set(["Suggested Tourism", "Suggested Things to do in Meghalaya"]);
+
+const GUIDE_TITLES: Record<string, string> = { tourism: "Suggested Tourism", "places-to-visit": "Places to Visit", "things-to-do": "Things to Do" };
+
+/**
+ * The live site's typed page-card rows ("Our Camping Tours"…). The import script ticks each
+ * card's page into its row and keeps the card's own title and photo where they differ
+ * (src/content/settings/home-rows.ts, decided 15 Dec 2026).
+ */
+export const defaultHomeCardRows: TypedCardRow[] = rowsOf("destinations")
+  .filter((s) => !REPLACED_ROWS.has(s.title))
+  .map((s) => ({
+    id: labelIdFrom(s.title),
+    cards: s.items.map((c) => ({ title: c.title, href: c.href, image: c.image && c.image !== PLACEHOLDER_IMAGE ? c.image : null })),
+  }));
+const cardRowTitles = new Map(rowsOf("destinations").map((s) => [labelIdFrom(s.title), s.title]));
 
 export const defaultHome: HomeSettings = {
   seo: snapshot.seo,
@@ -38,11 +56,15 @@ export const defaultHome: HomeSettings = {
     .filter((s) => s.title !== DAY_TOURS_TITLE)
     .map((s) => ({ title: s.title, tours: tourSlugs(s) })),
   dayTours: { title: DAY_TOURS_TITLE, tours: rowsOf("cards").filter((s) => s.title === DAY_TOURS_TITLE).flatMap(tourSlugs) },
-  pageRows: rowsOf("destinations")
-    .filter((s) => !REPLACED_ROWS.has(s.title))
-    .map((s) => ({ title: s.title, cards: s.items.map((c) => ({ title: c.title, href: c.href, image: c.image && c.image !== PLACEHOLDER_IMAGE ? c.image : null })) })),
-  guideTitles: { tourism: "Suggested Tourism", placesToVisit: "Places to Visit", thingsToDo: "Things to Do" },
+  // The guide rows first (in the pages' own order), then the typed rows in their card order.
+  pageRows: [
+    ...GUIDE_ROWS.map((g) => ({ id: g.id, title: GUIDE_TITLES[g.id]!, order: legacyPagesInOrder(g.category) })),
+    ...defaultHomeCardRows.map((r) => ({ id: r.id, title: cardRowTitles.get(r.id)!, order: r.cards.map((c) => c.href) })),
+  ],
   cabServices: rowsOf("links").map((s) => ({ title: s.title, links: s.items.map((l) => ({ label: l.label!, href: l.href })) }))[0]!,
+  heroTexts: HOME_TEXT_DEFAULTS.hero,
+  readMore: HOME_TEXT_DEFAULTS.readMore,
+  findBanner: HOME_TEXT_DEFAULTS.findBanner,
 };
 
 export const defaultToursIndex: ToursIndexSettings = {

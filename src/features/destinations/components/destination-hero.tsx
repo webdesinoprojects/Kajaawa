@@ -6,11 +6,11 @@
  */
 import Link from "next/link";
 import type { Destination } from "@/content/destinations/schema";
-import { resolveSitePath } from "@/content/routes";
 import { formatPrice } from "@/features/experiences/format";
 import { ReadMore } from "@/features/experiences/components/read-more";
 import { SmoothAnchor } from "@/features/experiences/components/smooth-anchor";
 import { ArrowRightIcon, StarIcon } from "@/ui/icons";
+import { Breadcrumbs } from "@/ui/breadcrumbs";
 import { HeroStage } from "./hero-stage";
 
 export type HubStats = {
@@ -25,6 +25,9 @@ export type HubStats = {
   fromPrice: number;
   fromUnit: string;
 };
+
+/** One number under the photos with its label (the Attractions page's first number counts its places). */
+export type HeroFigure = { value: string; label: string };
 
 /** A breadcrumb step; without `href` it is plain text (no page there yet). */
 export type Crumb = { label: string; href?: string };
@@ -41,10 +44,14 @@ export function DestinationHero({
   cta = "Browse all tours",
   intro,
   summary = true,
+  first,
+  photo,
 }: {
   destination: Destination;
   crumbs: Crumb[];
   stats: HubStats;
+  /** Replaces the first number ("87 tours to choose from"); the rating, days and price stay. */
+  first?: HeroFigure;
   /** "#tours" scrolls to the list on this page; a path opens another page. */
   toursHref: string;
   /** Last breadcrumb (defaults to the destination's name). */
@@ -61,6 +68,8 @@ export function DestinationHero({
   intro?: string[];
   /** The numbers and intro under the stage. Off where the page shows them further down (`HeroSummary`). */
   summary?: boolean;
+  /** One photo instead of the destination's film and slideshow (the Tours page, 15 Dec 2026). */
+  photo?: { src: string; alt: string };
 }) {
   const { name, hero } = destination;
 
@@ -69,30 +78,9 @@ export function DestinationHero({
       aria-labelledby="destination-title"
       className="pt-[calc(var(--header-h)+1rem)] md:pt-[calc(var(--header-h)+2.5rem)]"
     >
-      <nav aria-label="Breadcrumb" className="wrap pb-4 md:pb-5">
-        <ol className="flex flex-wrap items-center gap-2 text-[0.85rem] text-moss">
-          {crumbs.map((c) => (
-            <li key={c.label} className="flex items-center gap-2">
-              {c.href ? (
-                <a
-                  href={resolveSitePath(c.href)}
-                  className="transition-colors hover:text-ink"
-                >
-                  {c.label}
-                </a>
-              ) : (
-                <span>{c.label}</span>
-              )}
-              <span aria-hidden="true">/</span>
-            </li>
-          ))}
-          <li aria-current="page" className="text-ink">
-            {current ?? name}
-          </li>
-        </ol>
-      </nav>
+      <Breadcrumbs trail={crumbs} current={current ?? name} className="wrap pb-4 md:pb-5" />
       <div className="mx-auto max-w-[1840px] px-2 md:px-4">
-        <HeroStage slides={hero.images} video={hero.video}>
+        <HeroStage slides={photo ? [photo] : hero.images} video={photo ? undefined : hero.video}>
           <div className="flex flex-col gap-6 md:gap-8">
             <h1
               id="destination-title"
@@ -154,7 +142,7 @@ export function DestinationHero({
       </div>
 
       {summary ? (
-        <HeroSummary destination={destination} stats={stats} intro={intro} />
+        <HeroSummary destination={destination} stats={stats} intro={intro} first={first} />
       ) : null}
     </section>
   );
@@ -166,10 +154,13 @@ export function HeroSummary({
   stats,
   intro,
   className = "pt-14 md:pt-12",
+  first,
 }: {
   destination: Destination;
   stats: HubStats;
   intro?: string[];
+  /** Shown instead of the first number when given. */
+  first?: HeroFigure;
   className?: string;
 }) {
   const { hero } = destination;
@@ -182,7 +173,11 @@ export function HeroSummary({
     <div className={`wrap grid gap-12 lg:grid-cols-12 lg:gap-10 ${className}`}>
       {/* The hub in numbers. */}
       <dl className="grid grid-cols-2 gap-x-6 gap-y-8 self-start lg:col-span-5">
-        <Stat value={String(stats.tours)} label={things ? "things to do to choose from" : "tours to choose from"} />
+        {first ? (
+          <Stat value={first.value} label={first.label} />
+        ) : (
+          <Stat value={String(stats.tours)} label={things ? "things to do to choose from" : "tours to choose from"} />
+        )}
         {/* Nothing rated yet (tours or experiences): no rating, rather than "0.0". */}
         {stats.reviews ? (
           <Stat

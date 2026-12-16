@@ -1,7 +1,6 @@
 /**
- * Reading what a destination needs from a picked tour or experience: its length in
- * days, its route as place names, and whether it belongs to the destination (for the
- * admin's "Suggested" lists). Safe for the browser.
+ * Reading what a destination needs from a tour or experience: its length in days and its
+ * route as place names. Safe for the browser.
  */
 
 /**
@@ -30,18 +29,3 @@ export function placesFromRoute(route: string | null | undefined): string[] {
     .filter(Boolean);
 }
 
-const words = (text: string) => ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
-
-/**
- * Whether a tour or experience belongs to a destination, by its name and address:
- * true when either mentions the destination's name or one of its places, as whole
- * words ("Camping in Nongriat" matches "Nongriat"; "Shillong Airport (Umroi)" matches
- * on all its words).
- */
-export function mentionsPlace(texts: readonly string[], places: readonly string[]): boolean {
-  const hay = words(texts.join(" "));
-  return places.some((p) => {
-    const needle = words(p);
-    return needle.trim() !== "" && hay.includes(needle);
-  });
-}

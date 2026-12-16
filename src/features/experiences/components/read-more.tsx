@@ -5,9 +5,11 @@
  * Short text that already fits shows no button. The full text is always in the
  * HTML (only visually clamped), so search engines and screen readers get it all.
  * Opening and closing both glide; on "Read less" the page also glides back to the
- * top of the text if it has scrolled out of view, so the reader keeps their place.
+ * top of the text if it has gone up under the sticky header and tabs, so the reader keeps
+ * their place (glideBackTo: the text's scroll margin clears those bars).
  */
 import { useEffect, useId, useRef, useState } from "react";
+import { glideBackTo } from "@/motion/glide-back";
 
 export function ReadMore({ children, lines = 6, className = "" }: { children: React.ReactNode; lines?: number; className?: string }) {
   const id = useId();
@@ -50,16 +52,16 @@ export function ReadMore({ children, lines = 6, className = "" }: { children: Re
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         setHeight(opening ? full : closed);
-        if (!opening) {
-          const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 80;
-          const top = el.getBoundingClientRect().top;
-          if (top < header) window.scrollTo({ top: window.scrollY + top - header - 24, behavior: "smooth" });
-        }
       }),
     );
     // After the glide: open drops the cap so text reflows freely; closed goes back to the clamp with its fade.
     window.clearTimeout(done.current);
-    done.current = window.setTimeout(() => setHeight(opening ? "none" : null), 560);
+    done.current = window.setTimeout(() => {
+      setHeight(opening ? "none" : null);
+      // Once the text has finished folding (the page height is final), so the glide back
+      // isn't interrupted by the refreshes the shrinking causes.
+      if (!opening) glideBackTo(el);
+    }, 560);
   };
 
   return (
@@ -67,7 +69,7 @@ export function ReadMore({ children, lines = 6, className = "" }: { children: Re
       <div
         ref={ref}
         id={id}
-        className={`relative overflow-hidden transition-[max-height] duration-500 ease-out-expo ${className}`}
+        className={`relative scroll-mt-36 overflow-hidden transition-[max-height] duration-500 ease-out-expo md:scroll-mt-40 ${className}`}
         style={
           height !== null
             ? { maxHeight: height }

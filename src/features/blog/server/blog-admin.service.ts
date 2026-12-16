@@ -1,6 +1,6 @@
 import "server-only";
 import { revalidateTag } from "next/cache";
-import { blogPostSchema, tourCardSlugs, type BlogPost } from "@/content/blog/schema";
+import { blogPostSchema, DESTINATION_POST_PAGES, tourCardSlugs, type BlogPost } from "@/content/blog/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
@@ -14,8 +14,9 @@ import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "@/server/utils/api-error";
 import type { ListQuery, Paged } from "@/server/utils/list-query";
 import { BLOG_STATUS_LIST, checkPost, createPostSchema, postStatusSchema, savePostSchema, type AdminBlogStatus } from "../blog-admin.schema";
-import type { AdminBlogPost, AdminBlogRow } from "../blog-admin.types";
+import type { AdminBlogPost, AdminBlogRow, BlogRowOption } from "../blog-admin.types";
 import { BLOG_TAG } from "./blog.service";
+import { getBlogCategories } from "@/features/settings/server/settings.service";
 
 /**
  * Admin → Blog. Each function checks the user's permission itself: blog:view to read,
@@ -59,6 +60,28 @@ export async function blogTourOptions(user: SessionUser): Promise<{ value: strin
   if (!hasPermission(user, "blog:view")) throw ApiError.forbidden();
   const rows = await getDb().tour.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] });
   return rows.map((r) => ({ value: r.slug, label: `${r.title || r.slug}${r.status === "draft" ? " (draft)" : ""}` }));
+}
+
+/**
+ * Every post (drafts too) with its category, destinations and pages, for the destination
+ * editor's itineraries and travel guides sections. Needs destinations:view.
+ */
+export async function blogRowOptions(user: SessionUser): Promise<BlogRowOption[]> {
+  if (!hasPermission(user, "destinations:view")) throw ApiError.forbidden();
+  const rows = await getDb().blogPost.findMany({ select: { id: true, slug: true, status: true, title: true, content: true }, orderBy: [{ publishedOn: "desc" }, { id: "desc" }] });
+  return rows.map((r) => {
+    const c = (r.content ?? {}) as Partial<BlogPost>;
+    return {
+      id: r.id,
+      slug: r.slug,
+      title: r.title || r.slug,
+      ...(c.category && { category: c.category }),
+      destinations: Array.isArray(c.destinations) ? c.destinations : [],
+      showOn: Array.isArray(c.showOn) ? c.showOn : [...DESTINATION_POST_PAGES],
+      draft: r.status !== "published",
+      publishedOn: typeof c.publishedOn === "string" ? c.publishedOn : "",
+    };
+  });
 }
 
 /** One post for the edit screen or the preview (drafts too), or 404. */
@@ -153,6 +176,16 @@ async function checkForSave(raw: unknown, message?: string): Promise<BlogPost> {
   const checked = checkPost(raw);
   if (!checked.ok) throw ApiError.validation(checked.fields, message);
   const { post } = checked;
+  if (post.category && !(await getBlogCategories()).some((c) => c.id === post.category)) {
+    throw ApiError.validation({ category: "This category is no longer on Admin → Blog categories. Choose another." }, message ?? "The post's category doesn't exist.");
+  }
+  if (post.destinations.length) {
+    const known = new Set((await getDb().destination.findMany({ where: { slug: { in: post.destinations } }, select: { slug: true } })).map((d) => d.slug));
+    const unknown = post.destinations.find((d) => !known.has(d));
+    if (unknown) throw ApiError.validation({ destinations: `No destination "${unknown}". Untick it and choose again.` }, message ?? "A destination on this post doesn't exist.");
+  }
+  // A main destination that is no longer ticked is not kept.
+  if (post.mainDestination && !post.destinations.includes(post.mainDestination)) delete post.mainDestination;
   const slugs = [...new Set([...post.tours, ...tourCardSlugs(post.body.content)])];
   if (slugs.length) {
     const found = new Set((await getDb().tour.findMany({ where: { slug: { in: slugs } }, select: { slug: true } })).map((t) => t.slug));

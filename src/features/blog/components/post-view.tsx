@@ -8,6 +8,7 @@ import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { TourCard } from "@/features/tours/components/tour-card";
 import { listTourCards } from "@/features/tours/server/tours.service";
 import { JsonLd } from "@/ui/json-ld";
+import { blogPostTrail, breadcrumbLd, type Crumb } from "@/features/breadcrumbs/breadcrumbs";
 import { Rail } from "@/ui/rail";
 import { formatBlogDate } from "../format";
 import { readingMinutes } from "../server/blog.service";
@@ -19,6 +20,8 @@ const DEFAULT_TOURS = 6;
 
 /** One blog post: cover, title, date and author, the article, then suggested tours. */
 export async function BlogPostView({ post, notice }: { post: BlogPost; /** A line pinned over the page (the draft preview). */ notice?: string }) {
+  // Home > Blog > Destinations > Delhi > Travel Guides, from its main destination and category (16 Dec 2026).
+  const trail = await blogPostTrail(post);
   return (
     <PhotoTextScope data={post}>
     <SiteShell section="/blog/">
@@ -30,6 +33,7 @@ export async function BlogPostView({ post, notice }: { post: BlogPost; /** A lin
       <PageHero
         title={post.title}
         crumb={post.title}
+        trail={trail}
         heroImage={post.cover?.src ?? null}
         bookingBox={false}
         note={`${formatBlogDate(post.publishedOn)} · ${post.author} · ${readingMinutes(post.body)} min read`}
@@ -40,7 +44,7 @@ export async function BlogPostView({ post, notice }: { post: BlogPost; /** A lin
       </article>
 
       <SuggestedTours slugs={post.tours} />
-      {notice ? null : <JsonLd data={structuredData(post)} />}
+      {notice ? null : <JsonLd data={structuredData(post, trail)} />}
     </SiteShell>
     </PhotoTextScope>
   );
@@ -76,19 +80,12 @@ async function SuggestedTours({ slugs }: { slugs: string[] }) {
   );
 }
 
-function structuredData(post: BlogPost) {
+function structuredData(post: BlogPost, trail: Crumb[]) {
   const url = `${siteConfig.url}${blogPath(post.slug)}`;
   return {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { name: "Home", item: `${siteConfig.url}/` },
-          { name: "Blog", item: `${siteConfig.url}/blog/` },
-          { name: post.title, item: url },
-        ].map((entry, i) => ({ "@type": "ListItem", position: i + 1, ...entry })),
-      },
+      breadcrumbLd(trail, { label: post.title, url }),
       {
         "@type": "BlogPosting",
         headline: post.title,

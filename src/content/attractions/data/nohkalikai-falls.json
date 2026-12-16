@@ -1,0 +1,42 @@
+{
+  "slug": "nohkalikai-falls",
+  "destination": "meghalaya",
+  "name": "Nohkalikai Falls",
+  "text": "One of India's tallest plunge falls, dropping into a green-blue pool.",
+  "image": {
+    "alt": "Nohkalikai Falls",
+    "src": "/media/home/Nohkalikai-Falls-1-kaga.jpg"
+  },
+  "place": "Cherrapunji",
+  "stops": [
+    "Cherrapunji"
+  ],
+  "images": [
+    {
+      "alt": "Nohkalikai Falls",
+      "src": "/media/home/Dainthlen-Falls-1-kaga.jpg"
+    }
+  ],
+  "labels": [
+    "popular"
+  ],
+  "themes": [
+    "waterfalls"
+  ],
+  "details": {
+    "tips": [
+      "Go early: cloud often fills the gorge after midday.",
+      "The viewing deck has steps and a railing; there is no path down to the pool.",
+      "Small stalls at the car park sell tea and local snacks."
+    ],
+    "about": [
+      "Nohkalikai drops about 340 metres off the edge of the Cherrapunji plateau into a pool that turns green-blue in winter. It is one of the tallest plunge falls in India, and on a clear day you can follow the water all the way down from the viewing deck.",
+      "The fall is fed by rain gathered on the plateau above, so it is at its fullest from June to September. In the dry months it thins to a ribbon, but the pool is at its brightest."
+    ],
+    "entry": "₹20 per person, ₹50 per car",
+    "timings": "8:00 AM – 5:00 PM",
+    "bestTime": "June to October",
+    "duration": "1 hour",
+    "fromShillong": "55 km · 1 hr 30 min"
+  }
+}

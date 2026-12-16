@@ -1,4 +1,6 @@
+import { breadcrumbLd, destinationTrail } from "@/features/breadcrumbs/breadcrumbs";
 import type { Metadata } from "next";
+import { destinationReviews } from "@/features/destinations/server/hub-reviews";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
@@ -7,11 +9,10 @@ import type { Destination } from "@/content/destinations/schema";
 import { headingsFor } from "@/content/destinations/headings";
 import { destinationPath, destinationSectionPath } from "@/content/destinations/slugs";
 import { resolveSitePath } from "@/content/routes";
-import type { Crumb } from "@/features/destinations/components/destination-hero";
 import { ExploreWays, type Way } from "@/features/destinations/components/explore-ways";
 import { GoodToKnow, GuideHero, MustVisit, PlacesToVisit, ThingsToDo } from "@/features/destinations/components/guide-sections";
 import { Handbook } from "@/features/destinations/components/handbook";
-import { FaqWithCallback, HubReviews, ItineraryCard, Nearby, SectionHead, WhyChoose } from "@/features/destinations/components/hub-sections";
+import { FaqWithCallback, HubReviews, Nearby, SectionHead, WhyChoose } from "@/features/destinations/components/hub-sections";
 import { hubStats, RAIL_ITEM, RAIL_SIZES } from "@/features/destinations/components/hub-stats";
 import { CabCard } from "@/features/destinations/components/result-cards";
 import { ThemedList } from "@/features/destinations/components/themed-list";
@@ -19,13 +20,16 @@ import { TourCard } from "@/features/destinations/components/tour-card";
 import { TravelInfo } from "@/features/destinations/components/travel-info";
 import { EnquiryDialog } from "@/features/enquiry/components/enquiry-dialog";
 import { EnquirySection } from "@/features/enquiry/components/enquiry-section";
+import { MoreExploreLinks } from "@/features/destinations/components/more-explore-links";
 import { TagGroups } from "@/features/experiences/components/tag-groups";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
+import { DestinationPostRows } from "@/features/blog/components/destination-post-rows";
 import { Rail } from "@/ui/rail";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { pagePhotosLd } from "@/features/media/server/photo-ld";
 import { sharePhoto } from "@/features/media/server/photo-text";
+import { sharePhotoOf } from "@/features/destinations/sub-page";
 import { getLabels } from "@/features/settings/server/settings.service";
 
 /**
@@ -52,6 +56,8 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/destinations/[slug]">): Promise<Metadata> {
   const destination = await getDestination((await params).slug);
   if (!destination) return {};
+  // The share photo: the one chosen in Search engines, else the first big photo (15 Dec 2026).
+  const share = sharePhotoOf(destination);
   const path = destinationPath(destination.slug);
   return {
     title: destination.seo.title,
@@ -65,7 +71,7 @@ export async function generateMetadata({ params }: PageProps<"/destinations/[slu
       siteName: siteConfig.name,
       title: destination.seo.title,
       description: destination.seo.description,
-      ...(destination.hero.images[0] && { images: [await sharePhoto(destination.hero.images[0].src, destination.hero.images[0].alt)] }),
+      ...(share && { images: [await sharePhoto(share.src, share.alt)] }),
       locale: "en_US",
     },
     twitter: { card: "summary_large_image" },
@@ -84,7 +90,8 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
 
   const { name, listings, attractions } = destination;
   const toursHref = destinationSectionPath(destination.slug, "tours");
-  const crumbs: Crumb[] = [{ label: "Home", href: "/" }, { label: "India" }];
+  // Home > Destinations > Delhi (15 Dec 2026).
+  const crumbs = destinationTrail();
   const stats = hubStats(destination);
   // Section titles: the admin's own where written, else the standard ones.
   // A row not typed a title is named after its label (“New tours in Meghalaya”).
@@ -156,17 +163,8 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
         </section>
       ) : null}
 
-      {destination.itineraries.length ? (
-        <section aria-labelledby="itineraries-title" className="flex flex-col gap-10 pt-14 md:pt-18">
-          <Rail label={`${name} travel itineraries`} heading={{ id: "itineraries-title", title: `${name} travel itineraries` }}>
-            {destination.itineraries.map((it) => (
-              <div key={it.title} className="w-[80vw] max-w-[21rem] shrink-0 snap-start sm:w-[21rem]">
-                <ItineraryCard itinerary={it} />
-              </div>
-            ))}
-          </Rail>
-        </section>
-      ) : null}
+      {/* Itineraries and travel guides from the blog (16 Dec 2026). */}
+      <DestinationPostRows destination={destination} page="overview" className="pt-14 md:pt-18" />
 
       <Handbook name={name} guides={destination.guides} title={titles.guides} />
 
@@ -183,7 +181,7 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
         </section>
       ) : null}
 
-      <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={destination.reviews} title={titles.reviews} />
+      <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={await destinationReviews(destination, "all")} title={titles.reviews} />
 
       <FaqWithCallback title={titles.faqs} faqs={destination.faqs} callback={destination.callback} />
 
@@ -196,6 +194,8 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
           <TagGroups groups={tagGroups} title={titles.links} />
         </div>
       ) : null}
+
+      <MoreExploreLinks sections={destination.moreLinks} />
 
       {/* "Talk to a local expert", "Get a callback" and "Send Enquiry" open the enquiry form as a popup. */}
       <EnquiryDialog title="Talk to a local expert">
@@ -216,13 +216,7 @@ async function structuredData(destination: Destination) {
   return {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { name: "Home", item: `${siteConfig.url}/` },
-          { name: destination.name, item: url },
-        ].map((entry, i) => ({ "@type": "ListItem", position: i + 1, ...entry })),
-      },
+      breadcrumbLd(destinationTrail(), { label: destination.name, url }),
       ...(destination.faqs.length
         ? [
             {

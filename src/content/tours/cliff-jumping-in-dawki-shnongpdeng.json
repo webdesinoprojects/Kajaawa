@@ -10,6 +10,7 @@
   "labels": ["recommended"],
   "destinations": ["meghalaya"],
   "themes": ["adventure", "water"],
+  "thingsThemes": ["adventure", "water"],
   "showOn": "both",
   "card": {
     "image": "/media/home/dawki-river-3-kaga.jpg",

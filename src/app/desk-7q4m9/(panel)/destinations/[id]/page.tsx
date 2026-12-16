@@ -7,6 +7,8 @@ import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton"
 import { formatDateTime } from "@/features/admin-shell/format";
 import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { requirePermission } from "@/features/auth/server/guards";
+import { attractionsOfDestination } from "@/features/attractions/server/attractions.service";
+import { blogRowOptions } from "@/features/blog/server/blog-admin.service";
 import { DestinationEditor } from "@/features/destinations/components/editor/destination-editor";
 import { destinationLinkOptions, getDestinationAdmin } from "@/features/destinations/server/destinations.service";
 import { hasPermission } from "@/server/auth/permissions";
@@ -50,7 +52,7 @@ async function DestinationView({ params }: { params: Promise<{ id: string }> }) 
       </div>
 
       {/* The editor keeps its own state after a save (it gets the saved record back), so it isn't remounted. */}
-      <DestinationEditor key={record.id} initial={record} canEdit={hasPermission(user, "destinations:edit")} tours={options.tours} experiences={options.experiences} cabPages={options.cabPages} cabPlaces={options.cabPlaces} labels={options.labels} blogPosts={options.blogPosts} />
+      <DestinationEditor key={record.id} initial={record} canEdit={hasPermission(user, "destinations:edit")} tours={options.tours} experiences={options.experiences} cabPages={options.cabPages} cabPlaces={options.cabPlaces} labels={options.labels} blogPosts={await blogRowOptions(user)} attractionRecords={await attractionsOfDestination(user, record.slug)} />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <HistoryPanel user={user} type="destination" id={record.id} />

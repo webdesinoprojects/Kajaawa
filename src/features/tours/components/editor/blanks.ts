@@ -12,6 +12,7 @@ export const blankTour = (): Tour => ({
   labels: [],
   destinations: [],
   themes: [],
+  thingsThemes: [],
   showOn: "tours",
   duration: { label: "Duration", value: "" },
   gallery: [],

@@ -1,0 +1,180 @@
+"use client";
+
+/**
+ * The attraction edit form (Admin → Attractions, 16 Dec 2026): "Page content" in the order
+ * of the attraction's own page, and "Settings" for its address, destination, filters,
+ * labels and what search engines show. The fields are the ones the destination's
+ * Attractions tab used to edit for each attraction.
+ *
+ * The shared frame (action bar, save / publish, tabs, section menu, error list, leave
+ * warning) is ContentEditor. People with view access only see it read-only.
+ */
+import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
+import { attractionSchema, attractionSeoDescription, attractionSeoTitle, type Attraction } from "@/content/attractions/schema";
+import { attractionPath } from "@/content/destinations/slugs";
+import type { Label } from "@/content/labels/schema";
+import type { Theme } from "@/content/themes/schema";
+import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
+import { Choices, ImageFields, Lines, List, LongText, Optional, Select, Text } from "@/features/admin-shell/components/form-kit";
+import { ThemePicker } from "@/features/settings/components/theme-picker";
+import { issueFields } from "../attractions-admin.schema";
+import type { AdminAttraction } from "../attractions-admin.types";
+
+const TABS: readonly EditorTab[] = [
+  { id: "page", label: "Page content", text: "In the order of the attraction's own page, top to bottom. The card on the destination's pages uses the name, place, short text and cover photo." },
+  { id: "settings", label: "Settings", text: "The page address and destination, its filters and labels, and what search engines show." },
+];
+
+const SECTIONS: readonly EditorSection[] = [
+  { tab: "page", id: "top", title: "Name & card", roots: ["name", "place", "text"] },
+  { tab: "page", id: "photos", title: "Photos", roots: ["image", "images"] },
+  { tab: "page", id: "details", title: "About & visiting details", roots: ["details"] },
+  { tab: "page", id: "stops", title: "Tours that visit it", roots: ["stops"] },
+  { tab: "settings", id: "address", title: "Address & destination", roots: ["slug", "destination"] },
+  { tab: "settings", id: "where", title: "Filters & labels", roots: ["themes", "labels"] },
+  { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
+];
+
+const NAMES: Record<string, string> = {
+  name: "Name", place: "Place", text: "Short text", image: "Cover photo", images: "Photo", src: "Photo address", alt: "Description",
+  details: "Visiting details", about: "About", timings: "Timings", entry: "Entry fee", bestTime: "Best time", duration: "Time to spend",
+  fromShillong: "From Shillong", tips: "Tips", stops: "Route stops", slug: "Address", destination: "Destination", themes: "Themes",
+  labels: "Labels", seo: "Search engines", title: "Page title", description: "Description",
+};
+
+const blankAttraction = (): Attraction => ({
+  slug: "",
+  destination: "",
+  name: "",
+  place: "",
+  text: "",
+  image: { src: "", alt: "" },
+  images: [],
+  stops: [],
+  themes: [],
+  labels: [],
+  seo: {},
+});
+
+/** At most `n` characters, cut at a word with "…". */
+const shorten = (text: string, n: number) => (text.length <= n ? text : `${text.slice(0, n).replace(/\s+\S*$/, "")}…`);
+
+const check = (data: Attraction) => {
+  const parsed = attractionSchema.safeParse(data);
+  return parsed.success ? null : issueFields(parsed.error);
+};
+
+export function AttractionEditor({
+  initial,
+  canEdit,
+  destinations,
+  labels,
+  themes,
+}: {
+  /** null = adding a new attraction. */
+  initial: AdminAttraction | null;
+  canEdit: boolean;
+  /** Every destination (drafts marked), to pick the one it belongs to. */
+  destinations: { value: string; label: string }[];
+  /** Every label (Admin → Labels). */
+  labels: Label[];
+  /** The attraction theme list (Admin → Themes). */
+  themes: Theme[];
+}) {
+  const labelOptions = labels.map((l) => ({ value: l.id, label: l.name }));
+  // Fixed after the first save, so the saved one makes the "View on site" address.
+  const destination = initial?.attraction.destination ?? "";
+  const destinationName = (slug: string) => destinations.find((d) => d.value === slug)?.label ?? slug;
+
+  return (
+    <ContentEditor<Attraction>
+      bodyKey="attraction"
+      api={`${ADMIN_API}/attractions/`}
+      adminPath={ADMIN_PATHS.attractions}
+      publicPath={(slug) => attractionPath(destination, slug)}
+      initial={initial && { id: initial.id, slug: initial.slug, status: initial.status, version: initial.version, data: initial.attraction }}
+      blank={blankAttraction}
+      check={check}
+      canEdit={canEdit}
+      tabs={TABS}
+      sections={SECTIONS}
+      names={NAMES}
+    >
+      {({ data, isNew }) => (
+        <>
+          {/* ------------------------------------------------ Page content */}
+
+          <EditorSectionCard id="top" title="Name & card" text="The big name at the top of its page, and its card in “Top attractions” and on the destination's Places to Visit page.">
+            <Text path={["name"]} label="Name" wide hint="e.g. “Double Decker Root Bridge”." />
+            <Text path={["place"]} label="Place" hint="Where it is, e.g. “Nongriat”. Shown under the name." />
+            <LongText path={["text"]} label="Short text" rows={3} hint="One or two lines on its card." />
+          </EditorSectionCard>
+
+          <EditorSectionCard id="photos" title="Photos" text="The cover photo is on its card and first at the top of its page; the others follow in the page's gallery.">
+            <ImageFields path={["image"]} label="Cover photo" />
+            <List path={["images"]} label="More photos" make={() => ({ src: "", alt: "" })} addLabel="Add photo" title={(im: { alt: string; src: string }) => im.alt || im.src || "New photo"}>
+              {(ip) => <ImageFields path={ip} />}
+            </List>
+          </EditorSectionCard>
+
+          <EditorSectionCard id="details" title="About & visiting details" text="The text and the facts box on its page. Without them, the page shows only the short text.">
+            <Optional path={["details"]} label="Has page details (about, timings, entry…)" make={() => ({ about: [] as string[], tips: [] as string[] })}>
+              <Lines path={["details", "about"]} label="About" paragraphs rows={5} hint="Leave an empty line between paragraphs. The first one is also Google's description, unless one is typed in Settings." />
+              <Text path={["details", "timings"]} label="Timings" optional />
+              <Text path={["details", "entry"]} label="Entry fee" optional />
+              <Text path={["details", "bestTime"]} label="Best time" optional />
+              <Text path={["details", "duration"]} label="Time to spend" optional />
+              <Text path={["details", "fromShillong"]} label="From Shillong" optional />
+              <Lines path={["details", "tips"]} label="Tips" rows={3} hint="One tip per line." />
+            </Optional>
+          </EditorSectionCard>
+
+          <EditorSectionCard id="stops" title="Tours that visit it" text="Its page lists the tours and experiences whose route passes one of these stops.">
+            <Lines path={["stops"]} label="Route stops that reach it" rows={2} hint="One per line, as written in tour routes, e.g. “Nongriat”. At least one." />
+          </EditorSectionCard>
+
+          {/* ------------------------------------------------ Settings */}
+
+          <EditorSectionCard id="address" title="Address & destination" text="Both are fixed after the first save: its page address contains them.">
+            {isNew ? (
+              <>
+                <Select path={["destination"]} label="Destination" options={destinations} hint="The one destination it belongs to. Can't be changed after adding." />
+                <Text path={["slug"]} label="Address" hint="The end of its page address. Small letters, numbers and dashes, e.g. “umiam-lake”. Unique across every destination. Can't be changed after adding." />
+                {data.destination && data.slug ? (
+                  <p className="text-[0.9rem] text-moss sm:col-span-2">
+                    Its page will be <span className="font-mono text-ink">{attractionPath(data.destination, data.slug)}</span>
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-[0.9rem] text-moss sm:col-span-2">
+                Destination: <span className="text-ink">{destinationName(data.destination)}</span> · Address: <span className="font-mono text-ink">{attractionPath(data.destination, data.slug)}</span> (fixed)
+              </p>
+            )}
+          </EditorSectionCard>
+
+          <EditorSectionCard id="where" title="Filters & labels" text="Where it shows among its destination's attractions. The order is arranged on the destination's Attractions page tab.">
+            <ThemePicker path={["themes"]} kind="attractions" label="Attraction themes" themes={themes} hint="The filter chips on the destination's Places to Visit page. From the attraction themes on Admin → Themes, shared by every destination." />
+            <Choices path={["labels"]} label="Labels" options={labelOptions} hint="The “Top attractions” rows show the attractions with the label each one chose. A label with its badge on shows on the card." />
+          </EditorSectionCard>
+
+          <EditorSectionCard id="seo" title="Search engines" text="What Google shows for its page. Leave a box empty to keep it automatic (shown greyed).">
+            <Text path={["seo", "title"]} label="Page title" optional wide maxLength={120} placeholder={attractionSeoTitle({ name: data.name || "…", place: data.place })} hint="About 60 characters show in Google." />
+            <LongText
+              path={["seo", "description"]}
+              label="Description"
+              optional
+              rows={3}
+              maxLength={300}
+              hint={`About 160 characters show in Google. Empty: the first About paragraph, else the short text${attractionSeoDescription(data) ? ` (now: “${shorten(attractionSeoDescription(data), 120)}”)` : ""}.`}
+            />
+            <Optional path={["seo", "image"]} label="Use its own share photo" make={() => ({ src: "", alt: "" })}>
+              <ImageFields path={["seo", "image"]} label="Share photo" />
+            </Optional>
+            <p className="text-[0.85rem] text-moss sm:col-span-2">The picture shown with a link to its page (Google, WhatsApp, Facebook). Without its own, the cover photo.</p>
+          </EditorSectionCard>
+        </>
+      )}
+    </ContentEditor>
+  );
+}

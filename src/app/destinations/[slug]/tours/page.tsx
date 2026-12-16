@@ -1,26 +1,33 @@
+import { breadcrumbLd, destinationSectionTrail, SECTION_CRUMB_LABEL } from "@/features/breadcrumbs/breadcrumbs";
 import type { Metadata } from "next";
+import { destinationReviews } from "@/features/destinations/server/hub-reviews";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { getDestination, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
 import type { Destination } from "@/content/destinations/schema";
-import { destinationPath, destinationSectionPath } from "@/content/destinations/slugs";
+import { destinationSectionPath } from "@/content/destinations/slugs";
 import { resolveSitePath } from "@/content/routes";
-import { DestinationHero, type Crumb } from "@/features/destinations/components/destination-hero";
+import { DestinationHero } from "@/features/destinations/components/destination-hero";
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
 import { StickyTabs } from "@/features/destinations/components/sticky-tabs";
 import { HubBrowser } from "@/features/destinations/components/hub-browser";
 import { Handbook } from "@/features/destinations/components/handbook";
-import { Attractions, FaqWithCallback, HubReviews, Nearby, ItineraryCard, SectionHead, WhyChoose } from "@/features/destinations/components/hub-sections";
+import { FaqWithCallback, HubReviews, Nearby, SectionHead, WhyChoose } from "@/features/destinations/components/hub-sections";
 import { hubStats, RAIL_ITEM, RAIL_SIZES } from "@/features/destinations/components/hub-stats";
 import { TourCard } from "@/features/destinations/components/tour-card";
 import { TravelInfo } from "@/features/destinations/components/travel-info";
-import { toursPageContent } from "@/features/destinations/sub-page";
+import { CustomHtmlFrame } from "@/features/destinations/components/custom-html-frame";
+import { PlacesToVisit } from "@/features/destinations/components/guide-sections";
+import { popularToursStandard, toursAttractionsStandard, toursPageContent, toursPagePhoto, toursThingsStandard, TOP_ATTRACTIONS_MAX } from "@/features/destinations/sub-page";
+import { getLabels } from "@/features/settings/server/settings.service";
 import { EnquiryDialog } from "@/features/enquiry/components/enquiry-dialog";
 import { EnquirySection } from "@/features/enquiry/components/enquiry-section";
+import { MoreExploreLinks } from "@/features/destinations/components/more-explore-links";
 import { TagGroups } from "@/features/experiences/components/tag-groups";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
+import { DestinationPostRows } from "@/features/blog/components/destination-post-rows";
 import { Rail } from "@/ui/rail";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { sharePhoto } from "@/features/media/server/photo-text";
@@ -51,7 +58,7 @@ export async function generateMetadata({ params }: PageProps<"/destinations/[slu
   if (!destination) return {};
   const path = destinationSectionPath(destination.slug, "tours");
   // Its own title and description, else the standard title and the main page's description.
-  const { title, description } = toursPageContent(destination).seo;
+  const { title, description, image } = toursPageContent(destination).seo;
   return {
     title,
     description,
@@ -64,7 +71,8 @@ export async function generateMetadata({ params }: PageProps<"/destinations/[slu
       siteName: siteConfig.name,
       title,
       description,
-      ...(destination.hero.images[0] && { images: [await sharePhoto(destination.hero.images[0].src, destination.hero.images[0].alt)] }),
+      // Its own share photo (Search engines box), else the main page's (15 Dec 2026).
+      ...(image && { images: [await sharePhoto(image.src, image.alt)] }),
       locale: "en_US",
     },
     twitter: { card: "summary_large_image" },
@@ -83,18 +91,25 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
   const { name, listings } = destination;
   // The Tours page's own title, intro, reviews, info, FAQs…; each falls back to the main page's.
   const page = toursPageContent(destination);
-  const crumbs: Crumb[] = [
-    { label: "Home", href: "/" },
-    { label: name, href: destinationPath(destination.slug) },
-  ];
-  // Every tour and experience here with the "Top tours" label (14 Dec 2026).
-  const popular = destination.popular;
+  // Home > Destinations > Delhi > Tours (15 Dec 2026).
+  const crumbs = destinationSectionTrail(destination);
+  // The row under the photo: every tour and experience here with this row's own label,
+  // chosen on the Tours page tab (Popular unless changed), apart from the main page's Top
+  // tours. Its title: the one typed there, else named after that label (15 Dec 2026).
+  const popular = destination.toursPopular;
+  const labels = await getLabels();
+  const labelOf = (id: string) => labels.find((l) => l.id === id);
+  const popularTitle = destination.toursPage.popularTitle || popularToursStandard(name, labelOf(destination.sectionLabels.toursPopular));
   const stats = hubStats(destination);
-  // "Top … experiences": the things to do carrying the label chosen for that row on the
-  // Things to do page (Top rated unless changed), the same row as there (14 Dec 2026).
-  const experiences = destination.outings.filter((l) => l.labels.includes(destination.sectionLabels.topThings));
+  // "Top … experiences": the things to do carrying this page's own label for that row (Top
+  // rated unless changed; apart from the Things to do page's, 15 Dec 2026), in that page's
+  // order. Its title: the one typed on the Tours page tab, else named after the label.
+  const experiences = destination.outings.filter((l) => l.labels.includes(destination.sectionLabels.toursThings));
+  const experiencesTitle = destination.toursPage.thingsTitle || toursThingsStandard(name, labelOf(destination.sectionLabels.toursThings));
+  // "Top attractions in …": the attractions with this page's own label (Popular unless changed), titled the same way.
+  const topAttractions = destination.attractions.filter((a) => a.labels.includes(destination.sectionLabels.toursAttractions)).slice(0, TOP_ATTRACTIONS_MAX);
+  const attractionsTitle = destination.toursPage.attractionsTitle || toursAttractionsStandard(name, labelOf(destination.sectionLabels.toursAttractions));
   // Multi-day tours, shortest first, drawn as their route.
-  const itineraries = destination.itineraries;
   const seeAll = (href: string, label: string) => (
     <Link href={href} className="inline-flex shrink-0 items-center font-display font-semibold whitespace-nowrap underline decoration-mandarin decoration-2 underline-offset-[6px]">
       {label}
@@ -113,10 +128,11 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
         crumbs={crumbs}
         stats={stats}
         toursHref="#tours"
-        current="Tours"
+        current={SECTION_CRUMB_LABEL.tours}
         title={page.title}
         tagline={page.tagline}
         intro={page.intro}
+        photo={toursPagePhoto(destination)}
         tabs={
           // Same glass bar as the destination page; its sticky copy stays under the header.
           <StickyTabs floating={<DestinationTabs slug={destination.slug} current="tours" counts={tabCounts(destination)} variant="float" />}>
@@ -127,7 +143,7 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
 
       {popular.length ? (
         <section aria-labelledby="popular-title" className="flex flex-col gap-10 pt-12 pb-12 md:pt-14 md:pb-16">
-          <Rail label={`Popular ${name} tours`} heading={{ id: "popular-title", title: `Popular ${name} tours` }}>
+          <Rail label={popularTitle} heading={{ id: "popular-title", title: popularTitle }}>
             {popular.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
                 <TourCard listing={l} sizes={RAIL_SIZES} />
@@ -143,13 +159,13 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
             {name} tour packages
           </h2>
         </div>
-        <HubBrowser name={name} categories={destination.categories} listings={listings} interlude={destination.interlude} />
+        <HubBrowser name={name} slug={destination.slug} categories={destination.categories} listings={listings} interlude={destination.interlude} />
       </section>
 
 
       {experiences.length ? (
         <section id="experiences" aria-labelledby="experiences-title" className="flex scroll-mt-28 md:scroll-mt-36 flex-col gap-10 pt-14 pb-12 md:pt-18 md:pb-16">
-          <Rail label={`Top ${name} experiences`} heading={{ id: "experiences-title", title: `Top ${name} experiences`, action: seeAll(destinationSectionPath(destination.slug, "experiences"), "See all") }}>
+          <Rail label={experiencesTitle} heading={{ id: "experiences-title", title: experiencesTitle, action: seeAll(destinationSectionPath(destination.slug, "experiences"), "See all") }}>
             {experiences.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
                 <TourCard listing={l} sizes={RAIL_SIZES} />
@@ -159,33 +175,25 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
         </section>
       ) : null}
 
-      {/* The attractions with the label chosen for this row on the Tours page tab (Popular unless changed). */}
-      <Attractions name={name} slug={destination.slug} attractions={destination.attractions.filter((a) => a.labels.includes(destination.sectionLabels.toursAttractions))} action={seeAll(destinationSectionPath(destination.slug, "attractions"), "See all")} />
+      {/* Same row as the main page's Places to visit: the attractions with the label chosen for this row on the Tours page tab (Popular unless changed). */}
+      <PlacesToVisit name={name} slug={destination.slug} attractions={topAttractions} themes={[]} title={attractionsTitle} spacing="pt-0 pb-16 md:pb-20" action={seeAll(destinationSectionPath(destination.slug, "attractions"), "See all")} />
 
-      <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={page.reviews} title={page.titles.reviews} />
+      <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={await destinationReviews(destination, "tours")} title={page.titles.reviews} />
 
-      {page.info ? (
+      {/* The page's own HTML design, else the travel information tabs (16 Dec 2026). */}
+      {page.infoHtml || page.info ? (
         <section aria-labelledby="info-title" className="bg-cloud py-12 md:py-16">
           <div className="flex flex-col gap-10">
             <SectionHead id="info-title" title={page.titles.info} />
             <div className="wrap">
-              <TravelInfo name={name} info={page.info} />
+              {page.infoHtml ? <CustomHtmlFrame html={page.infoHtml} title={page.titles.info} /> : <TravelInfo name={name} info={page.info!} />}
             </div>
           </div>
         </section>
       ) : null}
 
-      {itineraries.length ? (
-        <section aria-labelledby="itineraries-title" className="flex flex-col gap-10 pt-12 md:pt-16">
-          <Rail label={`${name} travel itineraries`} heading={{ id: "itineraries-title", title: `${name} travel itineraries` }}>
-            {itineraries.map((it) => (
-              <div key={it.title} className="w-[80vw] max-w-[21rem] shrink-0 snap-start sm:w-[21rem]">
-                <ItineraryCard itinerary={it} />
-              </div>
-            ))}
-          </Rail>
-        </section>
-      ) : null}
+      {/* Itineraries and travel guides from the blog (16 Dec 2026). */}
+      <DestinationPostRows destination={destination} page="tours" />
 
       {/* Same story box as the main page; its own cards, else the main page's. */}
       {page.guides.length ? (
@@ -219,6 +227,8 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
         </div>
       ) : null}
 
+      <MoreExploreLinks sections={page.moreLinks} />
+
       {/* "Talk to a local expert", "Get a callback" and "Send Enquiry" open the enquiry form as a popup. */}
       <EnquiryDialog title="Talk to a local expert">
         <EnquirySection title="Talk to a local expert" inDialog />
@@ -233,15 +243,10 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
 /** Breadcrumb, FAQ and the tour list. No rating markup while tours and reviews are sample content. */
 function structuredData(destination: Destination, faqs: Destination["faqs"]) {
   const url = `${siteConfig.url}${destinationSectionPath(destination.slug, "tours")}`;
-  const crumbs = [
-    { name: "Home", item: `${siteConfig.url}/` },
-    { name: destination.name, item: `${siteConfig.url}${destinationPath(destination.slug)}` },
-    { name: "Tours", item: url },
-  ];
   return {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, ...c })) },
+      breadcrumbLd(destinationSectionTrail(destination), { label: SECTION_CRUMB_LABEL.tours, url }),
       ...(faqs.length
         ? [
             {

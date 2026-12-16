@@ -216,11 +216,22 @@ export const tourSchema = z.preprocess(
     labels: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(50).default([]),
     /**
      * Where this tour shows (decided 14 Dec 2026): the destinations (by address) whose Tours
-     * page lists it, and its themes (ids from Admin → Themes) for their filter chips. A
-     * theme deleted from the list is ignored here, as with labels.
+     * page lists it, and its themes (ids from the tour list, Admin → Themes) for their filter
+     * chips. A theme deleted from the list is ignored here, as with labels.
      */
     destinations: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(50).default([]),
+    /**
+     * The one destination in the page's breadcrumb (user's decision, 15 Dec 2026). Used only
+     * while it is ticked above and published; otherwise the first ticked one is used.
+     */
+    mainDestination: z.string().regex(/^[a-z0-9-]+$/).optional(),
     themes: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(30).default([]),
+    /**
+     * Its themes on the Things to do page, ids from the experience list (Admin → Themes,
+     * 15 Dec 2026): used only while `showOn` includes that page. `themes` above are tour
+     * themes, for the Tours page and its theme pages.
+     */
+    thingsThemes: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(30).default([]),
     /**
      * Which page of each ticked destination lists it: its Tours page, its Things to do page,
      * or both (user's decision, 14 Dec 2026). A new tour starts on the Tours page.

@@ -5,7 +5,6 @@
 import { blankAttractionsPage, blankSubPage, type DestinationData as Destination } from "@/content/destinations/schema";
 
 export const newImage = () => ({ src: "", alt: "" });
-export const newTheme = () => ({ id: "", label: "" });
 
 export const newAttraction = (): Destination["attractions"][number] => ({
   labels: [],
@@ -47,6 +46,8 @@ export function blankDestination(): Destination {
     attractionsPage: blankAttractionsPage(),
     tourOrder: [],
     thingOrder: [],
+    attractionOrder: [],
+    postRows: { overview: { itineraries: [], guides: [] }, tours: { itineraries: [], guides: [] }, experiences: { itineraries: [], guides: [] }, attractions: { itineraries: [], guides: [] } },
     attractions: [],
     cabs: [],
     places: [],
@@ -55,12 +56,13 @@ export function blankDestination(): Destination {
     itineraries: [],
     quickFacts: [],
     statementImages: [],
-    sectionLabels: { tours: "popular", attractions: "popular", things: "recommended", recommended: "recommended", topThings: "top-rated", recommendedThings: "recommended", toursAttractions: "popular", thingsAttractions: "popular", attractionsTours: "recommended" },
+    sectionLabels: { tours: "popular", attractions: "popular", things: "recommended", recommended: "recommended", topThings: "top-rated", recommendedThings: "recommended", toursAttractions: "popular", thingsAttractions: "popular", attractionsTours: "recommended", toursPopular: "popular", toursThings: "top-rated", thingsTours: "popular" },
     headings: {},
     facts: [],
     faqs: [],
     nearby: [],
     why: [],
     tagGroups: [],
+    moreLinks: [],
   };
 }

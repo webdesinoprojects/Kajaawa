@@ -348,7 +348,7 @@ async function checkForSave(raw: unknown, message?: string): Promise<Tour> {
     if (Object.keys(broken).length) throw ApiError.validation(broken, message ?? "Some suggested tours don't exist.");
   }
   // Ticks of deleted destinations and themes come off quietly.
-  return checkWhereItShows(checked.tour);
+  return checkWhereItShows(checked.tour, "tour");
 }
 
 async function findById(id: string): Promise<StoredTour> {

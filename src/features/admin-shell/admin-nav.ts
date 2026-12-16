@@ -21,12 +21,15 @@ export type NavId =
   | "pages"
   | "company-pages"
   | "blog"
+  | "blog-categories"
   | "home-page"
   | "site-settings"
   | "labels"
   | "themes"
   | "gallery"
   | "redirects"
+  | "reviews"
+  | "attractions"
   | "staff"
   | "activity";
 
@@ -46,6 +49,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "bookings", label: "Bookings", href: ADMIN_PATHS.bookings, ready: true },
   { id: "experiences", label: "Experiences", href: ADMIN_PATHS.experiences, ready: true },
   { id: "destinations", label: "Destinations", href: ADMIN_PATHS.destinations, ready: true },
+  { id: "attractions", label: "Attractions", href: ADMIN_PATHS.attractions, ready: true },
   { id: "tours", label: "Tours", href: ADMIN_PATHS.tours, ready: true },
   { id: "cab-pages", label: "Cab pages", href: ADMIN_PATHS.cabPages, ready: true },
   { id: "cab-fares", label: "Cab fares", href: ADMIN_PATHS.cabFares, ready: true },
@@ -53,6 +57,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "pages", label: "Pages", href: ADMIN_PATHS.pages, ready: true },
   { id: "company-pages", label: "Company & legal", href: ADMIN_PATHS.companyPages, ready: true },
   { id: "blog", label: "Blog", href: ADMIN_PATHS.blog, ready: true },
+  { id: "blog-categories", label: "Blog categories", href: ADMIN_PATHS.blogCategories, ready: true },
+  { id: "reviews", label: "Reviews", href: ADMIN_PATHS.reviews, ready: true },
   { id: "home-page", label: "Home page", href: ADMIN_PATHS.homePage, ready: true },
   { id: "gallery", label: "Gallery", href: ADMIN_PATHS.gallery, ready: true },
   { id: "labels", label: "Labels", href: ADMIN_PATHS.labels, ready: true },

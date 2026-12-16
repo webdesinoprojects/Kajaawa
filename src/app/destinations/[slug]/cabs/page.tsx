@@ -1,10 +1,12 @@
+import { breadcrumbLd, destinationSectionTrail, SECTION_CRUMB_LABEL } from "@/features/breadcrumbs/breadcrumbs";
 import type { Metadata } from "next";
+import { destinationReviews } from "@/features/destinations/server/hub-reviews";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
 
 import { getDestination, getHubCabs, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
-import { destinationPath, destinationSectionPath } from "@/content/destinations/slugs";
+import { destinationSectionPath } from "@/content/destinations/slugs";
 import { resolveSitePath } from "@/content/routes";
 import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { CabsOverview } from "@/features/cab-booking/components/cabs-overview";
@@ -17,10 +19,13 @@ import { StickyTabs } from "@/features/destinations/components/sticky-tabs";
 import { ThemedList } from "@/features/destinations/components/themed-list";
 import { EnquiryDialog } from "@/features/enquiry/components/enquiry-dialog";
 import { EnquirySection } from "@/features/enquiry/components/enquiry-section";
+import { MoreExploreLinks } from "@/features/destinations/components/more-explore-links";
 import { TagGroups } from "@/features/experiences/components/tag-groups";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
+import { JsonLd } from "@/ui/json-ld";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { sharePhoto } from "@/features/media/server/photo-text";
+import { sharePhotoOf } from "@/features/destinations/sub-page";
 
 /**
  * The whole page is built from its address (`params`), and each address is prerendered
@@ -46,6 +51,8 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/destinations/[slug]/cabs">): Promise<Metadata> {
   const destination = await getDestination((await params).slug);
   if (!destination) return {};
+  // The main page's share photo (its Search engines box, else its first big photo).
+  const share = sharePhotoOf(destination);
   const path = destinationSectionPath(destination.slug, "cabs");
   const title = `Cabs in ${destination.name}`;
   const description = `Book a cab in ${destination.name}: outstation routes, airport transfers, sightseeing and hourly rentals with local drivers.`;
@@ -62,7 +69,7 @@ export async function generateMetadata({ params }: PageProps<"/destinations/[slu
       title,
       description,
       // The destination's own photo in link previews, as on its main page.
-      ...(destination.hero.images[0] && { images: [await sharePhoto(destination.hero.images[0].src, destination.hero.images[0].alt)] }),
+      ...(share && { images: [await sharePhoto(share.src, share.alt)] }),
       locale: "en_US",
     },
   };
@@ -86,14 +93,11 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
     <SiteShell section="/destinations/" dockAction={null} enquiry={false}>
       <DestinationHero
         destination={destination}
-        crumbs={[
-          { label: "Home", href: "/" },
-          { label: name, href: destinationPath(slug) },
-        ]}
+        crumbs={destinationSectionTrail(destination)}
         stats={stats}
         toursHref="#book"
         cta="Book a cab"
-        current="Cabs"
+        current={SECTION_CRUMB_LABEL.cabs}
         title={`Cabs in ${name}`}
         summary={false}
         tabs={
@@ -143,7 +147,7 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
       />
 
       <div className="pt-12 md:pt-16">
-        <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={destination.reviews} />
+        <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={await destinationReviews(destination, "all")} />
       </div>
 
       <FaqWithCallback title={`Questions about cabs in ${name}`} faqs={destination.faqs} callback={destination.callback} />
@@ -158,9 +162,18 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
         </div>
       ) : null}
 
+      <MoreExploreLinks sections={destination.moreLinks} />
+
       <EnquiryDialog title="Talk to a local expert">
         <EnquirySection title="Talk to a local expert" inDialog />
       </EnquiryDialog>
+      {/* The same trail as the visible one, for Google. */}
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [breadcrumbLd(destinationSectionTrail(destination), { label: SECTION_CRUMB_LABEL.cabs, url: `${siteConfig.url}${destinationSectionPath(destination.slug, "cabs")}` })],
+        }}
+      />
     </SiteShell>
     </PhotoTextScope>
   );

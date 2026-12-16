@@ -109,7 +109,8 @@ export function ChangePasswordForm({ email, required }: { email: string; require
   const matches = values.confirmPassword.length > 0 && values.confirmPassword === next;
 
   return (
-    <form noValidate onSubmit={onSubmit} aria-describedby={`${uid}-status`} className="flex flex-col gap-5">
+    // method="post": keeps the passwords out of the address bar if sent before the script is ready.
+    <form method="post" noValidate onSubmit={onSubmit} aria-describedby={`${uid}-status`} className="flex flex-col gap-5">
       {/* Lets password managers save the new password under the right account. */}
       <input type="text" name="username" autoComplete="username" value={email} readOnly hidden />
 

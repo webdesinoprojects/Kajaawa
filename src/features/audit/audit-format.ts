@@ -22,6 +22,7 @@ const VALUE_LABELS: Record<string, string> = {
   closed: "Closed",
   published: "Published",
   draft: "Draft",
+  hidden: "Hidden",
   admin: "Admin",
   staff: "Staff",
   true: "Active",
@@ -39,6 +40,7 @@ const SECTION_LABELS: Record<string, string> = {
   cab_fares: "Cab fares & packages",
   pages: "Pages",
   redirects: "Redirects",
+  reviews: "Reviews",
   gallery: "Gallery",
 };
 
@@ -80,6 +82,14 @@ export function describeAction(entry: AuditEntry): string {
       if (status?.after === "published") return `published the destination ${t}`;
       if (status?.after === "draft") return `unpublished the destination ${t}`;
       return `edited the destination ${t}`;
+    }
+    case "attraction.create":
+      return `added the attraction ${t}`;
+    case "attraction.update": {
+      const status = entry.changes.find((c) => c.field === "status");
+      if (status?.after === "published") return `published the attraction ${t}`;
+      if (status?.after === "draft") return `unpublished the attraction ${t}`;
+      return `edited the attraction ${t}`;
     }
     case "tour.create":
       return `added the tour ${t}`;
@@ -135,6 +145,16 @@ export function describeAction(entry: AuditEntry): string {
       return `changed the redirect from ${t}`;
     case "redirect.delete":
       return `removed the redirect from ${t}`;
+    case "review.create":
+      return `added the review by ${t}`;
+    case "review.update": {
+      const status = entry.changes.find((c) => c.field === "status");
+      if (status?.after === "hidden") return `hid the review by ${t}`;
+      if (status?.after === "published") return `showed the review by ${t} again`;
+      return `edited the review by ${t}`;
+    }
+    case "review.delete":
+      return `deleted the review by ${t}`;
     case "blog_post.create":
       return `added the blog post ${t}`;
     case "blog_post.update": {

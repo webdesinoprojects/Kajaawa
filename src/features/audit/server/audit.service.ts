@@ -97,6 +97,9 @@ const VIEW_PERMISSION: Partial<Record<AuditTargetType, Permission>> = {
   cab_page: "cab_pages:view",
   page: "pages:view",
   redirect: "redirects:view",
+  review: "reviews:view",
+  // Attractions use the destinations permission (decided 16 Dec 2026).
+  attraction: "destinations:view",
   cab_fare: "cab_fares:view",
   taxi_package: "cab_fares:view",
   // Single settings are decided by their key (settingPermission).

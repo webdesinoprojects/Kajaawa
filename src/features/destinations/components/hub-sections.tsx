@@ -2,10 +2,11 @@
  * The destination hub's content bands below the tour list. Server components;
  * nothing animates on scroll (the client asked for none).
  */
+import type { HubReview } from "@/features/reviews/reviews.types";
 import { BlurImage as Image } from "@/ui/blur-image";
+import { RippleTile } from "@/features/tours/components/tour-card";
 import Link from "next/link";
 import type { Destination } from "@/content/destinations/schema";
-import { blogPath } from "@/content/blog/slugs";
 import { attractionPath } from "@/content/destinations/slugs";
 import { resolveSitePath } from "@/content/routes";
 import { plural } from "@/features/experiences/format";
@@ -31,11 +32,11 @@ export function SectionHead({ id, title, action }: { id: string; title: string; 
 /* ---------------------------------------------------------------- Attractions */
 
 /** Photo tiles; each opens the attraction's page. Phones: a sideways swipe row. */
-export function Attractions({ name, slug, attractions, action }: { name: string; slug: string; attractions: Destination["attractions"]; action?: React.ReactNode }) {
+export function Attractions({ name, slug, attractions, action, title }: { name: string; slug: string; attractions: Destination["attractions"]; action?: React.ReactNode; title?: string }) {
   if (!attractions.length) return null;
   return (
     <section id="attractions" aria-labelledby="attractions-title" className="scroll-mt-28 md:scroll-mt-36 flex flex-col gap-10 py-12 md:py-16">
-      <SectionHead id="attractions-title" title={`Top attractions in ${name}`} action={action} />
+      <SectionHead id="attractions-title" title={title || `Top attractions in ${name}`} action={action} />
       <div className="sm:wrap">
       <ol className="scrollbar-none relative flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-(--gutter-x) px-(--gutter-x) pb-1 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
         {attractions.map((a) => (
@@ -62,9 +63,9 @@ export function Attractions({ name, slug, attractions, action }: { name: string;
 /* -------------------------------------------------------------------- Reviews */
 
 /** Dark band: the hub's overall score and a wall of short reviews. */
-export function HubReviews({ name, rating, reviewCount, reviews, title }: { name: string; rating: number; reviewCount: number; reviews: Destination["reviews"]; title?: string }) {
+/** `reviews` come from Admin → Reviews, already newest first (destinationReviews). */
+export function HubReviews({ name, rating, reviewCount, reviews, title }: { name: string; rating: number; reviewCount: number; reviews: HubReview[]; title?: string }) {
   if (!reviews.length) return null;
-  const sorted = [...reviews].sort((a, b) => b.date.localeCompare(a.date));
   return (
     <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-28 bg-river-deep py-12 text-fog md:scroll-mt-36 md:py-16">
       <div className="wrap grid gap-12 lg:grid-cols-12 lg:gap-10">
@@ -83,7 +84,7 @@ export function HubReviews({ name, rating, reviewCount, reviews, title }: { name
           </div>
           ) : null}
         </div>
-        <ReviewList reviews={sorted} />
+        <ReviewList reviews={reviews} />
       </div>
     </section>
   );
@@ -91,18 +92,32 @@ export function HubReviews({ name, rating, reviewCount, reviews, title }: { name
 
 /* ---------------------------------------------------------------- Itineraries */
 
-type Itinerary = Destination["itineraries"][number];
+/**
+ * What an itinerary card shows (16 Dec 2026): a Travel Itineraries blog post's cover,
+ * title, summary and day plan, and the post's address for its "Read full blog" button.
+ */
+export type ItineraryCardData = {
+  title: string;
+  summary: string;
+  image: { src: string; alt: string } | null;
+  plan: { title: string; places: string[] }[];
+  href: string;
+};
 
 /** Days shown on a closed itinerary card; the rest sit behind "+N more days". */
 const DAYS_SHOWN = 2;
 
-/** A trip plan: photo, "Meghalaya in 3 days", then what to see each day, and a link to its blog post if it has one. Not a package, so no price. */
-export function ItineraryCard({ itinerary }: { itinerary: Itinerary }) {
+/** A trip plan: photo, "Meghalaya in 3 days", then what to see each day, and "Read full blog". Not a package, so no price. */
+export function ItineraryCard({ itinerary }: { itinerary: ItineraryCardData }) {
   const more = itinerary.plan.length - DAYS_SHOWN;
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-xl bg-cloud">
       <div className="relative aspect-[16/10] overflow-hidden short:aspect-[21/9]">
-        <Image src={itinerary.image.src} alt={itinerary.image.alt} fill sizes="(min-width: 640px) 640px, 90vw" className="object-cover" />
+        {itinerary.image ? (
+          <Image src={itinerary.image.src} alt={itinerary.image.alt} fill sizes="(min-width: 640px) 640px, 90vw" className="object-cover" />
+        ) : (
+          <RippleTile />
+        )}
       </div>
       <div className="flex flex-1 flex-col gap-4 p-5 short:gap-3 short:p-4">
         <div className="flex flex-col gap-1.5 short:gap-1">
@@ -131,23 +146,22 @@ export function ItineraryCard({ itinerary }: { itinerary: Itinerary }) {
             </details>
           ) : null}
         </div>
-        {itinerary.blog ? (
-          // The full write-up is a blog post. Sits at the card's foot, so buttons line up along the row.
-          <Link
-            href={blogPath(itinerary.blog)}
-            className="group mt-auto inline-flex items-center gap-1.5 self-start pt-1 font-display text-[0.95rem] font-semibold underline decoration-mandarin decoration-2 underline-offset-[6px]"
-          >
-            Read full itinerary
-            <ArrowRightIcon className="transition-transform duration-300 group-hover:translate-x-0.5" />
-          </Link>
-        ) : null}
+        {/* The full write-up is the blog post. Sits at the card's foot, so buttons line up along the row. */}
+        <Link
+          href={itinerary.href}
+          className="group mt-auto inline-flex items-center gap-1.5 self-start pt-1 font-display text-[0.95rem] font-semibold underline decoration-mandarin decoration-2 underline-offset-[6px]"
+        >
+          Read full blog
+          <span className="sr-only">: {itinerary.title}</span>
+          <ArrowRightIcon className="transition-transform duration-300 group-hover:translate-x-0.5" />
+        </Link>
       </div>
     </article>
   );
 }
 
 /** One day of a plan. `oneLine`: cut long text, so closed cards all stand the same height. */
-function ItineraryDay({ day, number, oneLine = false }: { day: Itinerary["plan"][number]; number: number; oneLine?: boolean }) {
+function ItineraryDay({ day, number, oneLine = false }: { day: ItineraryCardData["plan"][number]; number: number; oneLine?: boolean }) {
   const cut = oneLine ? "truncate" : "";
   return (
     <li className="flex gap-3">

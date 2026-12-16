@@ -55,7 +55,7 @@ export async function DayToursSection() {
 
   return (
     <PhotoTextScope data={dayTours}>
-    <section aria-labelledby="day-tours-title" className="bg-river py-14 text-cloud md:py-20">
+    <section id="day-tours" aria-labelledby="day-tours-title" className="scroll-mt-24 bg-river py-14 text-cloud md:py-20">
       <div className="wrap flex flex-col gap-10 md:gap-12">
         <h2
           id="day-tours-title"

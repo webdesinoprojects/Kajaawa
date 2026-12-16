@@ -90,6 +90,22 @@ export const movedLegacyPaths: ReadonlySet<string> = new Set(
 );
 
 /** True when pages of this category are read from the database. */
+/**
+ * The order of the moved pages inside each category (their `sortOrder`, set by the import
+ * script): Meghalaya pages first, then Shillong, then the rest in the old site's order.
+ */
+export const pageRank = (url: string) => (url.includes("meghalaya") ? 0 : url.includes("shillong") ? 1 : 2);
+
+/** The old site's pages of one category, in `pageRank` order (as the import script numbers them). */
+export function legacyPagesInOrder(category: PageCategory): string[] {
+  const entries = (pageIndex as { pages: { url: string; template: string }[] }).pages;
+  return entries
+    .map((e, i) => ({ url: e.url, i, category: legacyPageCategory(e.url, e.template) }))
+    .filter((e) => e.category === category)
+    .sort((a, b) => pageRank(a.url) - pageRank(b.url) || a.i - b.i)
+    .map((e) => e.url);
+}
+
 export function isMovedCategory(category: PageCategory | null): boolean {
   return category !== null && MOVED_PAGE_CATEGORIES.includes(category);
 }

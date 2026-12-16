@@ -6,13 +6,21 @@
  * so the numbers never disagree with the hero and the cards. One tidy stacked list on every screen: the first few, then "Show more"
  * adds the next ones right under the last one shown (the page doesn't jump).
  */
+import { glideBackTo } from "@/motion/glide-back";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Experience } from "@/content/experiences/schema";
 import { formatMonthYear, plural } from "../format";
 import { ClampedText } from "@/ui/clamped-text";
 import { RatingStars } from "./rating-stars";
+import { siteConfig } from "@/config/site";
 
 const PAGE = 3;
+
+/** After "Show fewer": back to the top of the reviews section if it has scrolled out of view. */
+function backToTop(list: HTMLElement | null) {
+  const section = list?.closest("section");
+  if (section) glideBackTo(section);
+}
 
 export function ExperienceReviews({ rating, reviews }: { rating: Experience["rating"]; reviews: Experience["reviews"] }) {
   const [shown, setShown] = useState(PAGE);
@@ -20,7 +28,14 @@ export function ExperienceReviews({ rating, reviews }: { rating: Experience["rat
   // reviews start right under the last one shown, and the first new one is focused (no scroll).
   const listRef = useRef<HTMLUListElement>(null);
   const firstNew = useRef(-1);
+  const folded = useRef(false);
   useEffect(() => {
+    // Runs once React has drawn the shorter list, so the page has its new height.
+    if (folded.current) {
+      folded.current = false;
+      backToTop(listRef.current);
+      return;
+    }
     if (firstNew.current < 0) return;
     const el = listRef.current?.children[firstNew.current] as HTMLElement | undefined;
     firstNew.current = -1;
@@ -28,6 +43,12 @@ export function ExperienceReviews({ rating, reviews }: { rating: Experience["rat
     el.focus({ preventScroll: true });
   }, [shown]);
   const sorted = useMemo(() => [...reviews].sort((a, b) => b.date.localeCompare(a.date)), [reviews]);
+  // "Show fewer": back to the first few; if the list's top has scrolled out of view, glide back to it (like "Read less").
+  const showFewer = () => {
+    folded.current = true;
+    setShown(PAGE);
+  };
+  const button = "w-full cursor-pointer rounded-full border border-ink/25 px-6 py-3 font-display font-medium transition-colors hover:bg-ink hover:text-fog active:scale-[0.98] md:w-auto";
 
   if (!reviews.length && !rating.count) return null;
 
@@ -95,21 +116,40 @@ export function ExperienceReviews({ rating, reviews }: { rating: Experience["rat
                 </div>
                 {r.packageName ? <span className="label text-moss">{r.packageName}</span> : null}
                 <ClampedText text={r.text} className="max-w-[68ch] leading-relaxed" />
+                {/* Kajaawa's answer (Admin → Reviews), set off under the review (shown since 15 Dec 2026). */}
+                {r.reply?.text ? (
+                  <div className="ml-4 flex max-w-[64ch] flex-col gap-1.5 border-l-2 border-river/30 pl-4 md:ml-6">
+                    <span className="text-[0.8rem] text-moss">
+                      <span className="font-semibold text-ink">Reply from {siteConfig.name}</span>
+                      {r.reply.date ? ` · ${formatMonthYear(r.reply.date)}` : ""}
+                    </span>
+                    <ClampedText text={r.reply.text} className="text-[0.95rem] leading-relaxed text-moss" />
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>
 
-          {sorted.length > shown ? (
-            <button
-              type="button"
-              onClick={() => {
-                firstNew.current = shown;
-                setShown((n) => n + PAGE);
-              }}
-              className="w-full cursor-pointer rounded-full border border-ink/25 px-6 py-3 font-display font-medium transition-colors hover:bg-ink hover:text-fog active:scale-[0.98] md:w-auto md:self-start"
-            >
-              Show more reviews ({sorted.length - shown})
-            </button>
+          {sorted.length > shown || shown > PAGE ? (
+            <div className="flex flex-col gap-3 md:flex-row">
+              {sorted.length > shown ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    firstNew.current = shown;
+                    setShown((n) => n + PAGE);
+                  }}
+                  className={button}
+                >
+                  Show more reviews ({sorted.length - shown})
+                </button>
+              ) : null}
+              {shown > PAGE ? (
+                <button type="button" onClick={showFewer} className={button}>
+                  Show fewer reviews
+                </button>
+              ) : null}
+            </div>
           ) : null}
         </div>
       </div>

@@ -37,6 +37,13 @@ export const AUDIT_ACTIONS = [
   "redirect.create",
   "redirect.update",
   "redirect.delete",
+  "review.create",
+  /** Edited, hidden or shown again (a "status" change says which). */
+  "review.update",
+  "review.delete",
+  "attraction.create",
+  /** Content saved, or published / unpublished (a "status" change). */
+  "attraction.update",
   /** A photo added to the gallery (uploaded in the Gallery or from a form). */
   "media.upload",
   /** A photo's name or description changed. */
@@ -66,6 +73,8 @@ export const AUDIT_TARGET_TYPES = [
   "blog_post",
   "cab_fare",
   "taxi_package",
+  "review",
+  "attraction",
 ] as const;
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
 

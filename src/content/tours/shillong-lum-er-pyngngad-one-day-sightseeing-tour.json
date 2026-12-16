@@ -10,6 +10,7 @@
   "labels": ["recommended"],
   "destinations": ["meghalaya"],
   "themes": ["culture", "views", "village"],
+  "thingsThemes": ["food", "views", "village"],
   "showOn": "both",
   "card": {
     "image": "/media/tours/Lum-er-Pyngngad-3-kaga.jpeg",

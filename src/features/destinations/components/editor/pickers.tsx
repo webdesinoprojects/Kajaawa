@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * The destination's places (which drive the Cabs page) as one list. Tours and experiences
- * are no longer picked here: each one ticks its destinations in its own editor (14 Dec 2026).
+ * The destination's places: a setting, never shown on the website. They decide which cabs
+ * belong to the destination (a cab trip that starts or ends at one of them). Tours and
+ * experiences don't use them: each one ticks its destinations in its own editor (14 Dec 2026).
  */
 import { useState } from "react";
 import { getAt, pathKey, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
@@ -45,7 +46,7 @@ export function PlacesField({ path, priceListPlaces }: { path: Path; priceListPl
           ))}
         </ul>
       ) : (
-        <p className="text-[0.88rem] text-moss">No places yet: the Cabs page shows every cab, and only names that mention the destination itself are suggested.</p>
+        <p className="text-[0.88rem] text-moss">No places yet: no cab cards show for this destination, and its Cabs page lists every route, airport transfer, package and hourly rental.</p>
       )}
       {!disabled ? (
         <div className="flex flex-wrap items-center gap-2">

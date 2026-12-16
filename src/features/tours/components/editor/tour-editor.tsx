@@ -15,19 +15,21 @@
  * The shared frame (action bar, save / publish, tabs, section menu, error list, leave
  * warning) is ContentEditor; this file only lays out the fields.
  */
+import { MainDestinationSelect } from "@/features/destinations/components/editor/main-destination-select";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { formatAmount, tourSchema, type Tour } from "@/content/tours/schema";
 import { tourPath } from "@/content/tours/slugs";
 import { InlineText } from "@/features/admin-shell/components/block-editor";
 import { ContentEditor, EditorSectionCard, EditorSubsection, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
-import { Choices, ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Row, Select, Text, Toggle } from "@/features/admin-shell/components/form-kit";
+import { Choices, ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Row, SearchChoices, Select, Text, Toggle } from "@/features/admin-shell/components/form-kit";
 import type { Label } from "@/content/labels/schema";
-import type { Theme } from "@/content/themes/schema";
+import type { ThemeLists } from "@/content/themes/schema";
 import { ThemePicker } from "@/features/settings/components/theme-picker";
 import { IncludeIconPicker } from "./include-icon-picker";
 import { issueFields } from "../../tours-admin.schema";
 import type { AdminTour, TourOption } from "../../tours-admin.types";
-import { blankTour, newDay, newFaq, newGoodToKnow, newImage, newPriceTier, newReview, newStay } from "./blanks";
+import { blankTour, newDay, newFaq, newGoodToKnow, newImage, newPriceTier, newStay } from "./blanks";
+import { ReviewsNote, type ReviewsNoteInfo } from "@/features/reviews/components/reviews-note";
 import { TourBlocks } from "./tour-blocks";
 
 const TABS: readonly EditorTab[] = [
@@ -51,7 +53,7 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "enquiry", title: "Enquiry form", roots: ["enquiry"] },
   // Settings.
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
-  { tab: "settings", id: "where", title: "Where this tour shows", roots: ["destinations", "showOn", "themes", "labels"] },
+  { tab: "settings", id: "where", title: "Where this tour shows", roots: ["destinations", "mainDestination", "showOn", "themes", "thingsThemes", "labels"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
   { tab: "settings", id: "card", title: "Card", roots: ["card"] },
 ];
@@ -63,7 +65,7 @@ const NAMES: Record<string, string> = {
   blocks: "Block", content: "Text", head: "Header", rows: "Row", caption: "Caption", inclusions: "Included / Not included", included: "Included", excluded: "Not included",
   goodToKnow: "Good to know", faq: "FAQs", reviews: "Reviews", related: "Suggested tours", slugs: "Tour", enquiry: "Enquiry form",
   formTitle: "Form title", adultsMax: "Most adults", childrenMax: "Most children",
-  destinations: "Destination", showOn: "Show on", themes: "Themes", labels: "Labels",
+  destinations: "Destination", mainDestination: "Main destination", showOn: "Show on", themes: "Themes", thingsThemes: "Themes on the Things to do page", labels: "Labels",
 };
 
 const check = (data: Tour) => {
@@ -78,6 +80,7 @@ export function TourEditor({
   labels,
   destinations,
   themes,
+  reviews,
 }: {
   /** null = adding a new tour. */
   initial: AdminTour | null;
@@ -89,7 +92,10 @@ export function TourEditor({
   /** Every destination (drafts too, marked), to tick where the tour shows. */
   destinations: { value: string; label: string }[];
   /** Every theme (Admin → Themes). */
-  themes: Theme[];
+  /** The tour and experience theme lists (Admin → Themes). */
+  themes: Pick<ThemeLists, "tours" | "experiences">;
+  /** Its reviews in Admin → Reviews, for the note where they used to be typed. */
+  reviews: ReviewsNoteInfo;
 }) {
   return (
     <ContentEditor<Tour>
@@ -215,18 +221,8 @@ export function TourEditor({
               </List>
             </EditorSectionCard>
 
-            <EditorSectionCard id="reviews" title="Reviews" text="Customer reviews, under the star rating. They don't change the rating at the top (that's typed in Top of the page, and it's also the rating Google gets).">
-              <Optional path={["reviews"]} label="Show reviews" nullable make={() => ({ items: [newReview()] })}>
-                <List path={["reviews", "items"]} label="Reviews" make={newReview} addLabel="Add review" title={(r: { name: string; rating: number }) => `${r.name || "New review"} · ${r.rating}★`}>
-                  {(p) => (
-                    <>
-                      <Text path={[...p, "name"]} label="Name" />
-                      <NumberField path={[...p, "rating"]} label="Stars" hint="1 to 5." />
-                      <LongText path={[...p, "text"]} label="Review" rows={4} />
-                    </>
-                  )}
-                </List>
-              </Optional>
+            <EditorSectionCard id="reviews" title="Reviews" text="Customer reviews, under the star rating. Each is written once in Admin → Reviews and shows here and on the destinations this tour ticks. They don't change the rating at the top (typed in Top of the page; also the rating Google gets).">
+              <ReviewsNote subject="tour" slug={initial?.slug ?? ""} info={reviews} />
             </EditorSectionCard>
 
             <EditorSectionCard id="faq" title="FAQs">
@@ -288,7 +284,8 @@ export function TourEditor({
                 </p>
               }
             >
-              <Choices path={["destinations"]} label="Destinations" options={destinations} hint="The destinations whose pages list this tour. Draft destinations are marked." />
+              <SearchChoices path={["destinations"]} label="Destinations" options={destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="The destinations whose pages list this tour. Type the first letters to find one; draft destinations are marked." />
+              <MainDestinationSelect destinations={destinations} ticked={data.destinations} current={data.mainDestination} />
               <Select
                 path={["showOn"]}
                 label="Show on the destination's"
@@ -299,7 +296,21 @@ export function TourEditor({
                 ]}
                 hint="Which page of each ticked destination lists this tour. A tour labelled for “Top tours” (Popular) is in that row either way."
               />
-              <ThemePicker path={["themes"]} themes={themes} hint="The filter chips this tour shows under on destination pages. The list is on Admin → Themes." />
+              <ThemePicker
+                path={["themes"]}
+                kind="tours"
+                themes={themes.tours}
+                hint="The filter chips this tour shows under on the Tours page, and its theme pages (such as …/tours/family/). From the tour themes on Admin → Themes."
+              />
+              {data.showOn !== "tours" ? (
+                <ThemePicker
+                  path={["thingsThemes"]}
+                  kind="experiences"
+                  label="Themes on the Things to do page"
+                  themes={themes.experiences}
+                  hint="The filter chips this tour shows under on the Things to do page. From the experience themes on Admin → Themes (Trekking, Camping…)."
+                />
+              ) : null}
               <Choices
                 path={["labels"]}
                 label="Labels"

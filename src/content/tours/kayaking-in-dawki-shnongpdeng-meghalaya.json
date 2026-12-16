@@ -10,6 +10,7 @@
   "labels": ["recommended"],
   "destinations": ["meghalaya"],
   "themes": ["adventure", "water"],
+  "thingsThemes": ["adventure", "water"],
   "showOn": "both",
   "card": {
     "image": "/media/home/Shnongpdeng-Kayaking-1-kaga.jpg",

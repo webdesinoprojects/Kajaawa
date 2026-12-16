@@ -9,7 +9,7 @@
  * keyed by the same path joined with dots ("packages.0.priceOptions.1.price"), so
  * each field finds its own message.
  */
-import { createContext, use, useId, useState } from "react";
+import { createContext, use, useId, useRef, useState } from "react";
 import { inputClass, labelClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import { useConfirm } from "./confirm-dialog";
 import { PhotoButtons } from "@/features/media/components/photo-buttons";
@@ -212,7 +212,24 @@ export function NumberField({
   );
 }
 
-export function Select<V extends string>({ path, label, hint, options, optional, wide }: { path: Path; label: string; hint?: string; options: readonly { value: V; label: string }[]; optional?: boolean; wide?: boolean }) {
+export function Select<V extends string>({
+  path,
+  label,
+  hint,
+  options,
+  optional,
+  emptyLabel = "None",
+  wide,
+}: {
+  path: Path;
+  label: string;
+  hint?: string;
+  options: readonly { value: V; label: string }[];
+  optional?: boolean;
+  /** The empty choice's words when `optional`. */
+  emptyLabel?: string;
+  wide?: boolean;
+}) {
   const f = useField<V>(path);
   return (
     <FieldShell id={f.id} label={label} hint={hint} error={f.error} wide={wide}>
@@ -225,7 +242,7 @@ export function Select<V extends string>({ path, label, hint, options, optional,
         className={`${inputClass(Boolean(f.error))} appearance-auto`}
       >
         {/* An empty value (e.g. a new item in a list of picks) shows "Choose…" instead of seeming to pick the first option. */}
-        {optional || f.value === undefined || f.value === "" ? <option value="">{optional ? "None" : "Choose…"}</option> : null}
+        {optional || f.value === undefined || f.value === "" ? <option value="">{optional ? emptyLabel : "Choose…"}</option> : null}
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -513,6 +530,176 @@ export function ImageFields({ path, label = "Photo" }: { path: Path; label?: str
  * theme list), as tick boxes. Saves the chosen ids in the list's order. A saved id
  * that is no longer in the list stays visible, marked, so it can be unticked.
  */
+/**
+ * True when the typed letters start the label or any word in it ("me" → Meghalaya, "pra" →
+ * Arunachal Pradesh). A marker in brackets at the end, such as "(draft)", isn't searched.
+ */
+function startsAWord(label: string, typed: string): boolean {
+  const q = typed.trim().toLowerCase();
+  if (!q) return true;
+  const text = label.toLowerCase().replace(/\s*\([^)]*\)\s*$/, "");
+  return text.startsWith(q) || text.split(/[\s\-–/]+/).some((word) => word.startsWith(q));
+}
+
+/**
+ * Ticks for a long list (Destinations, 15 Dec 2026): the ticked ones as chips (✕ unticks),
+ * and a search box whose drop-down lists the matches as you type; picking one ticks or
+ * unticks it and closes the list. Stores the same as `Choices`: values in the options' order.
+ */
+export function SearchChoices({
+  path,
+  label,
+  hint,
+  options,
+  placeholder = "Type to search…",
+}: {
+  path: Path;
+  label: string;
+  hint?: string;
+  options: readonly { value: string; label: string }[];
+  placeholder?: string;
+}) {
+  const f = useField<string[]>(path);
+  const { errors } = useEditor();
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const blurTimer = useRef<number | undefined>(undefined);
+  const chosen = f.value ?? [];
+  const known = new Set(options.map((o) => o.value));
+  const all = [...options, ...chosen.filter((v) => !known.has(v)).map((v) => ({ value: v, label: `${v} (not in the list)` }))];
+  const error = f.error ?? Object.entries(errors).find(([k]) => k.startsWith(`${pathKey(path)}.`))?.[1];
+  const matches = options.filter((o) => startsAWord(o.label, text));
+  const listId = `${f.id}-list`;
+  const inputId = `${f.id}-search`;
+  const show = open && !f.disabled;
+
+  const toggle = (value: string) => {
+    const next = new Set(chosen);
+    if (next.has(value)) next.delete(value);
+    else next.add(value);
+    f.set(all.map((o) => o.value).filter((v) => next.has(v)));
+  };
+  const pick = (value: string) => {
+    toggle(value);
+    setText("");
+    setOpen(false);
+    setActive(0);
+  };
+
+  return (
+    <fieldset id={f.id} tabIndex={-1} className="flex min-w-0 flex-col gap-2 sm:col-span-2">
+      <legend className={`${labelClass} mb-1`}>{label}</legend>
+      {chosen.length ? (
+        <ul className="flex flex-wrap gap-2" aria-label={`Ticked ${label.toLowerCase()}`}>
+          {all
+            .filter((o) => chosen.includes(o.value))
+            .map((o) => (
+              <li
+                key={o.value}
+                className={`flex items-center gap-1.5 rounded-full border py-1 pr-1.5 pl-3 text-[0.88rem] ${known.has(o.value) ? "border-river bg-river/8 text-ink" : "border-alert/40 text-alert"}`}
+              >
+                {o.label}
+                <button
+                  type="button"
+                  disabled={f.disabled}
+                  onClick={() => toggle(o.value)}
+                  aria-label={`Untick ${o.label}`}
+                  className="grid size-5 place-items-center rounded-full text-moss transition-colors hover:bg-ink/10 hover:text-ink disabled:cursor-not-allowed"
+                >
+                  <CrossIcon className="text-[0.7rem]" />
+                </button>
+              </li>
+            ))}
+        </ul>
+      ) : (
+        <p className="text-[0.85rem] text-moss">None ticked yet.</p>
+      )}
+      <div className="relative max-w-md">
+        <label htmlFor={inputId} className="sr-only">
+          Search {label.toLowerCase()}
+        </label>
+        <input
+          id={inputId}
+          value={text}
+          disabled={f.disabled}
+          placeholder={placeholder}
+          autoComplete="off"
+          role="combobox"
+          aria-expanded={show}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={show && matches[active] ? `${listId}-${active}` : undefined}
+          onChange={(e) => {
+            setText(e.target.value);
+            setOpen(true);
+            setActive(0);
+          }}
+          onFocus={() => {
+            window.clearTimeout(blurTimer.current);
+            setOpen(true);
+          }}
+          onClick={() => setOpen(true)}
+          onBlur={() => {
+            blurTimer.current = window.setTimeout(() => setOpen(false), 120);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setOpen(true);
+              if (matches.length) setActive((a) => (a + 1) % matches.length);
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              if (matches.length) setActive((a) => (a <= 0 ? matches.length - 1 : a - 1));
+            } else if (e.key === "Enter") {
+              // Never submits the form: Enter only picks.
+              e.preventDefault();
+              if (show && matches[active]) pick(matches[active].value);
+            } else if (e.key === "Escape" && show) {
+              e.preventDefault();
+              setOpen(false);
+            }
+          }}
+          className={`${inputClass(Boolean(error))} h-10 px-3`}
+        />
+        {show ? (
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label={label}
+            aria-multiselectable="true"
+            className="absolute inset-x-0 top-full z-40 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-ink/10 bg-white p-1.5 shadow-[0_24px_60px_-20px_rgb(8_44_41/0.45)]"
+          >
+            {matches.length ? (
+              matches.map((o, i) => {
+                const on = chosen.includes(o.value);
+                return (
+                  <li
+                    key={o.value}
+                    id={`${listId}-${i}`}
+                    role="option"
+                    aria-selected={on}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onMouseEnter={() => setActive(i)}
+                    onClick={() => pick(o.value)}
+                    className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[0.92rem] ${i === active ? "bg-fog" : ""}`}
+                  >
+                    <span>{o.label}</span>
+                    {on ? <span className="text-[0.8rem] font-medium text-river">Ticked ✓</span> : null}
+                  </li>
+                );
+              })
+            ) : (
+              <li className="px-3 py-2 text-[0.88rem] text-moss">Nothing starts with “{text.trim()}”.</li>
+            )}
+          </ul>
+        ) : null}
+      </div>
+      {error ? <p className="text-[0.85rem] text-alert">{error}</p> : hint ? <p className="text-[0.82rem] text-moss">{hint}</p> : null}
+    </fieldset>
+  );
+}
+
 export function Choices({ path, label, hint, options }: { path: Path; label: string; hint?: string; options: readonly { value: string; label: string }[] }) {
   const f = useField<string[]>(path);
   const { errors } = useEditor();

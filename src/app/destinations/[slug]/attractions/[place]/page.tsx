@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { getDestination, listLiveDestinations } from "@/features/destinations/server/destinations.service";
-import { attractionPath, destinationPath, destinationSectionPath } from "@/content/destinations/slugs";
+import { attractionPath, destinationSectionPath } from "@/content/destinations/slugs";
 import { FaqWithCallback, Nearby, WhyChoose } from "@/features/destinations/components/hub-sections";
 import { attractionRowTitles, subPageContent } from "@/features/destinations/sub-page";
 import { RAIL_ITEM, RAIL_SIZES } from "@/features/destinations/components/hub-stats";
@@ -15,9 +15,13 @@ import { ExperienceGallery } from "@/features/experiences/components/experience-
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { CheckIcon, ClockIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
+import { Breadcrumbs } from "@/ui/breadcrumbs";
+import { breadcrumbLd, destinationSectionTrail } from "@/features/breadcrumbs/breadcrumbs";
 import { Rail } from "@/ui/rail";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { sharePhoto } from "@/features/media/server/photo-text";
+import { attractionSeo } from "@/features/attractions/server/attractions.read";
+import { attractionSeoDescription, attractionSeoTitle } from "@/content/attractions/schema";
 
 /**
  * The whole page is built from its address (`params`), and each address is prerendered
@@ -51,15 +55,19 @@ export async function generateMetadata({ params }: PageProps<"/destinations/[slu
   if (!found) return {};
   const { destination, attraction } = found;
   const path = attractionPath(destination.slug, attraction.slug);
-  const title = `${attraction.name}, ${attraction.place}: Timings, Entry Fee & Tours`;
-  const description = attraction.details?.about[0] ?? attraction.text;
+  // Its own Google texts and share photo (Admin → Attractions → Search engines, 16 Dec 2026);
+  // each left empty stays automatic, as before.
+  const seo = await attractionSeo(destination.slug, attraction.slug);
+  const title = seo.title || attractionSeoTitle(attraction);
+  const description = seo.description || attractionSeoDescription(attraction);
+  const share = seo.image ?? attraction.image;
   return {
     title,
     description,
     alternates: { canonical: path },
     // Sample content until the admin dashboard publishes real attractions.
     robots: { index: false, follow: true },
-    openGraph: { type: "website", url: path, siteName: siteConfig.name, title, description, images: [await sharePhoto(attraction.image.src, attraction.image.alt)], locale: "en_US" },
+    openGraph: { type: "website", url: path, siteName: siteConfig.name, title, description, images: [await sharePhoto(share.src, share.alt)], locale: "en_US" },
   };
 }
 
@@ -74,6 +82,8 @@ export default async function AttractionPage({ params }: PageProps<"/destination
   const { name, slug, listings } = destination;
   const d = a.details;
   const placesHref = destinationSectionPath(slug, "attractions");
+  // Home > Destinations > Delhi > Places to Visit (15 Dec 2026).
+  const trail = destinationSectionTrail({ slug, name }, "attractions");
   // The Attractions page's content: its FAQs, callback box, nearby cards and reasons show
   // here too (Phase 4, 14 Dec 2026); each falls back to the main page's.
   const places = subPageContent(destination, "attractions");
@@ -99,25 +109,13 @@ export default async function AttractionPage({ params }: PageProps<"/destination
     <PhotoTextScope data={found}>
     <SiteShell section="/destinations/" enquiry={false}>
       <div className="wrap flex flex-col gap-4 pt-[calc(var(--header-h)+1rem)] md:pt-[calc(var(--header-h)+2rem)]">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-1.5 text-[0.9rem] text-moss">
-            {[
-              { label: "Home", href: "/" },
-              { label: name, href: destinationPath(slug) },
-              { label: "Places to visit", href: placesHref },
-            ].map((c) => (
-              <li key={c.label} className="flex items-center gap-1.5">
-                <Link href={c.href} className="text-ink transition-colors hover:text-river">
-                  {c.label}
-                </Link>
-                <Chevron />
-              </li>
-            ))}
-            <li aria-current="page" className="truncate">
-              {a.name}
-            </li>
-          </ol>
-        </nav>
+        <Breadcrumbs
+          trail={trail}
+          current={a.name}
+          listClassName="flex flex-wrap items-center gap-2 text-[0.9rem] text-moss"
+          linkClassName="text-ink transition-colors hover:text-river"
+          currentClassName="truncate"
+        />
         <div className="flex flex-col gap-2">
           <h1 className="font-display text-[clamp(2.2rem,5vw,4.25rem)] leading-[0.95] font-bold tracking-[-0.04em]">{a.name}</h1>
           <p className="text-[1rem] text-moss">
@@ -237,28 +235,12 @@ export default async function AttractionPage({ params }: PageProps<"/destination
         data={{
           "@context": "https://schema.org",
           "@graph": [
-            {
-              "@type": "BreadcrumbList",
-              itemListElement: [
-                { name: "Home", item: `${siteConfig.url}/` },
-                { name, item: `${siteConfig.url}${destinationPath(slug)}` },
-                { name: "Places to visit", item: `${siteConfig.url}${placesHref}` },
-                { name: a.name, item: `${siteConfig.url}${attractionPath(slug, a.slug)}` },
-              ].map((c, i) => ({ "@type": "ListItem", position: i + 1, ...c })),
-            },
+            breadcrumbLd(trail, { label: a.name, url: `${siteConfig.url}${attractionPath(slug, a.slug)}` }),
             { "@type": "TouristAttraction", name: a.name, description: d?.about[0] ?? a.text, image: new URL(a.image.src, siteConfig.url).href, url: `${siteConfig.url}${attractionPath(slug, a.slug)}` },
           ],
         }}
       />
     </SiteShell>
     </PhotoTextScope>
-  );
-}
-
-function Chevron() {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 fill-none stroke-current text-moss" strokeWidth="1.6" strokeLinecap="round">
-      <path d="m6 3 5 5-5 5" />
-    </svg>
   );
 }

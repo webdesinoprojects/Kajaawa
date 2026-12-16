@@ -41,6 +41,7 @@ export function blankExperience(): Experience {
     labels: [],
     destinations: [],
     themes: [],
+    toursThemes: [],
     showOn: "things",
     categories: [],
     duration: { type: "day", label: "" },

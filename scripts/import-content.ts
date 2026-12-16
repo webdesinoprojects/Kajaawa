@@ -7,13 +7,15 @@
  *   npm run content:import -- --dry-run    show what would change, change nothing
  *   npm run content:import -- --only experiences
  *   npm run content:import -- --only destinations
+ *   npm run content:import -- --only attractions  one record each (after destinations)
  *   npm run content:import -- --only tours
  *   npm run content:import -- --only cabs     cab pages, the /cars/ page, the cab form, redirects
  *   npm run content:import -- --only fares    cab types, fares, taxi packages, stock, booking settings (after cabs)
  *   npm run content:import -- --only pages    old-site pages whose category has moved (MOVE_PLAN.md)
  *   npm run content:import -- --only media    lists the photos in public/media in the gallery
- *   npm run content:import -- --only blog     the old blog post and the /blog/ page text
+ *   npm run content:import -- --only blog     the old blog post, src/content/blog/posts.json and the /blog/ page text
  *   npm run content:import -- --only settings the home page, /tours/ text and site settings
+ *   npm run content:import -- --only reviews  Admin → Reviews (after tours, experiences, destinations)
  *
  * Tours take their card's route and short description from the package list pages, so
  * import tours before (or with) pages: --only tours --only pages.
@@ -50,6 +52,8 @@ type Importer = { name: string; run: (db: Db, dryRun: boolean) => Promise<void> 
 const IMPORTERS: Record<string, () => Promise<Importer>> = {
   experiences: experiencesImporter,
   destinations: destinationsImporter,
+  // After destinations: each attraction belongs to one.
+  attractions: attractionsImporter,
   tours: toursImporter,
   cabs: cabsImporter,
   fares: faresImporter,
@@ -57,6 +61,8 @@ const IMPORTERS: Record<string, () => Promise<Importer>> = {
   media: mediaImporter,
   blog: blogImporter,
   settings: settingsImporter,
+  // Last: a review points at a tour or experience, or ticks destinations.
+  reviews: reviewsImporter,
 };
 
 // ─── Old-site pages (src/content/pages) ──────────────────────────────────────
@@ -167,24 +173,96 @@ async function main(): Promise<void> {
 }
 
 /**
+ * src/content/reviews/reviews.json → `reviews` (decided 15 Dec 2026). Each review has a fixed
+ * id in the file, so it is matched by id: added, overwritten with the file, or left alone.
+ * Reviews added in the admin (not in the file) are listed, never deleted. Every review must
+ * point at a tour or experience in the database, and its ticked destinations must exist,
+ * so import those first; one bad review stops the import before anything is written.
+ */
+async function reviewsImporter(): Promise<Importer> {
+  const { reviewSchema } = await import("@/content/reviews/schema");
+  const file = path.join("src", "content", "reviews", "reviews.json");
+  const raw = JSON.parse(readFileSync(file, "utf8")) as ({ id: string } & Record<string, unknown>)[];
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const reviews = raw.map((r, i) => {
+    if (typeof r.id !== "string" || !UUID.test(r.id)) throw new Error(`${file}, review ${i + 1}: "id" must be a UUID.`);
+    const { id, ...rest } = r;
+    const parsed = reviewSchema.safeParse(rest);
+    if (!parsed.success) throw new Error(`${file}, review ${i + 1} (${String(r.name)}): ${parsed.error.issues.map((x) => `${x.path.join(".")}: ${x.message}`).join("; ")}`);
+    return { id, ...parsed.data };
+  });
+  if (new Set(reviews.map((r) => r.id)).size !== reviews.length) throw new Error(`${file}: two reviews have the same id.`);
+  const day = (iso: string | null) => (iso ? new Date(`${iso}T00:00:00.000Z`) : null);
+
+  return {
+    name: "Reviews",
+    async run(db, dryRun) {
+      const [tours, experiences, destinations] = await Promise.all([
+        db.tour.findMany({ select: { slug: true } }),
+        db.experience.findMany({ select: { slug: true } }),
+        db.destination.findMany({ select: { slug: true } }),
+      ]);
+      const known = { tour: new Set(tours.map((t) => t.slug)), experience: new Set(experiences.map((e) => e.slug)) };
+      const places = new Set(destinations.map((d) => d.slug));
+      const problems = reviews.flatMap((r) => [
+        ...(r.subject !== "general" && !known[r.subject].has(r.subjectSlug ?? "") ? [`${r.name}: no ${r.subject} "${r.subjectSlug}" in the database`] : []),
+        ...r.destinations.filter((d) => !places.has(d)).map((d) => `${r.name}: no destination "${d}" in the database`),
+      ]);
+      if (problems.length) throw new Error(`Reviews point at records the database doesn't have (import them first):\n  ${problems.join("\n  ")}`);
+
+      const stored = new Map((await db.review.findMany()).map((r) => [r.id, r]));
+      const counts = { added: 0, updated: 0, unchanged: 0 };
+      for (const r of reviews) {
+        const { id, ...rest } = r;
+        const data = { ...rest, date: day(r.date), replyDate: r.reply ? day(r.replyDate) : null };
+        const before = stored.get(id);
+        if (!before) {
+          counts.added++;
+          if (!dryRun) await db.review.create({ data: { id, ...data } });
+          continue;
+        }
+        const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+        const now = { ...rest, replyDate: r.reply ? r.replyDate : null };
+        const was = {
+          status: before.status, subject: before.subject, subjectSlug: before.subjectSlug, destinations: before.destinations, name: before.name, place: before.place,
+          date: iso(before.date), rating: before.rating, text: before.text, packageName: before.packageName, reply: before.reply, replyDate: iso(before.replyDate),
+        };
+        if (isDeepStrictEqual(was, now)) {
+          counts.unchanged++;
+          continue;
+        }
+        counts.updated++;
+        console.log(`  ~ ${r.name} (${r.subjectSlug ?? "general"})`);
+        if (!dryRun) await db.review.update({ where: { id }, data: { ...data, updatedById: null, updatedByName: null } });
+      }
+      console.log(`  ${counts.added} added, ${counts.updated} updated, ${counts.unchanged} unchanged${dryRun ? " (dry run)" : ""}.`);
+      const extra = [...stored.values()].filter((s) => !reviews.some((r) => r.id === s.id));
+      if (extra.length) console.log(`  In the database but not in the file (left as they are): ${extra.map((e) => e.name).join(", ")}`);
+    },
+  };
+}
+
+/**
  * The home page, the /tours/ page's text and the site settings (content/settings/defaults.ts),
- * and the shared themes list (content/themes/schema.ts: the themes the tour and experience
- * files tick) → `content_settings`.
+ * the old shared themes list (kept for the live site until deploy) and the three theme lists
+ * for tours, experiences and attractions (content/themes/schema.ts, 15 Dec 2026: the themes
+ * the tour, experience and destination files tick) → `content_settings`.
  */
 async function settingsImporter(): Promise<Importer> {
   const { homeSchema, siteSchema, toursIndexSchema, SETTING_KEYS } = await import("@/content/settings/schema");
   const { defaultHome, defaultSite, defaultToursIndex } = await import("@/content/settings/defaults");
-  const { defaultThemes, themesSchema } = await import("@/content/themes/schema");
+  const { defaultThemeLists, defaultThemes, themeListsSchema, themesSchema } = await import("@/content/themes/schema");
 
   return {
     name: "Home page and site settings",
     async run(db, dryRun) {
-      // Check all four before writing any.
+      // Check them all before writing any.
       const rows = [
         { key: SETTING_KEYS.home, content: homeSchema.parse(defaultHome) as object },
         { key: SETTING_KEYS.toursIndex, content: toursIndexSchema.parse(defaultToursIndex) as object },
         { key: SETTING_KEYS.site, content: siteSchema.parse(defaultSite) as object },
         { key: SETTING_KEYS.themes, content: themesSchema.parse(defaultThemes) as object },
+        { key: SETTING_KEYS.themeLists, content: themeListsSchema.parse(defaultThemeLists) as object },
       ];
       for (const { key, content } of rows) {
         const plain = JSON.parse(JSON.stringify(content)) as object;
@@ -229,10 +307,20 @@ async function blogImporter(): Promise<Importer> {
   const doc = (file: string, blocks: Block[]) => ({ type: "doc", content: blocks.map(toNode(file)) });
   const textOf = (b: Block | undefined) => (b?.content ?? []).map((r) => r.text).join("");
 
-  /** The old post's date line: the day it was published, then dropped from the text. */
-  const POSTS: Record<string, { publishedOn: string; author: string }> = {
-    "blog__shillong-trip-a-complete-guide-before-you-go": { publishedOn: "2026-10-07", author: "Kajaawa" },
+  /**
+   * The old post's date line: the day it was published, then dropped from the text. It is
+   * a Meghalaya travel guide on every destination page (16 Dec 2026).
+   */
+  const POSTS: Record<string, { publishedOn: string; author: string; category?: string; destinations?: string[] }> = {
+    "blog__shillong-trip-a-complete-guide-before-you-go": { publishedOn: "2026-10-07", author: "Kajaawa", category: "travel-guides", destinations: ["meghalaya"] },
   };
+
+  /**
+   * src/content/blog/posts.json: posts written for the new site (16 Dec 2026), the
+   * Meghalaya itineraries and travel guides, in the same block format as the old pages.
+   */
+  type NewPost = Record<string, unknown> & { slug: string; blocks: Block[] };
+  const NEW_POSTS_FILE = path.join("src", "content", "blog", "posts.json");
 
   return {
     name: "Blog",
@@ -262,6 +350,15 @@ async function blogImporter(): Promise<Importer> {
         }
         return parsed.data;
       });
+
+      for (const { blocks, ...fields } of existsSync(NEW_POSTS_FILE) ? (JSON.parse(readFileSync(NEW_POSTS_FILE, "utf8")) as NewPost[]) : []) {
+        const parsed = blogPostSchema.safeParse({ ...fields, body: doc("posts.json", blocks) });
+        if (!parsed.success) {
+          const first = parsed.error.issues[0];
+          throw new Error(`posts.json: "${fields.slug}" fails the blog post check at "${first?.path.join(".")}": ${first?.message}`);
+        }
+        posts.push(parsed.data);
+      }
 
       // 2. The /blog/ page: the text up to "Wait for…" sits above the posts, the rest below.
       const index = readPageFile("blog");
@@ -430,7 +527,75 @@ async function experiencesImporter(): Promise<Importer> {
   };
 }
 
-/** src/content/destinations/data/*.json → `destinations` (attractions stay inside each destination). */
+/**
+ * src/content/attractions/data/*.json → `attractions` (their own records since 16 Dec 2026).
+ * Matched by slug like the others: a new one is added (published), a changed one
+ * overwritten, an unchanged one left alone. Each must name a destination that exists (in
+ * the database or the files), and a stored attraction's destination is never changed: it
+ * is fixed after the first save, because its page address contains it.
+ */
+async function attractionsImporter(): Promise<Importer> {
+  const { attractionSchema } = await import("@/content/attractions/schema");
+
+  return {
+    name: "Attractions",
+    async run(db, dryRun) {
+      // 1. Read and check every file first.
+      const dir = path.join("src", "content", "attractions", "data");
+      const fileDestinations = readdirSync(path.join("src", "content", "destinations", "data")).map((f) => f.replace(/\.json$/, ""));
+      const dbDestinations = (await db.destination.findMany({ select: { slug: true } })).map((d) => d.slug);
+      const destinations = new Set([...fileDestinations, ...dbDestinations]);
+      const plans: { slug: string; destination: string; name: string; content: Record<string, unknown> }[] = [];
+      for (const file of readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
+        const parsed = attractionSchema.safeParse(JSON.parse(readFileSync(path.join(dir, file), "utf8")));
+        if (!parsed.success) {
+          const first = parsed.error.issues[0];
+          throw new Error(`${file} fails the attraction check at "${first?.path.join(".")}": ${first?.message}`);
+        }
+        if (`${parsed.data.slug}.json` !== file) throw new Error(`${file}: its slug is "${parsed.data.slug}"; the file name must match.`);
+        if (!destinations.has(parsed.data.destination)) throw new Error(`${file}: destination "${parsed.data.destination}" doesn't exist.`);
+        const { slug, destination, ...content } = parsed.data;
+        plans.push({ slug, destination, name: content.name, content });
+      }
+
+      // 2. Compare with the database and write.
+      const existing = new Map((await db.attraction.findMany({ select: { slug: true, destinationSlug: true, content: true, name: true } })).map((a) => [a.slug, a]));
+      for (const p of plans) {
+        const stored = existing.get(p.slug);
+        if (stored && stored.destinationSlug !== p.destination) {
+          throw new Error(`${p.slug}.json: its destination is "${p.destination}", but the stored attraction belongs to "${stored.destinationSlug}", which is fixed.`);
+        }
+      }
+      const counts = { added: 0, updated: 0, unchanged: 0 };
+      for (const p of plans) {
+        const fileContent = JSON.parse(JSON.stringify(p.content)) as Record<string, unknown>;
+        const stored = existing.get(p.slug);
+        if (!stored) {
+          counts.added++;
+          console.log(`  + ${p.slug}  (${p.name}, ${p.destination})`);
+          if (!dryRun) await db.attraction.create({ data: { slug: p.slug, destinationSlug: p.destination, status: "published", name: p.name, content: fileContent as object } });
+        } else if (!isDeepStrictEqual(stored.content, fileContent) || stored.name !== p.name) {
+          counts.updated++;
+          console.log(`  ~ ${p.slug}  (${p.name})`);
+          if (!dryRun) {
+            await db.attraction.update({ where: { slug: p.slug }, data: { content: fileContent as object, name: p.name, updatedById: null, updatedByName: null } });
+          }
+        } else {
+          counts.unchanged++;
+        }
+      }
+      const extra = [...existing.keys()].filter((slug) => !plans.some((p) => p.slug === slug));
+      console.log(`  ${counts.added} added, ${counts.updated} updated, ${counts.unchanged} unchanged${dryRun ? " (dry run)" : ""}.`);
+      if (extra.length) console.log(`  In the database but not in the files (left as they are): ${extra.join(", ")}`);
+    },
+  };
+}
+
+/**
+ * src/content/destinations/data/*.json → `destinations`. Each destination still holds a copy
+ * of its attractions until the separate attractions work is deployed (TODO.md); the
+ * attractions' own records come from src/content/attractions/data/ (`attractionsImporter`).
+ */
 async function destinationsImporter(): Promise<Importer> {
   const { destinationSchema } = await import("@/content/destinations/schema");
   const { checkDestinationReferences } = await import("@/features/destinations/server/destination-references");
@@ -980,7 +1145,9 @@ async function faresImporter(): Promise<Importer> {
 async function pagesImporter(): Promise<Importer> {
   const { pageSchema } = await import("@/content/pages/schema");
   const { blocksToDoc } = await import("@/content/pages/to-body");
-  const { isMovedCategory, legacyPageCategory, LOCKED_TAXI_PATHS } = await import("@/content/pages/categories");
+  const { isMovedCategory, legacyPageCategory, LOCKED_TAXI_PATHS, pageRank } = await import("@/content/pages/categories");
+  const { defaultHomeCardRows } = await import("@/content/settings/defaults");
+  const { homeTicksFor } = await import("@/content/settings/home-rows");
 
   /** Place labels written badly on the old site (MOVE_PLAN.md 4.5). */
   const PLACE_FIXES: Record<string, string> = {
@@ -1163,7 +1330,16 @@ async function pagesImporter(): Promise<Importer> {
       // Company and legal pages are written in the Word-style editor (decision 10.35).
       ...(category === "company" || category === "legal" ? { blocks: [], body: blocksToDoc(blocks as never) } : { blocks }),
       ...(lastUpdated && { lastUpdated }),
+      // The home page rows it is on, worked out from the old home page (decided 15 Dec 2026).
+      ...homeOf(entry.url, category, title, (old.hero as { src?: string } | null)?.src ?? null),
     };
+  }
+
+  /** A page's home-row ticks, from the old home page's rows (src/content/settings/defaults.ts). */
+  function homeOf(url: string, category: string, title: string, heroSrc: string | null): { home?: unknown } {
+    const ticks = homeTicksFor({ path: url, category, title, heroSrc }, defaultHomeCardRows);
+    if (ticks?.conflict) console.log(`  (${url}: two home rows show it with different card titles or photos; the first is kept)`);
+    return ticks ? { home: ticks.home } : {};
   }
 
   return {
@@ -1174,8 +1350,7 @@ async function pagesImporter(): Promise<Importer> {
         const category = legacyPageCategory(entry.url, entry.template);
         return category && isMovedCategory(category) ? [{ entry, category }] : [];
       });
-      const rank = (url: string) => (url.includes("meghalaya") ? 0 : url.includes("shillong") ? 1 : 2);
-      const ordered = moved.map((m, i) => ({ ...m, i })).sort((a, b) => rank(a.entry.url) - rank(b.entry.url) || a.i - b.i);
+      const ordered = moved.map((m, i) => ({ ...m, i })).sort((a, b) => pageRank(a.entry.url) - pageRank(b.entry.url) || a.i - b.i);
       const positions = new Map<string, number>(); // the order counts inside each category
       const pages = ordered.map(({ entry, category }) => {
         const position = (positions.get(category) ?? 0) + 1;

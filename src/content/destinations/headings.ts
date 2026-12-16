@@ -49,9 +49,9 @@ export type RowLabel = { id: string; name: string };
  * it starts with; otherwise it follows the label: “New tours in Meghalaya”, “Honeymoon
  * tours in Meghalaya” (the noun is added unless the label's name already holds it).
  */
-export function rowTitle(row: LabelRow, destination: string, label: RowLabel | undefined, standard: string): string {
+export function rowTitle(row: LabelRow, destination: string, label: RowLabel | undefined, standard: string, start: string = ROW_START[row]): string {
   const name = label?.name.trim();
-  if (!label || !name || label.id === ROW_START[row]) return standard;
+  if (!label || !name || label.id === start) return standard;
   const noun = ROW_NOUN[row];
   return `${noun.word.test(name) ? name : `${name} ${noun.plural}`} in ${destination}`;
 }

@@ -6,7 +6,8 @@ import { getCabIndexPage, getCabPage, listLiveCabSlugs } from "@/features/cabs/s
 import { getPage, listLivePagePaths } from "@/features/pages/server/pages.service";
 import { cabPath } from "@/content/cabs/slugs";
 import { tourPath } from "@/content/tours/slugs";
-import { blogPath } from "@/content/blog/slugs";
+import { BLOG_CATEGORIES_PATH, BLOG_DESTINATIONS_PATH, blogCategoryPath, blogDestinationCategoryPath, blogDestinationPath, blogPath, isBlogListPath } from "@/content/blog/slugs";
+import { blogCategoriesWithPosts, blogDestinationsWithPosts } from "@/features/blog/server/blog-lists";
 import { getLegacyPage } from "@/content/pages";
 import { getBlogPost, listLiveBlogSlugs } from "@/features/blog/server/blog.service";
 import { photoUrlsIn } from "@/features/media/server/photo-text";
@@ -52,7 +53,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch (error) {
     console.error("[sitemap] Could not read blog posts:", error);
   }
-  const paths = [...new Set([...servedPaths, ...tours, ...cabs, ...pages, ...posts])].filter((path) => !NOT_INDEXED.test(path)).sort();
+  // The blog's category and destination pages that have posts (16 Dec 2026); empty ones are 404s.
+  let blogLists: string[] = [];
+  try {
+    const [categories, destinations] = await Promise.all([blogCategoriesWithPosts(), blogDestinationsWithPosts()]);
+    blogLists = [
+      ...(categories.length ? [BLOG_CATEGORIES_PATH, ...categories.map((c) => blogCategoryPath(c.category.id))] : []),
+      ...(destinations.length ? [BLOG_DESTINATIONS_PATH] : []),
+      ...destinations.flatMap(({ destination, posts }) => [
+        blogDestinationPath(destination.slug),
+        ...[...new Set(posts.flatMap((p) => (p.category && categories.some((c) => c.category.id === p.category) ? [p.category] : [])))].map((c) => blogDestinationCategoryPath(destination.slug, c)),
+      ]),
+    ];
+  } catch (error) {
+    console.error("[sitemap] Could not read the blog's category and destination pages:", error);
+  }
+  const paths = [...new Set([...servedPaths, ...tours, ...cabs, ...pages, ...posts, ...blogLists])].filter((path) => !NOT_INDEXED.test(path)).sort();
   const images = await Promise.all(paths.map(photosOf));
   return paths.map((path, i) => ({ url: `${siteConfig.url}${path}`, ...(images[i]!.length && { images: images[i] }) }));
 }
@@ -80,7 +96,7 @@ async function contentOf(path: string): Promise<unknown> {
     const home = await getHomeSettings();
     return [home.heroPhotos, home.introPhotos];
   }
-  if (LIST_PAGES.test(path)) return null;
+  if (LIST_PAGES.test(path) || isBlogListPath(path)) return null;
   if (path === "/cars/") return getCabIndexPage();
   if (tourMatch(path)) return getTour(tourMatch(path)!);
   if (cabMatch(path)) return getCabPage(cabMatch(path)!);

@@ -37,6 +37,8 @@ export const ADMIN_PATHS = {
   pages: `${ADMIN_BASE}/pages/`,
   companyPages: `${ADMIN_BASE}/company-pages/`,
   redirects: `${ADMIN_BASE}/redirects/`,
+  reviews: `${ADMIN_BASE}/reviews/`,
+  attractions: `${ADMIN_BASE}/attractions/`,
   gallery: `${ADMIN_BASE}/gallery/`,
   blog: `${ADMIN_BASE}/blog/`,
   homePage: `${ADMIN_BASE}/home-page/`,
@@ -44,6 +46,7 @@ export const ADMIN_PATHS = {
   siteSettings: `${ADMIN_BASE}/site-settings/`,
   labels: `${ADMIN_BASE}/labels/`,
   themes: `${ADMIN_BASE}/themes/`,
+  blogCategories: `${ADMIN_BASE}/blog-categories/`,
   /** A saved post drawn as the website would, before it is published (outside the admin frame). */
   blogPreview: `${ADMIN_BASE}/blog-preview/`,
   staff: `${ADMIN_BASE}/staff/`,

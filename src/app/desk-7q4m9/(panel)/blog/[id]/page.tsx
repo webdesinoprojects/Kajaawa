@@ -7,6 +7,8 @@ import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton"
 import { formatDateTime } from "@/features/admin-shell/format";
 import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { requirePermission } from "@/features/auth/server/guards";
+import { getBlogCategories } from "@/features/settings/server/settings.service";
+import { destinationChoices } from "@/features/destinations/server/where-it-shows";
 import { BlogEditor, DeletePost } from "@/features/blog/components/editor/blog-editor";
 import { blogTourOptions, getPostAdmin } from "@/features/blog/server/blog-admin.service";
 import { hasPermission } from "@/server/auth/permissions";
@@ -50,7 +52,7 @@ async function PostView({ params }: { params: Promise<{ id: string }> }) {
         </p>
       </div>
 
-      <BlogEditor key={record.id} initial={record} canEdit={canEdit} tours={tours} />
+      <BlogEditor key={record.id} initial={record} canEdit={canEdit} tours={tours} categories={(await getBlogCategories()).map((c) => ({ value: c.id, label: c.name }))} destinations={await destinationChoices()} />
 
       <div className="mx-auto mt-10 flex max-w-6xl flex-col gap-6 lg:pl-[15rem]">
         {canEdit && record.status === "draft" ? <DeletePost id={record.id} title={record.post.title || record.slug} /> : null}

@@ -11,8 +11,11 @@ const ACCESS: Partial<Record<NavId, { permission: Permission } | { role: Role }>
   bookings: { permission: "cab_enquiries:view" },
   experiences: { permission: "experiences:view" },
   destinations: { permission: "destinations:view" },
+  // Attractions share the destinations permission (decided 16 Dec 2026).
+  attractions: { permission: "destinations:view" },
   tours: { permission: "tours:view" },
   blog: { permission: "blog:view" },
+  "blog-categories": { permission: "blog:view" },
   "home-page": { permission: "home:view" },
   "cab-pages": { permission: "cab_pages:view" },
   "cab-fares": { permission: "cab_fares:view" },
@@ -21,6 +24,7 @@ const ACCESS: Partial<Record<NavId, { permission: Permission } | { role: Role }>
   "company-pages": { permission: "pages:view" },
   // gallery: every logged-in staff member (decision 10.28), so no rule.
   redirects: { permission: "redirects:view" },
+  reviews: { permission: "reviews:view" },
   "site-settings": { role: "admin" },
   labels: { role: "admin" },
   themes: { role: "admin" },

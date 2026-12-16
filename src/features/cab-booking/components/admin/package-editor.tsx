@@ -3,7 +3,7 @@
 /** Add or change one sightseeing taxi package: draft / published, with a price per cab. */
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { Choices, Lines, List, LongText, NumberField, PhotoField, Text, Toggle } from "@/features/admin-shell/components/form-kit";
+import { Choices, Lines, List, LongText, NumberField, PhotoField, Select, Text, Toggle } from "@/features/admin-shell/components/form-kit";
 import { issueFields, packageSlugSchema, taxiPackageSchema } from "../../cab-fares-admin.schema";
 import type { AdminTaxiPackage } from "../../cab-fares-admin.types";
 import { packagePath } from "../../search";
@@ -24,12 +24,12 @@ const SECTIONS: readonly EditorSection[] = [
   { id: "days", title: "Itinerary", roots: ["itinerary"] },
   { id: "included", title: "Included / Not included", roots: ["inclusions", "exclusions"] },
   { id: "note", title: "Please note", roots: ["notes"] },
-  { id: "lists", title: "Where it's listed", roots: ["locations", "sortOrder"] },
+  { id: "lists", title: "Where it's listed", roots: ["locations", "destination", "sortOrder"] },
   { id: "settings", title: "Address and link previews", roots: ["slug", "excerpt"] },
 ];
 
 const NAMES: Record<string, string> = {
-  excerpt: "Short description", days: "Days", nights: "Nights", start: "Pickup", end: "Drop", locations: "Location", prices: "Price",
+  excerpt: "Short description", days: "Days", nights: "Nights", start: "Pickup", end: "Drop", locations: "Location", destination: "Destination", prices: "Price",
   cover: "Cover photo", gallery: "Photo", about: "About", places: "Places", itinerary: "Day", inclusions: "Included", exclusions: "Not included", notes: "Please note", heading: "Subheading", text: "Note", onlineBooking: "Book online", sortOrder: "Position",
 };
 
@@ -38,7 +38,20 @@ const blank = (): Data => ({
   itinerary: [], inclusions: [], exclusions: [], notes: [], onlineBooking: true, prices: [],
 });
 
-export function PackageEditor({ initial, canEdit, cabs, locations }: { initial: AdminTaxiPackage | null; canEdit: boolean; cabs: CabOption[]; locations: { value: string; label: string }[] }) {
+export function PackageEditor({
+  initial,
+  canEdit,
+  cabs,
+  locations,
+  destinations,
+}: {
+  initial: AdminTaxiPackage | null;
+  canEdit: boolean;
+  cabs: CabOption[];
+  locations: { value: string; label: string }[];
+  /** Every destination (drafts marked), for the breadcrumb's destination. */
+  destinations: { value: string; label: string }[];
+}) {
   const check = (data: Data) => {
     const body = taxiPackageSchema.safeParse(data);
     const address = initial ? null : packageSlugSchema.safeParse(data);
@@ -119,6 +132,13 @@ export function PackageEditor({ initial, canEdit, cabs, locations }: { initial: 
             text="Not on this page: where its card shows. The “More … packages” row at the bottom of this page shows the other packages of the same locations."
           >
             <Choices path={["locations"]} label="Show under these locations" options={locations} hint="On /taxi-packages/, in the booking box's Sightseeing search, in “More … packages”, and on the Cabs page of every destination whose places include the location. Add new locations in Cab fares → Settings." />
+            <Select
+              path={["destination"]}
+              label="Destination"
+              optional
+              options={destinations}
+              hint="The destination in this page's breadcrumb: Home › Destinations › Delhi › Taxi Packages › this package. None shows Home › Taxi packages › this package. A draft destination counts as none until it is published."
+            />
             <NumberField path={["sortOrder"]} label="Position in lists" optional hint="Smaller comes first. Empty keeps the current place." />
           </EditorSectionCard>
 

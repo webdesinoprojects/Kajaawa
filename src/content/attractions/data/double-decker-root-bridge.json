@@ -1,0 +1,46 @@
+{
+  "slug": "double-decker-root-bridge",
+  "destination": "meghalaya",
+  "name": "Double Decker Root Bridge",
+  "text": "Two living bridges stacked over one stream, grown from rubber-tree roots.",
+  "image": {
+    "alt": "Double decker root bridge",
+    "src": "/media/home/Double-Decker-5-kaga.jpg"
+  },
+  "place": "Nongriat",
+  "stops": [
+    "Nongriat"
+  ],
+  "images": [
+    {
+      "alt": "Double Decker Root Bridge",
+      "src": "/media/tours/Double-Decker-3-kaga.jpg"
+    },
+    {
+      "alt": "Double Decker Root Bridge",
+      "src": "/media/tours/Double-Decker-Trekking-Path-1-kaga.jpg"
+    }
+  ],
+  "labels": [
+    "popular"
+  ],
+  "themes": [
+    "root-bridges"
+  ],
+  "details": {
+    "tips": [
+      "Start the trek by 8 AM so you climb back before dark.",
+      "Wear shoes with a good grip; the steps get slippery after rain.",
+      "You can stay overnight in a homestay at Nongriat."
+    ],
+    "about": [
+      "At Nongriat, two bridges grown from the roots of rubber-fig trees cross the same stream, one above the other. Khasi villagers have trained and woven these roots for generations, and the bridges still carry people every day.",
+      "Getting there is part of the trip: about 3,500 steps lead down from Tyrna village through forest and small hamlets, with a couple of wire bridges on the way. Below the bridge, natural blue pools are good for a swim."
+    ],
+    "entry": "₹20 per person",
+    "timings": "Daylight hours",
+    "bestTime": "October to April",
+    "duration": "Half day to a full day",
+    "fromShillong": "65 km · 2 hrs to the trailhead"
+  }
+}
