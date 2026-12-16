@@ -174,7 +174,7 @@ export async function createExperience(user: SessionUser, raw: unknown): Promise
   const checked = checkExperience(body.data.experience);
   if (!checked.ok) throw ApiError.validation(checked.fields);
   // Ticks of deleted destinations and themes come off quietly.
-  const { slug, ...content } = await checkWhereItShows(checked.experience);
+  const { slug, ...content } = await checkWhereItShows(checked.experience, "experience");
   await assertTourAddressFree(slug, "experience");
 
   let doc;
@@ -210,7 +210,7 @@ export async function saveExperience(user: SessionUser, id: string, raw: unknown
   // The address is fixed: whatever slug the body carries, the saved slug is kept.
   const checked = checkExperience({ ...(body.data.experience as object), slug });
   if (!checked.ok) throw ApiError.validation(checked.fields);
-  const content = withoutSlug(await checkWhereItShows(checked.experience));
+  const content = withoutSlug(await checkWhereItShows(checked.experience, "experience"));
 
   const version = new Date(body.data.version);
   if (Number.isNaN(version.getTime())) throw ApiError.validation({ version: "Bad version. Reload the page and try again." });

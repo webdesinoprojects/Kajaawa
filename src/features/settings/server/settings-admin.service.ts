@@ -4,7 +4,8 @@ import { z } from "zod";
 import { cabPath } from "@/content/cabs/slugs";
 import { servedPaths } from "@/content/served-paths";
 import { defaultLabels, labelsSchema, type LabelsSettings } from "@/content/labels/schema";
-import { defaultThemes, themesSchema, type Theme, type ThemesSettings } from "@/content/themes/schema";
+import { defaultThemeLists, themeListsSchema, type Theme, type ThemeLists } from "@/content/themes/schema";
+import { blogCategoriesSchema, defaultBlogCategories, type BlogCategoriesSettings } from "@/content/blog/categories";
 import { homeSchema, SETTING_KEYS, siteSchema, toursIndexSchema, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "@/content/settings/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
@@ -15,8 +16,8 @@ import { contentChanges } from "@/server/content/content-changes";
 import { getDb } from "@/server/db/prisma";
 import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "@/server/utils/api-error";
-import type { AdminSetting, HomeOptions, LinkablePage } from "../settings-admin.types";
-import { HOME_TAG, LABELS_TAG, SITE_TAG, THEMES_TAG } from "./settings.service";
+import type { AdminSetting, HomeOptions, HomeRowTick, LinkablePage } from "../settings-admin.types";
+import { BLOG_CATEGORIES_TAG, HOME_TAG, LABELS_TAG, SITE_TAG, THEMES_TAG } from "./settings.service";
 
 /**
  * Admin → Home page (and its /tours/ page) and Admin → Site settings. The home page
@@ -82,45 +83,73 @@ export async function saveLabels(user: SessionUser, raw: unknown): Promise<Admin
   return save(user, raw, { key: SETTING_KEYS.labels, schema: labelsSchema, label: "the labels", tag: LABELS_TAG });
 }
 
-/** Admin → Themes (admins only). The record is made with the starting list the first time it is opened. */
-export async function getThemesAdmin(user: SessionUser): Promise<AdminSetting<ThemesSettings>> {
-  requireAdmin(user);
+/**
+ * Admin → Blog categories: whoever can view the blog sees them, whoever can edit blog posts
+ * changes them. The record is made with the starting list the first time it is opened.
+ */
+export async function getBlogCategoriesAdmin(user: SessionUser): Promise<AdminSetting<BlogCategoriesSettings>> {
+  if (!hasPermission(user, "blog:view")) throw ApiError.forbidden();
   await getDb().contentSetting.upsert({
-    where: { key: SETTING_KEYS.themes },
-    create: { key: SETTING_KEYS.themes, content: defaultThemes as unknown as Prisma.InputJsonValue },
+    where: { key: SETTING_KEYS.blogCategories },
+    create: { key: SETTING_KEYS.blogCategories, content: defaultBlogCategories as unknown as Prisma.InputJsonValue },
     update: {},
   });
-  return read(SETTING_KEYS.themes, themesSchema);
+  return read(SETTING_KEYS.blogCategories, blogCategoriesSchema);
 }
 
-export async function saveThemes(user: SessionUser, raw: unknown): Promise<AdminSetting<ThemesSettings>> {
-  requireAdmin(user);
-  return save(user, raw, { key: SETTING_KEYS.themes, schema: themesSchema, label: "the themes", tag: THEMES_TAG });
+export async function saveBlogCategories(user: SessionUser, raw: unknown): Promise<AdminSetting<BlogCategoriesSettings>> {
+  if (!hasPermission(user, "blog:edit")) throw ApiError.forbidden();
+  return save(user, raw, { key: SETTING_KEYS.blogCategories, schema: blogCategoriesSchema, label: "the blog categories", tag: BLOG_CATEGORIES_TAG });
 }
 
 /**
- * Adds one theme from inside a tour's or experience's editor (anyone who can edit tours
- * or experiences, not only admins). A theme with the same name (any case) is not added
- * twice: that one is returned. Returns the new theme and the whole list.
+ * Admin → Themes (admins only): the three lists, tours, experiences and attractions (15 Dec
+ * 2026). The record is made with the starting lists the first time it is opened.
+ */
+export async function getThemeListsAdmin(user: SessionUser): Promise<AdminSetting<ThemeLists>> {
+  requireAdmin(user);
+  await getDb().contentSetting.upsert({
+    where: { key: SETTING_KEYS.themeLists },
+    create: { key: SETTING_KEYS.themeLists, content: defaultThemeLists as unknown as Prisma.InputJsonValue },
+    update: {},
+  });
+  return read(SETTING_KEYS.themeLists, themeListsSchema);
+}
+
+export async function saveThemeLists(user: SessionUser, raw: unknown): Promise<AdminSetting<ThemeLists>> {
+  requireAdmin(user);
+  return save(user, raw, { key: SETTING_KEYS.themeLists, schema: themeListsSchema, label: "the themes", tag: THEMES_TAG });
+}
+
+/**
+ * Adds one theme to a list (15 Dec 2026) from inside an editor, not only for admins: to the
+ * tour or experience list from a tour's or experience's editor (anyone who can edit tours or
+ * experiences: a tour's Things to do box adds to the experience list, an experience's Tours
+ * page box to the tour list), to the attraction list from a destination's attractions
+ * (anyone who can edit destinations). A theme with the same name (any case) in that list is not added twice: that one is
+ * returned. Returns the new theme and that whole list.
  */
 export async function addTheme(user: SessionUser, raw: unknown): Promise<{ theme: Theme; themes: Theme[] }> {
-  if (!user.active || !(hasPermission(user, "tours:edit") || hasPermission(user, "experiences:edit"))) throw ApiError.forbidden();
   const body = addThemeSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
+  const { kind } = body.data;
+  const allowed = kind === "attractions" ? hasPermission(user, "destinations:edit") : hasPermission(user, "tours:edit") || hasPermission(user, "experiences:edit");
+  if (!user.active || !allowed) throw ApiError.forbidden();
   const name = body.data.name.trim();
   const db = getDb();
   const row = await db.contentSetting.upsert({
-    where: { key: SETTING_KEYS.themes },
-    create: { key: SETTING_KEYS.themes, content: defaultThemes as unknown as Prisma.InputJsonValue },
+    where: { key: SETTING_KEYS.themeLists },
+    create: { key: SETTING_KEYS.themeLists, content: defaultThemeLists as unknown as Prisma.InputJsonValue },
     update: {},
   });
-  const current = themesSchema.safeParse(row.content);
-  if (!current.success) throw ApiError.validation({ name: "The themes list has errors. Fix it on Admin → Themes first." });
-  const same = current.data.themes.find((t) => t.name.trim().toLowerCase() === name.toLowerCase());
-  if (same) return { theme: same, themes: current.data.themes };
+  const current = themeListsSchema.safeParse(row.content);
+  if (!current.success) throw ApiError.validation({ name: "The themes have errors. Fix them on Admin → Themes first." });
+  const list: Theme[] = current.data[kind];
+  const same = list.find((t) => t.name.trim().toLowerCase() === name.toLowerCase());
+  if (same) return { theme: same, themes: list };
 
-  // New one at the end; the schema gives it its id from the name.
-  const next = themesSchema.safeParse({ themes: [...current.data.themes, { name }] });
+  // New one at the end of its list; the schema gives it its id from the name.
+  const next = themeListsSchema.safeParse({ ...current.data, [kind]: [...list, { name }] });
   if (!next.success) throw ApiError.validation({ name: next.error.issues[0]?.message ?? "This theme can't be added." });
   try {
     await db.contentSetting.update({
@@ -131,34 +160,56 @@ export async function addTheme(user: SessionUser, raw: unknown): Promise<{ theme
     if (isPrismaError(error, PRISMA_ERRORS.notFound)) throw ApiError.conflict("Someone changed the themes at the same moment. Try again.");
     throw error;
   }
-  const theme = next.data.themes[next.data.themes.length - 1];
+  const themes: Theme[] = next.data[kind];
+  const theme = themes[themes.length - 1]!;
   await recordAudit(user, {
     action: "content_setting.update",
     target: { type: "content_setting", id: row.id, label: "the themes" },
-    changes: [{ field: "themes", before: null, after: theme.name }],
+    changes: [{ field: kind, before: null, after: theme.name }],
   });
   revalidateTag(THEMES_TAG, { expire: 0 });
-  return { theme, themes: next.data.themes };
+  return { theme, themes };
 }
 
-const addThemeSchema = z.object({ name: z.string().trim().min(1, "Type the theme's name.").max(40, "At most 40 characters.") });
+const addThemeSchema = z.object({
+  kind: z.enum(["tours", "experiences", "attractions"]),
+  name: z.string().trim().min(1, "Type the theme's name.").max(40, "At most 40 characters."),
+});
 
 /** The tours and pages the home page screen can choose from. */
 export async function homeOptions(user: SessionUser): Promise<HomeOptions> {
   requireHome(user, "view");
   const db = getDb();
-  const [tours, pages] = await Promise.all([
+  const [tours, pages, rowPages] = await Promise.all([
     db.tour.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
     linkablePages(),
+    homeRowTicks(),
   ]);
-  return { tours: tours.map((t) => ({ value: t.slug, label: `${t.title || t.slug}${t.status === "draft" ? " (draft)" : ""}` })), pages };
+  return { tours: tours.map((t) => ({ value: t.slug, label: `${t.title || t.slug}${t.status === "draft" ? " (draft)" : ""}` })), pages, rowPages };
+}
+
+/** Every page that ticks a home row, drafts too, with its card title. Reads only these fields. */
+async function homeRowTicks(): Promise<HomeRowTick[]> {
+  const rows = await getDb().$queryRaw<{ id: string; path: string; title: string; card_title: string | null; status: string; rows: unknown; created_at: Date }[]>`
+    select id, path, title, content->'home'->>'title' as card_title, status, content->'home'->'rows' as rows, created_at
+    from pages
+    where jsonb_typeof(content->'home'->'rows') = 'array' and jsonb_array_length(content->'home'->'rows') > 0`;
+  return rows.map((r) => ({
+    id: r.id,
+    path: r.path,
+    title: r.card_title || r.title,
+    draft: r.status !== "published",
+    rows: Array.isArray(r.rows) ? r.rows.filter((x): x is string => typeof x === "string") : [],
+    createdAt: r.created_at.toISOString(),
+  }));
 }
 
 async function linkablePages(): Promise<LinkablePage[]> {
   const db = getDb();
+  // Only the hero photo of each, not the whole content (the test database's transfer is limited).
   const [pages, cabs] = await Promise.all([
-    db.page.findMany({ select: { path: true, title: true, status: true, content: true } }),
-    db.cabPage.findMany({ select: { slug: true, title: true, status: true, content: true } }),
+    db.$queryRaw<{ path: string; title: string; status: string; hero: string | null }[]>`select path, title, status, content->'hero'->>'src' as hero from pages`,
+    db.$queryRaw<{ slug: string; title: string; status: string; hero: string | null }[]>`select slug, title, status, content->>'heroImage' as hero from cab_pages`,
   ]);
   const entry = (value: string, title: string, status: string, image: unknown): LinkablePage => ({
     value,
@@ -167,8 +218,8 @@ async function linkablePages(): Promise<LinkablePage[]> {
     image: typeof image === "string" && image ? image : null,
   });
   return [
-    ...pages.map((p) => entry(p.path, p.title, p.status, (p.content as { hero?: { src?: unknown } | null })?.hero?.src)),
-    ...cabs.map((c) => entry(cabPath(c.slug), c.title, c.status, (c.content as { heroImage?: unknown })?.heroImage)),
+    ...pages.map((p) => entry(p.path, p.title, p.status, p.hero)),
+    ...cabs.map((c) => entry(cabPath(c.slug), c.title, c.status, c.hero)),
   ].sort((a, b) => a.title.localeCompare(b.title));
 }
 
@@ -184,11 +235,8 @@ async function checkHomeLinks(home: HomeSettings): Promise<void> {
     });
   home.tourRows.forEach((row, i) => checkTours(row.tours, `tourRows.${i}.tours`));
   checkTours(home.dayTours.tours, "dayTours.tours");
-  home.pageRows.forEach((row, i) =>
-    row.cards.forEach((card, j) => {
-      if (!paths.has(card.href)) broken[`pageRows.${i}.cards.${j}.href`] = "Choose a page that exists.";
-    }),
-  );
+  // The photo-card rows hold no links: pages tick them (decided 15 Dec 2026). An address in a
+  // row's order whose page is gone is simply skipped.
   home.cabServices.links.forEach((link, i) => {
     if (!paths.has(link.href)) broken[`cabServices.links.${i}.href`] = "Choose a page that exists.";
   });

@@ -134,6 +134,8 @@ export const taxiPackageSchema = z.object({
   end: text(100),
   places: z.array(text(100)).max(40),
   locations: z.array(slug).min(1, "Choose at least one location.").max(20),
+  /** The destination in the page's breadcrumb; none = Home > Taxi packages. */
+  destination: slug.optional(),
   cover: photo,
   gallery: z.array(photo).max(30),
   itinerary: z.array(z.object({ title: text(200), text: optionalText(3000) })).max(60),

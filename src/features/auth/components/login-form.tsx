@@ -80,7 +80,9 @@ export function LoginForm() {
   const errorId = (f: LoginField) => `${uid}-${f}-error`;
 
   return (
-    <form ref={formRef} noValidate onSubmit={onSubmit} aria-describedby={`${uid}-status`} className="flex flex-col gap-5">
+    // method="post": submitted before the page's script is ready, the browser would
+    // otherwise send the form as a GET and put the password in the address bar.
+    <form ref={formRef} method="post" noValidate onSubmit={onSubmit} aria-describedby={`${uid}-status`} className="flex flex-col gap-5">
       <Field label="Email" htmlFor={fieldId("email")} error={errors.email} errorId={errorId("email")}>
         <input
           id={fieldId("email")}

@@ -9,27 +9,30 @@
  *    panel) and quick theme chips that toggle the same filters.
  *  - Within a group, picks widen the results (OR); across groups they narrow (AND).
  *    Tours matching more picked themes come first, then the hub's own `rank`.
- *  - Everything updates in place (no URL change). 8 at a time, then "Show more".
+ *  - Everything updates in place (no URL change). 20 at a time (client request, 15 Dec
+ *    2026; was 8). With no theme picked (or only lengths), "Show more" adds 20 more. With
+ *    themes picked and more than 20 results, "See all N family tours →" links to each
+ *    picked theme's own page instead, carrying the picked lengths (?length=…); 20 or fewer
+ *    show no button (15 Dec 2026).
  *  - Changes morph the cards into place with the View Transitions API where
  *    available; elsewhere, or with reduced motion, they just update.
  */
+import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Destination, DestinationListing } from "@/content/destinations/schema";
 import { ArrowRightIcon, CheckIcon, CrossIcon } from "@/ui/icons";
 import { EMPTY, FilterGroups, FilterSheet, type Duration, type Filters } from "./filter-sheet";
 import { TourCard } from "./tour-card";
+import { destinationThemePath } from "@/content/destinations/slugs";
+import { DURATION_LABEL, durationOf, lengthParam, phraseOf } from "../tour-length";
 
-const PAGE = 8;
+const PAGE = 20;
 /** The content card sits after this many results ("content in between"). */
 const INTERLUDE_AFTER = 5;
 
-const DURATION_LABEL: Record<Duration, string> = { day: "A day or less", short: "2–3 days", long: "4 days or more" };
+type Props = Pick<Destination, "name" | "slug" | "categories" | "listings" | "interlude">;
 
-type Props = Pick<Destination, "name" | "categories" | "listings" | "interlude">;
-
-/** null: the tour's duration can't be read, so it only shows without a length filter. */
-const durationOf = (l: DestinationListing): Duration | null => (l.days === null ? null : l.days <= 1 ? "day" : l.days <= 3 ? "short" : "long");
 const filterCount = (f: Filters) => f.themes.length + f.durations.length;
 
 /** Does a tour pass the filters? Returns its theme-hit count (for ordering), or -1 to drop it. */
@@ -58,7 +61,7 @@ function withTransition(update: () => void) {
   document.startViewTransition(() => flushSync(update));
 }
 
-export function HubBrowser({ name, categories, listings, interlude }: Props) {
+export function HubBrowser({ name, slug, categories, listings, interlude }: Props) {
   const [filters, setFilters] = useState<Filters>(EMPTY);
   const [limit, setLimit] = useState(PAGE);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -100,6 +103,20 @@ export function HubBrowser({ name, categories, listings, interlude }: Props) {
   const active = filterCount(filters);
   const shown = results.slice(0, limit);
   const remaining = results.length - shown.length;
+  // With themes picked, the rest is on each theme's own page: one link per picked theme
+  // (in the order picked), counting its tours with the picked lengths. None that would show 0.
+  const lengths = lengthParam(filters.durations);
+  const lengthNote = filters.durations.length ? ` (${filters.durations.map((d) => DURATION_LABEL[d]).join(" or ")})` : "";
+  const seeAll =
+    filters.themes.length && remaining > 0
+      ? filters.themes.flatMap((id) => {
+          const theme = categories.find((c) => c.id === id);
+          const count = theme ? countFor({ themes: [id], durations: filters.durations }) : 0;
+          if (!theme || !count) return [];
+          // "#tours": straight to the list, past the hero (decided 15 Dec 2026).
+          return [{ id, count, phrase: phraseOf(theme), href: `${destinationThemePath(slug, id)}${lengths ? `?length=${lengths}` : ""}#tours` }];
+        })
+      : [];
 
   return (
     <div ref={top} className="scroll-mt-40 md:scroll-mt-44">
@@ -196,13 +213,30 @@ export function HubBrowser({ name, categories, listings, interlude }: Props) {
           </div>
         )}
 
-        {remaining > 0 ? (
+        {seeAll.length ? (
+          <ul className="flex flex-wrap justify-center gap-3">
+            {seeAll.map((t) => (
+              <li key={t.id}>
+                <Link
+                  href={t.href}
+                  className="group inline-flex items-center gap-3 rounded-full border border-ink/20 py-2 pr-2 pl-6 font-display font-semibold transition-colors hover:border-ink hover:bg-ink hover:text-fog"
+                >
+                  See all {t.count} {t.phrase} {t.count === 1 ? "tour" : "tours"}
+                  {lengthNote}
+                  <span className="grid size-8 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:bg-mandarin group-hover:text-ink">
+                    <ArrowRightIcon />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : remaining > 0 && !filters.themes.length ? (
           <button
             type="button"
             onClick={() => withTransition(() => setLimit((n) => n + PAGE))}
             className="mx-auto inline-flex cursor-pointer items-center rounded-full border border-ink/20 px-7 py-3 font-display font-semibold transition-colors hover:border-ink hover:bg-ink hover:text-fog"
           >
-            Show {Math.min(PAGE, remaining)} more
+            Show more
           </button>
         ) : null}
         </div>

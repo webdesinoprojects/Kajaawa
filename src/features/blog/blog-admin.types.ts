@@ -25,3 +25,18 @@ export type AdminBlogPost = {
   updatedAt: string;
   updatedBy: string | null;
 };
+
+/**
+ * A post as the destination editor's itineraries and travel guides sections list it
+ * (16 Dec 2026): enough to know which rows it is in and to arrange it.
+ */
+export type BlogRowOption = {
+  id: string;
+  slug: string;
+  title: string;
+  category?: string;
+  destinations: string[];
+  showOn: string[];
+  draft: boolean;
+  publishedOn: string;
+};

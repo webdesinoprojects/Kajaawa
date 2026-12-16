@@ -40,6 +40,8 @@ export const PERMISSION_SECTIONS = [
   /** The old-site pages that moved into the database (package lists first, MOVE_PLAN.md). */
   { id: "pages", label: "Pages" },
   { id: "redirects", label: "Redirects" },
+  /** Customer reviews, shown on tour, experience and destination pages (decided 15 Dec 2026). */
+  { id: "reviews", label: "Reviews" },
   /**
    * The photo gallery. Every logged-in staff member can open it, pick photos and upload
    * (decision 10.28) without this; Edit is what matters: renaming, descriptions, deleting.

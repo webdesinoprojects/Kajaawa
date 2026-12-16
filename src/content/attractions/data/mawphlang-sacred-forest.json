@@ -1,0 +1,37 @@
+{
+  "slug": "mawphlang-sacred-forest",
+  "destination": "meghalaya",
+  "name": "Mawphlang Sacred Forest",
+  "text": "A grove the Khasi have kept untouched for centuries.",
+  "image": {
+    "alt": "Mawphlang sacred forest",
+    "src": "/media/home/mawphlang-sacred-forest-kaga-1.jpg"
+  },
+  "place": "Mawphlang",
+  "stops": [
+    "Mawphlang"
+  ],
+  "images": [],
+  "labels": [
+    "popular"
+  ],
+  "themes": [
+    "sacred"
+  ],
+  "details": {
+    "tips": [
+      "Take the guided walk; the stories are the best part.",
+      "Remove nothing from the forest, as is the custom.",
+      "Wear walking shoes; the trail can be muddy."
+    ],
+    "about": [
+      "Mawphlang is a forest the Khasi have protected for centuries as sacred ground. Nothing may be taken out of it, not even a fallen leaf, so the trees, mosses and orchids grow undisturbed.",
+      "Walks are led by local guides, who share the stories and customs connected to the forest and the stone monoliths at its edge."
+    ],
+    "entry": "₹50 per person, guide extra",
+    "timings": "9:00 AM – 4:00 PM",
+    "bestTime": "All year",
+    "duration": "1–2 hours",
+    "fromShillong": "25 km · 1 hr"
+  }
+}

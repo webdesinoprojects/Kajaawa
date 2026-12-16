@@ -11,6 +11,7 @@ import { PackageEditor } from "@/features/cab-booking/components/admin/package-e
 import { RemoveButton } from "@/features/cab-booking/components/admin/remove-button";
 import { fareFormOptions } from "@/features/cab-booking/server/cab-fares-admin.service";
 import { getTaxiPackage } from "@/features/cab-booking/server/taxi-packages-admin.service";
+import { destinationChoices } from "@/features/destinations/server/where-it-shows";
 import { hasPermission } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
@@ -32,7 +33,7 @@ async function View({ params }: { params: Promise<{ id: string }> }) {
   const canEdit = hasPermission(user, "cab_fares:edit");
   const isNew = id === "new";
   if (isNew && !canEdit) notFound();
-  const [record, options] = await Promise.all([
+  const [record, options, destinations] = await Promise.all([
     isNew
       ? null
       : getTaxiPackage(user, id).catch((error: unknown) => {
@@ -40,6 +41,7 @@ async function View({ params }: { params: Promise<{ id: string }> }) {
           throw error;
         }),
     fareFormOptions(user),
+    destinationChoices(),
   ]);
 
   return (
@@ -55,7 +57,7 @@ async function View({ params }: { params: Promise<{ id: string }> }) {
         </p>
       </div>
 
-      <PackageEditor key={record?.id ?? "new"} initial={record} canEdit={canEdit} cabs={options.cabs} locations={options.locations} />
+      <PackageEditor key={record?.id ?? "new"} initial={record} canEdit={canEdit} cabs={options.cabs} locations={options.locations} destinations={destinations} />
 
       {record ? (
         <div className="mx-auto mt-10 flex max-w-6xl flex-col gap-8 lg:pl-[15rem]">

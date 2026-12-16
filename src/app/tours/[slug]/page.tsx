@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
-import { home } from "@/content/home";
-import { destinationPathForRegion } from "@/content/destinations/slugs";
 import { experiencePath } from "@/content/experiences/slugs";
 import { resolveSitePath } from "@/content/routes";
 import { getShareImage } from "@/features/settings/server/settings.service";
 import type { Tour } from "@/content/tours/schema";
 import { tourPath } from "@/content/tours/slugs";
-import { listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
+import { breadcrumbLd, listingTrail } from "@/features/breadcrumbs/breadcrumbs";
 import { ExperienceCard } from "@/features/experiences/components/experience-card";
 import { ExperiencePageView } from "@/features/experiences/components/experience-page-view";
 import { getExperience, getExperienceCards, listLiveExperienceSlugs } from "@/features/experiences/server/experiences.service";
 import { RelatedTours } from "@/features/tours/components/tour-details";
 import { tourAsExperience } from "@/features/tours/tour-as-experience";
 import { getTour, getTourCards, listLiveTourSlugs } from "@/features/tours/server/tours.service";
+import { getPageReviews } from "@/features/reviews/server/reviews.service";
+import type { Review } from "@/content/experiences/schema";
 import { Rail } from "@/ui/rail";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { pagePhotosLd } from "@/features/media/server/photo-ld";
@@ -101,9 +101,11 @@ export default async function TourPage({ params }: PageProps<"/tours/[slug]">) {
   if (!tour) return <ExperienceVariant slug={slug} />;
 
   const related = tour.related ? await getTourCards(tour.related.slugs.filter((s) => s !== tour.slug)) : [];
-  const [homeCrumb, toursCrumb] = home.nav;
-  const crumbs = [homeCrumb, toursCrumb].filter(Boolean).map((n) => ({ label: n.label, href: n.href }));
-  const experience = tourAsExperience(tour);
+  // Home > Destinations > <main destination> > Tours (15 Dec 2026).
+  const crumbs = await listingTrail(tour);
+  // Reviews come from Admin → Reviews (15 Dec 2026), not from the tour itself.
+  const reviews = await getPageReviews("tour", tour.slug);
+  const experience = { ...tourAsExperience(tour), reviews };
   const enquiryTitle = tour.enquiry.formTitle || "Send Enquiry";
 
   return (
@@ -129,29 +131,25 @@ export default async function TourPage({ params }: PageProps<"/tours/[slug]">) {
           </div>
         ) : null
       }
-      jsonLd={await structuredData(tour, crumbs)}
+      jsonLd={await structuredData(tour, crumbs, reviews)}
     />
     </PhotoTextScope>
   );
 }
 
 async function ExperienceVariant({ slug }: { slug: string }) {
-  const experience = await getExperience(slug);
-  if (!experience) notFound();
+  const stored = await getExperience(slug);
+  if (!stored) notFound();
+  // Reviews come from Admin → Reviews (15 Dec 2026), not from the experience itself.
+  const experience = { ...stored, reviews: await getPageReviews("experience", stored.slug) };
 
   const related = await getExperienceCards(experience.related.filter((s) => s !== experience.slug));
-  const crumbs = [
-    { label: "Home", href: "/" },
-    // The region's hub once it is published, else the tours archive.
-    { label: experience.location.region, href: destinationPathForRegion(experience.location.region, await listLiveDestinationSlugs()) ?? "/tours/" },
-  ];
+  // Home > Destinations > <main destination> > Things to Do (15 Dec 2026).
+  const crumbs = await listingTrail(experience);
   const tagGroups = experience.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
   const url = `${siteConfig.url}${experiencePath(experience.slug)}`;
   const graph: object[] = [
-    {
-      "@type": "BreadcrumbList",
-      itemListElement: [...crumbs.map((c) => ({ name: c.label, item: `${siteConfig.url}${c.href}` })), { name: experience.title, item: url }].map((entry, i) => ({ "@type": "ListItem", position: i + 1, ...entry })),
-    },
+    breadcrumbLd(crumbs, { label: experience.title, url }),
   ];
   const photos = await pagePhotosLd({ url, name: experience.seo.title, photos: experience.gallery });
   if (photos) graph.push(photos);
@@ -187,17 +185,12 @@ async function ExperienceVariant({ slug }: { slug: string }) {
 }
 
 /** Breadcrumb + FAQ data, as the live pages publish (Yoast), the trip, and the page's photos. */
-async function structuredData(tour: Tour, crumbs: { label: string; href: string }[]) {
+async function structuredData(tour: Tour, crumbs: { label: string; href: string }[], reviews: Review[]) {
   const url = `${siteConfig.url}${tourPath(tour.slug)}`;
   const graph: object[] = [
-    {
-      "@type": "BreadcrumbList",
-      itemListElement: [...crumbs.map((c) => ({ name: c.label, item: `${siteConfig.url}${c.href}` })), { name: tour.title, item: url }].map(
-        (entry, i) => ({ "@type": "ListItem", position: i + 1, ...entry }),
-      ),
-    },
+    breadcrumbLd(crumbs, { label: tour.title, url }),
   ];
-  graph.push(tripLd(tour, url));
+  graph.push(tripLd(tour, url, reviews));
   const photos = await pagePhotosLd({ url, name: tour.seo.title, photos: [tour.card.image, ...tour.gallery], about: `${url}#trip` });
   if (photos) graph.push(photos);
   if (tour.faq) {
@@ -219,10 +212,9 @@ async function structuredData(tour: Tour, crumbs: { label: string; href: string 
  * search results. The rating is the typed one shown at the top of the page (one rating
  * everywhere, client decision 14 Dec 2026); the reviews listed on the page go with it.
  */
-function tripLd(tour: Tour, url: string) {
+function tripLd(tour: Tour, url: string, reviews: Review[]) {
   const prices = tour.price.tiers.flatMap((t) => (t.amount != null ? [t.amount] : []));
   const rating = tour.card.rating;
-  const reviews = tour.reviews?.items.filter((r) => r.rating > 0) ?? [];
   return {
     "@type": ["Product", "TouristTrip"],
     "@id": `${url}#trip`,
@@ -256,6 +248,7 @@ function tripLd(tour: Tour, url: string) {
       review: reviews.map((r) => ({
         "@type": "Review",
         author: { "@type": "Person", name: r.name },
+        ...(r.date && { datePublished: r.date }),
         reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5 },
         reviewBody: r.text,
       })),

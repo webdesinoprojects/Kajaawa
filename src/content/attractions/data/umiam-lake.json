@@ -1,0 +1,43 @@
+{
+  "slug": "umiam-lake",
+  "destination": "meghalaya",
+  "name": "Umiam Lake",
+  "text": "The big reservoir on the drive up from Guwahati, calm at sunset.",
+  "image": {
+    "alt": "Umiam Lake",
+    "src": "/media/home/umiam-lake-26-kaga.jpg"
+  },
+  "place": "Near Shillong",
+  "stops": [
+    "Umiam"
+  ],
+  "images": [
+    {
+      "alt": "Umiam Lake",
+      "src": "/media/home/Umiam-lake-1-kaga.jpg"
+    }
+  ],
+  "labels": [
+    "popular"
+  ],
+  "themes": [
+    "rivers-lakes",
+    "viewpoints"
+  ],
+  "details": {
+    "tips": [
+      "Stop on the way up from Guwahati to save a separate trip.",
+      "Sunset from the lakeside viewpoints is the best time.",
+      "Boating may close in heavy rain."
+    ],
+    "about": [
+      "Umiam is the large reservoir you pass on the drive up from Guwahati, ringed by pine-covered hills. Most travellers stop at a viewpoint on the way to Shillong, or come back for a quiet evening.",
+      "The water sports complex offers kayaking and boat rides, and the lakeside cafes are good for watching the sun go down."
+    ],
+    "entry": "Free viewpoints; boating extra",
+    "timings": "9:00 AM – 5:00 PM (boating)",
+    "bestTime": "All year",
+    "duration": "1–2 hours",
+    "fromShillong": "17 km · 30 min"
+  }
+}

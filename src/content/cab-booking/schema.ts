@@ -73,6 +73,12 @@ const pkg = z.object({
   end: z.string(),
   places: z.array(z.string()),
   locations: z.array(z.string()).min(1),
+  /**
+   * The destination (by address) in the page's breadcrumb: Home > Destinations > Delhi >
+   * Taxi Packages > this (user's decision, 15 Dec 2026). None, or not published: Home >
+   * Taxi packages > this.
+   */
+  destination: z.string().regex(/^[a-z0-9-]+$/).optional(),
   cover: z.string(),
   gallery: z.array(z.string()),
   itinerary: z.array(z.object({ title: z.string(), text: z.string() })),

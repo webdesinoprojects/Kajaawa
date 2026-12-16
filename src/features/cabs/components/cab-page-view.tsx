@@ -4,10 +4,10 @@ import { siteConfig } from "@/config/site";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import type { CabIndexPage } from "@/content/cabs/schema";
 import { cabPath } from "@/content/cabs/slugs";
-import { home } from "@/content/home";
-import { resolveSitePath } from "@/content/routes";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
+import { Breadcrumbs } from "@/ui/breadcrumbs";
+import { breadcrumbLd, CARS_CRUMB, carsTrail, type Crumb } from "@/features/breadcrumbs/breadcrumbs";
 import { CabBlocks } from "./cab-blocks";
 import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { CabsOverview } from "@/features/cab-booking/components/cabs-overview";
@@ -22,8 +22,9 @@ import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 export async function CabPageView({ page, slug }: { page: CabIndexPage; slug: string | null }) {
   const { title, blocks: body } = page;
 
-  const [homeNav, , cabsNav] = home.nav;
-  const crumbs = [homeNav, ...(slug && cabsNav ? [cabsNav] : [])].filter(Boolean);
+  // Home > Cars, and Home > Cars > <title> on a route page (client's list, 15 Dec 2026).
+  const crumbs = carsTrail(Boolean(slug));
+  const current = slug ? title : CARS_CRUMB.label;
 
   const fares = await getCabFares();
   const booking = fares.cabPageBooking(slug ?? "");
@@ -45,23 +46,14 @@ export async function CabPageView({ page, slug }: { page: CabIndexPage; slug: st
 
         <div className="grid items-end gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="flex flex-col gap-6 text-cloud lg:col-span-12">
-            <nav aria-label="Breadcrumb" className="hero-fade [--delay:100ms]">
-              <ol className="flex flex-wrap items-center gap-2 label text-cloud/70">
-                {crumbs.map((c) => (
-                  <li key={c.href} className="flex items-center gap-2">
-                    <a href={resolveSitePath(c.href)} className="hover:text-cloud">
-                      {c.label}
-                    </a>
-                    {title ? <span aria-hidden="true">/</span> : null}
-                  </li>
-                ))}
-                {title ? (
-                  <li aria-current="page" className="text-cloud">
-                    {title}
-                  </li>
-                ) : null}
-              </ol>
-            </nav>
+            <Breadcrumbs
+              trail={crumbs}
+              current={current}
+              className="hero-fade [--delay:100ms]"
+              listClassName="flex flex-wrap items-center gap-2 label text-cloud/70"
+              linkClassName="hover:text-cloud"
+              currentClassName="text-cloud"
+            />
             {title ? (
               <h1
                 id="cab-title"
@@ -106,23 +98,15 @@ export async function CabPageView({ page, slug }: { page: CabIndexPage; slug: st
         </div>
       ) : null}
 
-      <JsonLd data={structuredData(page, slug ? cabPath(slug) : "/cars/", crumbs, title)} />
+      <JsonLd data={structuredData(page, slug ? cabPath(slug) : "/cars/", crumbs, current)} />
     </SiteShell>
     </PhotoTextScope>
   );
 }
 
-function structuredData(page: CabIndexPage, path: string, crumbs: { label: string; href: string }[], title: string) {
+function structuredData(page: CabIndexPage, path: string, crumbs: Crumb[], current: string) {
   const url = `${siteConfig.url}${path}`;
-  const graph: object[] = [
-    {
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        ...crumbs.map((c) => ({ name: c.label, item: `${siteConfig.url}${c.href}` })),
-        ...(title ? [{ name: title, item: url }] : []),
-      ].map((entry, i) => ({ "@type": "ListItem", position: i + 1, ...entry })),
-    },
-  ];
+  const graph: object[] = [breadcrumbLd(crumbs, { label: current, url })];
   const faqs = page.blocks.flatMap((b) => (b.type === "faq" ? b.items : []));
   if (faqs.length) {
     graph.push({

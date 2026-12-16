@@ -1,7 +1,7 @@
-import { resolveSitePath } from "@/content/routes";
 import { isServedPath } from "@/content/served-paths";
 import type { Experience } from "@/content/experiences/schema";
 import { ClockIcon, PinIcon } from "@/ui/icons";
+import { Breadcrumbs } from "@/ui/breadcrumbs";
 import { plural } from "../format";
 import { RatingStars } from "./rating-stars";
 
@@ -21,21 +21,14 @@ export function ExperienceHero({ experience, crumbs, badge }: { experience: Expe
     <section aria-labelledby="experience-title" className="pt-[calc(var(--header-h)+2rem)] md:pt-[calc(var(--header-h)+3.5rem)]">
       <div className="wrap grid gap-10 lg:grid-cols-12 lg:items-end lg:gap-8">
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
-          <nav aria-label="Breadcrumb" className="hero-fade [--delay:80ms]">
-            <ol className="flex flex-wrap items-center gap-2 label text-moss">
-              {crumbs.map((c) => (
-                <li key={c.href} className="flex items-center gap-2">
-                  <a href={resolveSitePath(c.href)} className="hover:text-ink">
-                    {c.label}
-                  </a>
-                  <span aria-hidden="true">/</span>
-                </li>
-              ))}
-              <li aria-current="page" className="max-w-[28ch] truncate text-ink">
-                {experience.title}
-              </li>
-            </ol>
-          </nav>
+          <Breadcrumbs
+            trail={crumbs}
+            current={experience.title}
+            className="hero-fade [--delay:80ms]"
+            listClassName="flex flex-wrap items-center gap-2 label text-moss"
+            linkClassName="hover:text-ink"
+            currentClassName="max-w-[28ch] truncate text-ink"
+          />
 
           {badge || categories.length ? (
             <ul className="hero-fade flex flex-wrap gap-2 [--delay:180ms]">

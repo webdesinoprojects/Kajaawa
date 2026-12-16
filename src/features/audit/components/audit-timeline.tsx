@@ -15,6 +15,8 @@ const TARGET_PATHS: Record<AuditTargetType, string> = {
   cab_page: ADMIN_PATHS.cabPages,
   page: ADMIN_PATHS.pages,
   redirect: ADMIN_PATHS.redirects,
+  review: ADMIN_PATHS.reviews,
+  attraction: ADMIN_PATHS.attractions,
   // Single settings have their own screen each (see settingPath).
   content_setting: ADMIN_PATHS.cabPages,
   media: ADMIN_PATHS.gallery,

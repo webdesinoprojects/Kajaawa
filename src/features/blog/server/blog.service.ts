@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { BLOG_INDEX_KEY, BLOG_SLUG_PATTERN, blogIndexSchema, blogPostSchema, type BlogDoc, type BlogIndex, type BlogNode, type BlogPost } from "@/content/blog/schema";
+import { BLOG_INDEX_KEY, BLOG_SLUG_PATTERN, blogIndexSchema, blogPostSchema, type BlogDoc, type BlogIndex, type BlogNode, type BlogPost, type DestinationPostPage } from "@/content/blog/schema";
 import { getDb } from "@/server/db/prisma";
 
 /**
@@ -25,6 +25,13 @@ export type BlogCard = {
   author: string;
   publishedOn: string;
   minutes: number;
+  /** For the category and destination pages: its category id and destination addresses. */
+  category?: string;
+  destinations: string[];
+  /** The destination pages it shows on (as a guide or an itinerary). */
+  showOn: DestinationPostPage[];
+  /** A Travel Itineraries post's days, for its card in the itineraries row. */
+  plan: BlogPost["plan"];
 };
 
 /** One published post, or null (unknown slug, draft, or data that fails the check). */
@@ -51,8 +58,8 @@ export async function listBlogCards(): Promise<BlogCard[]> {
   return rows.flatMap((row) => {
     const post = parsePost(row);
     if (!post) return [];
-    const { slug, title, summary, cover, author, publishedOn } = post;
-    return [{ slug, title, summary, cover, author, publishedOn, minutes: readingMinutes(post.body) }];
+    const { slug, title, summary, cover, author, publishedOn, category, destinations, showOn, plan } = post;
+    return [{ slug, title, summary, cover, author, publishedOn, minutes: readingMinutes(post.body), ...(category && { category }), destinations, showOn, plan }];
   });
 }
 

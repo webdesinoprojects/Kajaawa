@@ -1,5 +1,4 @@
 import { BlurImage as Image } from "@/ui/blur-image";
-import Link from "next/link";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
 import { businessLd } from "@/content/business";
@@ -19,9 +18,12 @@ import { liveTourCardsBySlug } from "@/features/tours/server/tours.service";
 import { RippleTile, TourCard } from "@/features/tours/components/tour-card";
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon, ClockIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
+import { Breadcrumbs, type TrailStep } from "@/ui/breadcrumbs";
 import { Rail } from "@/ui/rail";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { PhotoCaption } from "@/ui/photo-text";
+
+const HOME_STEP: TrailStep = { label: "Home", href: "/" };
 
 /**
  * A page copied from the old site (location guides, tour-package lists, taxi pages,
@@ -69,6 +71,7 @@ export function PageHero({
   title,
   titleTag = "h1",
   crumb,
+  trail = [HOME_STEP],
   heroImage,
   bookingBox,
   bookingInitial,
@@ -76,7 +79,10 @@ export function PageHero({
 }: {
   title: string | null;
   titleTag?: "h1" | "h2";
+  /** The page itself, last in the breadcrumb. */
   crumb: string;
+  /** The breadcrumb's steps above the page; Home by default. */
+  trail?: readonly TrailStep[];
   heroImage: string | null;
   bookingBox: boolean;
   /** Where the booking box opens (a taxi page's place), if the page names one. */
@@ -94,19 +100,14 @@ export function PageHero({
             <div className="absolute inset-0 bg-[linear-gradient(100deg,rgb(8_44_41/0.9)_0%,rgb(8_44_41/0.7)_50%,rgb(8_44_41/0.35)_100%)]" />
           </div>
         ) : null}
-        <nav aria-label="Breadcrumb" className="mb-5">
-          <ol className="flex flex-wrap items-center gap-2 label text-cloud/70">
-            <li className="flex items-center gap-2">
-              <Link href="/" className="hover:text-cloud">
-                Home
-              </Link>
-              <span aria-hidden="true">/</span>
-            </li>
-            <li aria-current="page" className="text-cloud">
-              {crumb}
-            </li>
-          </ol>
-        </nav>
+        <Breadcrumbs
+          trail={trail}
+          current={crumb}
+          className="mb-5"
+          listClassName="flex flex-wrap items-center gap-2 label text-cloud/70"
+          linkClassName="hover:text-cloud"
+          currentClassName="text-cloud"
+        />
         {title ? (
           <TitleTag className="max-w-[22ch] font-display text-[clamp(2.1rem,5vw,4.25rem)] leading-[0.98] font-bold tracking-[-0.04em]">{title}</TitleTag>
         ) : null}

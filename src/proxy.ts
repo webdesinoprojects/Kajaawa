@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_BASE, ADMIN_PATHS, ADMIN_SESSION_COOKIE } from "@/config/admin";
 import { legacyUrl } from "@/config/site";
+import { RESERVED_BLOG_SLUGS } from "@/content/blog/slugs";
 import { liveDestinationSections } from "@/content/destinations/slugs";
 import { PAGE_PATH_PATTERN } from "@/content/pages/categories";
 import { accountPaths, isServedPath, servedPaths } from "@/content/served-paths";
@@ -75,9 +76,13 @@ async function isKnown(request: NextRequest, pathname: string): Promise<boolean>
   const place = pathname.match(/^\/destinations\/([^/]+)\/attractions\/([^/]+)\/?$/);
   // Destinations and their attractions live in the database too.
   if (place) return isLiveSlug("attractions", `${place[1]}/${place[2]}`, internalOrigin(request));
+  const theme = pathname.match(/^\/destinations\/([^/]+)\/tours\/([^/]+)\/?$/);
+  // A destination's theme page exists while one of its tours has that theme.
+  if (theme) return isLiveSlug("themes", `${theme[1]}/${theme[2]}`, internalOrigin(request));
   const post = pathname.match(/^\/blog\/([^/]+)\/?$/);
   // Blog posts live in the database; the proxy asks the app which are published.
-  if (post) return isLiveSlug("blog", post[1]!, internalOrigin(request));
+  // /blog/categories/ and /blog/destinations/ are the blog's own list pages (16 Dec 2026).
+  if (post) return RESERVED_BLOG_SLUGS.has(post[1]!) || isLiveSlug("blog", post[1]!, internalOrigin(request));
   // Top-level pages and /places/*: only the old site's pages (and this app's own routes) exist.
   // Those still in JSON are known here; those in the database (MOVE_PLAN.md) are asked about.
   if (/^\/[^/.]+\/?$/.test(pathname) || /^\/places\/[^/]+\/?$/.test(pathname)) {
@@ -180,5 +185,5 @@ export const config = {
   // style patterns, `next dev` (16.4) never ran the proxy for those URLs and sent back an empty page.
   // The first two are the admin (ADMIN_BASE in src/config/admin.ts): Next needs them written out here.
   // /admin/ itself is no longer special: it is an unknown page (404) via "/:page".
-  matcher: ["/desk-7q4m9", "/desk-7q4m9/:path*", "/tours/:slug", "/tours/page/:n", "/cars/:slug", "/experiences/:slug", "/destinations/:slug", "/destinations/:slug/tours", "/taxi-packages/:slug", "/destinations/:slug/experiences", "/destinations/:slug/attractions", "/destinations/:slug/cabs", "/destinations/:slug/attractions/:place", "/:page", "/places/:slug", "/blog/:slug", "/", "/cars/page/:n", "/wp-content/uploads/:path*", "/((?:[a-z]+-)?sitemap(?:_index)?\.xml)"],
+  matcher: ["/desk-7q4m9", "/desk-7q4m9/:path*", "/tours/:slug", "/tours/page/:n", "/cars/:slug", "/experiences/:slug", "/destinations/:slug", "/destinations/:slug/tours", "/destinations/:slug/tours/:theme", "/taxi-packages/:slug", "/destinations/:slug/experiences", "/destinations/:slug/attractions", "/destinations/:slug/cabs", "/destinations/:slug/attractions/:place", "/:page", "/places/:slug", "/blog/:slug", "/", "/cars/page/:n", "/wp-content/uploads/:path*", "/((?:[a-z]+-)?sitemap(?:_index)?\.xml)"],
 };

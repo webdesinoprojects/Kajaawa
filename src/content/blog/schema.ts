@@ -9,8 +9,19 @@
  * Checked on every save, in the import script, and again on every read.
  */
 import { z } from "zod";
+import { RESERVED_BLOG_SLUGS } from "./slugs";
 
 export const BLOG_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** The destination pages a post can show on: the main page, Tours, Things to do, Attractions. */
+export const DESTINATION_POST_PAGES = ["overview", "tours", "experiences", "attractions"] as const;
+export type DestinationPostPage = (typeof DESTINATION_POST_PAGES)[number];
+export const DESTINATION_POST_PAGE_LABELS: Record<DestinationPostPage, string> = {
+  overview: "Main page",
+  tours: "Tours",
+  experiences: "Things to do",
+  attractions: "Attractions",
+};
 
 /** A site path, a web, mail or phone link, or an anchor. Never "javascript:" and friends. */
 const href = z
@@ -89,7 +100,11 @@ export function tourCardSlugs(nodes: BlogNode[]): string[] {
 const seo = z.object({ title: z.string().max(200), description: z.string().max(500) });
 
 export const blogPostSchema = z.object({
-  slug: z.string().regex(BLOG_SLUG_PATTERN, "Small letters, numbers and single dashes.").max(120),
+  slug: z
+    .string()
+    .regex(BLOG_SLUG_PATTERN, "Small letters, numbers and single dashes.")
+    .max(120)
+    .refine((s) => !RESERVED_BLOG_SLUGS.has(s), "This address is used by the blog's own pages. Choose another."),
   title: z.string().min(1, "Give the post a title.").max(200),
   /** The short text on the post's card, in the feed and in link previews. */
   summary: z.string().min(1, "Write a short summary: it shows on the post's card.").max(500),
@@ -100,6 +115,36 @@ export const blogPostSchema = z.object({
   publishedOn: z.iso.date("Choose the date shown on the post."),
   seo,
   body: blogDocSchema,
+  /**
+   * Its category (an id from Admin → Blog categories: Travel Guides, Travel Itineraries…),
+   * for the blog's breadcrumbs and category pages (15 Dec 2026). None, or one deleted from
+   * the list: the post shows on /blog/ only.
+   */
+  category: z.string().regex(BLOG_SLUG_PATTERN).max(60).optional(),
+  /**
+   * The destinations (by address) the post is about (user's decision, 16 Dec 2026): it
+   * shows on each one's blog page and, as a guide, in their Travel guides row.
+   */
+  destinations: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(20, "At most 20 destinations.").default([]),
+  /**
+   * The one destination in its breadcrumb (Home > Blog > Delhi > Travel Guides > post).
+   * Used only while ticked above and published; otherwise the first ticked one is used.
+   */
+  mainDestination: z.string().regex(/^[a-z0-9-]+$/).optional(),
+  /**
+   * Which pages of each ticked destination show it (user's decision, 16 Dec 2026): a
+   * Travel Itineraries post in their itineraries row, a Travel Guides post in their travel
+   * guides row. Starts with all four.
+   */
+  showOn: z.array(z.enum(DESTINATION_POST_PAGES)).default([...DESTINATION_POST_PAGES]),
+  /**
+   * Travel Itineraries posts: the day-by-day plan on their card in the destination pages'
+   * itineraries row (16 Dec 2026). Other posts leave it empty.
+   */
+  plan: z
+    .array(z.object({ title: z.string().trim().min(1, "Give the day a heading.").max(120), places: z.array(z.string().trim().min(1).max(80)).max(12) }))
+    .max(30, "At most 30 days.")
+    .default([]),
   /** "Suggested Tour Packages" under the post, by tour slug; empty shows the first tours of /tours/. */
   tours: z.array(z.string().regex(BLOG_SLUG_PATTERN).max(120)).max(24, "At most 24 tours."),
 });

@@ -139,6 +139,20 @@ export const pageSchema = z
     /** Legal pages: "Last updated", as YYYY-MM-DD. */
     lastUpdated: z.iso.date().optional(),
     /**
+     * The home page's photo-card rows this page is in ("Our Camping Tours"), by row id
+     * (Admin → Home page), and its card there: its own title and hero photo unless these
+     * are set (decided 15 Dec 2026). Absent: on no row.
+     */
+    home: z
+      .object({
+        rows: z.array(z.string().regex(/^[a-z0-9-]+$/).max(60)).max(12),
+        /** Shorter card title ("Arunachal Tour Packages"); empty: the page's title. */
+        title: z.string().trim().min(1).max(80).optional(),
+        /** Card photo; empty: the hero photo. */
+        image: imageSrc.optional(),
+      })
+      .optional(),
+    /**
      * Taxi pages: what the Cabs search form at the top opens on and fills in. Absent: the
      * page's old fixed setting (taxi-pages.ts), so pages saved before this keep it.
      * Names must match the cities and airports in Cab fares; `loc` is a package location id.

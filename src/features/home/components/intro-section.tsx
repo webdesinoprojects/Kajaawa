@@ -6,12 +6,12 @@ import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 export async function IntroSection() {
   // The first intro paragraph opens the hero; the rest live here, with two photos as quiet depth beside them.
-  const { intro, introPhotos } = await getHomeSettings();
+  const { intro, introPhotos, readMore } = await getHomeSettings();
   const [, statement, ...details] = intro;
 
   return (
     <PhotoTextScope data={introPhotos}>
-    <section aria-label="About Kajaawa" className="py-14 md:py-20">
+    <section id="about" aria-label="About Kajaawa" className="scroll-mt-24 py-14 md:py-20">
       <div className="wrap grid gap-10 md:grid-cols-12">
         <p
           data-motion="words"
@@ -35,7 +35,7 @@ export async function IntroSection() {
           </div>
         </div>
 
-        <IntroDetails paragraphs={details} />
+        <IntroDetails paragraphs={details} labels={readMore} />
       </div>
     </section>
     </PhotoTextScope>

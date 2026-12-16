@@ -1,0 +1,43 @@
+{
+  "slug": "seven-sisters-falls",
+  "destination": "meghalaya",
+  "name": "Seven Sisters Falls",
+  "text": "Seven streams over one long cliff, fullest in the monsoon.",
+  "image": {
+    "alt": "Seven Sisters Falls",
+    "src": "/media/home/Seven-Sisters-Falls-3-kaga.jpg"
+  },
+  "place": "Cherrapunji",
+  "stops": [
+    "Cherrapunji"
+  ],
+  "images": [
+    {
+      "alt": "Seven Sisters Falls",
+      "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
+    }
+  ],
+  "labels": [
+    "popular"
+  ],
+  "themes": [
+    "waterfalls",
+    "viewpoints"
+  ],
+  "details": {
+    "tips": [
+      "Visit with Mawsmai Cave, which is right next to it.",
+      "Late afternoon light suits the falls best.",
+      "Cloud can hide the falls; wait a few minutes for it to clear."
+    ],
+    "about": [
+      "Near Mawsmai, seven streams fall side by side over one long limestone cliff. In the monsoon they become a single wide curtain of water; in winter they thin out to separate lines.",
+      "The viewpoint looks across the gorge, and on a clear day you can see the plains of Bangladesh beyond."
+    ],
+    "entry": "Free (small parking fee)",
+    "timings": "Daylight hours",
+    "bestTime": "June to September",
+    "duration": "30–45 minutes",
+    "fromShillong": "55 km · 1 hr 30 min"
+  }
+}

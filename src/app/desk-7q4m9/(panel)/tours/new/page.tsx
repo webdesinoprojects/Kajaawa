@@ -7,7 +7,7 @@ import { requirePermission } from "@/features/auth/server/guards";
 import { TourEditor } from "@/features/tours/components/editor/tour-editor";
 import { tourOptions } from "@/features/tours/server/tours.service";
 import { ArrowLeftIcon } from "@/ui/icons";
-import { getLabels, getThemes } from "@/features/settings/server/settings.service";
+import { getLabels, getThemeLists } from "@/features/settings/server/settings.service";
 import { destinationChoices } from "@/features/destinations/server/where-it-shows";
 
 export const metadata: Metadata = { title: "Add tour" };
@@ -34,7 +34,7 @@ async function NewTour() {
         <h1 className="mt-3 font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Add tour</h1>
         <p className="mt-2 mb-6 text-moss">It&apos;s saved as a draft. It goes at the end of the tour list. Publish it from its page when it&apos;s ready.</p>
       </div>
-      <TourEditor initial={null} canEdit tours={options} labels={await getLabels()} destinations={await destinationChoices()} themes={await getThemes()} />
+      <TourEditor initial={null} canEdit tours={options} labels={await getLabels()} destinations={await destinationChoices()} themes={await getThemeLists()} reviews={{ counts: null, canOpen: false }} />
     </div>
   );
 }

@@ -1,17 +1,17 @@
 import { requireRoleApi } from "@/features/auth/server/guards";
-import { getThemesAdmin, saveThemes } from "@/features/settings/server/settings-admin.service";
+import { getThemeListsAdmin, saveThemeLists } from "@/features/settings/server/settings-admin.service";
 import { apiSuccess } from "@/server/utils/api-response";
 import { readJsonBody } from "@/server/utils/request";
 import { withErrorHandler } from "@/server/utils/with-error-handler";
 
-/** GET: the themes, with the `version` to send back on save. Admins only. */
+/** GET: the three theme lists, with the `version` to send back on save. Admins only. */
 export const GET = withErrorHandler(async (request: Request) => {
   const user = await requireRoleApi(request, "admin");
-  return apiSuccess(await getThemesAdmin(user));
+  return apiSuccess(await getThemeListsAdmin(user));
 });
 
-/** PUT { content, version }: saves the whole list. 409 if someone saved in between. Admins only. */
+/** PUT { content, version }: saves all three lists. 409 if someone saved in between. Admins only. */
 export const PUT = withErrorHandler(async (request: Request) => {
   const user = await requireRoleApi(request, "admin");
-  return apiSuccess(await saveThemes(user, await readJsonBody(request, 64 * 1024)), "Saved.");
+  return apiSuccess(await saveThemeLists(user, await readJsonBody(request, 64 * 1024)), "Saved.");
 });

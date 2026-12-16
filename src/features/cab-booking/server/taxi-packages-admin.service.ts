@@ -72,6 +72,9 @@ async function check(raw: unknown): Promise<TaxiPackageInput> {
   const known = new Set(bookingSettingsSchema.parse(record?.content).locations.map((l) => l.id));
   const unknown = pkg.locations.filter((l) => !known.has(l));
   if (unknown.length) throw ApiError.validation({ locations: `No location "${unknown.join(", ")}". Add it in the booking settings first.` });
+  if (pkg.destination && !(await getDb().destination.findUnique({ where: { slug: pkg.destination }, select: { id: true } }))) {
+    throw ApiError.validation({ destination: `No destination "${pkg.destination}". Choose one from the list.` });
+  }
   return pkg;
 }
 

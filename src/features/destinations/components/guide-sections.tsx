@@ -13,11 +13,11 @@
 import { BlurImage as Image } from "@/ui/blur-image";
 import Link from "next/link";
 import type { Destination, DestinationListing } from "@/content/destinations/schema";
-import { resolveSitePath } from "@/content/routes";
 import { attractionPath } from "@/content/destinations/slugs";
 import { formatPrice } from "@/features/experiences/format";
 import { ReadMore } from "@/features/experiences/components/read-more";
 import { ArrowRightIcon, StarIcon } from "@/ui/icons";
+import { Breadcrumbs } from "@/ui/breadcrumbs";
 import type { Crumb } from "./destination-hero";
 import { DestinationTabs, tabCounts } from "./destination-tabs";
 import { StickyTabs } from "./sticky-tabs";
@@ -36,25 +36,7 @@ export function GuideHero({ destination, crumbs }: { destination: Destination; c
   const { name, hero, quickFacts } = destination;
   return (
     <section aria-labelledby="destination-title" className="pt-[calc(var(--header-h)+1rem)] md:pt-[calc(var(--header-h)+2rem)]">
-      <nav aria-label="Breadcrumb" className="wrap pb-4 md:pb-5">
-        <ol className="flex flex-wrap items-center gap-2 text-[0.85rem] text-moss">
-          {crumbs.map((c) => (
-            <li key={c.label} className="flex items-center gap-2">
-              {c.href ? (
-                <a href={resolveSitePath(c.href)} className="transition-colors hover:text-ink">
-                  {c.label}
-                </a>
-              ) : (
-                <span>{c.label}</span>
-              )}
-              <span aria-hidden="true">/</span>
-            </li>
-          ))}
-          <li aria-current="page" className="text-ink">
-            {name}
-          </li>
-        </ol>
-      </nav>
+      <Breadcrumbs trail={crumbs} current={name} className="wrap pb-4 md:pb-5" />
 
       <div className="mx-auto max-w-[1840px] px-2 md:px-4">
         <HeroStage
@@ -172,6 +154,7 @@ export function PlacesToVisit({
   action,
   title,
   grid = false,
+  spacing = "pt-14 md:pt-18",
 }: {
   name: string;
   slug: string;
@@ -181,6 +164,8 @@ export function PlacesToVisit({
   title?: string;
   /** The attractions page: every place in a grid instead of a row. */
   grid?: boolean;
+  /** The section's top and bottom padding; the default has room above and none below. */
+  spacing?: string;
 }) {
   if (!attractions.length) return null;
   const items: ThemedItem[] = attractions.map((a) => ({
@@ -198,7 +183,7 @@ export function PlacesToVisit({
     ),
   }));
   return (
-    <section id="attractions" aria-labelledby="places-title" className="flex scroll-mt-28 flex-col gap-8 pt-14 md:scroll-mt-36 md:pt-18">
+    <section id="attractions" aria-labelledby="places-title" className={`flex scroll-mt-28 flex-col gap-8 md:scroll-mt-36 ${spacing}`}>
       {grid ? <SectionHead id="places-title" title={title ?? `Top attractions in ${name}`} action={action} /> : null}
       <ThemedList
         heading={grid ? undefined : { id: "places-title", title: title ?? `Top attractions in ${name}`, action }}

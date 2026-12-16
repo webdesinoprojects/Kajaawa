@@ -8,17 +8,19 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
-import { blogPostSchema, type BlogPost } from "@/content/blog/schema";
+import { ITINERARIES_CATEGORY } from "@/content/blog/categories";
+import { blogPostSchema, DESTINATION_POST_PAGE_LABELS, DESTINATION_POST_PAGES, type BlogPost } from "@/content/blog/schema";
 import { blogPath } from "@/content/blog/slugs";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { ConfirmProvider, useConfirm } from "@/features/admin-shell/components/confirm-dialog";
-import { describedBy, FieldShell, fieldId, getAt, LongText, Optional, PhotoField, Text, useEditor } from "@/features/admin-shell/components/form-kit";
+import { Choices, describedBy, FieldShell, fieldId, getAt, Lines, List, LongText, Optional, PhotoField, Select, Text, useEditor } from "@/features/admin-shell/components/form-kit";
 import { dangerButton, errorBox, inputClass } from "@/features/admin-shell/components/ui";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import { TourPicker } from "@/features/pages/components/editor/tour-picker";
 import { unpublishWarning } from "@/features/pages/components/editor/unpublish-warning";
 import type { ApiBody } from "@/server/utils/api-response";
 import type { AdminBlogPost } from "../../blog-admin.types";
+import { MainDestinationSelect } from "@/features/destinations/components/editor/main-destination-select";
 import { BodyEditor } from "./body-editor";
 
 const API = `${ADMIN_API}/blog/`;
@@ -33,11 +35,13 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "article", title: "Article", roots: ["body"] },
   { tab: "page", id: "tours", title: "Suggested tours", roots: ["tours"] },
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
+  { tab: "settings", id: "where", title: "Where this post shows", roots: ["category", "destinations", "mainDestination", "showOn"] },
+  { tab: "settings", id: "plan", title: "Itinerary card", roots: ["plan"] },
   { tab: "settings", id: "card", title: "Card on /blog/", roots: ["summary"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
 
-const NAMES: Record<string, string> = { cover: "Cover photo", author: "Author", publishedOn: "Date", body: "Article", tours: "Suggested tours", description: "Description" };
+const NAMES: Record<string, string> = { cover: "Cover photo", author: "Author", publishedOn: "Date", body: "Article", tours: "Suggested tours", description: "Description", category: "Category", destinations: "Destination", mainDestination: "Main destination", showOn: "Show on", plan: "Day", places: "Places" };
 
 /** Today in India, "YYYY-MM-DD". */
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -52,6 +56,9 @@ const blank = (): BlogPost => ({
   seo: { title: "", description: "" },
   body: { type: "doc", content: [{ type: "paragraph" }] },
   tours: [],
+  destinations: [],
+  showOn: [...DESTINATION_POST_PAGES],
+  plan: [],
 });
 
 const check = (data: BlogPost) => {
@@ -83,12 +90,18 @@ export function BlogEditor({
   initial,
   canEdit,
   tours,
+  categories,
+  destinations,
 }: {
   /** null = adding a new post. */
   initial: AdminBlogPost | null;
   canEdit: boolean;
   /** Every tour (drafts marked), for tour cards and suggestions. */
   tours: { value: string; label: string }[];
+  /** Admin → Blog categories, in order. */
+  categories: { value: string; label: string }[];
+  /** Every destination (drafts marked). */
+  destinations: { value: string; label: string }[];
 }) {
   return (
     <ContentEditor<BlogPost>
@@ -134,6 +147,55 @@ export function BlogEditor({
                 Address: <span className="font-mono break-all text-ink">/blog/{data.slug}/</span> (fixed)
               </p>
             )}
+          </EditorSectionCard>
+
+          <EditorSectionCard id="where" title="Where this post shows" text="Not shown on the post itself.">
+            <Select
+              path={["category"]}
+              label="Category"
+              optional
+              emptyLabel="No category"
+              options={
+                data.category && !categories.some((c) => c.value === data.category)
+                  ? [...categories, { value: data.category, label: `${data.category} (deleted, not used)` }]
+                  : categories
+              }
+              hint="Travel Guides, Travel Itineraries… It puts the post on that category's page and in its breadcrumb (Home › Blog › … › Travel Guides › this post). The list is on Admin → Blog categories."
+            />
+            <Choices path={["destinations"]} label="Destinations" options={destinations} hint="The places this post is about. It shows on each one's blog page, and a travel guide also shows in their Travel guides row. Draft destinations are marked." />
+            <MainDestinationSelect
+              destinations={destinations}
+              ticked={data.destinations}
+              current={data.mainDestination}
+              hint="The destination in this post's breadcrumb: Home › Blog › Delhi › Travel Guides › this post. Only ticked destinations can be chosen."
+            />
+            <Choices
+              path={["showOn"]}
+              label="Show on these destination pages"
+              options={DESTINATION_POST_PAGES.map((page) => ({ value: page, label: DESTINATION_POST_PAGE_LABELS[page] }))}
+              hint="On every ticked destination: a Travel Itineraries post shows in the itineraries row of these pages, a Travel Guides post in their travel guides row. None ticked: only on the blog. Other categories don't show on destination pages."
+            />
+          </EditorSectionCard>
+
+          <EditorSectionCard
+            id="plan"
+            title="Itinerary card"
+            text={
+              data.category === ITINERARIES_CATEGORY
+                ? "The days on this post's card in the destination pages' itineraries row: each day's heading and its places. The card also shows the cover photo, the title and the short summary, and a “Read full blog” button that opens this post."
+                : "Only for Travel Itineraries posts: choose that category above to fill in the days shown on its card."
+            }
+          >
+            {data.category === ITINERARIES_CATEGORY ? (
+              <List path={["plan"]} label="Days" make={() => ({ title: "", places: [] as string[] })} addLabel="Add day" title={(d: { title: string }, i) => d.title || `Day ${i + 1}`}>
+                {(dp) => (
+                  <>
+                    <Text path={[...dp, "title"]} label="Day heading" wide maxLength={120} hint="e.g. “Guwahati to Shillong”." />
+                    <Lines path={[...dp, "places"]} label="Places" rows={3} hint="One per line, e.g. Umiam Lake. Shown under the heading." />
+                  </>
+                )}
+              </List>
+            ) : null}
           </EditorSectionCard>
 
           <EditorSectionCard id="card" title="Card on /blog/" text="Not shown on the post itself. The card also shows the title, cover photo and date from the Page content tab.">

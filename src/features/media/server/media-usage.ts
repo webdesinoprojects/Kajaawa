@@ -6,7 +6,7 @@ import type { MediaUse } from "../media-admin.types";
 
 /**
  * Where each photo is used. Content stores a photo by its address, so this reads the
- * saved content of tours, experiences, destinations, cab pages, pages and the single
+ * saved content of tours, experiences, destinations, attractions, cab pages, pages and the single
  * settings records (drafts included) and collects every value that is a photo address.
  *
  * Read fresh on every call, never cached: deleting a photo depends on it.
@@ -26,7 +26,7 @@ const PLACES: Record<string, string> = {
   outro: "in the text",
   heroPhotos: "top photos",
   introPhotos: "intro photos",
-  pageRows: "page cards",
+  home: "home page card",
   shareImage: "share photo",
   gallery: "photos",
   seo: "share photo",
@@ -44,7 +44,7 @@ export type UsageMap = Map<string, MediaUse[]>;
 
 export async function findPhotoUses(): Promise<UsageMap> {
   const db = getDb();
-  const [tours, experiences, destinations, cabPages, pages, settings, posts] = await Promise.all([
+  const [tours, experiences, destinations, cabPages, pages, settings, posts, attractions] = await Promise.all([
     db.tour.findMany({ select: { id: true, title: true, content: true }, orderBy: { title: "asc" } }),
     db.experience.findMany({ select: { id: true, title: true, content: true }, orderBy: { title: "asc" } }),
     db.destination.findMany({ select: { id: true, name: true, content: true }, orderBy: { name: "asc" } }),
@@ -52,6 +52,8 @@ export async function findPhotoUses(): Promise<UsageMap> {
     db.page.findMany({ select: { id: true, title: true, category: true, content: true }, orderBy: { title: "asc" } }),
     db.contentSetting.findMany({ select: { key: true, content: true }, orderBy: { key: "asc" } }),
     db.blogPost.findMany({ select: { id: true, title: true, content: true }, orderBy: { title: "asc" } }),
+    // Attractions are their own records since 16 Dec 2026 (Admin → Attractions).
+    db.attraction.findMany({ select: { id: true, name: true, content: true }, orderBy: { name: "asc" } }),
   ]);
 
   const uses: UsageMap = new Map();
@@ -71,6 +73,7 @@ export async function findPhotoUses(): Promise<UsageMap> {
   for (const r of tours) add(r.content, `Tour: ${r.title}`, `${ADMIN_PATHS.tours}${r.id}/`);
   for (const r of experiences) add(r.content, `Experience: ${r.title}`, `${ADMIN_PATHS.experiences}${r.id}/`);
   for (const r of destinations) add(r.content, `Destination: ${r.name}`, `${ADMIN_PATHS.destinations}${r.id}/`);
+  for (const r of attractions) add(r.content, `Attraction: ${r.name}`, `${ADMIN_PATHS.attractions}${r.id}/`);
   for (const r of cabPages) add(r.content, `Cab page: ${r.title}`, `${ADMIN_PATHS.cabPages}${r.id}/`);
   for (const r of pages) {
     const base = FIXED_PAGE_CATEGORIES.includes(r.category) ? ADMIN_PATHS.companyPages : ADMIN_PATHS.pages;

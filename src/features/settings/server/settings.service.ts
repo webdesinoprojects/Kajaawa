@@ -5,7 +5,8 @@ import homeSnapshot from "@/content/home.snapshot.json";
 import { contactLinks } from "@/content/settings/contact";
 import { defaultHome, defaultSite, defaultToursIndex } from "@/content/settings/defaults";
 import { defaultLabels, labelsSchema, type Label } from "@/content/labels/schema";
-import { defaultThemes, themesSchema, type Theme } from "@/content/themes/schema";
+import { defaultThemeLists, themeListsSchema, type ThemeLists } from "@/content/themes/schema";
+import { blogCategoriesSchema, defaultBlogCategories, type BlogCategory } from "@/content/blog/categories";
 import { homeSchema, SETTING_KEYS, siteSchema, toursIndexSchema, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "@/content/settings/schema";
 import { getDb } from "@/server/db/prisma";
 
@@ -25,8 +26,10 @@ export const SITE_TAG = "site-settings";
 export const HOME_TAG = "home-settings";
 /** The labels list (Admin → Labels): read by every page that shows tour, experience or attraction cards. */
 export const LABELS_TAG = "labels";
-/** The themes list (Admin → Themes): read by the pages that filter tours and experiences by theme. */
+/** The theme lists (Admin → Themes): read by the pages that filter tours, experiences and attractions by theme. */
 export const THEMES_TAG = "themes";
+/** The blog categories list (Admin → Blog categories): read by the blog pages and the post editor. */
+export const BLOG_CATEGORIES_TAG = "blog-categories";
 
 async function readSetting(key: string, tag: string): Promise<unknown> {
   "use cache";
@@ -62,8 +65,15 @@ export const getHomeSettings = (): Promise<HomeSettings> => setting(SETTING_KEYS
 export const getToursIndexSettings = (): Promise<ToursIndexSettings> => setting(SETTING_KEYS.toursIndex, HOME_TAG, toursIndexSchema, defaultToursIndex);
 /** Every label, in the admin's order (the starting list until the admin saves one). */
 export const getLabels = async (): Promise<Label[]> => (await setting(SETTING_KEYS.labels, LABELS_TAG, labelsSchema, defaultLabels)).labels;
-/** Every theme, in the admin's order (the starting list until the admin saves one). */
-export const getThemes = async (): Promise<Theme[]> => (await setting(SETTING_KEYS.themes, THEMES_TAG, themesSchema, defaultThemes)).themes;
+/**
+ * The three theme lists (tours, experiences, attractions; Admin → Themes, 15 Dec 2026), in
+ * the admin's order (the starting lists until the admin saves them). Same cache tag as the
+ * old shared list, so a save refreshes every page that filters by theme.
+ */
+export const getThemeLists = (): Promise<ThemeLists> => setting(SETTING_KEYS.themeLists, THEMES_TAG, themeListsSchema, defaultThemeLists);
+/** Every blog category, in the admin's order (the starting list until someone saves one). */
+export const getBlogCategories = async (): Promise<BlogCategory[]> =>
+  (await setting(SETTING_KEYS.blogCategories, BLOG_CATEGORIES_TAG, blogCategoriesSchema, defaultBlogCategories)).categories;
 
 /**
  * The default share photo, for pages with none of their own. The old site's photo also

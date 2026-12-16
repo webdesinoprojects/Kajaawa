@@ -1,0 +1,191 @@
+import { breadcrumbLd, destinationSectionTrail, themeCrumbLabel } from "@/features/breadcrumbs/breadcrumbs";
+import type { Metadata } from "next";
+import { destinationReviews } from "@/features/destinations/server/hub-reviews";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { siteConfig } from "@/config/site";
+import { getDestination, listLiveThemePages } from "@/features/destinations/server/destinations.service";
+import { destinationSectionPath, destinationThemePath } from "@/content/destinations/slugs";
+import { DestinationHero, type HubStats } from "@/features/destinations/components/destination-hero";
+import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
+import { StickyTabs } from "@/features/destinations/components/sticky-tabs";
+import { hubStats } from "@/features/destinations/components/hub-stats";
+import { ThemeBrowser } from "@/features/destinations/components/theme-browser";
+import { phraseOf } from "@/features/destinations/tour-length";
+import { FaqWithCallback, HubReviews } from "@/features/destinations/components/hub-sections";
+import { EnquiryDialog } from "@/features/enquiry/components/enquiry-dialog";
+import { EnquirySection } from "@/features/enquiry/components/enquiry-section";
+import { JsonLd } from "@/ui/json-ld";
+import type { Destination, DestinationListing } from "@/content/destinations/schema";
+import { toursPageContent, toursPagePhoto } from "@/features/destinations/sub-page";
+import { SiteShell } from "@/features/site-chrome/components/site-shell";
+import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { sharePhoto } from "@/features/media/server/photo-text";
+
+/** Built from its address alone, prerendered per address (see the Tours page). */
+export const instant = false;
+
+/** Static; an address with no fresh copy waits for its page (see the Tours page). */
+export const ensureStatic = "navigation";
+
+export async function generateStaticParams() {
+  return (await listLiveThemePages()).map((pair) => {
+    const [slug, theme] = pair.split("/") as [string, string];
+    return { slug, theme };
+  });
+}
+
+/** The destination and the theme, with the Tours page's tours that have it (in that page's order), or null. */
+async function load(params: PageProps<"/destinations/[slug]/tours/[theme]">["params"]) {
+  const { slug, theme: themeId } = await params;
+  const destination = await getDestination(slug);
+  const theme = destination?.categories.find((c) => c.id === themeId);
+  if (!destination || !theme) return null;
+  const tours = destination.listings.filter((l) => l.categories.includes(theme.id));
+  return tours.length ? { destination, theme, tours } : null;
+}
+
+/** "Meghalaya family tour packages". */
+const themeTitle = (name: string, phrase: string) => `${name} ${phrase} tour packages`;
+
+/**
+ * The line above the Tours page's intro, from the numbers (decided 15 Dec 2026):
+ * "57 family tours in Meghalaya, from day trips to 13-day journeys, run by our own local team."
+ */
+function themeLine(name: string, phrase: string, { tours, minDays, maxDays }: HubStats): string {
+  if (tours === 1) return `1 ${phrase} tour in ${name}, run by our own local team.`;
+  const length =
+    !maxDays ? "" // No tour's length can be read.
+    : maxDays <= 1 ? ", all day trips"
+    : minDays === maxDays ? `, all ${maxDays}-day trips`
+    : minDays <= 1 ? `, from day trips to ${maxDays}-day journeys`
+    : `, from ${minDays} to ${maxDays} days`;
+  return `${tours} ${phrase} tours in ${name}${length}, run by our own local team.`;
+}
+
+/** Google title case: "river and lake" → "River and Lake" (short joining words stay small). */
+const SMALL = new Set(["a", "an", "and", "&", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with"]);
+const titleCase = (text: string) =>
+  text.replace(/\S+/g, (w, i: number) => (i > 0 && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1)));
+
+export async function generateMetadata({ params }: PageProps<"/destinations/[slug]/tours/[theme]">): Promise<Metadata> {
+  const found = await load(params);
+  if (!found) return {};
+  const { destination, theme, tours } = found;
+  const path = destinationThemePath(destination.slug, theme.id);
+  // Automatic title and description (decided 15 Dec 2026).
+  const phrase = phraseOf(theme);
+  const title = `${destination.name} ${titleCase(phrase)} Tour Packages`;
+  const description = `${tours.length} ${themeTitle(destination.name, phrase)}. Compare prices, durations and itineraries, and book with a local expert.`;
+  // The Tours page's share photo (its own, else the main page's), 15 Dec 2026.
+  const image = toursPageContent(destination).seo.image;
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    // Hidden from Google like the Tours page while its tours are sample content.
+    robots: { index: false, follow: true },
+    openGraph: {
+      type: "website",
+      url: path,
+      siteName: siteConfig.name,
+      title,
+      description,
+      ...(image && { images: [await sharePhoto(image.src, image.alt)] }),
+      locale: "en_US",
+    },
+    twitter: { card: "summary_large_image" },
+  };
+}
+
+/**
+ * One theme's tours in a destination ("Meghalaya family tour packages"): the Tours page's
+ * hero and tabs, then every tour on the Tours page that has the theme, all at once
+ * (15 Dec 2026). The Tours page's "See all" links lead here.
+ */
+export default async function DestinationThemePage({ params }: PageProps<"/destinations/[slug]/tours/[theme]">) {
+  const found = await load(params);
+  if (!found) notFound();
+  const { destination, theme, tours } = found;
+  const { name, slug } = destination;
+  const page = toursPageContent(destination);
+  const toursHref = destinationSectionPath(slug, "tours");
+  const phrase = phraseOf(theme);
+  const title = themeTitle(name, phrase);
+  // Home > Destinations > Delhi > Honeymoon Tours (client's list, 15 Dec 2026).
+  const crumbs = destinationSectionTrail(destination);
+  // The numbers under the photos count this theme's tours only.
+  const stats = hubStats({ ...destination, listings: tours, outings: [] });
+
+  return (
+    <PhotoTextScope data={destination}>
+      <SiteShell section="/destinations/" enquiry={false}>
+        <DestinationHero
+          destination={destination}
+          crumbs={crumbs}
+          stats={stats}
+          toursHref="#tours"
+          current={themeCrumbLabel(theme.label)}
+          title={title}
+          tagline={page.tagline}
+          intro={[themeLine(name, phrase, stats), ...page.intro]}
+          photo={toursPagePhoto(destination)}
+          tabs={
+            <StickyTabs floating={<DestinationTabs slug={slug} current="tours" counts={tabCounts(destination)} variant="float" />}>
+              <DestinationTabs slug={slug} current="tours" counts={tabCounts(destination)} variant="glass" />
+            </StickyTabs>
+          }
+        />
+
+        <section id="tours" aria-labelledby="tours-title" className="scroll-mt-28 bg-cloud pt-12 pb-14 md:scroll-mt-36 md:pt-16 md:pb-18">
+          <div className="wrap flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-0">
+            <h2 id="tours-title" className="font-display text-title font-bold tracking-[-0.03em]">
+              {title}
+            </h2>
+            <Link href={toursHref} className="inline-flex shrink-0 items-center font-display font-semibold whitespace-nowrap underline decoration-mandarin decoration-2 underline-offset-[6px]">
+              Back to all {name} tours
+            </Link>
+          </div>
+          <ThemeBrowser theme={phrase} tours={tours} />
+        </section>
+
+        {/* The Tours page's reviews, FAQs and callback box (each falls back to the main page's), as agreed 15 Dec 2026. */}
+        <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={await destinationReviews(destination, "tours")} title={page.titles.reviews} />
+
+        <FaqWithCallback title={page.titles.faqs} faqs={page.faqs} callback={page.callback} />
+
+        {/* "Talk to a local expert", "Get a callback" and "Send Enquiry" open the enquiry form as a popup. */}
+        <EnquiryDialog title="Talk to a local expert">
+          <EnquirySection title="Talk to a local expert" inDialog />
+        </EnquiryDialog>
+
+        <JsonLd data={structuredData(destination, theme, tours, page.faqs)} />
+      </SiteShell>
+    </PhotoTextScope>
+  );
+}
+
+/** Breadcrumb, FAQ and the theme's tour list. No rating markup while tours and reviews are sample content. */
+function structuredData(destination: Destination, theme: { id: string; label: string }, tours: DestinationListing[], faqs: Destination["faqs"]) {
+  const url = `${siteConfig.url}${destinationThemePath(destination.slug, theme.id)}`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      breadcrumbLd(destinationSectionTrail(destination), { label: themeCrumbLabel(theme.label), url }),
+      ...(faqs.length
+        ? [
+            {
+              "@type": "FAQPage",
+              url,
+              mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })),
+            },
+          ]
+        : []),
+      {
+        "@type": "ItemList",
+        url,
+        itemListElement: tours.map((l, i) => ({ "@type": "ListItem", position: i + 1, name: l.title, url: `${siteConfig.url}${l.href}` })),
+      },
+    ],
+  };
+}

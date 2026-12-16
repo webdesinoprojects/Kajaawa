@@ -1,10 +1,8 @@
 import { BlurImage as Image } from "@/ui/blur-image";
 import { resolveSitePath } from "@/content/routes";
 import type { DestinationGroup } from "@/content/home";
-import type { HomeSettings } from "@/content/settings/schema";
-import type { PageCategory } from "@/content/pages/categories";
-import { hiddenPagePaths } from "@/features/pages/components/legacy-page-view";
-import { listPageCards } from "@/features/pages/server/pages.service";
+import { arrange } from "@/features/destinations/arrange";
+import { listHomeRowPages } from "@/features/pages/server/pages.service";
 import { getHomeSettings } from "@/features/settings/server/settings.service";
 import { ArrowUpRightIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
@@ -12,48 +10,33 @@ import { RippleTile } from "@/features/tours/components/tour-card";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 /**
- * The three guide sections, from the database (MOVE_PLAN.md 13.3): every published page
- * of each kind, in its order (Meghalaya, Shillong, then the rest), each card the page's
- * hero photo and title. Their section titles are in the home settings.
+ * The home page's rows of photo cards that open pages ("Suggested Tourism", "Our Camping
+ * Tours"…), in the order of Admin → Home page. Each row shows the published pages that tick
+ * it (Admin → Pages, decided 15 Dec 2026), in the order arranged for that row; pages not
+ * arranged yet come first, newest first. A row with no pages is left out. None (logged) if
+ * the database can't be read.
  */
-const GUIDE_SECTIONS: { key: keyof HomeSettings["guideTitles"]; category: PageCategory }[] = [
-  { key: "tourism", category: "tourism" },
-  { key: "placesToVisit", category: "places_to_visit" },
-  { key: "thingsToDo", category: "things_to_do" },
-];
-
-/** The guide sections as link groups; none (logged) if the database can't be read. */
-async function guideGroups(titles: HomeSettings["guideTitles"]): Promise<DestinationGroup[]> {
-  try {
-    const lists = await Promise.all(GUIDE_SECTIONS.map((g) => listPageCards(g.category)));
-    return GUIDE_SECTIONS.map((g, i) => ({
-      title: titles[g.key],
-      items: lists[i]!.map((card) => ({ title: card.title, href: card.path, image: card.image })),
-    })).filter((g) => g.items.length > 0);
-  } catch (error) {
-    console.error("[home] Could not read the guide pages; their sections are left out:", error);
+async function pageGroups(): Promise<(DestinationGroup & { id: string })[]> {
+  const [{ pageRows }, pages] = await Promise.all([getHomeSettings(), listHomeRowPages().catch((error: unknown) => {
+    console.error("[home] Could not read the pages for the photo-card rows; they are left out:", error);
     return [];
-  }
+  })]);
+  return pageRows
+    .map((row) => {
+      const ticked = pages.filter((p) => p.rows.includes(row.id)).map((p) => ({ ...p, key: p.path }));
+      return { id: row.id, title: row.title, items: arrange(ticked, row.order).map((p) => ({ title: p.title, href: p.path, image: p.image })) };
+    })
+    .filter((g) => g.items.length > 0);
 }
 
-/**
- * The home page's link rows, each a row of photo cards: first the guide sections, then
- * the rows from the home settings (packages, camping, honeymoon, Arunachal), whose cards
- * have their own short title and photo (decision 10.39). A card whose page isn't
- * published is left out, and so is a row left empty (decision 10.3).
- */
 export async function DestinationsSection() {
-  const [{ pageRows, guideTitles }, hidden] = await Promise.all([getHomeSettings(), hiddenPagePaths()]);
-  const rows = pageRows
-    .map((row) => ({ title: row.title, items: row.cards.filter((card) => !hidden.has(card.href)) }))
-    .filter((row) => row.items.length > 0);
-  const groups: DestinationGroup[] = [...(await guideGroups(guideTitles)), ...rows];
+  const groups = await pageGroups();
 
   return (
     <PhotoTextScope data={groups}>
     <section aria-label="Destinations" className="flex flex-col gap-12 py-14 md:gap-16 md:py-18">
-      {groups.map((group, g) => (
-        <Rail key={group.title} label={group.title} heading={{ id: `dest-group-${g}`, title: group.title }}>
+      {groups.map((group) => (
+        <Rail key={group.title} label={group.title} heading={{ id: `row-${group.id}`, title: group.title }}>
           {group.items.map((item) => (
             <a
               key={item.href}

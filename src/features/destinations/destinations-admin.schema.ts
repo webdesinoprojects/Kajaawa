@@ -25,7 +25,7 @@ export const createDestinationSchema = z.object({ destination: z.unknown() });
 export const destinationStatusSchema = z.object({ status: z.enum(DESTINATION_STATUS_LIST) });
 
 /**
- * Checks a destination's own data (shape, themes used, unique ids and attraction
+ * Checks a destination's own data (shape, cab themes used, unique ids and attraction
  * addresses). Links to other pages are checked separately on the server
  * (destination-references.ts). Field errors are keyed by path, e.g. "attractions.2.slug".
  */

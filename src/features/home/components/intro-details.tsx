@@ -8,7 +8,7 @@ import { ChevronDownIcon } from "@/ui/icons";
  * button; the rest stay in the page (for search engines) and open in place.
  * Tablet up shows them all.
  */
-export function IntroDetails({ paragraphs }: { paragraphs: string[] }) {
+export function IntroDetails({ paragraphs, labels }: { paragraphs: string[]; /** The button's two texts (Admin → Home page). */ labels: { more: string; less: string } }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-col gap-6 md:col-span-8">
@@ -27,7 +27,7 @@ export function IntroDetails({ paragraphs }: { paragraphs: string[] }) {
           onClick={() => setOpen((o) => !o)}
           className="inline-flex cursor-pointer items-center gap-1.5 self-start font-display text-[0.95rem] font-semibold text-river underline decoration-river/30 underline-offset-4 sm:hidden"
         >
-          {open ? "Read less" : "Read more"}
+          {open ? labels.less : labels.more}
           <ChevronDownIcon className={`transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
         </button>
       ) : null}

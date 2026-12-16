@@ -9,17 +9,19 @@
  * warning) is ContentEditor; this file only lays out the experience's fields.
  * People with view access only see it read-only.
  */
+import { MainDestinationSelect } from "@/features/destinations/components/editor/main-destination-select";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { experienceSchema, FACT_ICONS, type Experience } from "@/content/experiences/schema";
 import { experiencePath } from "@/content/experiences/slugs";
 import { ContentEditor, EditorSectionCard, EditorSubsection, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
-import { Choices, getAt, ImageFields, Lines, List, LongText, NumberField, Optional, Row, Select, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { Choices, getAt, ImageFields, Lines, List, LongText, NumberField, Optional, Row, SearchChoices, Select, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import type { Label } from "@/content/labels/schema";
-import type { Theme } from "@/content/themes/schema";
+import type { ThemeLists } from "@/content/themes/schema";
 import { ThemePicker } from "@/features/settings/components/theme-picker";
 import { issueFields } from "../../experiences-admin.schema";
 import type { AdminExperience } from "../../experiences-admin.types";
-import { blankExperience, newDay, newHotel, newImage, newPackage, newPriceOption, newReview, newStop } from "./blanks";
+import { blankExperience, newDay, newHotel, newImage, newPackage, newPriceOption, newStop } from "./blanks";
+import { ReviewsNote, type ReviewsNoteInfo } from "@/features/reviews/components/reviews-note";
 
 const TABS: readonly EditorTab[] = [
   {
@@ -49,7 +51,7 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "links", title: "Related & links", roots: ["related", "tagGroups"] },
   // Settings.
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
-  { tab: "settings", id: "where", title: "Where this experience shows", roots: ["destinations", "showOn", "themes", "labels"] },
+  { tab: "settings", id: "where", title: "Where this experience shows", roots: ["destinations", "mainDestination", "showOn", "themes", "toursThemes", "labels"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
 
@@ -71,7 +73,7 @@ const FACT_ICON_LABELS: Record<(typeof FACT_ICONS)[number], string> = {
 
 const EXPERIENCE_NAMES: Record<string, string> = {
   title: "Title", slug: "Address", seo: "Search engines", location: "Place", name: "Name", region: "Region", href: "Link",
-  duration: "Duration", type: "Length", label: "Label", summary: "Summary", labels: "Labels", categories: "Categories", showOn: "Show on", destinations: "Destination", themes: "Themes",
+  duration: "Duration", type: "Length", label: "Label", summary: "Summary", labels: "Labels", categories: "Categories", showOn: "Show on", destinations: "Destination", mainDestination: "Main destination", themes: "Themes", toursThemes: "Themes on the Tours page",
   gallery: "Photo", src: "Photo address", alt: "Description", facts: "Key fact", icon: "Icon", text: "Text",
   highlights: "Highlights", description: "Description", includes: "Included", excludes: "Not included", heading: "Subheading", notSuitableFor: "Not suitable for",
   importantInfo: "Good-to-know group", items: "Notes", meetingPoint: "Meeting point",
@@ -96,6 +98,7 @@ export function ExperienceEditor({
   labels,
   destinations,
   themes,
+  reviews,
 }: {
   /** null = adding a new experience. */
   initial: AdminExperience | null;
@@ -106,7 +109,10 @@ export function ExperienceEditor({
   /** Every destination (drafts too, marked), to tick where the experience shows. */
   destinations: { value: string; label: string }[];
   /** Every theme (Admin → Themes). */
-  themes: Theme[];
+  /** The tour and experience theme lists (Admin → Themes). */
+  themes: Pick<ThemeLists, "tours" | "experiences">;
+  /** Its reviews in Admin → Reviews, for the note where they used to be typed. */
+  reviews: ReviewsNoteInfo;
 }) {
   const relatedOptions = otherExperiences.map((e) => ({ value: e.slug, label: e.title || e.slug }));
 
@@ -208,7 +214,7 @@ export function ExperienceEditor({
             <Lines path={["notSuitableFor"]} label="Not suitable for" rows={3} hint="Shown as pills inside Good to know." />
           </EditorSectionCard>
 
-          <EditorSectionCard id="reviews" title="Rating & reviews" text="The overall rating (also shown in the Hero) and individual customer reviews.">
+          <EditorSectionCard id="reviews" title="Rating & reviews" text="The overall rating (also shown in the Hero and on cards). The reviews under it are written once in Admin → Reviews and show here and on the destinations this experience ticks.">
             <Row>
               <NumberField path={["rating", "average"]} label="Average rating" step={0.1} min={0} hint="0 to 5, e.g. 4.8." />
               <NumberField path={["rating", "count"]} label="Number of ratings" min={0} />
@@ -221,22 +227,7 @@ export function ExperienceEditor({
                 </>
               )}
             </List>
-            <List path={["reviews"]} label="Reviews" make={newReview} addLabel="Add review" title={(r: { name: string; rating: number }) => `${r.name || "New review"} · ${r.rating}★`}>
-              {(p) => (
-                <>
-                  <Text path={[...p, "name"]} label="Name" />
-                  <Text path={[...p, "country"]} label="Country" optional />
-                  <Text path={[...p, "date"]} label="Date" hint="YYYY-MM-DD" />
-                  <NumberField path={[...p, "rating"]} label="Stars" min={1} hint="1 to 5." />
-                  <Text path={[...p, "packageName"]} label="Package booked" optional wide />
-                  <LongText path={[...p, "text"]} label="Review" rows={4} />
-                  <Optional path={[...p, "reply"]} label="Has a reply from us" make={() => ({ date: new Date().toISOString().slice(0, 10), text: "" })}>
-                    <Text path={[...p, "reply", "date"]} label="Reply date" hint="YYYY-MM-DD" />
-                    <LongText path={[...p, "reply", "text"]} label="Reply" rows={3} />
-                  </Optional>
-                </>
-              )}
-            </List>
+            <ReviewsNote subject="experience" slug={initial?.slug ?? ""} info={reviews} />
           </EditorSectionCard>
 
           <EditorSectionCard id="faqs" title="FAQs">
@@ -297,7 +288,8 @@ export function ExperienceEditor({
               </p>
             }
           >
-            <Choices path={["destinations"]} label="Destinations" options={destinations} hint="The destinations whose pages list this experience. Draft destinations are marked." />
+            <SearchChoices path={["destinations"]} label="Destinations" options={destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="The destinations whose pages list this experience. Type the first letters to find one; draft destinations are marked." />
+            <MainDestinationSelect destinations={destinations} ticked={data.destinations} current={data.mainDestination} />
             <Select
               path={["showOn"]}
               label="Show on the destination's"
@@ -308,7 +300,21 @@ export function ExperienceEditor({
               ]}
               hint="Which page of each ticked destination lists this experience. An experience labelled for “Top tours” (Popular) is in that row either way."
             />
-            <ThemePicker path={["themes"]} themes={themes} hint="The filter chips this experience shows under on destination pages. The list is on Admin → Themes." />
+            <ThemePicker
+              path={["themes"]}
+              kind="experiences"
+              themes={themes.experiences}
+              hint="The filter chips this experience shows under on the Things to do page. From the experience themes on Admin → Themes."
+            />
+            {data.showOn !== "things" ? (
+              <ThemePicker
+                path={["toursThemes"]}
+                kind="tours"
+                label="Themes on the Tours page"
+                themes={themes.tours}
+                hint="The filter chips this experience shows under on the Tours page, and its theme pages. From the tour themes on Admin → Themes (Family, Honeymoon…)."
+              />
+            ) : null}
             <Choices
               path={["labels"]}
               label="Labels"

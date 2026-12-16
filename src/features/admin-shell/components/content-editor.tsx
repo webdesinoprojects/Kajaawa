@@ -84,7 +84,11 @@ export type ContentEditorProps<T extends object> = {
   /** The browser-side check: field errors keyed by path, or null when fine. */
   check: (data: T) => Record<string, string> | null;
   canEdit: boolean;
-  sections: readonly EditorSection[];
+  /**
+   * The form's sections, for the menu and the error list. A function when they follow the
+   * data (the home page's rows, named by their titles as typed).
+   */
+  sections: readonly EditorSection[] | ((data: T) => readonly EditorSection[]);
   /** Tabs over the sections (each section names its `tab`). Without them, one long form. */
   tabs?: readonly EditorTab[];
   /** Words for field names in the error list ("listings" → "Tour listing"). */
@@ -110,7 +114,7 @@ export function ContentEditor<T extends object>(props: ContentEditorProps<T>) {
   );
 }
 
-function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, canEdit, sections, tabs, names, fixed = false, previewPath, beforeUnpublish, children }: ContentEditorProps<T>) {
+function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, canEdit, sections: sectionList, tabs, names, fixed = false, previewPath, beforeUnpublish, children }: ContentEditorProps<T>) {
   const router = useRouter();
   const confirm = useConfirm();
   const isNew = initial === null;
@@ -123,6 +127,7 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const busy = status.kind === "saving" || status.kind === "publishing";
   const dirty = data !== saved;
+  const sections = typeof sectionList === "function" ? sectionList(data) : sectionList;
 
   // Unsaved changes: links inside the site (sidebar, the list, the user menu…) ask
   // first with our own popup. Closing the tab or reloading can only use the browser's

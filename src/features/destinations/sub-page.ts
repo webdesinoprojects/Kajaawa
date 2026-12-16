@@ -4,8 +4,10 @@
  * otherwise the main page's. All three follow the same rules; only their standard titles
  * differ. Safe for the browser (the admin shows the standard titles greyed).
  */
+import { rowTitle, type RowLabel } from "@/content/destinations/headings";
 import type { AttractionsSubPage, Destination, DestinationSubPage } from "@/content/destinations/schema";
 import { destinationSectionPath } from "@/content/destinations/slugs";
+import { POPULAR, TOP_RATED } from "@/content/labels/schema";
 
 export type SubPageKind = "tours" | "things" | "attractions";
 
@@ -76,22 +78,54 @@ export function subPageContent(destination: Destination, kind: SubPageKind) {
     title: own.title || subPageTitle(name, kind, destination.attractions.length),
     tagline: own.tagline || destination.hero.tagline,
     intro,
-    reviews: either(own.reviews, destination.reviews),
+    // Reviews come from Admin → Reviews (destinationReviews), not from these pages (15 Dec 2026).
     info: own.info ?? destination.info,
+    /** The page's own HTML design for the same section, shown instead of the tabs (16 Dec 2026). */
+    infoHtml: own.infoHtml?.trim() || undefined,
     guides: either(own.guides, destination.guides),
     faqs: either(own.faqs, destination.faqs),
     callback: own.callback ?? destination.callback,
     nearby: either(own.nearby, destination.nearby).map((n) => ({ ...n, href: toSamePage(n.href, kind) })),
     why: either(own.why, destination.why),
     tagGroups: either(own.tagGroups, destination.tagGroups),
+    moreLinks: either(own.moreLinks, destination.moreLinks),
     seo: {
       title: own.seo.title || subPageSeoTitle(name, kind),
       // The Things to do and Attractions pages have always used their own intro for Google when they had one.
       description: own.seo.description || (kind !== "tours" && own.intro[0]) || destination.seo.description,
+      // Its own share photo, else the main page's (15 Dec 2026).
+      image: own.seo.image ?? sharePhotoOf(destination),
     },
     titles: subPageTitles(name, kind, own.headings),
   };
 }
+
+/**
+ * The Tours page's "Popular … tours" row title when none is typed: named after the label
+ * the row shows (its own choice on the Tours page tab), like the main page's rows: "Popular
+ * Meghalaya tours" for Popular, "New tours in Meghalaya" for New.
+ */
+export const popularToursStandard = (name: string, label: RowLabel | undefined) => rowTitle("tours", name, label, `Popular ${name} tours`);
+
+/**
+ * The Tours page's "Top … experiences" and "Top attractions in …" row titles when none is
+ * typed: named after the label each row shows (its own choice on the Tours page tab), like
+ * Popular tours. Each keeps its usual title while it shows its starting label.
+ */
+export const toursThingsStandard = (name: string, label: RowLabel | undefined) => rowTitle("things", name, label, `Top ${name} experiences`, TOP_RATED);
+export const toursAttractionsStandard = (name: string, label: RowLabel | undefined) => rowTitle("attractions", name, label, `Top attractions in ${name}`, POPULAR);
+
+/** The most attractions the "Top attractions in …" row shows on the Tours and Things to do pages (15 Dec 2026). */
+export const TOP_ATTRACTIONS_MAX = 20;
+
+/**
+ * The main page's share photo (Google, WhatsApp, Facebook): the one chosen in its Search
+ * engines box, else its first big photo. The other pages use it unless they have their own.
+ */
+export const sharePhotoOf = (destination: Destination) => destination.seo.image ?? destination.hero.images[0];
+
+/** The Tours page's background photo: its own, else the main page's first photo (no film). */
+export const toursPagePhoto = (destination: Destination) => destination.toursPage.photo ?? destination.hero.images[0]!;
 
 /* The Tours page's names, used before both pages shared these rules. */
 export const toursPageContent = (destination: Destination) => subPageContent(destination, "tours");

@@ -56,8 +56,6 @@ const home = homeSnapshot;
 /** Cache tag on every website read of pages. */
 export const PAGES_TAG = "pages";
 
-/** A page's card: for the home page's guide sections (MOVE_PLAN.md 13.3). */
-export type PageCard = { path: string; title: string; image: string | null };
 
 /** One published page, or null (unknown address, draft, or data that fails the check). */
 export async function getPage(path: string): Promise<Page | null> {
@@ -103,20 +101,26 @@ export async function listHiddenPagePaths(): Promise<string[]> {
   return [...pages.map((r) => r.path), ...cabs.map((r) => cabPath(r.slug)), ...posts.map((r) => blogPath(r.slug))];
 }
 
-/** Published pages of one category, in order: their title, address and hero photo. */
-export async function listPageCards(category: PageCategory): Promise<PageCard[]> {
+/** A published page on the home page's photo-card rows: its card, the rows it ticks, and when it was added. */
+export type HomeRowPage = { path: string; title: string; image: string | null; rows: string[]; createdAt: string };
+
+/**
+ * Every published page that ticks a home photo-card row (`home.rows`, decided 15 Dec 2026),
+ * with its card: its own short title and photo if set, else its title and hero photo. Reads
+ * only those few fields, not whole pages (the test database's transfer is limited).
+ */
+export async function listHomeRowPages(): Promise<HomeRowPage[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(PAGES_TAG);
-  const rows = await getDb().page.findMany({
-    where: { status: "published", category },
-    select: { path: true, layout: true, category: true, content: true },
-    // The id (UUID v7, in time order) keeps pages with the same position in a fixed order.
-    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-  });
+  const rows = await getDb().$queryRaw<{ path: string; title: string | null; hero: string | null; home: unknown; created_at: Date }[]>`
+    select path, content->>'title' as title, content->'hero'->>'src' as hero, content->'home' as home, created_at
+    from pages
+    where status = 'published' and jsonb_typeof(content->'home'->'rows') = 'array' and jsonb_array_length(content->'home'->'rows') > 0`;
   return rows.flatMap((r) => {
-    const page = parse(r);
-    return page ? [{ path: page.path, title: page.title, image: page.hero?.src ?? null }] : [];
+    const home = pageSchema.shape.home.safeParse(r.home);
+    if (!home.success || !home.data || !r.title) return [];
+    return [{ path: r.path, title: home.data.title ?? r.title, image: home.data.image ?? r.hero ?? null, rows: home.data.rows, createdAt: r.created_at.toISOString() }];
   });
 }
 

@@ -1,4 +1,3 @@
-import { home } from "@/content/home";
 import {
   getContact,
   getHomeSettings,
@@ -22,16 +21,16 @@ const LINE_STYLES = [
 ] as const;
 
 export async function HeroSection() {
-  const [{ headline, intro, heroPhotos }, contact] = await Promise.all([
+  const [{ headline, intro, heroPhotos, heroTexts }, contact] = await Promise.all([
     getHomeSettings(),
     getContact(),
   ]);
-  const { enquiry } = home;
   const [lead] = intro;
 
   return (
     <PhotoTextScope data={heroPhotos}>
     <section
+      id="top"
       aria-labelledby="hero-title"
       className="relative pt-[calc(var(--header-h)+1.5rem)] md:pt-[calc(var(--header-h)+2.5rem)]"
     >
@@ -67,7 +66,7 @@ export async function HeroSection() {
               className="hero-fade"
               style={{ "--delay": "720ms" } as React.CSSProperties}
             >
-              <SiteSearch variant="bar" />
+              <SiteSearch variant="bar" hints={heroTexts.searchHints} button={heroTexts.searchButton} />
             </div>
 
             <div
@@ -78,7 +77,7 @@ export async function HeroSection() {
                 href="#enquiry"
                 className="group inline-flex items-center gap-3 rounded-full bg-ink py-3 pr-3 pl-6 font-display text-base font-semibold text-fog transition-colors hover:bg-river"
               >
-                {enquiry.stickyButtonLabel}
+                {heroTexts.enquiryButton}
                 <span className="grid size-9 place-items-center rounded-full bg-mandarin text-lg text-ink transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
                   <ArrowRightIcon />
                 </span>
@@ -90,7 +89,7 @@ export async function HeroSection() {
                 className="inline-flex items-center gap-2.5 rounded-full border border-ink/20 px-5 py-3.5 text-[0.95rem] transition-colors hover:border-ink"
               >
                 <WhatsAppIcon className="text-lg" />
-                <span className="text-moss">{contact.whatsapp.label}</span>
+                <span className="text-moss">{heroTexts.whatsappLabel}</span>
                 <span className="font-mono text-[0.8rem] tabular-nums">
                   {contact.whatsapp.value}
                 </span>
@@ -111,7 +110,7 @@ export async function HeroSection() {
           className="relative overflow-clip [clip-path:inset(0_var(--gutter-x)_0_var(--gutter-x)_round_28px)]"
         >
           <div className="hero-slit relative aspect-[4/3] w-full sm:aspect-[16/7] lg:aspect-[16/5.5]">
-            <HeroVideo label="Snow-capped mountains above the valleys" />
+            <HeroVideo label={heroTexts.filmDescription} />
             {/* Bottom edge: a soft blur that fades into the page, no hard line. */}
             <div
               aria-hidden="true"

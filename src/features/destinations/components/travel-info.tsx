@@ -6,7 +6,7 @@
  * is crawlable, like the SEO link tabs.
  */
 import * as Tabs from "@radix-ui/react-tabs";
-import type { Destination } from "@/content/destinations/schema";
+import { TRAVEL_TAB_TITLES, type Destination } from "@/content/destinations/schema";
 import { CarIcon, DepartIcon, FlagIcon } from "@/ui/icons";
 
 type Info = NonNullable<Destination["info"]>;
@@ -24,10 +24,12 @@ const MODE_ICON = { air: DepartIcon, rail: FlagIcon, road: CarIcon } as const;
 const monthVerdict = (rain: number): Verdict => (rain >= 350 ? "wet" : rain >= 200 ? "good" : "best");
 
 export function TravelInfo({ name, info }: { name: string; info: Info }) {
+  // Each tab's title as typed in the admin, else the standard one.
+  const typed = info.tabTitles ?? {};
   const tabs = [
-    { id: "best-time", label: "Best time to visit" },
-    { id: "reach", label: "How to reach" },
-    { id: "weather", label: "Weather" },
+    { id: "best-time", label: typed.bestTime || TRAVEL_TAB_TITLES.bestTime },
+    { id: "reach", label: typed.reach || TRAVEL_TAB_TITLES.reach },
+    { id: "weather", label: typed.weather || TRAVEL_TAB_TITLES.weather },
   ];
   return (
     <Tabs.Root defaultValue="best-time" className="flex flex-col gap-10">

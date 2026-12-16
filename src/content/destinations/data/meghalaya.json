@@ -547,6 +547,16 @@
     "tour:splendid-meghalaya-day-trip-from-guwahati",
     "tour:shillong-lum-er-pyngngad-one-day-sightseeing-tour"
   ],
+  "attractionOrder": [
+    "double-decker-root-bridge",
+    "nohkalikai-falls",
+    "umngot-river",
+    "laitlum-canyons",
+    "umiam-lake",
+    "krang-suri-falls",
+    "mawphlang-sacred-forest",
+    "seven-sisters-falls"
+  ],
   "attractions": [
     {
       "name": "Double Decker Root Bridge",

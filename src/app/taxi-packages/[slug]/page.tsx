@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCabFares, listLivePackageSlugs } from "@/features/cab-booking/server/cab-fares.service";
 import { packageFrom } from "@/features/cab-booking/server/fare-engine";
 import { durationBadge, PackageCard } from "@/features/cab-booking/components/package-card";
 import { PackageBooking } from "@/features/cab-booking/components/package-booking";
 import { PackageGallery } from "@/features/cab-booking/components/package-gallery";
-import { PACKAGES_PATH, packagePath } from "@/features/cab-booking/search";
+import { packagePath } from "@/features/cab-booking/search";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
+import { breadcrumbLd, packageTrail } from "@/features/breadcrumbs/breadcrumbs";
+import { siteConfig } from "@/config/site";
+import { Breadcrumbs } from "@/ui/breadcrumbs";
+import { JsonLd } from "@/ui/json-ld";
 import { CheckIcon, CrossIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
@@ -46,30 +49,14 @@ export default async function TaxiPackagePage({ params }: PageProps<"/taxi-packa
   const options = fares.packageOptions(p);
   const more = fares.catalog.packages.filter((o) => o.slug !== p.slug && o.locations.some((l) => p.locations.includes(l)));
   const home = fares.locationName(p.locations[0]!);
+  // Home > Destinations > Delhi > Taxi Packages, from the destination picked on the package (15 Dec 2026).
+  const trail = await packageTrail(p.destination);
 
   return (
     <PhotoTextScope data={p}>
     <SiteShell section="/cars/" dockAction={null}>
       <div className="wrap flex flex-col gap-8 pt-[calc(var(--header-h)+1.5rem)] md:pt-[calc(var(--header-h)+2.5rem)]">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-2 text-[0.85rem] text-moss">
-            <li className="flex items-center gap-2">
-              <Link href="/" className="transition-colors hover:text-ink">
-                Home
-              </Link>
-              <span aria-hidden="true">/</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <Link href={PACKAGES_PATH} className="transition-colors hover:text-ink">
-                Taxi packages
-              </Link>
-              <span aria-hidden="true">/</span>
-            </li>
-            <li aria-current="page" className="text-ink">
-              {p.title}
-            </li>
-          </ol>
-        </nav>
+        <Breadcrumbs trail={trail} current={p.title} />
 
         <div className="flex flex-col gap-4">
           <h1 className="font-display text-[clamp(2.2rem,5vw,4.25rem)] leading-[0.95] font-bold tracking-[-0.04em]">{p.title}</h1>
@@ -186,6 +173,8 @@ export default async function TaxiPackagePage({ params }: PageProps<"/taxi-packa
       ) : (
         <div className="pb-14" />
       )}
+      {/* The same trail as the visible one, for Google. */}
+      <JsonLd data={{ "@context": "https://schema.org", "@graph": [breadcrumbLd(trail, { label: p.title, url: `${siteConfig.url}${packagePath(p.slug)}` })] }} />
     </SiteShell>
     </PhotoTextScope>
   );

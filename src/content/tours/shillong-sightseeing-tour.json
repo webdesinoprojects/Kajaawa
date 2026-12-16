@@ -10,6 +10,7 @@
   "labels": ["recommended"],
   "destinations": ["meghalaya"],
   "themes": ["family", "views"],
+  "thingsThemes": ["family", "views"],
   "showOn": "both",
   "card": {
     "image": "/media/tours/meghalaya-mountains-2-kaga.jpg",

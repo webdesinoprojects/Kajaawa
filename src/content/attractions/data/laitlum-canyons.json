@@ -1,0 +1,46 @@
+{
+  "slug": "laitlum-canyons",
+  "destination": "meghalaya",
+  "name": "Laitlum Canyons",
+  "text": "A cliff edge above deep valleys, best when the morning cloud rolls in.",
+  "image": {
+    "alt": "Laitlum Canyons",
+    "src": "/media/home/Laitlum-Canyons-5-kaga.jpg"
+  },
+  "place": "Near Shillong",
+  "stops": [
+    "Laitlum"
+  ],
+  "images": [
+    {
+      "alt": "Laitlum Canyons",
+      "src": "/media/tours/Laitlum-Canyons-2-kaga.jpg"
+    },
+    {
+      "alt": "Laitlum Canyons",
+      "src": "/media/tours/Laitlum-Canyons-3-kaga.jpg"
+    }
+  ],
+  "labels": [
+    "popular"
+  ],
+  "themes": [
+    "viewpoints"
+  ],
+  "details": {
+    "tips": [
+      "Come for sunrise; the light and the cloud are at their best.",
+      "It gets windy and cold on the ridge, so carry a jacket.",
+      "Keep away from the edge; there are no railings."
+    ],
+    "about": [
+      "Laitlum, 'the end of the hills', is a grassy ridge that ends in sheer drops over deep green valleys. On most mornings cloud fills the valley below and slowly lifts as the sun climbs.",
+      "A long stone stairway leads down towards Rasong village for those who want to walk into the valley."
+    ],
+    "entry": "Free (small parking fee)",
+    "timings": "Sunrise to sunset",
+    "bestTime": "October to May",
+    "duration": "1–2 hours",
+    "fromShillong": "25 km · 1 hr"
+  }
+}

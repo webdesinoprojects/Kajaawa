@@ -3,7 +3,7 @@
  * WordPress site). Kept free of server-only imports so both the route resolver
  * and `src/proxy.ts` can use it. Add a path group here when its pages are rebuilt.
  */
-import { isBlogPostPath } from "./blog/slugs";
+import { isBlogListPath, isBlogPostPath } from "./blog/slugs";
 import cabBooking from "./cab-booking/data.json";
 import tourArchive from "./tour-archive.json";
 import { isCabPath } from "./cabs/slugs";
@@ -51,6 +51,7 @@ export const isServedPath = (path: string) =>
   accountPaths.has(path) ||
   movedLegacyPaths.has(path) ||
   isBlogPostPath(path) ||
+  isBlogListPath(path) ||
   isTourPath(path) ||
   isExperiencePath(path) ||
   isDestinationPath(path) ||

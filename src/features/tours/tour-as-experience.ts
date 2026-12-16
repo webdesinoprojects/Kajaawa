@@ -85,7 +85,6 @@ export function tourAsExperience(tour: Tour): Experience {
         },
       ];
 
-  const reviews = tour.reviews?.items ?? [];
   const cover = tour.gallery[0] ?? (tour.card.image ? { src: tour.card.image, alt: "" } : null);
   const overview = lines(tour.overview);
   // One rating everywhere (client decision, 12 Dec 2026): the card's typed rating.
@@ -96,7 +95,9 @@ export function tourAsExperience(tour: Tour): Experience {
     title: tour.title,
     labels: tour.labels,
     destinations: tour.destinations,
-    themes: tour.themes,
+    // Experience themes are the tour's Things to do themes; its tour themes are the Tours page's.
+    themes: tour.thingsThemes,
+    toursThemes: tour.themes,
     showOn: tour.showOn,
     seo: { title: tour.seo.title, description: tour.seo.description },
     // Tours have no single place; the hero leaves the place out when it is empty.
@@ -119,7 +120,8 @@ export function tourAsExperience(tour: Tour): Experience {
     notSuitableFor: [],
     importantInfo: tour.goodToKnow.map((s) => ({ title: s.title || "Good to know", items: lines(s.blocks) })).filter((s) => s.items.length),
     packages,
-    reviews: reviews.map((r) => ({ name: r.name, date: "", rating: Math.min(5, Math.max(1, r.rating)), text: r.text })),
+    // Filled by the page from Admin → Reviews (15 Dec 2026); the tour's own old list is no longer read.
+    reviews: [],
     faqs: (tour.faq?.items ?? []).map((f) => ({ question: f.question, answer: text(f.answer) })),
     related: [],
     tagGroups: [],
