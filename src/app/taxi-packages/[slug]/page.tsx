@@ -14,6 +14,8 @@ import { JsonLd } from "@/ui/json-ld";
 import { CheckIcon, CrossIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { ExperienceReviews } from "@/features/experiences/components/experience-reviews";
+import { getPageReviews } from "@/features/reviews/server/reviews.service";
 import { sharePhoto } from "@/features/media/server/photo-text";
 
 /**
@@ -51,6 +53,8 @@ export default async function TaxiPackagePage({ params }: PageProps<"/taxi-packa
   const home = fares.locationName(p.locations[0]!);
   // Home > Destinations > Delhi > Taxi Packages, from the destination picked on the package (15 Dec 2026).
   const trail = await packageTrail(p.destination);
+  // Reviews come from Admin → Reviews (17 Dec 2026).
+  const reviews = await getPageReviews("taxi", p.slug);
 
   return (
     <PhotoTextScope data={p}>
@@ -104,7 +108,6 @@ export default async function TaxiPackagePage({ params }: PageProps<"/taxi-packa
                   </li>
                 ))}
               </ol>
-              <p className="text-[0.88rem] text-moss">Tour ends with drop at {p.end}.</p>
             </section>
 
             <section className="grid gap-8 sm:grid-cols-2">
@@ -153,6 +156,9 @@ export default async function TaxiPackagePage({ params }: PageProps<"/taxi-packa
             ) : null}
           </PackageBooking>
         </div>
+
+        {/* After What's included and Please note, before "More … packages" (client's placement, 17 Dec 2026); hidden when there are none. */}
+        {reviews.length ? <ExperienceReviews reviews={reviews} /> : null}
       </div>
 
       {more.length ? (

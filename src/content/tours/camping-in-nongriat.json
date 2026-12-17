@@ -1,4 +1,5 @@
 {
+  "pages": ["tours", "attractions"],
   "slug": "camping-in-nongriat",
   "url": "/tours/camping-in-nongriat/",
   "seo": {
@@ -102,7 +103,8 @@
           ],
           "notes": [
             "Overnight camping in Nongriat"
-          ]
+          ],
+          "attractions": ["double-decker-root-bridge"]
         },
         {
           "title": "Day 2 : Departure",

@@ -27,14 +27,96 @@
       "type": "p",
       "content": [
         {
-          "text": "Book Camping in Shillong at the starting price of Rs.400/- with us. Our campsites in Shillong are located in the riverside as well in the lush greenery. Here we have curated some of the most amazing places for camping in Shillong, some of the best camspites are Dawki, Shnongpdeng, Cherrapunji, Mawlyngbna, and Nongriat. These campsites are the perfect blend of nature and adventure. We also provide budget camping making it easy for travellers who are on a tight budget. Our camping packages also includes bonfire, activities, vegetarian meals and breakfast. Solo camping can also be done by those who are interested in camping alone. You will get the best deals on different Shillong camping packages like solo camping, family camping etc. While camping in Shillong, you will be surprised by the warm hospitality of the locals. It is a perfect choice for an adventurous and thrilling experience. "
-        },
+          "text": "Book Camping in Shillong at the starting price of Rs.400/- with us. Our campsites in Shillong are located in the riverside as well in the lush greenery. Here we have curated some of the most amazing places for camping in Shillong, some of the best camspites are Dawki, Shnongpdeng, Cherrapunji, Mawlyngbna, and Nongriat. These campsites are the perfect blend of nature and adventure."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "We also provide budget camping making it easy for travellers who are on a tight budget. Our camping packages also includes bonfire, activities, vegetarian meals and breakfast."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Solo camping can also be done by those who are interested in camping alone. You will get the best deals on different Shillong camping packages like solo camping, family camping etc."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "While camping in Shillong, you will be surprised by the warm hospitality of the locals. It is a perfect choice for an adventurous and thrilling experience."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "Activities to do while camping in Shillong:",
           "bold": true
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
-          "text": " Boating Kayaking Scuba diving Snorkeling Cliff jumping You will definitely enjoy outdoor camping in Shillong amidst the mountains and rivers in the open sky. Price range- The most basic package starts from 400 INR and the prices range up to 5400/- depending on what facilities you want to include in your package."
+          "text": "Boating"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Kayaking"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Scuba diving"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Snorkeling"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Cliff jumping"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "You will definitely enjoy outdoor camping in Shillong amidst the mountains and rivers in the open sky."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Price range- The most basic package starts from 400 INR and the prices range up to 5400/- depending on what facilities you want to include in your package."
         }
       ]
     },
@@ -316,17 +398,21 @@
         {
           "text": "Camping in Meghalaya",
           "href": "/camping-in-meghalaya/"
-        },
-        {
-          "text": " "
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "Camping in Cherrapunji",
           "href": "/camping-in-cherrapunji/"
-        },
-        {
-          "text": " "
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "Camping in Dawki Shnongpdeng",
           "href": "/tours/camping-at-dawki-shnongpdeng/"

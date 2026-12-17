@@ -115,7 +115,8 @@
           ],
           "notes": [
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 2 : Outing to Shillong",
@@ -131,7 +132,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["seven-sisters-falls", "nohkalikai-falls"]
         },
         {
           "title": "Day 3 : DAY-3: Chandubi Eco Camp",
@@ -167,11 +169,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Blue Pine/ Sky View Guest House/ Similar"
+              "names": "Hotel Blue Pine/ Sky View Guest House/ Similar",
+              "hotels": ["hotel-blue-pine", "sky-view-guest-house"],
+              "similar": true
             },
             {
               "place": "Chandubi",
-              "names": "Chandubi Lakeview Homestay / Similar"
+              "names": "Chandubi Lakeview Homestay / Similar",
+              "hotels": ["chandubi-lakeview-homestay"],
+              "similar": true
             }
           ]
         },
@@ -180,11 +186,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills / Orange Homestay/ Similar"
+              "names": "Hotel Holiday Hills / Orange Homestay/ Similar",
+              "hotels": ["hotel-holiday-hills", "orange-homestay"],
+              "similar": true
             },
             {
               "place": "Chandubi",
-              "names": "Chandubi Lakeview Homestay / Similar"
+              "names": "Chandubi Lakeview Homestay / Similar",
+              "hotels": ["chandubi-lakeview-homestay"],
+              "similar": true
             }
           ]
         },
@@ -193,11 +203,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "M-Crown Hotel / Hotel Heiga VNS/ Similar"
+              "names": "M-Crown Hotel / Hotel Heiga VNS/ Similar",
+              "hotels": ["m-crown-hotel", "hotel-heiga-vns"],
+              "similar": true
             },
             {
               "place": "Chandubi",
-              "names": "Chandubi Lakeview Homestay / Similar"
+              "names": "Chandubi Lakeview Homestay / Similar",
+              "hotels": ["chandubi-lakeview-homestay"],
+              "similar": true
             }
           ]
         }

@@ -115,7 +115,8 @@
           ],
           "notes": [
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 2 : Shillong to Mawlynnong",
@@ -129,7 +130,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umngot-river"]
         },
         {
           "title": "Day 3 : Shillong to Cherrapunjee",
@@ -145,7 +147,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Guwahati"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls", "seven-sisters-falls"]
         },
         {
           "title": "Day 4 : Guwahati",
@@ -181,11 +184,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Blue Pine/ Sky View Guest House/ Similar"
+              "names": "Hotel Blue Pine/ Sky View Guest House/ Similar",
+              "hotels": ["hotel-blue-pine", "sky-view-guest-house"],
+              "similar": true
             },
             {
               "place": "Guwahati",
-              "names": "Hotel Rashmi/ N.K. HOTEL/ Similar"
+              "names": "Hotel Rashmi/ N.K. HOTEL/ Similar",
+              "hotels": ["hotel-rashmi", "n-k-hotel"],
+              "similar": true
             }
           ]
         },
@@ -194,11 +201,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills / Orange Homestay/ Similar"
+              "names": "Hotel Holiday Hills / Orange Homestay/ Similar",
+              "hotels": ["hotel-holiday-hills", "orange-homestay"],
+              "similar": true
             },
             {
               "place": "Guwahati",
-              "names": "Pemaling Lords Eco Inn Guwahati/ Hotel Aashiyana/ Similar"
+              "names": "Pemaling Lords Eco Inn Guwahati/ Hotel Aashiyana/ Similar",
+              "hotels": ["pemaling-lords-eco-inn-guwahati", "hotel-aashiyana"],
+              "similar": true
             }
           ]
         },
@@ -207,11 +218,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "M-Crown Hotel / Hotel Heiga VNS/ Similar"
+              "names": "M-Crown Hotel / Hotel Heiga VNS/ Similar",
+              "hotels": ["m-crown-hotel", "hotel-heiga-vns"],
+              "similar": true
             },
             {
               "place": "Guwahati",
-              "names": "Hotel Vivanta/ Hotel Shoolin Grand/ Similar"
+              "names": "Hotel Vivanta/ Hotel Shoolin Grand/ Similar",
+              "hotels": ["hotel-vivanta", "hotel-shoolin-grand"],
+              "similar": true
             }
           ]
         }

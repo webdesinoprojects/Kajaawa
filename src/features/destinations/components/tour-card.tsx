@@ -82,14 +82,30 @@ export function TourCard({ listing, gallery = false, rowOnPhone = false, sizes =
 
         {photos.length > 1 ? (
           <>
-            <span className={`absolute inset-x-0 z-20 flex items-center justify-center gap-1.5 ${row ? "bottom-2 sm:bottom-5" : "bottom-5"}`}>
+            <span className={`absolute inset-x-0 z-20 flex items-center justify-center ${row ? "bottom-2 sm:bottom-3.5" : "bottom-3.5"}`}>
               <PhotoDots count={photos.length} index={index} onGo={go} />
             </span>
             <span className="pointer-events-none absolute inset-x-3 top-1/2 z-20 hidden -translate-y-1/2 justify-between opacity-0 transition-opacity duration-300 group-hover/card:opacity-100 md:flex">
-              <button type="button" aria-label="Previous photo" onClick={() => go(index - 1)} className="pointer-events-auto grid size-9 cursor-pointer place-items-center rounded-full bg-fog/90 text-ink backdrop-blur transition-colors hover:bg-fog">
+              <button
+                type="button"
+                aria-label="Previous photo"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  go(index - 1);
+                }}
+                className="pointer-events-auto grid size-9 cursor-pointer place-items-center rounded-full bg-fog/90 text-ink backdrop-blur transition-colors hover:bg-fog"
+              >
                 <ArrowLeftIcon />
               </button>
-              <button type="button" aria-label="Next photo" onClick={() => go(index + 1)} className="pointer-events-auto grid size-9 cursor-pointer place-items-center rounded-full bg-fog/90 text-ink backdrop-blur transition-colors hover:bg-fog">
+              <button
+                type="button"
+                aria-label="Next photo"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  go(index + 1);
+                }}
+                className="pointer-events-auto grid size-9 cursor-pointer place-items-center rounded-full bg-fog/90 text-ink backdrop-blur transition-colors hover:bg-fog"
+              >
                 <ArrowRightIcon />
               </button>
             </span>

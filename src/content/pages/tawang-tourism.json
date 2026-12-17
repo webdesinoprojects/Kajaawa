@@ -31,7 +31,23 @@
       "type": "p",
       "content": [
         {
-          "text": "Tawang is a district in Arunachal Pradesh, which was a subdivision of West Kameng district up until the year 1984. The majestic Tawang Monastery, which is situated on the ridge that goes along the town Tawang, is thought to be where the name Tawang first appeared. According to the belief of the natives, His Holiness the Eighth Lama Lodre Gyatso gave the name ‘Tawang’ to the place. Etymologically, Tawang means ‘chosen by a horse’. Mythology states that a horse which belonged to Mera Lama Lodre Gyatso is said to have picked the location of the monastery. A continuous chain of mountain ranges and hills, with heights ranging from around 3500 to 22500 feet, make up the district. “Gorichen” is the name of the tallest peak among all the mountain ranges of Tawang. A large diversity of tree types, blue pines, and orchids flourish here in the midst of priceless medicinal and herbal plants. The people who live in this area are mostly from the Monpa tribe. Since the Monpas have a warm, cordial, polite, and humble nature, they treat tourists to their land with the utmost hospitality. The Monpas are Buddhists, and their religious beliefs and customs revolve around the Tawang Monastery. Tawang is renowned for its stunning natural settings and has its own unique religious and historical significance. Whether you want to experience the wonders of nature or learn about the area’s fascinating history, the town has something to provide for everyone. For people who want to ease off and unwind from the rush of city life, Tawang will be the most wonderful vacation destination for them."
+          "text": "Tawang is a district in Arunachal Pradesh, which was a subdivision of West Kameng district up until the year 1984. The majestic Tawang Monastery, which is situated on the ridge that goes along the town Tawang, is thought to be where the name Tawang first appeared. According to the belief of the natives, His Holiness the Eighth Lama Lodre Gyatso gave the name ‘Tawang’ to the place. Etymologically, Tawang means ‘chosen by a horse’. Mythology states that a horse which belonged to Mera Lama Lodre Gyatso is said to have picked the location of the monastery."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "A continuous chain of mountain ranges and hills, with heights ranging from around 3500 to 22500 feet, make up the district. “Gorichen” is the name of the tallest peak among all the mountain ranges of Tawang. A large diversity of tree types, blue pines, and orchids flourish here in the midst of priceless medicinal and herbal plants. The people who live in this area are mostly from the Monpa tribe. Since the Monpas have a warm, cordial, polite, and humble nature, they treat tourists to their land with the utmost hospitality. The Monpas are Buddhists, and their religious beliefs and customs revolve around the Tawang Monastery."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Tawang is renowned for its stunning natural settings and has its own unique religious and historical significance. Whether you want to experience the wonders of nature or learn about the area’s fascinating history, the town has something to provide for everyone. For people who want to ease off and unwind from the rush of city life, Tawang will be the most wonderful vacation destination for them."
         }
       ]
     },
@@ -74,21 +90,55 @@
           "bold": true
         },
         {
-          "text": "– The road system in Arunachal Pradesh is outstanding. It is linked to the other parts of India by two highways. The first is National Highway 52, which links Dirak and Jonai. Tawang and Tezpur in Assam are connected by a different highway. Arunachal Pradesh State Transport Services, the state’s bus transportation company, operates state-owned buses from several districts to Itanagar. Also, the roads in Arunachal Pradesh that connect the villages are built and maintained well. There are daily bus services available, and every single town in Arunachal Pradesh has its own bus station. "
-        },
+          "text": "–"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "The road system in Arunachal Pradesh is outstanding. It is linked to the other parts of India by two highways. The first is National Highway 52, which links Dirak and Jonai. Tawang and Tezpur in Assam are connected by a different highway. Arunachal Pradesh State Transport Services, the state’s bus transportation company, operates state-owned buses from several districts to Itanagar. Also, the roads in Arunachal Pradesh that connect the villages are built and maintained well. There are daily bus services available, and every single town in Arunachal Pradesh has its own bus station."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "By Railways",
           "bold": true
         },
         {
-          "text": "– There are no trains operating within Arunachal Pradesh. Though the closest train station to Arunachal Pradesh is Rangapara in Tezpur, Assam. Guwahati, which is around 485 kilometres from Tawang, has good train connections with almost all of the major Indian cities. "
-        },
+          "text": "–"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "There are no trains operating within Arunachal Pradesh. Though the closest train station to Arunachal Pradesh is Rangapara in Tezpur, Assam. Guwahati, which is around 485 kilometres from Tawang, has good train connections with almost all of the major Indian cities."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "By Airways",
           "bold": true
         },
         {
-          "text": "– There isn’t an airport that is currently open in Arunachal Pradesh. The closest airport, Lilabari Airport, which is 57 kilometres from Itanagar and has Air India domestic flights to Kolkata and Guwahati, is your best bet if you’re going to travel by air to Arunachal Pradesh. Also to get to your location, you might consider hiring a helicopter. Daily passenger services are conducted by Pawan Hans under the authority of the Arunachal Pradesh government."
+          "text": "–"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "There isn’t an airport that is currently open in Arunachal Pradesh. The closest airport, Lilabari Airport, which is 57 kilometres from Itanagar and has Air India domestic flights to Kolkata and Guwahati, is your best bet if you’re going to travel by air to Arunachal Pradesh. Also to get to your location, you might consider hiring a helicopter. Daily passenger services are conducted by Pawan Hans under the authority of the Arunachal Pradesh government."
         }
       ]
     },
@@ -103,23 +153,48 @@
         {
           "text": "Languages Spoken-",
           "bold": true
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
-          "text": " The majority of Tawang residents speak Tawang Mon-Keth, albeit there are subtle phonetic and tonal differences from village to village. It serves as the community’s primary language. Although having several Tibetan words, Mon-Keth is unique from Tibetan. In Tawang, everyone is fluent in Hindi and English, making it easy to communicate with travellers. "
-        },
+          "text": "The majority of Tawang residents speak Tawang Mon-Keth, albeit there are subtle phonetic and tonal differences from village to village. It serves as the community’s primary language. Although having several Tibetan words, Mon-Keth is unique from Tibetan. In Tawang, everyone is fluent in Hindi and English, making it easy to communicate with travellers."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "History-",
           "bold": true
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
-          "text": " The Monpa people live in Tawang. In 1681, the Merak Lama Lodre Gyatso established the Tawang Monastery at the request of the fifth Dalai Lama, who was the Ngawang Lobsang Gyatso. Tsangyang Gyatso, the 6th Dalai Lama, was born there. Tibet used to have authority over Tawang. The McMahon Line, which defined Tibet’s and British India’s shared border in the himalayan mountain region of Assam, was agreed upon at the time of Simla Conference in 1914. By way of this deal, Tibet gave the British control over several hundred square miles of its land, including Tawang. Tawang remained to be ruled by the Tibetans, who continued to levy taxes in the area, considering that Tawang was not recognised by China and was not taken over by the British. Tawang briefly came under Chinese control during the Sino-Indian War of 1962, but India once more held Tawang after China withdrew its soldiers at the end of the conflict. "
-        },
+          "text": "The Monpa people live in Tawang. In 1681, the Merak Lama Lodre Gyatso established the Tawang Monastery at the request of the fifth Dalai Lama, who was the Ngawang Lobsang Gyatso. Tsangyang Gyatso, the 6th Dalai Lama, was born there. Tibet used to have authority over Tawang. The McMahon Line, which defined Tibet’s and British India’s shared border in the himalayan mountain region of Assam, was agreed upon at the time of Simla Conference in 1914. By way of this deal, Tibet gave the British control over several hundred square miles of its land, including Tawang. Tawang remained to be ruled by the Tibetans, who continued to levy taxes in the area, considering that Tawang was not recognised by China and was not taken over by the British. Tawang briefly came under Chinese control during the Sino-Indian War of 1962, but India once more held Tawang after China withdrew its soldiers at the end of the conflict."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "People-",
           "bold": true
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
-          "text": " Most of the population who live in this area are from the Monpa tribe. The Monpa is a member of the Mongoloid race. They have a fair complexion, a fair build, and a medium to tall frame. The Monpas have a pleasant, courteous, and mild character, and they naturally give amazing hospitality to tourists to their homeland. The Tawang Monastery serves as the focal point for the Buddhist beliefs and practices of the Monpas, who identify as Buddhists."
+          "text": "Most of the population who live in this area are from the Monpa tribe. The Monpa is a member of the Mongoloid race. They have a fair complexion, a fair build, and a medium to tall frame. The Monpas have a pleasant, courteous, and mild character, and they naturally give amazing hospitality to tourists to their homeland. The Tawang Monastery serves as the focal point for the Buddhist beliefs and practices of the Monpas, who identify as Buddhists."
         }
       ]
     },
@@ -407,7 +482,15 @@
       "type": "p",
       "content": [
         {
-          "text": "The ideal time of year to travel to Tawang will largely rely on your personal interests. The best months to visit would be October and November if you wanted to guarantee both a beautiful view of the scenery and clear skies. Following November, it usually gets chilly. The best months to visit if you want to see snow are from January through March. The months of April through August would be ideal to avoid the oppressive heat of the plains summer. Although the rainy season begins in April, it is more than made up for by the blooming rhododendrons and other blooms. Moreover, snow remains at higher elevations through May. Always be in mind that landslides during the monsoon and heavy snowfall throughout the winter may cause roadblocks. It would be wise to travel in a party of eight or ten if you opt to take a rental light vehicle because this will offer you the freedom to ask the driver to stop at different locations along the journey so you can take in the scenery."
+          "text": "The ideal time of year to travel to Tawang will largely rely on your personal interests. The best months to visit would be October and November if you wanted to guarantee both a beautiful view of the scenery and clear skies. Following November, it usually gets chilly. The best months to visit if you want to see snow are from January through March. The months of April through August would be ideal to avoid the oppressive heat of the plains summer. Although the rainy season begins in April, it is more than made up for by the blooming rhododendrons and other blooms. Moreover, snow remains at higher elevations through May."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Always be in mind that landslides during the monsoon and heavy snowfall throughout the winter may cause roadblocks. It would be wise to travel in a party of eight or ten if you opt to take a rental light vehicle because this will offer you the freedom to ask the driver to stop at different locations along the journey so you can take in the scenery."
         }
       ]
     },
@@ -913,7 +996,23 @@
       "type": "p",
       "content": [
         {
-          "text": "Tawang offers a wide variety of lodging options, including homestays, government guest houses and lodges, and commercial hotels. In and around the Tawang Township are where you’ll find the majority of private hotels and guest houses. The proper choice for a visitor who wants to stay in Lumla or Jang would be to get a room at the government Circuit House or Lodge. Some of the tried and tested hotels are catalogued below. You can go through them- Hotel Dekyi Pelbar, Hotel Taktsang, Hotel Tsering Yangkhil Khang, Hotel Menda-La, Vamoose North Hill, Vamoosetrail Tawang, Stay Inn Tawang, Dolma Khangsar Home Stay, Dondrub Homestay, Mony Lodge, Bumla Inn, Bliss Homestay."
+          "text": "Tawang offers a wide variety of lodging options, including homestays, government guest houses and lodges, and commercial hotels. In and around the Tawang Township are where you’ll find the majority of private hotels and guest houses. The proper choice for a visitor who wants to stay in Lumla or Jang would be to get a room at the government Circuit House or Lodge."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Some of the tried and tested hotels are catalogued below. You can go through them-"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Hotel Dekyi Pelbar, Hotel Taktsang, Hotel Tsering Yangkhil Khang, Hotel Menda-La, Vamoose North Hill, Vamoosetrail Tawang, Stay Inn Tawang, Dolma Khangsar Home Stay, Dondrub Homestay, Mony Lodge, Bumla Inn, Bliss Homestay."
         }
       ]
     },
@@ -926,7 +1025,15 @@
       "type": "p",
       "content": [
         {
-          "text": "Tawang has a pleasant and tolerable climate in general. Tawang encounters considerably lower rainfall in the winter than it does in the summer. This climate falls under the Köppen and Geiger classification of Cwb. Tawang has an average temperature of 5.5 °C. 3080 mm of rain precipitation occurs yearly. North of the equator is where Tawang is situated. September marks the conclusion of summer, which starts at the end of June. The summer months are June, July, August, and September. With only 41 mm of precipitation, December is the driest month. The highest rainfall month, on average, is July, with 643 mm. July has the maximum annual mean temperature of 12.1 °C. The yearly average temperature is lowest in January. It is -2.4 °C. Tawang experiences considerable snowfall during the winter, therefore it’s best to have a flexible schedule in case the roads close. Avoid going to Tawang between July and September during the rainy season."
+          "text": "Tawang has a pleasant and tolerable climate in general. Tawang encounters considerably lower rainfall in the winter than it does in the summer. This climate falls under the Köppen and Geiger classification of Cwb. Tawang has an average temperature of 5.5 °C. 3080 mm of rain precipitation occurs yearly."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "North of the equator is where Tawang is situated. September marks the conclusion of summer, which starts at the end of June. The summer months are June, July, August, and September. With only 41 mm of precipitation, December is the driest month. The highest rainfall month, on average, is July, with 643 mm. July has the maximum annual mean temperature of 12.1 °C. The yearly average temperature is lowest in January. It is -2.4 °C. Tawang experiences considerable snowfall during the winter, therefore it’s best to have a flexible schedule in case the roads close. Avoid going to Tawang between July and September during the rainy season."
         }
       ]
     },

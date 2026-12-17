@@ -153,7 +153,8 @@
           "notes": [
             "Breakfast",
             "Overnight camping at Shnongpdeng"
-          ]
+          ],
+          "attractions": ["umngot-river"]
         },
         {
           "title": "Day 4 : Cherrapunjee Tour",
@@ -167,7 +168,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunjee"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls"]
         },
         {
           "title": "Day 5 : Double Decker Root Bridge Trek- Shillong",
@@ -180,7 +182,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunjee"
-          ]
+          ],
+          "attractions": ["double-decker-root-bridge"]
         },
         {
           "title": "Day 6 : Umiam Lake and Don Bosco Museum Tour-Guwahati",
@@ -192,7 +195,8 @@
           "notes": [
             "Breakfast",
             "Departure"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         }
       ]
     },
@@ -205,15 +209,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Blue Pine/ Sky View Guest House/ Similar"
+              "names": "Hotel Blue Pine/ Sky View Guest House/ Similar",
+              "hotels": ["hotel-blue-pine", "sky-view-guest-house"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Amazing Resort / JMS Lodge/ Similar"
+              "names": "Amazing Resort / JMS Lodge/ Similar",
+              "hotels": ["amazing-resort", "jms-lodge"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Camping"
+              "names": "Kajaawa Camping",
+              "hotels": ["kajaawa-camping"],
+              "similar": false
             }
           ]
         },
@@ -222,15 +232,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills / Orange Homestay/ Similar"
+              "names": "Hotel Holiday Hills / Orange Homestay/ Similar",
+              "hotels": ["hotel-holiday-hills", "orange-homestay"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Hotel Labana /Aisha Guesthouse/ Similar"
+              "names": "Hotel Labana /Aisha Guesthouse/ Similar",
+              "hotels": ["hotel-labana", "aisha-guesthouse"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Camping"
+              "names": "Kajaawa Camping",
+              "hotels": ["kajaawa-camping"],
+              "similar": false
             }
           ]
         },
@@ -239,15 +255,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "M-Crown Hotel / Hotel Heiga VNS/ Similar"
+              "names": "M-Crown Hotel / Hotel Heiga VNS/ Similar",
+              "hotels": ["m-crown-hotel", "hotel-heiga-vns"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Cherrapunji Holiday Resort / Polo Orchid Resort/ Similar"
+              "names": "Cherrapunji Holiday Resort / Polo Orchid Resort/ Similar",
+              "hotels": ["cherrapunji-holiday-resort", "polo-orchid-resort"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Betelnut Resort"
+              "names": "Betelnut Resort",
+              "hotels": ["betelnut-resort"],
+              "similar": false
             }
           ]
         }

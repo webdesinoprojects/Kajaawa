@@ -13,6 +13,8 @@ const ACCESS: Partial<Record<NavId, { permission: Permission } | { role: Role }>
   destinations: { permission: "destinations:view" },
   // Attractions share the destinations permission (decided 16 Dec 2026).
   attractions: { permission: "destinations:view" },
+  // Hotels share the tours permission: they belong to tour packages (16 Dec 2026).
+  hotels: { permission: "tours:view" },
   tours: { permission: "tours:view" },
   blog: { permission: "blog:view" },
   "blog-categories": { permission: "blog:view" },

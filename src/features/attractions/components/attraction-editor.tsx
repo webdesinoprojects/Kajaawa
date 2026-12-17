@@ -9,6 +9,7 @@
  * The shared frame (action bar, save / publish, tabs, section menu, error list, leave
  * warning) is ContentEditor. People with view access only see it read-only.
  */
+import { LISTING_PAGE_LABELS, LISTING_PAGES } from "@/content/destinations/listing-pages";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { attractionSchema, attractionSeoDescription, attractionSeoTitle, type Attraction } from "@/content/attractions/schema";
 import { attractionPath } from "@/content/destinations/slugs";
@@ -17,6 +18,7 @@ import type { Theme } from "@/content/themes/schema";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { Choices, ImageFields, Lines, List, LongText, Optional, Select, Text } from "@/features/admin-shell/components/form-kit";
 import { ThemePicker } from "@/features/settings/components/theme-picker";
+import { ArrangeList, type ArrangeItem } from "@/features/destinations/components/editor/arrange-list";
 import { issueFields } from "../attractions-admin.schema";
 import type { AdminAttraction } from "../attractions-admin.types";
 
@@ -29,22 +31,24 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "top", title: "Name & card", roots: ["name", "place", "text"] },
   { tab: "page", id: "photos", title: "Photos", roots: ["image", "images"] },
   { tab: "page", id: "details", title: "About & visiting details", roots: ["details"] },
-  { tab: "page", id: "stops", title: "Tours that visit it", roots: ["stops"] },
+  { tab: "page", id: "visits", title: "Tours that visit it", roots: ["visitOrder"] },
   { tab: "settings", id: "address", title: "Address & destination", roots: ["slug", "destination"] },
-  { tab: "settings", id: "where", title: "Filters & labels", roots: ["themes", "labels"] },
+  { tab: "settings", id: "where", title: "Where it shows", roots: ["pages", "themes", "labels"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
 
 const NAMES: Record<string, string> = {
   name: "Name", place: "Place", text: "Short text", image: "Cover photo", images: "Photo", src: "Photo address", alt: "Description",
   details: "Visiting details", about: "About", timings: "Timings", entry: "Entry fee", bestTime: "Best time", duration: "Time to spend",
-  fromShillong: "From Shillong", tips: "Tips", stops: "Route stops", slug: "Address", destination: "Destination", themes: "Themes",
-  labels: "Labels", seo: "Search engines", title: "Page title", description: "Description",
+  fromShillong: "From Shillong", tips: "Tips", visitOrder: "Tours that visit it", slug: "Address", destination: "Destination", themes: "Themes",
+  labels: "Labels", pages: "Show on", seo: "Search engines", title: "Page title", description: "Description",
 };
 
 const blankAttraction = (): Attraction => ({
   slug: "",
+  pages: ["attractions"],
   destination: "",
+  visitOrder: [],
   name: "",
   place: "",
   text: "",
@@ -70,6 +74,7 @@ export function AttractionEditor({
   destinations,
   labels,
   themes,
+  visitors,
 }: {
   /** null = adding a new attraction. */
   initial: AdminAttraction | null;
@@ -80,6 +85,8 @@ export function AttractionEditor({
   labels: Label[];
   /** The attraction theme list (Admin → Themes). */
   themes: Theme[];
+  /** The tours and experiences whose itinerary days pick it (drafts too), to arrange. */
+  visitors: ArrangeItem[];
 }) {
   const labelOptions = labels.map((l) => ({ value: l.id, label: l.name }));
   // Fixed after the first save, so the saved one makes the "View on site" address.
@@ -119,18 +126,28 @@ export function AttractionEditor({
 
           <EditorSectionCard id="details" title="About & visiting details" text="The text and the facts box on its page. Without them, the page shows only the short text.">
             <Optional path={["details"]} label="Has page details (about, timings, entry…)" make={() => ({ about: [] as string[], tips: [] as string[] })}>
-              <Lines path={["details", "about"]} label="About" paragraphs rows={5} hint="Leave an empty line between paragraphs. The first one is also Google's description, unless one is typed in Settings." />
+              <Lines path={["details", "about"]} label="About" paragraphs rows={5} hint="The first paragraph is also Google's description, unless one is typed in Settings." />
               <Text path={["details", "timings"]} label="Timings" optional />
               <Text path={["details", "entry"]} label="Entry fee" optional />
               <Text path={["details", "bestTime"]} label="Best time" optional />
               <Text path={["details", "duration"]} label="Time to spend" optional />
               <Text path={["details", "fromShillong"]} label="From Shillong" optional />
-              <Lines path={["details", "tips"]} label="Tips" rows={3} hint="One tip per line." />
+              <Lines path={["details", "tips"]} label="Tips" rows={3} />
             </Optional>
           </EditorSectionCard>
 
-          <EditorSectionCard id="stops" title="Tours that visit it" text="Its page lists the tours and experiences whose route passes one of these stops.">
-            <Lines path={["stops"]} label="Route stops that reach it" rows={2} hint="One per line, as written in tour routes, e.g. “Nongriat”. At least one." />
+          <EditorSectionCard
+            id="visits"
+            title="Tours that visit it"
+            text="Its page lists, under “Tours and experiences that visit …”, every published tour and experience that picks it in an itinerary day (Itinerary → “Attractions on this day”, in each one's own editor). Here you only arrange the order; to add or remove one, change that tour's or experience's itinerary."
+          >
+            <ArrangeList
+              path={["visitOrder"]}
+              label="Tours and experiences"
+              items={visitors}
+              fresh="last"
+              empty={isNew ? "Save the attraction first; then pick it in a tour's or experience's itinerary." : "No tour or experience picks it yet. Pick it in a tour's or experience's itinerary (“Attractions on this day”)."}
+            />
           </EditorSectionCard>
 
           {/* ------------------------------------------------ Settings */}
@@ -153,7 +170,14 @@ export function AttractionEditor({
             )}
           </EditorSectionCard>
 
-          <EditorSectionCard id="where" title="Filters & labels" text="Where it shows among its destination's attractions. The order is arranged on the destination's Attractions page tab.">
+          <EditorSectionCard id="where" title="Where it shows" text="Which of its destination's pages show it, its filter chips and its labels. The order is arranged on the destination's Attractions page tab.">
+            <Choices
+              path={["pages"]}
+              label="Show on the destination's"
+              options={LISTING_PAGES.map((p) => ({ value: p, label: LISTING_PAGE_LABELS[p] }))}
+              locked={["attractions"]}
+              hint="Always on the Attractions page. Tick the Tours page or the Things to do page to put it in that page's “Top attractions” row too, when it has that row's label."
+            />
             <ThemePicker path={["themes"]} kind="attractions" label="Attraction themes" themes={themes} hint="The filter chips on the destination's Places to Visit page. From the attraction themes on Admin → Themes, shared by every destination." />
             <Choices path={["labels"]} label="Labels" options={labelOptions} hint="The “Top attractions” rows show the attractions with the label each one chose. A label with its badge on shows on the card." />
           </EditorSectionCard>

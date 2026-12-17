@@ -11,6 +11,7 @@
   "destinations": ["meghalaya"],
   "themes": ["family", "views"],
   "thingsThemes": ["family", "views"],
+  "pages": ["tours", "things", "attractions"],
   "showOn": "both",
   "card": {
     "image": "/media/tours/Laitlum-Canyons-3-kaga.jpg",
@@ -40,6 +41,10 @@
     {
       "src": "/media/tours/Laitlum-Canyons-4-kaga.jpg",
       "alt": "Shillong One Day Tour - Outskirts"
+    },
+    {
+      "src": "/media/tours/Laitlum-Canyons-3-kaga.jpg",
+      "alt": ""
     }
   ],
   "main": [
@@ -202,7 +207,8 @@
             "At the conclusion of your Shillong One Day Tour, our representative will drop you off at the location of your choice in Shillong.",
             "Our team will do everything in our power to make your tour amazing and unforgettable."
           ],
-          "notes": []
+          "notes": [],
+          "attractions": ["laitlum-canyons", "mawphlang-sacred-forest"]
         }
       ]
     },

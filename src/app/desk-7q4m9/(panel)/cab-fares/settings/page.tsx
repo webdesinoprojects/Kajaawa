@@ -1,3 +1,4 @@
+import { destinationChoices } from "@/features/destinations/server/where-it-shows";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton";
@@ -27,7 +28,7 @@ async function View() {
       <div className="mx-auto max-w-6xl">
         <FareHeading current="settings" />
       </div>
-      <BookingSettingsEditor initial={record} canEdit={hasPermission(user, "cab_fares:edit")} />
+      <BookingSettingsEditor initial={record} canEdit={hasPermission(user, "cab_fares:edit")} destinations={await destinationChoices()} />
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <HistoryPanel user={user} type="content_setting" id={record.id} />
       </div>

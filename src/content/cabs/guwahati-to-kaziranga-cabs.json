@@ -925,5 +925,8 @@
         }
       ]
     }
+  ],
+  "cabTypes": [
+    "outstation"
   ]
 }

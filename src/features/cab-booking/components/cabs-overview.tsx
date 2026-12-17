@@ -1,8 +1,9 @@
 /**
  * The /cars/ page's booking sections, under the booking box: popular outstation
  * routes, sightseeing taxi packages, airport transfers and hourly rentals.
- * `places`: only what starts or ends at one of these (a destination's Cabs page);
- * a section with nothing left is left out. Without it, everything.
+ * `destination`: only the rows that tick it (a destination's Cabs page, 17 Dec 2026; before, the
+ * ones starting or ending at its places); a section with nothing left is left out. Without it,
+ * everything.
  */
 import Link from "next/link";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
@@ -12,7 +13,7 @@ import {
 } from "@/features/cab-booking/server/fare-engine";
 import { formatInr } from "@/features/experiences/format";
 import { ArrowUpRightIcon } from "@/ui/icons";
-import { cabsForPlaces } from "../cab-places";
+import { cabsForDestination } from "../cab-places";
 import { Rail } from "@/ui/rail";
 import { PackageCard } from "./package-card";
 import {
@@ -22,18 +23,24 @@ import {
   routeSearchHref,
 } from "../search";
 
+/** The four section titles; a destination's Cabs page can type its own (16 Dec 2026). */
+const STANDARD_TITLES = { outstation: "Popular outstation routes", packages: "Sightseeing taxi packages", transfers: "Airport transfers", hourly: "Hourly rentals" };
+
 export async function CabsOverview({
   afterPackages,
-  places,
+  destination,
+  titles = STANDARD_TITLES,
 }: {
   /** Shown between the sightseeing packages and the airport / hourly sections. */
   afterPackages?: React.ReactNode;
-  places?: readonly string[];
+  /** The destination's address. */
+  destination?: string;
+  titles?: typeof STANDARD_TITLES;
 } = {}) {
   const catalog = (await getCabFares()).catalog;
   const { hourly } = catalog;
-  const { routes, transfers, packages, hourlyCities } = places?.length
-    ? cabsForPlaces(catalog, places)
+  const { routes, transfers, packages, hourlyCities } = destination
+    ? cabsForDestination(catalog, destination)
     : { ...catalog, hourlyCities: catalog.settings.hourlyCities };
   const minFare = (fares: { fare: number }[]) =>
     Math.min(...fares.map((f) => f.fare));
@@ -49,7 +56,7 @@ export async function CabsOverview({
           id="routes-title"
           className="font-display text-title font-bold tracking-[-0.03em]"
         >
-          Popular outstation routes
+          {titles.outstation}
         </h2>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {routes.map((r) => (
@@ -93,7 +100,7 @@ export async function CabsOverview({
             label="Sightseeing taxi packages"
             heading={{
               id: "pk-title",
-              title: "Sightseeing taxi packages",
+              title: titles.packages,
               action: (
                 <Link
                   href={PACKAGES_PATH}
@@ -123,7 +130,7 @@ export async function CabsOverview({
         {transfers.length ? (
         <div className="flex flex-col gap-6">
           <h2 className="font-display text-title font-bold tracking-[-0.03em]">
-            Airport transfers
+            {titles.transfers}
           </h2>
           <ul className="flex flex-col border-b border-ink/12">
             {transfers.map((t) => (
@@ -161,7 +168,7 @@ export async function CabsOverview({
         {hourlyCities.length ? (
         <div className="flex flex-col gap-6">
           <h2 className="font-display text-title font-bold tracking-[-0.03em]">
-            Hourly rentals
+            {titles.hourly}
           </h2>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[...hourly]

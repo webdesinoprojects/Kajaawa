@@ -9,16 +9,18 @@
  *    panel) and quick theme chips that toggle the same filters.
  *  - Within a group, picks widen the results (OR); across groups they narrow (AND).
  *    Tours matching more picked themes come first, then the hub's own `rank`.
- *  - Everything updates in place (no URL change). 20 at a time (client request, 15 Dec
- *    2026; was 8). With no theme picked (or only lengths), "Show more" adds 20 more. With
- *    themes picked and more than 20 results, "See all N family tours →" links to each
- *    picked theme's own page instead, carrying the picked lengths (?length=…); 20 or fewer
- *    show no button (15 Dec 2026).
+ *  - Everything updates in place (no URL change). 20 cards at a time (19 tours + the
+ *    interlude card; if the last row would be incomplete while more tours remain, the
+ *    1–2 trailing cards wait behind "Show more" so every visible row stays full). With
+ *    no theme picked (or only lengths), "Show more" adds the next batch. With themes
+ *    picked and more results remaining, "See all N family tours →" links to each picked
+ *    theme's own page instead, carrying the picked lengths (?length=…); when all
+ *    matching tours fit on the page, no button shows (15 Dec 2026).
  *  - Changes morph the cards into place with the View Transitions API where
  *    available; elsewhere, or with reduced motion, they just update.
  */
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { Destination, DestinationListing } from "@/content/destinations/schema";
 import { ArrowRightIcon, CheckIcon, CrossIcon } from "@/ui/icons";
@@ -30,6 +32,22 @@ import { DURATION_LABEL, durationOf, lengthParam, phraseOf } from "../tour-lengt
 const PAGE = 20;
 /** The content card sits after this many results ("content in between"). */
 const INTERLUDE_AFTER = 5;
+
+const GRID_QUERIES = ["(min-width: 85rem)", "(min-width: 48rem)", "(min-width: 40rem)"] as const;
+
+function getGridColumns() {
+  if (typeof window === "undefined") return 4;
+  if (window.matchMedia(GRID_QUERIES[0]).matches) return 4;
+  if (window.matchMedia(GRID_QUERIES[1]).matches) return 3;
+  if (window.matchMedia(GRID_QUERIES[2]).matches) return 2;
+  return 1;
+}
+
+function subscribeGridColumns(cb: () => void) {
+  const lists = GRID_QUERIES.map((q) => window.matchMedia(q));
+  lists.forEach((m) => m.addEventListener("change", cb));
+  return () => lists.forEach((m) => m.removeEventListener("change", cb));
+}
 
 type Props = Pick<Destination, "name" | "slug" | "categories" | "listings" | "interlude">;
 
@@ -100,8 +118,15 @@ export function HubBrowser({ name, slug, categories, listings, interlude }: Prop
   const quick = themeOptions.map((o) => ({ id: o.id, label: o.label, on: filters.themes.includes(o.id) }));
   const chips = [...quick.filter((c) => c.on).sort((a, b) => filters.themes.indexOf(a.id) - filters.themes.indexOf(b.id)), ...quick.filter((c) => !c.on)];
 
+  const cols = useSyncExternalStore(subscribeGridColumns, getGridColumns, () => 4);
   const active = filterCount(filters);
-  const shown = results.slice(0, limit);
+  const hasInterlude = Boolean(interlude) && results.length > INTERLUDE_AFTER;
+  const totalCards = results.length + (hasInterlude ? 1 : 0);
+  const targetCards = Math.min(limit, totalCards);
+  // Hold back 1–2 trailing cards behind "Show more" whenever they would leave an incomplete last row.
+  const visibleCards = targetCards < totalCards ? Math.floor(targetCards / cols) * cols : totalCards;
+  const tourLimit = Math.max(0, visibleCards - (hasInterlude ? 1 : 0));
+  const shown = results.slice(0, tourLimit);
   const remaining = results.length - shown.length;
   // With themes picked, the rest is on each theme's own page: one link per picked theme
   // (in the order picked), counting its tours with the picked lengths. None that would show 0.

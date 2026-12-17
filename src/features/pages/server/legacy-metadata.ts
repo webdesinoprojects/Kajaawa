@@ -11,7 +11,7 @@ export function legacyMetadata(page: LegacyPage): Promise<Metadata> {
 
 /** A page from the database: its canonical address is always its own. */
 export function pageMetadata(page: Page): Promise<Metadata> {
-  return metadata({ ...page.seo, canonical: page.path }, page.hero ?? null);
+  return metadata({ ...page.seo, canonical: page.path }, page.seo.image ?? page.hero ?? null);
 }
 
 /** `hero`: the page's top photo, also its share photo (with its description). */

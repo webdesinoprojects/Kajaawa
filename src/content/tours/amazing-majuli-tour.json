@@ -142,11 +142,15 @@
           "stays": [
             {
               "place": "Jorhat",
-              "names": "Hotel Dilip/ Similar"
+              "names": "Hotel Dilip/ Similar",
+              "hotels": ["hotel-dilip"],
+              "similar": true
             },
             {
               "place": "Majuli ",
-              "names": "Ygdrasill Bamboo Cottage, River Wind Cottage, Similar"
+              "names": "Ygdrasill Bamboo Cottage, River Wind Cottage, Similar",
+              "hotels": ["ygdrasill-bamboo-cottage", "river-wind-cottage"],
+              "similar": true
             }
           ]
         },
@@ -155,11 +159,15 @@
           "stays": [
             {
               "place": "Jorhat",
-              "names": "Hotel Wings The Pride/ Similar"
+              "names": "Hotel Wings The Pride/ Similar",
+              "hotels": ["hotel-wings-the-pride"],
+              "similar": true
             },
             {
               "place": "Majuli ",
-              "names": "Enchanting Majuli Resort/ Similar"
+              "names": "Enchanting Majuli Resort/ Similar",
+              "hotels": ["enchanting-majuli-resort"],
+              "similar": true
             }
           ]
         },
@@ -168,11 +176,15 @@
           "stays": [
             {
               "place": "Jorhat",
-              "names": "Hotel Jironi/ Similar"
+              "names": "Hotel Jironi/ Similar",
+              "hotels": ["hotel-jironi"],
+              "similar": true
             },
             {
               "place": "Majuli ",
-              "names": "Majuli Prashanti Eco Tourism Resort/ Similar"
+              "names": "Majuli Prashanti Eco Tourism Resort/ Similar",
+              "hotels": ["majuli-prashanti-eco-tourism-resort"],
+              "similar": true
             }
           ]
         }

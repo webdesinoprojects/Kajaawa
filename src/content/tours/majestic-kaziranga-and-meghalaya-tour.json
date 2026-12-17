@@ -190,7 +190,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls"]
         },
         {
           "title": "Day 6 : Dawki and Mawlynnong Tour",
@@ -204,7 +205,8 @@
           "notes": [
             "Breakfast",
             "Overnight camping in Shnongpdeng"
-          ]
+          ],
+          "attractions": ["umngot-river"]
         },
         {
           "title": "Day 7 : Departure",
@@ -229,23 +231,33 @@
           "stays": [
             {
               "place": "Kaziranga",
-              "names": "Kaziranga Eco Camp/ Kaziranga Guest House/ Similar"
+              "names": "Kaziranga Eco Camp/ Kaziranga Guest House/ Similar",
+              "hotels": ["kaziranga-eco-camp", "kaziranga-guest-house"],
+              "similar": true
             },
             {
               "place": "Guwahati",
-              "names": "Hotel Rashmi/ N.K. Hotel/ Similar"
+              "names": "Hotel Rashmi/ N.K. Hotel/ Similar",
+              "hotels": ["hotel-rashmi", "n-k-hotel"],
+              "similar": true
             },
             {
               "place": "Shillong",
-              "names": "Hotel Blue pine/ Nalgre Guest House/ Similar"
+              "names": "Hotel Blue pine/ Nalgre Guest House/ Similar",
+              "hotels": ["hotel-blue-pine", "nalgre-guest-house"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Amazing Resort/ Cordial Lodge/ Similar"
+              "names": "Amazing Resort/ Cordial Lodge/ Similar",
+              "hotels": ["amazing-resort", "cordial-lodge"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Camping/ Similar"
+              "names": "Kajaawa Camping/ Similar",
+              "hotels": ["kajaawa-camping"],
+              "similar": true
             }
           ]
         },
@@ -254,23 +266,33 @@
           "stays": [
             {
               "place": "Kaziranga",
-              "names": "Dhanshree Resort/ IORA The Retreat/ Similar"
+              "names": "Dhanshree Resort/ IORA The Retreat/ Similar",
+              "hotels": ["dhanshree-resort", "iora-the-retreat"],
+              "similar": true
             },
             {
               "place": "Guwahati",
-              "names": "Pemaling Lords Eco Inn Guwahati/ Hotel Aashiyana/ Similar"
+              "names": "Pemaling Lords Eco Inn Guwahati/ Hotel Aashiyana/ Similar",
+              "hotels": ["pemaling-lords-eco-inn-guwahati", "hotel-aashiyana"],
+              "similar": true
             },
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills/ Orange Homestay/ Similar"
+              "names": "Hotel Holiday Hills/ Orange Homestay/ Similar",
+              "hotels": ["hotel-holiday-hills", "orange-homestay"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Hotel Labana/ Aisha Guest house/ Similar"
+              "names": "Hotel Labana/ Aisha Guest house/ Similar",
+              "hotels": ["hotel-labana", "aisha-guesthouse"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Private/ Similar"
+              "names": "Kajaawa Private/ Similar",
+              "hotels": ["kajaawa-private-camping"],
+              "similar": true
             }
           ]
         },
@@ -279,19 +301,27 @@
           "stays": [
             {
               "place": "Guwahati",
-              "names": "Hotel Vivanta/ Hotel Shoolin Grand/ Similar"
+              "names": "Hotel Vivanta/ Hotel Shoolin Grand/ Similar",
+              "hotels": ["hotel-vivanta", "hotel-shoolin-grand"],
+              "similar": true
             },
             {
               "place": "Shillong",
-              "names": "Hotel Polo Tower/ M-Crown Hotel/ Similar"
+              "names": "Hotel Polo Tower/ M-Crown Hotel/ Similar",
+              "hotels": ["hotel-polo-tower", "m-crown-hotel"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Polo Orchid Resort/ Jiva Resort/ Similar"
+              "names": "Polo Orchid Resort/ Jiva Resort/ Similar",
+              "hotels": ["polo-orchid-resort", "jiva-resort"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Private Camping/ Similar"
+              "names": "Kajaawa Private Camping/ Similar",
+              "hotels": ["kajaawa-private-camping"],
+              "similar": true
             }
           ]
         }

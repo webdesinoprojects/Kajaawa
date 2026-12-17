@@ -23,7 +23,12 @@
       "Shillong",
       "Guwahati"
     ],
-    "dropNote": "If your exact drop address is more than 5 km from the selected city, extra charges will apply. Our team will tell you the amount before the trip."
+    "dropNote": "If your exact drop address is more than 5 km from the selected city, extra charges will apply. Our team will tell you the amount before the trip.",
+    "hourlyDestinations": {
+      "Shillong": [
+        "meghalaya"
+      ]
+    }
   },
   "vehicles": [
     {
@@ -143,6 +148,9 @@
           "oneWay": 8500,
           "round": 14400
         }
+      ],
+      "destinations": [
+        "meghalaya"
       ]
     },
     {
@@ -183,7 +191,10 @@
           "round": 14400
         }
       ],
-      "page": "shillong-to-guwahati-cabs"
+      "page": "shillong-to-guwahati-cabs",
+      "destinations": [
+        "meghalaya"
+      ]
     },
     {
       "id": "shillong-to-cherrapunji",
@@ -223,7 +234,10 @@
           "round": 11000
         }
       ],
-      "page": "shillong-to-cherrapunji-cabs"
+      "page": "shillong-to-cherrapunji-cabs",
+      "destinations": [
+        "meghalaya"
+      ]
     },
     {
       "id": "shillong-to-dawki",
@@ -263,7 +277,10 @@
           "round": 12800
         }
       ],
-      "page": "shillong-to-dawki-cabs"
+      "page": "shillong-to-dawki-cabs",
+      "destinations": [
+        "meghalaya"
+      ]
     },
     {
       "id": "guwahati-to-cherrapunji",
@@ -303,7 +320,10 @@
           "round": 18700
         }
       ],
-      "page": "guwahati-to-cherrapunji-cabs"
+      "page": "guwahati-to-cherrapunji-cabs",
+      "destinations": [
+        "meghalaya"
+      ]
     },
     {
       "id": "guwahati-to-kaziranga",
@@ -378,7 +398,10 @@
           "round": 25500
         }
       ],
-      "page": "kaziranga-to-shillong-cabs"
+      "page": "kaziranga-to-shillong-cabs",
+      "destinations": [
+        "meghalaya"
+      ]
     },
     {
       "id": "shillong-to-kaziranga",
@@ -413,7 +436,10 @@
           "round": 25500
         }
       ],
-      "page": "shillong-to-kaziranga-cabs"
+      "page": "shillong-to-kaziranga-cabs",
+      "destinations": [
+        "meghalaya"
+      ]
     },
     {
       "id": "jorhat-to-kaziranga",
@@ -489,6 +515,9 @@
           "pickup": 8700,
           "drop": 8300
         }
+      ],
+      "destinations": [
+        "meghalaya"
       ]
     },
     {
@@ -567,6 +596,9 @@
           "pickup": 15100,
           "drop": 14300
         }
+      ],
+      "destinations": [
+        "meghalaya"
       ]
     },
     {
@@ -606,6 +638,9 @@
           "pickup": 16800,
           "drop": 16000
         }
+      ],
+      "destinations": [
+        "meghalaya"
       ]
     },
     {
@@ -684,6 +719,9 @@
           "pickup": 4100,
           "drop": 3900
         }
+      ],
+      "destinations": [
+        "meghalaya"
       ]
     },
     {
@@ -723,6 +761,9 @@
           "pickup": 8700,
           "drop": 8300
         }
+      ],
+      "destinations": [
+        "meghalaya"
       ]
     }
   ],
@@ -994,6 +1035,9 @@
           "vehicle": "tempo-traveller",
           "price": 6500
         }
+      ],
+      "destinations": [
+        "meghalaya"
       ]
     },
     {
@@ -1056,6 +1100,9 @@
           "vehicle": "tempo-traveller",
           "price": 8300
         }
+      ],
+      "destinations": [
+        "meghalaya"
       ]
     },
     {
@@ -1119,6 +1166,9 @@
           "vehicle": "tempo-traveller",
           "price": 9900
         }
+      ],
+      "destinations": [
+        "meghalaya"
       ]
     },
     {
@@ -1192,6 +1242,9 @@
           "vehicle": "tempo-traveller",
           "price": 24700
         }
+      ],
+      "destinations": [
+        "meghalaya"
       ]
     },
     {
@@ -1275,6 +1328,9 @@
           "vehicle": "tempo-traveller",
           "price": 41600
         }
+      ],
+      "destinations": [
+        "meghalaya"
       ]
     },
     {

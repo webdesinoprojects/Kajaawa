@@ -1,5 +1,4 @@
 import { taxiPageBox } from "@/content/cab-booking/taxi-pages";
-import { BlurImage as Image } from "@/ui/blur-image";
 import { FIXED_PAGE_CATEGORIES } from "@/content/pages/categories";
 import type { Page, PageBlock } from "@/content/pages/schema";
 import { resolveSitePath } from "@/content/routes";
@@ -7,18 +6,34 @@ import { shortDuration } from "@/content/tours/slugs";
 import { PostBody } from "@/features/blog/components/post-body";
 import { getContact } from "@/features/settings/server/settings.service";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
-import { RippleTile, TourCard } from "@/features/tours/components/tour-card";
+import { TourCard } from "@/features/tours/components/tour-card";
 import { liveTourCardsBySlug, type TourListCard } from "@/features/tours/server/tours.service";
-import { ArrowRightIcon, CheckIcon, ClockIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
 import { Rail } from "@/ui/rail";
-import { BlockView, CardRail, CarCards, Heading, hiddenPagePaths, isHiddenLinkItem, PageHero, pageStructuredData, PROSE, WIDE } from "./legacy-page-view";
+import { BlockView, CardRail, CarCards, Heading, hiddenPagePaths, isHiddenLinkItem, PackageCardItem, PageBlocks, PageHero, pageStructuredData, PROSE, Table, WIDE } from "./legacy-page-view";
+import { ReadMore } from "@/features/experiences/components/read-more";
+import { Inline } from "@/features/tours/components/content-blocks";
+import { BlurImage as Image } from "@/ui/blur-image";
+import { PhotoCaption } from "@/ui/photo-text";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 /** A block as shown: a tour block carries its published tours' cards. */
 type ShownBlock =
   | Exclude<PageBlock, { type: "tours" }>
-  | { type: "tourCards"; title?: string; layout: "rail" | "package"; place?: string; cards: TourListCard[] };
+  | { type: "tourCards"; title?: string; layout: "rail" | "package"; place?: string; cards: TourListCard[] }
+  /** A place to visit: its heading, its text and its photo side by side (reworked pages). */
+  | { type: "place"; heading: Extract<PageBlock, { type: "heading" }>; paragraphs: Extract<PageBlock, { type: "p" }>[]; image: Extract<PageBlock, { type: "image" }> }
+  /** A paragraph made only of links, shown as tags (reworked pages). */
+  | { type: "chips"; links: { text: string; href: string }[] };
+
+/**
+ * The reworked look (17 Dec 2026): places with their photo beside the text, smaller photos,
+ * tables and package cards at the text's width, and link lists as tags. Tried on
+ * /meghalaya-tour-packages/ first, then given to every package list page and every guide
+ * (tourism, places to visit, things to do, and the Guwahati to Shillong route guide).
+ */
+const REWORKED_CATEGORIES: readonly Page["category"][] = ["package_list", "tourism", "places_to_visit", "things_to_do", "route_guide"];
+const isReworked = (page: Page) => REWORKED_CATEGORIES.includes(page.category);
 
 /**
  * An old-site page that lives in the database (MOVE_PLAN.md): the same look as the
@@ -31,7 +46,8 @@ type ShownBlock =
  */
 export async function PageView({ page }: { page: Page }) {
   const [live, hidden] = await Promise.all([liveTourCardsBySlug(), hiddenPagePaths()]);
-  const blocks = shownBlocks(page.blocks, live, hidden);
+  const reworked = isReworked(page);
+  const blocks = reworked ? reworkBlocks(shownBlocks(page.blocks, live, hidden)) : shownBlocks(page.blocks, live, hidden);
   const taxi = page.layout === "taxi";
   // Company and legal pages belong to no part of the menu, so nothing is highlighted.
   const section = taxi ? "/cars/" : FIXED_PAGE_CATEGORIES.includes(page.category) ? "" : "/tours/";
@@ -52,9 +68,10 @@ export async function PageView({ page }: { page: Page }) {
       <article className="wrap flex flex-col gap-6 py-10 md:py-12">
         {/* Company and legal pages are written in the Word-style editor; the others in blocks. */}
         {page.body ? <PostBody doc={page.body} /> : null}
-        {blocks.map((block, i) => (
-          <Block key={i} block={block} index={i} />
-        ))}
+        <PageBlocks
+          blocks={blocks}
+          render={(slice, offset) => slice.map((block, i) => <Block key={offset + i} block={block} index={offset + i} reworked={reworked} />)}
+        />
         {page.path === "/contact-us/" ? <ContactDetails /> : null}
       </article>
 
@@ -121,13 +138,93 @@ function shownBlocks(blocks: PageBlock[], live: Map<string, TourListCard>, hidde
   });
 }
 
-function Block({ block, index }: { block: ShownBlock; index: number }) {
+/**
+ * The reworked look's groups: a heading with its paragraphs and photo (the photo before or
+ * after the text) becomes one place row; a paragraph that is only links becomes a row of tags.
+ */
+function reworkBlocks(blocks: ShownBlock[]): ShownBlock[] {
+  const out: ShownBlock[] = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i]!;
+    if (b.type === "heading" && blocks[i + 1]?.type === "image") {
+      // Heading, photo, then the text (most guide pages): the same row, the text after the photo.
+      const image = blocks[i + 1] as Extract<PageBlock, { type: "image" }>;
+      let j = i + 2;
+      while (blocks[j]?.type === "p" && !linkOnly(blocks[j] as Extract<PageBlock, { type: "p" }>)) j++;
+      if (j > i + 2) {
+        out.push({ type: "place", heading: b, paragraphs: blocks.slice(i + 2, j) as Extract<PageBlock, { type: "p" }>[], image });
+        i = j - 1;
+        continue;
+      }
+    }
+    if (b.type === "heading") {
+      let j = i + 1;
+      while (blocks[j]?.type === "p" && !linkOnly(blocks[j] as Extract<PageBlock, { type: "p" }>)) j++;
+      const image = blocks[j];
+      if (j > i + 1 && image?.type === "image") {
+        out.push({ type: "place", heading: b, paragraphs: blocks.slice(i + 1, j) as Extract<PageBlock, { type: "p" }>[], image });
+        i = j;
+        continue;
+      }
+    }
+    if (b.type === "p") {
+      const links = linkOnly(b);
+      if (links) {
+        out.push({ type: "chips", links });
+        continue;
+      }
+    }
+    out.push(b);
+  }
+  return out;
+}
+
+/** The links of a paragraph made only of links (2 or more, nothing but spaces between), else null. */
+function linkOnly(p: Extract<PageBlock, { type: "p" }>): { text: string; href: string }[] | null {
+  const links = p.content.filter((r): r is typeof r & { href: string } => Boolean(r.href)).map((r) => ({ text: r.text.trim(), href: r.href }));
+  const onlyLinks = p.content.every((r) => r.href || !r.text.trim());
+  return onlyLinks && links.length >= 2 ? links : null;
+}
+
+function Block({ block, index, reworked = false }: { block: ShownBlock; index: number; reworked?: boolean }) {
   switch (block.type) {
+    case "place":
+      return <PlaceRow place={block} />;
+    case "chips":
+      return (
+        <ul className={`${PROSE} flex flex-wrap gap-2`}>
+          {block.links.map((l) => (
+            <li key={`${l.href}|${l.text}`}>
+              <a
+                href={resolveSitePath(l.href)}
+                className="inline-block rounded-full border border-ink/15 bg-white px-3.5 py-1.5 text-[0.92rem] text-ink transition-colors hover:border-river hover:text-river"
+              >
+                {l.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      );
+    case "table":
+      if (reworked) return <Table caption={block.caption} head={block.head} rows={block.rows} width={PROSE} />;
+      return <BlockView block={block} index={index} />;
+    case "image":
+      if (reworked) {
+        return (
+          <figure className="mx-auto flex w-full max-w-[34rem] flex-col gap-2">
+            <div className="relative aspect-[3/2] overflow-clip rounded-xl bg-river">
+              <Image src={block.src} alt={block.alt} fill sizes="(min-width: 560px) 544px, 100vw" className="object-cover" />
+            </div>
+            <PhotoCaption src={block.src} caption={block.caption} className="text-[0.85rem] text-moss" />
+          </figure>
+        );
+      }
+      return <BlockView block={block} index={index} />;
     case "tourCards":
       return block.layout === "package" ? (
         <>
           {block.title ? <Heading level={2} text={block.title} /> : null}
-          <PackageCards cards={block.cards} place={block.place} />
+          <PackageCards cards={block.cards} place={block.place} width={reworked ? PROSE : WIDE} />
         </>
       ) : (
         <TourRail cards={block.cards} title={block.title} id={`cards-${index}`} />
@@ -180,64 +277,55 @@ function TourRail({ cards, title, id }: { cards: TourListCard[]; title?: string;
   );
 }
 
-/** The big cards of a package list: photo, title, duration, place, route, short description, includes, price. */
-function PackageCards({ cards, place }: { cards: TourListCard[]; place?: string }) {
+/** Compact cards of a package list: photo, title, duration, place, route, clamped description, includes, price. */
+/** `width`: WIDE, or the text's width on the reworked pages so the cards line up with the paragraphs (17 Dec 2026). */
+function PackageCards({ cards, place, width = WIDE }: { cards: TourListCard[]; place?: string; width?: string }) {
   return (
-    <ul className={`${WIDE} grid gap-5 py-2`}>
+    <ul className={`${width} grid gap-4 py-2`}>
       {cards.map((card) => (
-        <li key={card.slug} className="group relative grid overflow-clip rounded-xl border border-ink/10 bg-cloud sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <div className="relative aspect-[4/3] bg-river sm:aspect-auto sm:min-h-full">
-            {card.image ? (
-              <Image src={card.image} alt="" fill sizes="(min-width: 640px) 420px, 100vw" className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.02]" />
-            ) : (
-              <RippleTile />
-            )}
-          </div>
-          <div className="flex flex-col gap-3 p-5 md:p-6">
-            <h3 className="font-display text-[1.3rem] leading-snug font-semibold tracking-[-0.01em]">
-              <a href={resolveSitePath(card.href)} className="after:absolute after:inset-0">
-                {card.title}
-              </a>
-            </h3>
-            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.9rem] text-moss">
-              {card.duration ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <ClockIcon />
-                  {shortDuration(card.duration)}
-                </span>
-              ) : null}
-              {place ? <span>{place}</span> : null}
-            </p>
-            {card.route ? <p className="text-[0.92rem] font-medium">{card.route}</p> : null}
-            {card.summary ? <p className="line-clamp-4 text-[0.95rem] leading-relaxed text-moss">{card.summary}</p> : null}
-            {card.includes.length ? (
-              <ul className="flex flex-wrap gap-2">
-                {card.includes.map((word) => (
-                  <li key={word} className="inline-flex items-center gap-1.5 rounded-full bg-fog px-3 py-1 text-[0.82rem]">
-                    <CheckIcon className="text-mandarin" />
-                    {word}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <div className="mt-auto flex items-end justify-between gap-4 pt-2">
-              {card.price ? (
-                <p className="flex flex-col">
-                  <span className="text-[0.78rem] text-moss">{card.price.label}</span>
-                  <span className="font-mono text-[1.25rem] font-semibold tabular-nums">₹{card.price.amount}</span>
-                  {card.price.unit ? <span className="text-[0.75rem] text-moss">{card.price.unit}</span> : null}
-                </p>
-              ) : (
-                <p className="font-display text-[1.15rem] font-semibold">Price on request</p>
-              )}
-              <span className="relative z-10 inline-flex shrink-0 items-center gap-2 rounded-xl bg-ink px-4 py-2.5 font-display text-[0.92rem] font-semibold text-fog">
-                View Details
-                <ArrowRightIcon />
-              </span>
-            </div>
-          </div>
-        </li>
+        <PackageCardItem
+          key={card.slug}
+          title={card.title}
+          href={resolveSitePath(card.href)}
+          image={card.image}
+          duration={card.duration ? shortDuration(card.duration) : null}
+          place={place}
+          route={card.route}
+          summary={card.summary}
+          tags={card.includes}
+          price={card.price ?? null}
+          priceFallback="Price on request"
+          cta="View Details"
+        />
       ))}
     </ul>
+  );
+}
+
+/**
+ * A place to visit (reworked pages, 17 Dec 2026), like the old site: its name and text on the
+ * left, folded after a few lines, and a small photo on the right; on phones the photo is on top.
+ */
+function PlaceRow({ place }: { place: Extract<ShownBlock, { type: "place" }> }) {
+  const H = place.heading.level <= 2 ? "h2" : place.heading.level === 3 ? "h3" : "h4";
+  return (
+    <section className={`${PROSE} mt-4 flex flex-col-reverse gap-4 border-t border-ink/10 pt-6 sm:flex-row sm:items-start sm:gap-6`}>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <H className="font-display text-[1.35rem] leading-tight font-semibold tracking-[-0.01em] text-river">{place.heading.text}</H>
+        <ReadMore lines={5} className="flex flex-col gap-3">
+          {place.paragraphs.map((p, i) => (
+            <p key={i} className="text-[1.0625rem] leading-relaxed text-moss">
+              <Inline runs={p.content} />
+            </p>
+          ))}
+        </ReadMore>
+      </div>
+      <figure className="w-full shrink-0 sm:w-56">
+        <div className="relative aspect-[29/19] overflow-clip rounded-xl bg-river">
+          <Image src={place.image.src} alt={place.image.alt} fill sizes="(min-width: 640px) 224px, 100vw" className="object-cover" />
+        </div>
+        <PhotoCaption src={place.image.src} caption={place.image.caption} className="mt-1.5 text-[0.82rem] text-moss" />
+      </figure>
+    </section>
   );
 }

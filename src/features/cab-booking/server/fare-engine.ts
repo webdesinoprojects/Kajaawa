@@ -174,13 +174,6 @@ export function makeCabFares(catalog: CabCatalog, taken: TakenCabs = noneTaken) 
     return fare ? { fare, what: `cheapest cab, airport ${pickup ? "pickup" : "drop"}, ${pre.from} → ${pre.to}` } : null;
   }
 
-  /** The kind of cab a page is, from Cab fares: a route is outstation, an airport page airport, an hourly page hourly. Null when it can't tell. */
-  function cabTypeOf(slug: string): "outstation" | "airport" | "hourly" | null {
-    if (routeByPage(slug)) return "outstation";
-    const tab = catalog.pagePrefill[slug]?.tab;
-    return tab === "airport" || tab === "hourly" ? tab : tab === "outstation" ? "outstation" : null;
-  }
-
   /** The places a cab page's trip touches (its route, or its airport / hourly setting). */
   function pagePlaces(slug: string): string[] {
     const route = routeByPage(slug);
@@ -235,7 +228,6 @@ export function makeCabFares(catalog: CabCatalog, taken: TakenCabs = noneTaken) 
     packageOptions,
     cabPageBooking,
     cardFare,
-    cabTypeOf,
     pagePlaces,
     boxConfig,
   };

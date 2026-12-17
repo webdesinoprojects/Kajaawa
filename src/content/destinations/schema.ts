@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ListingPage } from "./listing-pages";
 import { POPULAR, RECOMMENDED, TOP_RATED } from "../labels/schema";
 import { HEADING_KEYS, type HeadingKey } from "./headings";
 import { attractionItemSchema } from "../attractions/schema";
@@ -47,6 +48,8 @@ export type DestinationListing = {
   labels: string[];
   /** Carries the label the destination chose for its "Top tours" section. */
   popular: boolean;
+  /** The destination pages it ticks ("Show on", 16 Dec 2026): Tours, Things to do, Attractions. */
+  pages: ListingPage[];
 };
 
 /**
@@ -151,8 +154,9 @@ const subPage = z.object({
   /** The line under the title; empty = the main page's tagline. */
   tagline: z.string().trim().max(300).optional(),
   /**
-   * Tours and Things to do pages (client request, 15 Dec 2026): its one background photo at
-   * the top, no film or slideshow; empty = the main page's first photo.
+   * Tours, Things to do and Cabs pages (client requests, 15 and 16 Dec 2026): its one
+   * background photo at the top, no film or slideshow. Empty = the Tours page shows the main
+   * page's first photo; the Things to do and Cabs pages show the main page's photos and film.
    */
   photo: image.optional(),
   /**
@@ -221,6 +225,29 @@ export type AttractionsSubPage = z.infer<typeof attractionsSubPage>;
 export const blankAttractionsPage = (): AttractionsSubPage => ({ ...blankSubPage(), rows: {} });
 
 /**
+ * The Cabs page's section titles that can be typed (client request, 16 Dec 2026); empty = the
+ * standard title (`cabRowTitles`). What these sections list stays automatic (Cab pages, Cab
+ * fares, Taxi packages).
+ */
+export const CAB_ROW_KEYS = ["book", "cabs", "outstation", "packages", "transfers", "hourly"] as const;
+const cabsSubPage = subPage.extend({
+  rows: z.object(Object.fromEntries(CAB_ROW_KEYS.map((k) => [k, pageHeading])) as Record<(typeof CAB_ROW_KEYS)[number], typeof pageHeading>).default({}),
+});
+export type CabsSubPage = z.infer<typeof cabsSubPage>;
+export const blankCabsPage = (): CabsSubPage => ({ ...blankSubPage(), rows: {} });
+
+/**
+ * Records saved before the Cabs page's cab order (16 Dec 2026) used the order of their stored
+ * cab list (`cabs`); they get it as their starting order, so their page looks the same.
+ */
+const withCabOrder = (value: unknown) => {
+  if (!value || typeof value !== "object" || "cabOrder" in value) return value;
+  const cabs = (value as { cabs?: unknown }).cabs;
+  const order = Array.isArray(cabs) ? cabs.map((c: { slug?: unknown }) => c?.slug).filter((s): s is string => typeof s === "string") : [];
+  return { ...value, cabOrder: order };
+};
+
+/**
  * Records saved before the must-visit section had its own photos used slideshow
  * photos 2 to 5 there; they get those as their starting list. Once saved, the
  * record keeps its own list (an empty one included).
@@ -264,7 +291,7 @@ const withToursThings = (value: unknown) => {
 export const THING_KEY = /^(tour|experience):[a-z0-9-]+$/;
 
 export const destinationSchema = z.preprocess(
-  (value) => withToursThings(withAttractionLabels(withStatementImages(value))),
+  (value) => withCabOrder(withToursThings(withAttractionLabels(withStatementImages(value)))),
   z
   .object({
     slug: z.string().regex(/^[a-z0-9-]+$/),
@@ -315,6 +342,12 @@ export const destinationSchema = z.preprocess(
     attractions: z.array(attraction).default([]),
     cabs: z.array(hubCab).default([]),
     /**
+     * The Cabs page's cab cards' order (16 Dec 2026), arranged on its Cabs page tab: cab page
+     * addresses. Cabs not in it yet show first, A–Z. The cards themselves fill in by places.
+     * `cabs` above keeps the older list for the live site's older code (TODO.md).
+     */
+    cabOrder: z.array(z.string().regex(/^[a-z0-9-]+$/)).default([]),
+    /**
      * The destination's places ("Shillong", "Shillong Airport (Umroi)", "Nongriat"…): a
      * setting, never shown on the website. Its cab cards and its Cabs page's routes,
      * transfers, packages and hourly rentals are the ones that start or end at one of
@@ -336,6 +369,8 @@ export const destinationSchema = z.preprocess(
      * the cover photo (never shown on the page) is dropped.
      */
     attractionsPage: attractionsSubPage.default(blankAttractionsPage),
+    /** The Cabs page's own title, intro, section titles, reviews title, FAQs, nearby, reasons, links and SEO (16 Dec 2026). */
+    cabsPage: cabsSubPage.default(blankCabsPage),
     /** The Tours page's own title, intro, reviews, info, FAQs, nearby, reasons, links and SEO. */
     toursPage: subPage.default(blankSubPage),
     /**
@@ -459,6 +494,11 @@ export type Destination = Omit<DestinationData, "attractions"> & {
   outings: DestinationListing[];
   /** "Top tours" / "Popular … tours": every tour and experience here carrying the label chosen for that row. */
   popular: DestinationListing[];
+  /**
+   * The tours and experiences that tick only the Attractions page (16 Dec 2026), newest
+   * first: on no list page, only in the Attractions page's rows (and Popular ones in "Top tours").
+   */
+  attractionsOnly: DestinationListing[];
   /** The Tours page's row under the photo: every tour and experience here with that row's own label. */
   toursPopular: DestinationListing[];
   /**

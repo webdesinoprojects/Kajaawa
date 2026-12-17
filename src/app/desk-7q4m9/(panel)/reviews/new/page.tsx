@@ -21,14 +21,14 @@ export default function NewReviewPage({ searchParams }: { searchParams: Promise<
   );
 }
 
-/** ?tour=<slug> or ?experience=<slug> (from "Add a review" in that editor) picks it already, if it exists. */
+/** ?tour=, ?experience=, ?cab= or ?taxi=<slug> (from "Add a review" in that editor) picks it already, if it exists. */
 async function NewReview({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requirePermission("reviews:edit");
   const options = await reviewFormOptions(user);
   const params = await searchParams;
-  const tour = typeof params.tour === "string" && options.tours.some((t) => t.value === params.tour) ? params.tour : null;
-  const experience = typeof params.experience === "string" && options.experiences.some((e) => e.value === params.experience) ? params.experience : null;
-  const start = tour ? { subject: "tour" as const, subjectSlug: tour } : experience ? { subject: "experience" as const, subjectSlug: experience } : undefined;
+  const lists = { tour: options.tours, experience: options.experiences, cab: options.cabs, taxi: options.taxis } as const;
+  const kind = (Object.keys(lists) as (keyof typeof lists)[]).find((k) => typeof params[k] === "string" && lists[k].some((c) => c.value === params[k]));
+  const start = kind ? { subject: kind, subjectSlug: params[kind] as string } : undefined;
   return (
     <div className="mx-auto max-w-3xl">
       <Link href={ADMIN_PATHS.reviews} className="inline-flex items-center gap-1.5 text-[0.9rem] text-moss hover:text-ink">

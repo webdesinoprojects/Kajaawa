@@ -133,13 +133,13 @@ function Form({ pick }: { pick: TourPick }) {
         <Field label="Start date" name="date" type="date" min={range.from} max={range.to} required wide error={errors.date} />
         <GuestFields idPrefix="tb" guests={guests} max={{ adults: pick.adultsMax, children: pick.childrenMax }} errors={errors} />
         <Field label="Your name" name="name" required autoComplete="name" error={errors.name} />
-        <Field label="Phone" name="phone" type="tel" placeholder="+91" required autoComplete="tel" error={errors.phone} />
+        <Field label="Phone" name="phone" type="tel" required autoComplete="tel" error={errors.phone} />
         <BookingEmail account={account} error={errors.email} />
         <p className="flex flex-col gap-1.5 sm:col-span-2">
-          <label htmlFor="tb-notes" className="text-[0.85rem] font-medium">
+          <label htmlFor="tb-notes" className="sr-only">
             Anything we should know?
           </label>
-          <textarea id="tb-notes" name="notes" rows={2} maxLength={1000} className={INPUT} />
+          <textarea id="tb-notes" name="notes" rows={2} maxLength={1000} placeholder="Anything we should know?" className={INPUT} />
         </p>
         <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1.5 rounded-xl border border-ink/10 p-4 text-[0.92rem] tabular-nums sm:col-span-2">
           <dt className="text-moss">
@@ -168,17 +168,17 @@ function Form({ pick }: { pick: TourPick }) {
   );
 }
 
-function Field({ label, name, required, wide, error, ...rest }: { label: string; name: string; required?: boolean; wide?: boolean; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+function Field({ label, name, required, wide, error, placeholder, ...rest }: { label: string; name: string; required?: boolean; wide?: boolean; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const inside = placeholder ?? `${label}${required ? " *" : ""}`;
   return (
     <p className={`flex flex-col gap-1.5 ${wide ? "sm:col-span-2" : ""}`}>
-      <label htmlFor={`tb-${name}`} className="text-[0.85rem] font-medium">
+      <label htmlFor={`tb-${name}`} className="sr-only">
         {label}
-        {required ? <span className="text-alert"> *</span> : null}
       </label>
       {rest.type === "date" ? (
-        <DatePicker id={`tb-${name}`} name={name} placeholder="Choose a date" min={rest.min as string | undefined} max={rest.max as string | undefined} variant="box" invalid={!!error} describedBy={error ? `tb-${name}-err` : undefined} />
+        <DatePicker id={`tb-${name}`} name={name} placeholder={inside} min={rest.min as string | undefined} max={rest.max as string | undefined} variant="box" invalid={!!error} describedBy={error ? `tb-${name}-err` : undefined} />
       ) : (
-        <input id={`tb-${name}`} name={name} aria-invalid={!!error || undefined} className={INPUT} {...rest} />
+        <input id={`tb-${name}`} name={name} placeholder={inside} aria-invalid={!!error || undefined} className={INPUT} {...rest} />
       )}
       {error ? <span id={`tb-${name}-err`} className="text-[0.82rem] text-alert">{error}</span> : null}
     </p>

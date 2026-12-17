@@ -26,7 +26,7 @@ async function ThemesView() {
       <div className="mx-auto max-w-6xl">
         <h1 className="font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Themes</h1>
         <p className="mt-2 mb-6 text-moss">
-          Three separate lists, for tours, experiences and attractions: the filter chips on destination pages. Adding a theme to one list leaves the others alone. Last saved{" "}
+          Four separate lists, for tours, experiences, attractions and cabs: the filter chips on destination pages. Adding a theme to one list leaves the others alone. Last saved{" "}
           {formatDateTime(record.updatedAt)}
           {record.updatedBy ? ` by ${record.updatedBy}` : " (the starting lists)"}
         </p>

@@ -137,7 +137,10 @@ const UI_CHROME = [
   ".wpcf7", ".query-form", ".enquiry-form", "#respond", ".comments-area", ".sharedaddy", ".post-navigation",
 ].join(",");
 
-function inlineOf(node, where) {
+/** A line break (`<br>`) inside a paragraph, kept only by paragraphsOf. */
+const BREAK = Symbol("br");
+
+function inlineOf(node, where, keepBreaks = false) {
   const runs = [];
   const walk = (n, bold, href) => {
     if (n.nodeType === 3) {
@@ -147,13 +150,25 @@ function inlineOf(node, where) {
     }
     if (n.nodeType !== 1) return;
     if (SKIP.has(n.tagName) || n.tagName.toLowerCase() === "svg" || isIcon(n)) return;
-    if (n.tagName === "BR") return runs.push({ text: " " });
+    if (n.tagName === "BR") return runs.push(keepBreaks ? BREAK : { text: " " });
     if (EMBEDS.has(n.tagName)) return report.droppedEmbeds.push({ where, src: (n.getAttribute("src") || "").slice(0, 120) });
     const nextBold = bold || n.tagName === "B" || n.tagName === "STRONG";
     const nextHref = n.tagName === "A" ? (sanitizeHref(n.getAttribute("href"), where) ?? undefined) : href;
     for (const c of n.childNodes) walk(c, nextBold, nextHref);
   };
   walk(node, false, undefined);
+  if (keepBreaks) return runs;
+  return tidyRuns(runs);
+}
+
+/**
+ * Emojis the client doesn't want on the pages (17 Dec 2026): number keycaps ("1️⃣ By Air") and
+ * pointing hands ("👉🏻 You can also…"), with their skin tones.
+ */
+const DROPPED_EMOJI = /[0-9#*]\uFE0F?\u20E3|[\u{1F446}-\u{1F449}\u261D][\u{1F3FB}-\u{1F3FF}]?\uFE0F?/gu;
+
+function tidyRuns(runs) {
+  runs = runs.map((r) => ({ ...r, text: r.text.replace(DROPPED_EMOJI, " ") }));
   const merged = [];
   for (const r of runs) {
     const last = merged.at(-1);
@@ -164,6 +179,20 @@ function inlineOf(node, where) {
   if (merged[0]) merged[0].text = merged[0].text.trimStart();
   if (merged.at(-1)) merged.at(-1).text = merged.at(-1).text.trimEnd();
   return merged.filter((r) => r.text.length > 0);
+}
+
+/**
+ * A paragraph's text, split where the old site broke lines with `<br>` (17 Dec 2026). The
+ * old pages wrote several paragraphs as one `<p>` with `<br><br>` between them; copying the
+ * breaks as spaces glued them into one wall of text.
+ */
+function paragraphsOf(node, where) {
+  const parts = [[]];
+  for (const r of inlineOf(node, where, true)) {
+    if (r === BREAK) parts.push([]);
+    else parts.at(-1).push(r);
+  }
+  return parts.map(tidyRuns).filter((runs) => runs.some((r) => r.text.trim()));
 }
 
 const LIST_MARKER = /^[➤•▪►✔✅⭐-]\s*/u;
@@ -378,8 +407,7 @@ async function blocksOf(nodes, where) {
       return;
     }
     if (tag === "P" || ((tag === "DIV" || tag === "SPAN" || tag === "STRONG" || tag === "B" || tag === "EM" || tag === "I" || tag === "BLOCKQUOTE") && !n.querySelector(BLOCK_SELECTOR))) {
-      const content = inlineOf(n, where);
-      if (content.length) out.push({ type: "p", content });
+      for (const content of paragraphsOf(n, where)) out.push({ type: "p", content });
       return;
     }
     await visitChildren(n);

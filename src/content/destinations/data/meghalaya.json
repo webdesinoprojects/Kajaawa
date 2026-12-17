@@ -601,7 +601,12 @@
         "bestTime": "October to April",
         "duration": "Half day to a full day",
         "fromShillong": "65 km · 2 hrs to the trailhead"
-      }
+      },
+      "pages": [
+        "tours",
+        "things",
+        "attractions"
+      ]
     },
     {
       "name": "Nohkalikai Falls",
@@ -642,7 +647,12 @@
         "bestTime": "June to October",
         "duration": "1 hour",
         "fromShillong": "55 km · 1 hr 30 min"
-      }
+      },
+      "pages": [
+        "tours",
+        "things",
+        "attractions"
+      ]
     },
     {
       "name": "Umngot River",
@@ -688,7 +698,12 @@
         "bestTime": "November to April",
         "duration": "2–3 hours",
         "fromShillong": "82 km · 2 hrs 15 min"
-      }
+      },
+      "pages": [
+        "tours",
+        "things",
+        "attractions"
+      ]
     },
     {
       "name": "Laitlum Canyons",
@@ -733,7 +748,12 @@
         "bestTime": "October to May",
         "duration": "1–2 hours",
         "fromShillong": "25 km · 1 hr"
-      }
+      },
+      "pages": [
+        "tours",
+        "things",
+        "attractions"
+      ]
     },
     {
       "name": "Umiam Lake",
@@ -775,7 +795,12 @@
         "bestTime": "All year",
         "duration": "1–2 hours",
         "fromShillong": "17 km · 30 min"
-      }
+      },
+      "pages": [
+        "tours",
+        "things",
+        "attractions"
+      ]
     },
     {
       "name": "Krang Suri Falls",
@@ -816,7 +841,12 @@
         "bestTime": "October to May",
         "duration": "1–2 hours",
         "fromShillong": "90 km · 2 hrs 30 min"
-      }
+      },
+      "pages": [
+        "tours",
+        "things",
+        "attractions"
+      ]
     },
     {
       "name": "Mawphlang Sacred Forest",
@@ -852,7 +882,12 @@
         "bestTime": "All year",
         "duration": "1–2 hours",
         "fromShillong": "25 km · 1 hr"
-      }
+      },
+      "pages": [
+        "tours",
+        "things",
+        "attractions"
+      ]
     },
     {
       "name": "Seven Sisters Falls",
@@ -894,7 +929,12 @@
         "bestTime": "June to September",
         "duration": "30–45 minutes",
         "fromShillong": "55 km · 1 hr 30 min"
-      }
+      },
+      "pages": [
+        "tours",
+        "things",
+        "attractions"
+      ]
     }
   ],
   "reviews": [

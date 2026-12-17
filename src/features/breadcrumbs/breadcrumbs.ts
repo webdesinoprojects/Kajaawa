@@ -64,13 +64,15 @@ export async function mainDestinationOf(item: { destinations: readonly string[];
 }
 
 /**
- * Above a tour or experience page: Home > Destinations > Delhi > Tours (or Things to Do,
- * when it is listed only there). With no published destination: Home > Tours.
+ * Above a tour or experience page: Home > Destinations > Delhi > its first ticked page, in
+ * this order: Tours, Things to Do, Places to Visit (user's decision, 16 Dec 2026). With no
+ * published destination: Home > Tours.
  */
-export async function listingTrail(item: { destinations: readonly string[]; mainDestination?: string; showOn: "tours" | "things" | "both" }): Promise<Crumb[]> {
+export async function listingTrail(item: { destinations: readonly string[]; mainDestination?: string; pages: readonly string[] }): Promise<Crumb[]> {
   const destination = await mainDestinationOf(item);
   if (!destination) return [HOME_CRUMB, { label: "Tours", href: "/tours/" }];
-  return destinationSectionTrail(destination, item.showOn === "things" ? "experiences" : "tours");
+  const section = item.pages.includes("tours") ? "tours" : item.pages.includes("things") ? "experiences" : item.pages.includes("attractions") ? "attractions" : "tours";
+  return destinationSectionTrail(destination, section);
 }
 
 /**

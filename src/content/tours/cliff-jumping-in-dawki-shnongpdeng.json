@@ -11,6 +11,7 @@
   "destinations": ["meghalaya"],
   "themes": ["adventure", "water"],
   "thingsThemes": ["adventure", "water"],
+  "pages": ["tours", "things", "attractions"],
   "showOn": "both",
   "card": {
     "image": "/media/home/dawki-river-3-kaga.jpg",
@@ -80,7 +81,8 @@
             "Then you will jump from the cliff and dive inside the Umngot River at Shnongpdeng Village.",
             "After the activity you can stroll around the area and later leave Shnongpdeng with a pleasant memory."
           ],
-          "notes": []
+          "notes": [],
+          "attractions": ["umngot-river"]
         }
       ]
     },

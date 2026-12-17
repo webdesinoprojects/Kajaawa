@@ -9,6 +9,7 @@
  * when tours can be booked online.
  */
 import { z } from "zod";
+import { listingPagesSchema, withListingPages } from "@/content/destinations/listing-pages";
 
 export const TOUR_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const tourSlug = z.string().min(1).max(120).regex(TOUR_SLUG_PATTERN, "Use lower-case letters, numbers and dashes only.");
@@ -49,15 +50,52 @@ export const CONTENT_BLOCK_TYPES = ["p", "list", "fact", "label", "heading", "ta
 const genericSection = z.object({ kind: z.literal("generic"), title: z.string().max(200), blocks: z.array(block) });
 export type GenericSection = z.infer<typeof genericSection>;
 
+/**
+ * The attractions one itinerary day visits, picked from Admin → Attractions (their slugs, in
+ * order; client decisions, 16 Dec 2026). The day shows them as links under "Attractions on
+ * this day"; a draft or deleted attraction is left out on the website. Shared with experiences.
+ */
+export const dayAttractionsSchema = z.array(z.string().regex(/^[a-z0-9-]+$/)).max(20, "At most 20 attractions on one day.").default([]);
+
 const itineraryDay = z.object({
   title: z.string().max(300).optional(),
   items: z.array(z.string().max(2000)),
   notes: z.array(z.string().max(2000)),
+  attractions: dayAttractionsSchema,
 });
 export type ItineraryDay = z.infer<typeof itineraryDay>;
 
-/** Where the package stays at one stop: { place: "Shillong", names: "Hotel Blue Pine / Similar" }. */
-const stay = z.object({ place: z.string().max(200), names: z.string().max(1000) });
+/**
+ * Every attraction a tour's or experience's days pick, once each, in day order: stored beside
+ * the days (`attractions`) so an attraction's page finds the tours and experiences that visit
+ * it with one database query. Rebuilt from the days on every check, so it never drifts; pure.
+ */
+export function withVisitedAttractions(raw: unknown, days: (raw: Record<string, unknown>) => unknown[]): unknown {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const picked = days(raw as Record<string, unknown>).flatMap((d) => {
+    const list = d && typeof d === "object" ? (d as { attractions?: unknown }).attractions : undefined;
+    return Array.isArray(list) ? list.filter((s): s is string => typeof s === "string") : [];
+  });
+  return { ...raw, attractions: [...new Set(picked)] };
+}
+
+const tourDays = (raw: Record<string, unknown>) => (Array.isArray(raw.itinerary) ? raw.itinerary : []);
+
+/**
+ * Where the package stays at one stop. Since 16 Dec 2026 it picks hotels from Admin → Hotels
+ * (`hotels`: their slugs, in order, with "or similar" when `similar`), so their photos show on
+ * the page: { place: "Shillong", hotels: ["hotel-blue-pine", "sky-view-guest-house"], similar: true }.
+ *
+ * `names` is the older typed line ("Hotel Blue Pine / Sky View Guest House / Similar"). It is
+ * what a stop shows until hotels are picked, and on every save of a stop with hotels it is
+ * rewritten from them, because the live site's older code reads only this line (TODO.md).
+ */
+const stay = z.object({
+  place: z.string().max(200),
+  names: z.string().max(1000).default(""),
+  hotels: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(10, "At most 10 hotels at one stop.").default([]),
+  similar: z.boolean().default(true),
+});
 export type TourStay = z.infer<typeof stay>;
 
 /**
@@ -165,8 +203,28 @@ export function upgradeTour(raw: unknown): unknown {
   };
 }
 
+/**
+ * A tour's cards show its page photos (`gallery`), the first one first (client decision,
+ * 16 Dec 2026); the tour editor has no card photo of its own any more. `card.image` is still
+ * stored, always the first page photo, because the live site's older code reads it (TODO.md:
+ * remove after deploy). With no page photos it keeps what it had.
+ */
+export function withCardPhoto(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const tour = raw as { gallery?: unknown; card?: unknown };
+  const first = Array.isArray(tour.gallery) ? (tour.gallery[0] as { src?: unknown } | undefined)?.src : undefined;
+  if (typeof first !== "string" || !first || !tour.card || typeof tour.card !== "object") return raw;
+  return { ...tour, card: { ...tour.card, image: first } };
+}
+
+/** A tour's card photos: its page photos, or (none yet) its older card photo. */
+export function cardPhotosOf(tour: { gallery: readonly { src: string; alt: string }[]; card: { image: string | null } }): { src: string; alt: string }[] {
+  if (tour.gallery.length) return tour.gallery.filter((p, i) => tour.gallery.findIndex((q) => q.src === p.src) === i).map(({ src, alt }) => ({ src, alt }));
+  return tour.card.image ? [{ src: tour.card.image, alt: "" }] : [];
+}
+
 export const tourSchema = z.preprocess(
-  upgradeTour,
+  (raw) => withVisitedAttractions(withCardPhoto(withListingPages(upgradeTour(raw), "tours")), tourDays),
   z
   .object({
     slug: tourSlug,
@@ -186,6 +244,8 @@ export const tourSchema = z.preprocess(
     overview: z.array(block).default([]),
     /** The day plan, shown inside every package. */
     itinerary: z.array(itineraryDay).default([]),
+    /** Every attraction the days pick, once each (`withVisitedAttractions`; never edited directly). */
+    attractions: z.array(z.string()).default([]),
     /** The packages ("Standard", "Deluxe"…). The first priced one is the "Starting from" price on the cards. */
     price: z.object({
       tiers: z.array(priceTier),
@@ -228,13 +288,19 @@ export const tourSchema = z.preprocess(
     themes: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(30).default([]),
     /**
      * Its themes on the Things to do page, ids from the experience list (Admin → Themes,
-     * 15 Dec 2026): used only while `showOn` includes that page. `themes` above are tour
+     * 15 Dec 2026): used only while `pages` includes that page. `themes` above are tour
      * themes, for the Tours page and its theme pages.
      */
     thingsThemes: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(30).default([]),
     /**
-     * Which page of each ticked destination lists it: its Tours page, its Things to do page,
-     * or both (user's decision, 14 Dec 2026). A new tour starts on the Tours page.
+     * Which pages of each ticked destination list it: any mix of its Tours, Things to do and
+     * Attractions pages, at least one (user's decisions, 16 Dec 2026; listing-pages.ts). A new
+     * tour starts on the Tours page. One saved earlier gets them from `showOn`.
+     */
+    pages: listingPagesSchema,
+    /**
+     * The older choice (Tours page, Things to do page or both), kept in step with `pages` for
+     * the live site's older code only; nothing here reads it (TODO.md: remove after deploy).
      */
     showOn: z.enum(["tours", "things", "both"]).default("tours"),
     /** The enquiry form on the page. */
@@ -244,7 +310,10 @@ export const tourSchema = z.preprocess(
      * price come from the tour itself, so the card always matches the page.
      */
     card: z.object({
-      /** Card photo; null shows a placeholder. */
+      /**
+       * The older card photo: since 16 Dec 2026 always the first page photo (`withCardPhoto`),
+       * kept for the live site's older code only. Cards read `cardPhotosOf`.
+       */
       image: z.string().max(500).nullable(),
       /** Short words under the title: "Breakfast", "Sightseeing"… */
       includes: z.array(z.string().min(1).max(60)).max(12),

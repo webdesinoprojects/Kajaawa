@@ -39,5 +39,10 @@
     "bestTime": "All year",
     "duration": "1–2 hours",
     "fromShillong": "17 km · 30 min"
-  }
+  },
+  "pages": [
+    "tours",
+    "things",
+    "attractions"
+  ]
 }

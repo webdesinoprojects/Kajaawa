@@ -916,5 +916,11 @@
         }
       ]
     }
+  ],
+  "destinations": [
+    "meghalaya"
+  ],
+  "cabTypes": [
+    "sightseeing"
   ]
 }

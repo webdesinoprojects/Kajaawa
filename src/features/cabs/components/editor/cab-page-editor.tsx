@@ -6,11 +6,13 @@
  * order of the live page, and "Settings" for the page address and search-engine metadata).
  */
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
-import { CAB_TYPES, cabTypeLabel } from "@/content/cabs/types";
 import { cabIndexSchema, cabPageSchema, type CabIndexPage } from "@/content/cabs/schema";
 import { cabPath } from "@/content/cabs/slugs";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
-import { LongText, NumberField, PhotoField, Select, Text, useEditor } from "@/features/admin-shell/components/form-kit";
+import { ReviewsNote, type ReviewsNoteInfo } from "@/features/reviews/components/reviews-note";
+import { LongText, NumberField, PhotoField, SearchChoices, Select, Text, useEditor } from "@/features/admin-shell/components/form-kit";
+import type { Theme } from "@/content/themes/schema";
+import { ThemePicker } from "@/features/settings/components/theme-picker";
 import { inputClass, labelClass } from "@/features/admin-shell/components/ui";
 import { unpublishWarning } from "@/features/pages/components/editor/unpublish-warning";
 import { issueFields } from "../../cab-pages-admin.schema";
@@ -60,30 +62,30 @@ const PAGE_SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "hero", title: "Top of the page", roots: ["title", "heroImage", "bookingBox"] },
   { tab: "page", id: "fares", title: "Fares and cab options", roots: [] },
   { tab: "page", id: "article", title: "Article", roots: ["blocks"] },
-  { tab: "page", id: "card", title: "Destination card", roots: ["cardFare", "cabType"] },
+  { tab: "page", id: "reviews", title: "Reviews", roots: [] },
+  { tab: "page", id: "card", title: "Destination card", roots: ["cardFare"] },
+  { tab: "settings", id: "where", title: "Where this cab shows", roots: ["destinations", "cabTypes"] },
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
-
-/** Where this cab shows: its trip's places (from Cab fares) and the destinations they match. */
-export type CabReach = { trip: string[]; destinations: { name: string; slug: string; draft: boolean }[] };
 
 /** The price the cab price list gives this page's cards, if any (fare-engine.ts cardFare). */
 export type CabCardPrice = { fare: number; what: string } | null;
 
 const NAMES: Record<string, string> = {
-  heroImage: "Hero photo", bookingBox: "Cabs search form", tab: "Opens on", dir: "Direction", from: "Pickup filled in", to: "Drop filled in", city: "City filled in", cardFare: "Starting price on cards", cabType: "Cab type", description: "Description", blocks: "Block", content: "Text", items: "Item", head: "Header row",
+  heroImage: "Hero photo", ogImage: "Share photo", bookingBox: "Cabs search form", tab: "Opens on", dir: "Direction", from: "Pickup filled in", to: "Drop filled in", city: "City filled in", cardFare: "Starting price on cards", destinations: "Destination", cabTypes: "Trip type", description: "Description", blocks: "Block", content: "Text", items: "Item", head: "Header row",
   rows: "Row", caption: "Caption", slugs: "Tour", columns: "Column", stops: "Stops", days: "Day", marker: "Marker",
   duration: "Duration", number: "Number", route: "Route", level: "Size",
 };
 
-const blankPage = (): CabPageForm => ({ slug: "", seo: { title: "", description: "" }, title: "", heroImage: null, blocks: [], bookingBox: null });
+const blankPage = (): CabPageForm => ({ slug: "", seo: { title: "", description: "", ogImage: null }, title: "", heroImage: null, blocks: [], destinations: [], cabTypes: [], bookingBox: null });
 
 function SeoSection() {
   return (
     <EditorSectionCard id="seo" title="Search engines" text="What Google and link previews show.">
       <Text path={["seo", "title"]} label="Page title" wide maxLength={70} hint="About 60 characters show in Google." />
       <LongText path={["seo", "description"]} label="Description" rows={3} maxLength={160} hint="About 160 characters at most." />
+      <PhotoField path={["seo", "ogImage"]} label="Share photo" nullable hint="Shown when the link is shared (WhatsApp, Facebook…). Empty uses the hero photo." />
     </EditorSectionCard>
   );
 }
@@ -103,21 +105,24 @@ export function CabPageEditor({
   canEdit,
   tours,
   cardPrice,
-  autoType,
-  reach,
+  destinations,
+  cabTypes,
   route,
+  reviews,
 }: {
   initial: AdminCabPage | null;
   canEdit: boolean;
   tours: readonly Option[];
   /** From the cab price list; null when it has no price for this page (or the page is new). */
   cardPrice: CabCardPrice;
-  /** The kind Cab fares gives this page (outstation, airport, hourly); null when it can't tell. */
-  autoType: string | null;
-  /** Null for a new page (not saved yet, so nothing links to it). */
-  reach: CabReach | null;
+  /** Every destination (drafts too, marked), to tick where this cab shows. */
+  destinations: Option[];
+  /** The Trip types list (Admin → Themes), to tick its types. */
+  cabTypes: Theme[];
   /** The Cab fares route this page belongs to ("Shillong → Dawki"); its search form then opens on it. */
   route: string | null;
+  /** How many reviews this page has (Admin → Reviews). */
+  reviews: ReviewsNoteInfo;
 }) {
   return (
     <ContentEditor<CabPageForm>
@@ -156,7 +161,26 @@ export function CabPageEditor({
             <CabBlocks path={["blocks"]} tours={tours} />
           </EditorSectionCard>
 
-          <CardSection cardPrice={cardPrice} autoType={autoType} reach={reach} hasPhoto={Boolean(data.heroImage)} />
+          <EditorSectionCard id="reviews" title="Reviews" text="Customer reviews, after the article. Each is written once in Admin → Reviews and shows here and on the Cabs page of the destinations this cab ticks. With none, this section isn't on the page.">
+            <ReviewsNote subject="cab" slug={initial?.slug ?? ""} info={reviews} />
+          </EditorSectionCard>
+
+          <CardSection cardPrice={cardPrice} hasPhoto={Boolean(data.heroImage)} />
+
+          <EditorSectionCard
+            id="where"
+            title="Where this cab shows"
+            text="Tick the destinations this cab page belongs to and its trip types. Each ticked destination lists it as a card on its Cabs page by itself, with these types as its filter chips; the destination only arranges the order."
+          >
+            <SearchChoices path={["destinations"]} label="Destinations" options={destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="The destinations whose Cabs page lists this cab. Type the first letters to find one; draft destinations are marked. With none ticked it shows on no destination." />
+            <ThemePicker
+              path={["cabTypes"]}
+              kind="cabs"
+              label="Trip types"
+              themes={cabTypes}
+              hint="The filter chips this cab shows under on a destination's Cabs page (Outstation, Airport transfers…); tick more than one if it fits. With none ticked it shows only under “All”. From the Trip types on Admin → Themes."
+            />
+          </EditorSectionCard>
 
           <EditorSectionCard id="address" title="Page address" text="Where this cab page lives on the website.">
             {isNew ? (
@@ -182,21 +206,9 @@ const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
  * title and hero photo, and a price from the cab price list. Only a page the price list
  * has no price for types its own price here.
  */
-function CardSection({ cardPrice, autoType, reach, hasPhoto }: { cardPrice: CabCardPrice; autoType: string | null; reach: CabReach | null; hasPhoto: boolean }) {
+function CardSection({ cardPrice, hasPhoto }: { cardPrice: CabCardPrice; hasPhoto: boolean }) {
   return (
-    <EditorSectionCard id="card" title="Destination card" text="Destinations show this cab as a small card (for example on Meghalaya's Cabs page). The card takes its title and photo from this page; the type and price below are the two things it can't get anywhere else. Nothing here changes this page on the website.">
-      <Reach reach={reach} />
-      <Select
-        path={["cabType"]}
-        label="Cab type"
-        optional
-        options={CAB_TYPES.map((t) => ({ value: t.id, label: t.label }))}
-        hint={
-          autoType
-            ? `Used for the filter chips on destination Cabs pages. “None” uses the type from Cab fares: ${cabTypeLabel(autoType)}.`
-            : "Used for the filter chips on destination Cabs pages. Cab fares can't tell this page's type (it isn't linked to a route, airport or city), so choose one; with none, the card shows only under “All”."
-        }
-      />
+    <EditorSectionCard id="card" title="Destination card" text="Destinations show this cab as a small card (for example on Meghalaya's Cabs page). The card takes its title and photo from this page; the price below is the one thing it can't get anywhere else. Which destinations show it, and its types, are in Settings → Where this cab shows. Nothing here changes this page on the website.">
       {!hasPhoto ? <p className="text-[0.85rem] text-alert sm:col-span-2">No hero photo yet: the cards show a plain placeholder photo.</p> : null}
       {cardPrice ? (
         <p className="text-[0.9rem] text-moss sm:col-span-2">
@@ -212,41 +224,6 @@ function CardSection({ cardPrice, autoType, reach, hasPhoto }: { cardPrice: CabC
         />
       )}
     </EditorSectionCard>
-  );
-}
-
-/**
- * Which destinations show this cab: those whose places include its trip's pickup or drop
- * (or its city). A page with no trip in Cab fares shows on none, so it gets a warning.
- */
-function Reach({ reach }: { reach: CabReach | null }) {
-  if (!reach) return <p className="text-[0.9rem] text-moss sm:col-span-2">Once saved and linked to a route or city in Cab fares, this cab shows on every destination whose places include it.</p>;
-  if (!reach.trip.length) {
-    return (
-      <p className="text-[0.85rem] text-alert sm:col-span-2">
-        Not linked to a route, airport or city in Cab fares, so it won’t show on any destination. Link it: pick this page on a route in Cab fares → Routes, or set its Cabs search form (Top of the page) to an airport or hourly city.
-      </p>
-    );
-  }
-  return (
-    <p className="text-[0.9rem] text-moss sm:col-span-2">
-      Trip (from Cab fares): {reach.trip.join(" → ")}.{" "}
-      {reach.destinations.length ? (
-        <>
-          Shows on:{" "}
-          {reach.destinations.map((d, i) => (
-            <span key={d.slug}>
-              {i ? ", " : ""}
-              <span className="font-medium text-ink">{d.name}</span>
-              {d.draft ? " (draft)" : ""}
-            </span>
-          ))}
-          .
-        </>
-      ) : (
-        <span className="text-alert">No destination has these places yet, so it shows on none. Add one of them to a destination’s places (Destination → Settings).</span>
-      )}
-    </p>
   );
 }
 
@@ -340,7 +317,7 @@ function BookingBoxFields({ route }: { route: string | null }) {
             </option>
           ))}
         </select>
-        <span className="text-[0.85rem] text-moss">What is chosen and filled in when a visitor arrives. It also tells destinations where this cab goes (airport, city).</span>
+        <span className="text-[0.85rem] text-moss">What is chosen and filled in when a visitor arrives. It also tells Cab fares where this cab goes (airport, city), for its starting price.</span>
       </div>
       {box?.tab === "airport" ? (
         <Select

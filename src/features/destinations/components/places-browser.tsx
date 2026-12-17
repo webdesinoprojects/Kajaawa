@@ -140,14 +140,31 @@ function PlaceCard({ place, number, href }: { place: Destination["attractions"][
         </div>
         {photos.length > 1 ? (
           <>
-            <span className="absolute inset-x-0 bottom-3 z-20 flex justify-center gap-1.5">
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[7] h-1/3 bg-gradient-to-t from-river-deep/45 to-transparent" />
+            <span className="absolute inset-x-0 bottom-2.5 z-20 flex justify-center sm:bottom-3">
               <PhotoDots count={photos.length} index={index} onGo={go} />
             </span>
             <span className="pointer-events-none absolute inset-x-2.5 top-1/2 z-20 hidden -translate-y-1/2 justify-between opacity-0 transition-opacity duration-300 group-hover/card:opacity-100 md:flex">
-              <button type="button" aria-label="Previous photo" onClick={() => go(index - 1)} className="pointer-events-auto grid size-8 cursor-pointer place-items-center rounded-full bg-fog/90 text-ink backdrop-blur transition-colors hover:bg-fog">
+              <button
+                type="button"
+                aria-label="Previous photo"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  go(index - 1);
+                }}
+                className="pointer-events-auto grid size-8 cursor-pointer place-items-center rounded-full bg-fog/90 text-ink backdrop-blur transition-colors hover:bg-fog"
+              >
                 <ArrowLeftIcon />
               </button>
-              <button type="button" aria-label="Next photo" onClick={() => go(index + 1)} className="pointer-events-auto grid size-8 cursor-pointer place-items-center rounded-full bg-fog/90 text-ink backdrop-blur transition-colors hover:bg-fog">
+              <button
+                type="button"
+                aria-label="Next photo"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  go(index + 1);
+                }}
+                className="pointer-events-auto grid size-8 cursor-pointer place-items-center rounded-full bg-fog/90 text-ink backdrop-blur transition-colors hover:bg-fog"
+              >
                 <ArrowRightIcon />
               </button>
             </span>

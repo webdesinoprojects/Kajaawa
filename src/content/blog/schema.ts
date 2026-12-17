@@ -96,8 +96,8 @@ export function tourCardSlugs(nodes: BlogNode[]): string[] {
   });
 }
 
-/** Both may be left empty: the post's title and summary are used then. */
-const seo = z.object({ title: z.string().max(200), description: z.string().max(500) });
+/** Both may be left empty: the post's title and summary are used then. `image`: its share photo. */
+const seo = z.object({ title: z.string().max(200), description: z.string().max(500), image: z.object({ src: photoSrc, alt: z.string().max(300) }).optional() });
 
 export const blogPostSchema = z.object({
   slug: z

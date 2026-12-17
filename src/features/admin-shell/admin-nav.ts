@@ -30,6 +30,7 @@ export type NavId =
   | "redirects"
   | "reviews"
   | "attractions"
+  | "hotels"
   | "staff"
   | "activity";
 
@@ -50,6 +51,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "experiences", label: "Experiences", href: ADMIN_PATHS.experiences, ready: true },
   { id: "destinations", label: "Destinations", href: ADMIN_PATHS.destinations, ready: true },
   { id: "attractions", label: "Attractions", href: ADMIN_PATHS.attractions, ready: true },
+  { id: "hotels", label: "Hotels", href: ADMIN_PATHS.hotels, ready: true },
   { id: "tours", label: "Tours", href: ADMIN_PATHS.tours, ready: true },
   { id: "cab-pages", label: "Cab pages", href: ADMIN_PATHS.cabPages, ready: true },
   { id: "cab-fares", label: "Cab fares", href: ADMIN_PATHS.cabFares, ready: true },

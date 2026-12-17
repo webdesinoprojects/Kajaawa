@@ -99,6 +99,8 @@ const pageFields = {
   seo: z.object({
     title: z.string().trim().min(1).max(200),
     description: z.string().max(500),
+    /** Share photo; empty/null uses the hero photo. */
+    ogImage: z.string().max(500).nullable().optional(),
   }),
   /** The page's h1, shown in the hero and the breadcrumb. */
   title: z.string().trim().min(1).max(200),
@@ -131,11 +133,20 @@ export const cabPageSchema = z
      */
     cardFare: z.number().int().positive().max(10_000_000).optional(),
     /**
-     * The kind of cab, for the filter chips on destination Cabs pages. Empty = worked out
-     * from Cab fares (fare-engine.ts cabTypeOf); set it for pages that can't be
-     * (a shared cab, a tempo traveller) or to override.
+     * The older single cab type (one of the six fixed ones), for the live site's older code only;
+     * since 17 Dec 2026 nothing here reads or edits it: see `cabTypes`. Empty = the older code
+     * works it out from Cab fares (code since removed). TODO.md: remove after deploy.
      */
     cabType: z.enum(CAB_TYPE_IDS).optional(),
+    /**
+     * Where this cab page shows (decided 17 Dec 2026): the destinations (by address) whose Cabs
+     * page lists it as a card, and its trip types (`cabTypes`: ids from the Trip types list, Admin → Themes)
+     * for their filter chips, like a tour's destinations and themes. A destination or type
+     * that no longer exists is dropped quietly on every save. Before, a destination's "places"
+     * picked the page by its trip (the live site's older code still does).
+     */
+    destinations: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(50).default([]),
+    cabTypes: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(30).default([]),
   })
   .superRefine((page, ctx) => checkBlocks(page.blocks, ctx));
 export type CabPage = z.infer<typeof cabPageSchema>;

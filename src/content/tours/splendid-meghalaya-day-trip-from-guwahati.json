@@ -11,6 +11,7 @@
   "destinations": ["meghalaya"],
   "themes": ["family", "views"],
   "thingsThemes": ["family", "views"],
+  "pages": ["tours", "things", "attractions"],
   "showOn": "both",
   "card": {
     "image": "/media/tours/Guwahati-Shillong-Road-1-kaga.jpg",
@@ -100,7 +101,8 @@
             "Lastly, drive to the Mawphlang Sacred Forest. Explore this unique forest which is believed to be over 800 years old and holds strong beliefs of the Khasi community. It is an abode to numerous rare medicinal plants, orchids, moss-covered trees, mushrooms and unique flora. Spend a good time witnessing rich biodiversity here, learning about the history of this forest and get a chance to interact with the locals as well.",
             "After the wonderful excursion, you will be dropped back to Guwahati Airport/Railway Station which will end your splendid Meghalaya day trip."
           ],
-          "notes": []
+          "notes": [],
+          "attractions": ["umiam-lake", "mawphlang-sacred-forest"]
         }
       ]
     },

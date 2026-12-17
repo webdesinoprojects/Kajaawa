@@ -258,6 +258,7 @@ enum AuditTargetType {
   taxi_package
   review
   attraction
+  hotel
 }
 
 /// One row per change made in the admin. Rows are only ever added, never edited.
@@ -395,6 +396,42 @@ model Attraction {
   @@map("attractions")
 }
 
+/// Only `published` hotels show as a card with photos on tour and experience pages; a draft
+/// shows there as its plain name. New ones added in the admin start as drafts.
+enum HotelStatus {
+  published
+  draft
+}
+
+/// A hotel (resort, guest house, homestay, camp) that tour and experience packages stay at
+/// (Admin → Hotels, 16 Dec 2026). Entered once, with its photos, and picked by any number of
+/// packages. It has no page of its own: tour pages show it in a pop-up.
+model Hotel {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  /// What tours and experiences store to point at it. Made from the name when it is added,
+  /// never changed (renaming keeps it), unique.
+  slug          String      @unique @db.VarChar(120)
+  status        HotelStatus @default(draft)
+  /// The hotel as `hotelSchema` (zod, src/content/hotels/schema.ts) describes it, minus the
+  /// slug: name, place, type, stars, photos, description, facilities. Zod checks it on every
+  /// save, in the import script, and again on every read.
+  content       Json
+  /// Copies of content.name and content.place, set on every save, for the admin list's
+  /// search and sort and the tour editor's picker.
+  name          String
+  place         String
+  updatedById   String?     @map("updated_by_id") @db.Uuid
+  updatedByName String?     @map("updated_by_name") @db.VarChar(80)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Admin list: filter by status, by name A–Z. The picker reads them all, by place and name.
+  @@index([status, name])
+  @@index([name])
+  @@index([place, name])
+  @@map("hotels")
+}
+
 /// Only `published` tours are shown on the website. New ones start as drafts.
 enum TourStatus {
   published
@@ -518,6 +555,10 @@ model CabRoute {
   duration      String
   /// Its /cars/<slug>/ page, if any.
   pageSlug      String?  @map("page_slug") @db.VarChar(120)
+  /// The destinations (by address) whose Cabs page lists this route (decided 17 Dec 2026: it
+  /// ticks them, like a tour). Not linked to `destinations`. Before then a destination's
+  /// "places" picked it (the live site's older code still does).
+  destinations  String[] @default([])
   sortOrder     Int      @default(0) @map("sort_order")
   updatedById   String?  @map("updated_by_id") @db.Uuid
   updatedByName String?  @map("updated_by_name") @db.VarChar(80)
@@ -556,6 +597,8 @@ model CabTransfer {
   pairKey       String   @unique @map("pair_key") @db.VarChar(201)
   distanceKm    Int      @map("distance_km")
   duration      String
+  /// The destinations (by address) whose Cabs page lists this transfer (see CabRoute).
+  destinations  String[] @default([])
   sortOrder     Int      @default(0) @map("sort_order")
   updatedById   String?  @map("updated_by_id") @db.Uuid
   updatedByName String?  @map("updated_by_name") @db.VarChar(80)
@@ -1029,6 +1072,10 @@ enum ReviewSubject {
   tour
   experience
   general
+  /// A cab page (/cars/<slug>/), by its address.
+  cab
+  /// A taxi package (/taxi-packages/<slug>/), by its address.
+  taxi
 }
 
 /// One customer review, entered once in Admin → Reviews (decided 15 Dec 2026). A tour or

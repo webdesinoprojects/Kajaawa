@@ -32,6 +32,8 @@ type Props = {
   verifyLabel?: string;
   /** A message from the form around it (e.g. "Verify your email to continue"). */
   outsideError?: string;
+  /** Hide the label above the email box and show it as the placeholder instead (used inside booking forms). */
+  hideEmailLabel?: boolean;
 };
 
 /** True for Enter, which is then kept from submitting the form around it. */
@@ -41,7 +43,7 @@ const isEnter = (e: KeyboardEvent<HTMLInputElement>) => {
   return true;
 };
 
-export function CodeLogin({ onDone, initialEmail = "", sendLabel = "Send code", emailLabel = "Email", emailHint, verifyLabel = "Log in", outsideError }: Props) {
+export function CodeLogin({ onDone, initialEmail = "", sendLabel = "Send code", emailLabel = "Email", emailHint, verifyLabel = "Log in", outsideError, hideEmailLabel = false }: Props) {
   const uid = useId();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState(initialEmail);
@@ -132,7 +134,7 @@ export function CodeLogin({ onDone, initialEmail = "", sendLabel = "Send code", 
     return (
       <div className="flex flex-col gap-4">
         <p className="flex flex-col gap-1.5">
-          <label htmlFor={`${uid}-email`} className="text-[0.85rem] font-medium">
+          <label htmlFor={`${uid}-email`} className={hideEmailLabel ? "sr-only" : "text-[0.85rem] font-medium"}>
             {emailLabel}
           </label>
           <input
@@ -154,7 +156,7 @@ export function CodeLogin({ onDone, initialEmail = "", sendLabel = "Send code", 
             }}
             aria-invalid={!!(fieldError || outsideError) || undefined}
             aria-describedby={fieldError ? `${uid}-email-error` : `${uid}-email-hint`}
-            placeholder="you@example.com"
+            placeholder={hideEmailLabel ? emailLabel : "you@example.com"}
             className={INPUT}
           />
           {fieldError || outsideError ? (

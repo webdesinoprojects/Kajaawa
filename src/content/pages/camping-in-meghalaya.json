@@ -22,7 +22,87 @@
       "type": "p",
       "content": [
         {
-          "text": "Book Camping in Meghalaya with us and get the best deals. Our Meghalaya camping starts at Rs.400/- per person. Meghalaya is a perfect place for nature lovers, adventure lovers and photography enthusiasts. Overnight Camping under the sky amidst nature with a bonfire will rejuvenate you The overnight camping experience is so amazing that you won’t feel like saying goodbye when your camp ends. While camping in Meghalaya you can do the following activities : Scuba diving Snorkeling Cliff jumping Boating Kayaking Enjoy outdoor camping in Meghalaya in the surrounding lush greenery and clean rivers. We have the best Meghalaya tent stays. Meghalaya Campsites are located at Dawki, Shnongpdeng, Cherrapunji, Sohbar, Mawsynram and Nongriat."
+          "text": "Book Camping in Meghalaya with us and get the best deals. Our Meghalaya camping starts at Rs.400/- per person."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Meghalaya is a perfect place for nature lovers, adventure lovers and photography enthusiasts. Overnight Camping under the sky amidst nature with a bonfire will rejuvenate you"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "The overnight camping experience is so amazing that you won’t feel like saying goodbye when your camp ends."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "While camping in Meghalaya you can do the following activities :"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Scuba diving"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Snorkeling"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Cliff jumping"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Boating"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Kayaking"
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Enjoy outdoor camping in Meghalaya in the surrounding lush greenery and clean rivers."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "We have the best Meghalaya tent stays. Meghalaya Campsites are located at Dawki, Shnongpdeng, Cherrapunji, Sohbar, Mawsynram and Nongriat."
         }
       ]
     },
@@ -312,17 +392,21 @@
         {
           "text": "Camping in Shillong",
           "href": "/camping-in-shillong/"
-        },
-        {
-          "text": " "
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "Camping in Cherrapunji",
           "href": "/camping-in-cherrapunji/"
-        },
-        {
-          "text": " "
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "Camping in Dawki Shnongpdeng",
           "href": "/tours/camping-at-dawki-shnongpdeng/"

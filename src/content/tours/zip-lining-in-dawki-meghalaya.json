@@ -11,6 +11,7 @@
   "destinations": ["meghalaya"],
   "themes": ["adventure", "water", "views"],
   "thingsThemes": ["adventure", "water", "views"],
+  "pages": ["tours", "things", "attractions"],
   "showOn": "both",
   "card": {
     "image": "/media/home/Shnongpdeng-1-kaga.jpg",
@@ -82,7 +83,8 @@
             "While zip lining you'll witness the clean river water and cool environment of Jaintia Hills.",
             "With a pleasant reminiscence, finally at the end of the day leave with the memories of Zip Lining."
           ],
-          "notes": []
+          "notes": [],
+          "attractions": ["umngot-river"]
         }
       ]
     },

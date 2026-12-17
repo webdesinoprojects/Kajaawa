@@ -145,6 +145,14 @@ export function describeAction(entry: AuditEntry): string {
       return `changed the redirect from ${t}`;
     case "redirect.delete":
       return `removed the redirect from ${t}`;
+    case "hotel.create":
+      return `added the hotel ${t}`;
+    case "hotel.update": {
+      const status = entry.changes.find((c) => c.field === "status");
+      if (status?.after === "published") return `published the hotel ${t}`;
+      if (status?.after === "draft") return `unpublished the hotel ${t}`;
+      return `edited the hotel ${t}`;
+    }
     case "review.create":
       return `added the review by ${t}`;
     case "review.update": {

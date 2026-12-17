@@ -9,7 +9,7 @@ import tourArchive from "../tour-archive.json";
 import { labelIdFrom } from "../labels/schema";
 import { legacyPagesInOrder } from "../pages/categories";
 import { GUIDE_ROWS, type TypedCardRow } from "./home-rows";
-import { HOME_TEXT_DEFAULTS, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "./schema";
+import { HOME_TEXT_DEFAULTS, TOURS_DESTINATIONS_DEFAULTS, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "./schema";
 
 const PLACEHOLDER_IMAGE = "/media/home/placeholder-image.png";
 const DAY_TOURS_TITLE = "Adventure Day Tours";
@@ -70,6 +70,7 @@ export const defaultHome: HomeSettings = {
 export const defaultToursIndex: ToursIndexSettings = {
   seo: { title: tourArchive.seo.title, description: tourArchive.seo.description },
   heading: tourArchive.heading,
+  destinations: { ...TOURS_DESTINATIONS_DEFAULTS, text: "", order: [] },
 };
 
 const [call, whatsapp, email] = snapshot.topbar;

@@ -10,7 +10,17 @@ import { ArrowLeftIcon, ArrowRightIcon } from "@/ui/icons";
 
 const DRAG_THRESHOLD_PX = 6;
 
-export type RailHeading = { id: string; title: string; action?: ReactNode; /** Shown under the title row (e.g. filter chips). */ below?: ReactNode };
+export type RailHeading = {
+  id: string;
+  title: string;
+  action?: ReactNode;
+  /** Shown under the title row (e.g. filter chips). */
+  below?: ReactNode;
+  /** The page's main heading (h1) instead of a section heading (h2), e.g. at the top of /tours/. */
+  main?: boolean;
+  /** Its type size; the standard section title size when absent. */
+  size?: string;
+};
 
 /**
  * `heading`: the section title is drawn by the rail, with the arrows at its right
@@ -91,13 +101,14 @@ export function Rail({ label, children, heading }: { label: string; children: Re
     </div>
   );
 
+  const HeadingTag = heading?.main ? "h1" : "h2";
   return (
     <div className={`flex flex-col ${heading ? "gap-5 md:gap-6" : "md:gap-5"}`}>
       {heading ? (
         <div className="wrap flex items-end justify-between gap-4 md:gap-8">
-          <h2 id={heading.id} className="scroll-mt-28 min-w-0 flex-1 font-display text-title font-bold tracking-[-0.03em]">
+          <HeadingTag id={heading.id} className={`scroll-mt-28 min-w-0 flex-1 font-display font-bold tracking-[-0.03em] ${heading.size ?? "text-title"}`}>
             {heading.title}
-          </h2>
+          </HeadingTag>
           <div className="flex shrink-0 items-center gap-6 pb-1">
             {heading.action}
             <div className="hidden md:block">{arrows}</div>

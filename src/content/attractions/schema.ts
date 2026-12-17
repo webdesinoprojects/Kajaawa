@@ -16,6 +16,7 @@
  * it too).
  */
 import { z } from "zod";
+import { attractionPagesSchema } from "@/content/destinations/listing-pages";
 
 const SLUG = /^[a-z0-9-]+$/;
 const image = z.object({ src: z.string().min(1), alt: z.string() });
@@ -28,8 +29,14 @@ export const attractionItemSchema = z.object({
   image,
   /** More photos for the card's gallery (the cover `image` comes first). */
   images: z.array(image).default([]),
-  /** Route stops that reach it; "show tours that visit it" matches these against each tour's route. */
-  stops: z.array(z.string()).min(1),
+  /**
+   * The older "Route stops that reach it", matched against tour routes before 16 Dec 2026. Since
+   * then the tours and experiences that visit it are the ones whose itinerary days pick it, and
+   * nothing here reads this or edits it. Kept only because the live site's older code reads it
+   * (at least one) from the destination's copy, which fills it with the place when empty
+   * (attractions.copy.ts). Remove with that copy after deploy (TODO.md).
+   */
+  stops: z.array(z.string()).default([]),
   /** Its own page: /destinations/<destination>/attractions/<slug>/. */
   slug: z.string().regex(SLUG),
   /** The attraction page's details (sample until the admin fills them). */
@@ -48,6 +55,11 @@ export const attractionItemSchema = z.object({
   themes: z.array(z.string()).default([]),
   /** Label ids (Admin → Labels): "Top attractions" shows the ones with the label the destination chose. */
   labels: z.array(z.string().regex(SLUG)).max(50).default([]),
+  /**
+   * Which of its destination's pages show it (16 Dec 2026): always the Attractions page, and
+   * the Tours and Things to do pages when ticked (their "Top attractions" row; listing-pages.ts).
+   */
+  pages: attractionPagesSchema,
 });
 export type AttractionItem = z.infer<typeof attractionItemSchema>;
 
@@ -58,6 +70,14 @@ export type AttractionItem = z.infer<typeof attractionItemSchema>;
  */
 export const attractionSchema = attractionItemSchema.extend({
   destination: z.string().regex(SLUG, "Choose the destination.").max(120),
+  /**
+   * The order of "Tours and experiences that visit …" on its page (client decision, 16 Dec
+   * 2026): "tour:<slug>" / "experience:<slug>", arranged in its editor. Which ones show is
+   * decided by the tours' and experiences' itinerary days picking it, never here: one listed
+   * here that no longer picks it is ignored, and one that picks it but isn't listed yet comes
+   * after the arranged ones. Not part of the destination's copy.
+   */
+  visitOrder: z.array(z.string().regex(/^(?:tour|experience):[a-z0-9-]+$/)).max(500).default([]),
   /**
    * What Google shows for its page (decided 16 Dec 2026), each optional: empty = automatic,
    * as before: "<name>, <place>: Timings, Entry Fee & Tours", the first "About" paragraph

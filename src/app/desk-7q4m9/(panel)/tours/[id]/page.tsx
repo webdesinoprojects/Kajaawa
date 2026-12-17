@@ -1,4 +1,6 @@
 import { ContentTypeTag } from "@/features/admin-shell/components/content-type-tag";
+import { hotelChoices } from "@/features/hotels/server/hotels.service";
+import { attractionChoices } from "@/features/attractions/server/day-attractions";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -57,7 +59,7 @@ async function TourView({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       {/* The editor keeps its own state after a save (it gets the saved record back), so it isn't remounted. */}
-      <TourEditor key={record.id} initial={record} canEdit={hasPermission(user, "tours:edit")} reviews={{ counts: await reviewCountsFor("tour", record.slug), canOpen: hasPermission(user, "reviews:view") }} tours={options} labels={await getLabels()} destinations={await destinationChoices()} themes={await getThemeLists()} />
+      <TourEditor key={record.id} initial={record} canEdit={hasPermission(user, "tours:edit")} reviews={{ counts: await reviewCountsFor("tour", record.slug), canOpen: hasPermission(user, "reviews:view") }} tours={options} labels={await getLabels()} destinations={await destinationChoices()} themes={await getThemeLists()} hotels={await hotelChoices()} attractions={await attractionChoices()} />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <HistoryPanel user={user} type="tour" id={record.id} />

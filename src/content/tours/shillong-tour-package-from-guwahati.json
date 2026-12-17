@@ -72,6 +72,10 @@
     {
       "src": "/media/home/Seven-Sisters-Falls-5-kaga.jpg",
       "alt": "Shillong Tour Package From Guwahati"
+    },
+    {
+      "src": "/media/tours/meghalaya-mountains-3-kaga.jpg",
+      "alt": ""
     }
   ],
   "main": [
@@ -144,7 +148,8 @@
           ],
           "notes": [
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 2 : Begin the Excursion to Mawlynnong-Dawki-Shnongpdeng",
@@ -174,7 +179,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls", "seven-sisters-falls"]
         },
         {
           "title": "Day 4 : Departure",
@@ -199,15 +205,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Blue Pine/ Hotel Rainbow/ Similar"
+              "names": "Hotel Blue Pine/ Hotel Rainbow/ Similar",
+              "hotels": ["hotel-blue-pine", "hotel-rainbow"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Camping/ Similar"
+              "names": "Kajaawa Camping/ Similar",
+              "hotels": ["kajaawa-camping"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Amazing Resort / JMS Lodge/ Similar"
+              "names": "Amazing Resort / JMS Lodge/ Similar",
+              "hotels": ["amazing-resort", "jms-lodge"],
+              "similar": true
             }
           ]
         },
@@ -216,15 +228,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills / Orange Homestay / Similar"
+              "names": "Hotel Holiday Hills / Orange Homestay / Similar",
+              "hotels": ["hotel-holiday-hills", "orange-homestay"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Private Camping/ Similar"
+              "names": "Kajaawa Private Camping/ Similar",
+              "hotels": ["kajaawa-private-camping"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Hotel Labana /Aisha Guesthouse/ Similar"
+              "names": "Hotel Labana /Aisha Guesthouse/ Similar",
+              "hotels": ["hotel-labana", "aisha-guesthouse"],
+              "similar": true
             }
           ]
         },
@@ -233,15 +251,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Ri Kynjai / Similar"
+              "names": "Ri Kynjai / Similar",
+              "hotels": ["ri-kynjai-hotel"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Private Camping/ Similar"
+              "names": "Kajaawa Private Camping/ Similar",
+              "hotels": ["kajaawa-private-camping"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Cherrapunji Holiday Resort / Polo Orchid Resort/ Similar"
+              "names": "Cherrapunji Holiday Resort / Polo Orchid Resort/ Similar",
+              "hotels": ["cherrapunji-holiday-resort", "polo-orchid-resort"],
+              "similar": true
             }
           ]
         }

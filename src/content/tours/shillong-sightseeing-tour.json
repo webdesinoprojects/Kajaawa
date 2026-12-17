@@ -11,6 +11,7 @@
   "destinations": ["meghalaya"],
   "themes": ["family", "views"],
   "thingsThemes": ["family", "views"],
+  "pages": ["tours", "things", "attractions"],
   "showOn": "both",
   "card": {
     "image": "/media/tours/meghalaya-mountains-2-kaga.jpg",
@@ -60,6 +61,10 @@
     {
       "src": "/media/tours/Lady-hydari-park-2-kaga.jpg",
       "alt": "Shillong Sightseeing Tour"
+    },
+    {
+      "src": "/media/tours/meghalaya-mountains-2-kaga.jpg",
+      "alt": ""
     }
   ],
   "main": [

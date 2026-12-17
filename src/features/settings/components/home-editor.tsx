@@ -14,7 +14,7 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { homeSchema, type HomeSettings } from "@/content/settings/schema";
 import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { FieldShell, fieldId, getAt, ImageFields, List, LongText, Row, Text, textareaClass, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { FieldShell, fieldId, getAt, ImageFields, List, LongText, Row, SharePhotoField, Text, textareaClass, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import { ArrangeList, type ArrangeItem } from "@/features/destinations/components/editor/arrange-list";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
@@ -38,7 +38,7 @@ function sectionsOf(data: HomeSettings): readonly EditorSection[] {
 
 const NAMES: Record<string, string> = {
   headline: "Headline", heroPhotos: "Top photo", intro: "Intro", introPhotos: "Intro photo", tourRows: "Tour tab", tours: "Tour",
-  dayTours: "Day tours", pageRows: "Photo-card row", order: "Card order", cabServices: "Cab services", links: "Link", description: "Description",
+  dayTours: "Day tours", pageRows: "Photo-card row", order: "Card order", cabServices: "Cab services", links: "Link", description: "Description", src: "Photo address", alt: "Description",
   heroTexts: "Top of the page", enquiryButton: "Enquiry button", whatsappLabel: "WhatsApp text", searchHints: "Search hint", searchButton: "Search button", filmDescription: "Film description",
   readMore: "Read more button", more: "Read more", less: "Read less", findBanner: "“Couldn't find” banner", text: "Second line",
 };
@@ -194,6 +194,7 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
           <EditorSectionCard id="seo" title="Search engines" text="What Google and link previews show for the home page.">
             <Text path={["seo", "title"]} label="Page title" wide maxLength={200} hint="About 60 characters show in Google." />
             <LongText path={["seo", "description"]} label="Description" rows={3} maxLength={500} hint="About 160 characters show." />
+            <SharePhotoField path={["seo", "image"]} fallback="it uses the site's default share photo (Admin → Site settings)" />
           </EditorSectionCard>
         </>
       )}

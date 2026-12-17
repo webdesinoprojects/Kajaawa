@@ -13,6 +13,7 @@ import type { BoxInitial } from "@/features/cab-booking/components/booking-box";
 import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { Inline } from "@/features/tours/components/content-blocks";
+import { ReadMore } from "@/features/experiences/components/read-more";
 import { listHiddenPagePaths } from "@/features/pages/server/pages.service";
 import { liveTourCardsBySlug } from "@/features/tours/server/tours.service";
 import { RippleTile, TourCard } from "@/features/tours/components/tour-card";
@@ -53,7 +54,7 @@ export async function LegacyPageView({ page: original }: { page: LegacyPage }) {
       />
 
       <article className="wrap flex flex-col gap-6 py-10 md:py-12">
-        <Blocks blocks={body} />
+        <PageBlocks blocks={body} render={(b, i) => <LegacyBlocks blocks={b} offset={i} />} />
       </article>
 
       <JsonLd data={await pageStructuredData({ path: page.url, title: titleBlock?.text ?? null, fallbackTitle: page.seo.title, faqs })} />
@@ -167,18 +168,50 @@ export function isHiddenLinkItem(item: { href?: string; text: string }[], hidden
 export const PROSE = "mx-auto w-full max-w-[46rem]";
 export const WIDE = "mx-auto w-full max-w-[72rem]";
 
+/**
+ * Splits off leading intro blocks (headings, paragraphs, lists) before the first card
+ * section so long SEO intros collapse behind "Show more" / "Show less" above the cards.
+ */
+export function PageBlocks<T extends { type: string; text?: string }>({
+  blocks,
+  render,
+}: {
+  blocks: T[];
+  render: (slice: T[], indexOffset: number) => React.ReactNode;
+}) {
+  const firstCards = blocks.findIndex((b) => b.type === "cards" || b.type === "tourCards");
+  const isIntroBlock = (b: T) => b.type === "heading" || b.type === "p" || b.type === "list";
+  const hasIntroBody = firstCards > 0 && blocks.slice(0, firstCards).every(isIntroBlock) && blocks.slice(0, firstCards).some((b) => b.type === "p" || b.type === "list");
+
+  if (!hasIntroBody) return <>{render(blocks, 0)}</>;
+
+  const intro = blocks.slice(0, firstCards);
+  const rest = blocks.slice(firstCards);
+
+  return (
+    <>
+      <div className={PROSE}>
+        <ReadMore lines={6} moreLabel="Show more" lessLabel="Show less" className="flex flex-col gap-4">
+          {render(intro, 0)}
+        </ReadMore>
+      </div>
+      {render(rest, firstCards)}
+    </>
+  );
+}
+
 /** Renders blocks in order; a heading right before a card group becomes that group's title row. */
-function Blocks({ blocks }: { blocks: PageBlock[] }) {
+function LegacyBlocks({ blocks, offset = 0 }: { blocks: PageBlock[]; offset?: number }) {
   const out: React.ReactNode[] = [];
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i]!;
     const next = blocks[i + 1];
     if (b.type === "heading" && next?.type === "cards" && cardKind(next.items) === "rail") {
-      out.push(<CardRail key={i} items={next.items} title={b.text} level={b.level} id={`cards-${i}`} />);
+      out.push(<CardRail key={offset + i} items={next.items} title={b.text} level={b.level} id={`cards-${offset + i}`} />);
       i++;
       continue;
     }
-    out.push(<BlockView key={i} block={b} index={i} />);
+    out.push(<BlockView key={offset + i} block={b} index={offset + i} />);
   }
   return <>{out}</>;
 }
@@ -315,68 +348,115 @@ export function CardRail({ items, title, level = 2, id }: { items: PageCard[]; t
   return <div className={`-mx-(--gutter-x) py-4 ${level > 2 ? "[&_h2]:text-[1.4rem]" : ""}`}>{rail}</div>;
 }
 
+/** Compact horizontal card for tour-package list pages (shared by DB and legacy JSON pages). */
+export function PackageCardItem({
+  title,
+  href: link,
+  image,
+  duration,
+  place,
+  route,
+  summary,
+  tags,
+  price,
+  priceFallback,
+  cta,
+}: {
+  title: string;
+  href: string;
+  image: string | null;
+  duration?: string | null;
+  place?: string | null;
+  route?: string | null;
+  summary?: string | null;
+  tags: string[];
+  price: { label?: string; amount: string; unit?: string } | null;
+  priceFallback?: string;
+  cta?: string | null;
+}) {
+  return (
+    <li className="group relative grid overflow-clip rounded-xl border border-ink/10 bg-cloud sm:grid-cols-[15rem_minmax(0,1fr)] md:grid-cols-[17rem_minmax(0,1fr)]">
+      <div className="relative aspect-[16/10] bg-river sm:aspect-auto sm:min-h-[12rem] sm:h-full">
+        {image ? (
+          <Image src={image} alt="" fill sizes="(min-width: 768px) 272px, (min-width: 640px) 240px, 100vw" className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.02]" />
+        ) : (
+          <RippleTile />
+        )}
+      </div>
+      <div className="flex min-w-0 flex-col gap-2 p-4 md:p-5">
+        <h3 className="font-display text-[1.12rem] leading-snug font-semibold tracking-[-0.01em] md:text-[1.18rem]">
+          <a href={link} className="after:absolute after:inset-0">
+            {title}
+          </a>
+        </h3>
+        {duration || place ? (
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.84rem] text-moss">
+            {duration ? (
+              <span className="inline-flex items-center gap-1.5">
+                <ClockIcon />
+                {duration}
+              </span>
+            ) : null}
+            {place ? <span>{place}</span> : null}
+          </p>
+        ) : null}
+        {route ? <p className="truncate text-[0.86rem] font-medium text-ink/90">{route}</p> : null}
+        {summary ? <p className="line-clamp-2 text-[0.88rem] leading-relaxed text-moss">{summary}</p> : null}
+        {tags.length ? (
+          <ul className="flex flex-wrap gap-1.5">
+            {tags.map((t) => (
+              <li key={t} className="inline-flex items-center gap-1 rounded-full bg-fog px-2.5 py-0.5 text-[0.76rem]">
+                <CheckIcon className="text-mandarin" />
+                {t}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <div className="mt-auto flex items-end justify-between gap-4 pt-1.5">
+          {price ? (
+            <p className="flex flex-col">
+              {price.label ? <span className="text-[0.74rem] text-moss">{price.label}</span> : null}
+              <span className="font-mono text-[1.15rem] font-semibold tabular-nums">₹{price.amount}</span>
+              {price.unit ? <span className="text-[0.72rem] text-moss">{price.unit}</span> : null}
+            </p>
+          ) : priceFallback ? (
+            <p className="font-display text-[1.05rem] font-semibold">{priceFallback}</p>
+          ) : (
+            <span />
+          )}
+          {cta ? (
+            <span className="relative z-10 inline-flex shrink-0 items-center gap-2 rounded-lg bg-ink px-3.5 py-2 font-display text-[0.86rem] font-semibold text-fog">
+              {cta}
+              <ArrowRightIcon />
+            </span>
+          ) : null}
+        </div>
+      </div>
+    </li>
+  );
+}
+
 /** Tour-package list (the old "package-card"): photo, title, duration, place, route, write-up, inclusions, price. */
 function PackageList({ items }: { items: PageCard[] }) {
   return (
-    <ul className={`${WIDE} grid gap-5 py-2`}>
+    <ul className={`${WIDE} grid gap-4 py-2`}>
       {items.map((item, i) => {
         const p = item.price ? priceParts(item.price) : null;
         const [place, route, text, ...tags] = item.lines;
         return (
-          <li key={`${item.href}-${i}`} className="group relative grid overflow-clip rounded-xl border border-ink/10 bg-cloud sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <div className="relative aspect-[4/3] bg-river sm:aspect-auto sm:min-h-full">
-              {item.images[0] ? (
-                <Image src={item.images[0]} alt="" fill sizes="(min-width: 640px) 420px, 100vw" className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.02]" />
-              ) : (
-                <RippleTile />
-              )}
-            </div>
-            <div className="flex flex-col gap-3 p-5 md:p-6">
-              <h3 className="font-display text-[1.3rem] leading-snug font-semibold tracking-[-0.01em]">
-                <a href={href(item.href)} className="after:absolute after:inset-0">
-                  {item.title}
-                </a>
-              </h3>
-              <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.9rem] text-moss">
-                {item.duration ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <ClockIcon />
-                    {item.duration}
-                  </span>
-                ) : null}
-                {place ? <span>{place}</span> : null}
-              </p>
-              {route ? <p className="text-[0.92rem] font-medium">{route}</p> : null}
-              {text ? <p className="line-clamp-4 text-[0.95rem] leading-relaxed text-moss">{text}</p> : null}
-              {tags.length ? (
-                <ul className="flex flex-wrap gap-2">
-                  {tags.map((t) => (
-                    <li key={t} className="inline-flex items-center gap-1.5 rounded-full bg-fog px-3 py-1 text-[0.82rem]">
-                      <CheckIcon className="text-mandarin" />
-                      {t}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              <div className="mt-auto flex items-end justify-between gap-4 pt-2">
-                {p ? (
-                  <p className="flex flex-col">
-                    {p.label ? <span className="text-[0.78rem] text-moss">{p.label}</span> : null}
-                    <span className="font-mono text-[1.25rem] font-semibold tabular-nums">₹{p.amount}</span>
-                    {p.unit ? <span className="text-[0.75rem] text-moss">{p.unit}</span> : null}
-                  </p>
-                ) : (
-                  <span />
-                )}
-                {item.cta ? (
-                  <span className="relative z-10 inline-flex shrink-0 items-center gap-2 rounded-xl bg-ink px-4 py-2.5 font-display text-[0.92rem] font-semibold text-fog">
-                    {item.cta}
-                    <ArrowRightIcon />
-                  </span>
-                ) : null}
-              </div>
-            </div>
-          </li>
+          <PackageCardItem
+            key={`${item.href}-${i}`}
+            title={item.title}
+            href={href(item.href)}
+            image={item.images[0] ?? null}
+            duration={item.duration}
+            place={place}
+            route={route}
+            summary={text}
+            tags={tags}
+            price={p}
+            cta={item.cta}
+          />
         );
       })}
     </ul>
@@ -412,10 +492,11 @@ export function CarCards({ items }: { items: PageCard[] }) {
 
 /* ----------------------------------------------------------------- Table */
 
-function Table({ caption, head, rows }: { caption?: string; head: PageTableCell[][]; rows: PageTableCell[][] }) {
+/** `width`: the table's box (WIDE by default; the reworked package pages use PROSE, 17 Dec 2026). */
+export function Table({ caption, head, rows, width = WIDE }: { caption?: string; head: PageTableCell[][]; rows: PageTableCell[][]; width?: string }) {
   const content = (c: PageTableCell) => (c.href ? <a href={resolveSitePath(c.href)} className="text-river underline decoration-mandarin underline-offset-4">{c.text}</a> : c.text);
   return (
-    <div className={`${WIDE} scrollbar-none overflow-x-auto rounded-xl border border-ink/10`}>
+    <div className={`${width} scrollbar-none overflow-x-auto rounded-xl border border-ink/10`}>
       <table className={`w-full border-collapse ${Math.max(...[...head, ...rows].map((r) => r.length)) > 2 ? "min-w-[30rem]" : ""}`}>
         {caption ? <caption className="bg-ink px-4 py-3 text-left font-display font-semibold text-fog">{caption}</caption> : null}
         {head.length ? (

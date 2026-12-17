@@ -8,31 +8,52 @@ import { ArchiveCard } from "./archive-card";
 import { listTourCards } from "../server/tours.service";
 import { ArchiveGrid } from "./archive-grid";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { listTourDestinationCards } from "@/features/destinations/server/destinations.service";
+import { TourDestinationsRow } from "./tour-destinations-row";
 
-/** "Our Tours" listing — shared by /tours/ and the /tours/page/<n>/ URLs (which repeat it, as on the live site). */
+/**
+ * "Our Tours" listing — shared by /tours/ and the /tours/page/<n>/ URLs (which repeat it, as on
+ * the live site). First a row of destination cards, each opening that destination's Tours page,
+ * then every tour (client request, 16 Dec 2026).
+ */
 export async function TourArchiveView() {
   const { perPage, loadMoreLabel } = tourArchive;
-  const { heading } = await getToursIndexSettings();
-  const cards = await listTourCards();
+  const { heading, destinations } = await getToursIndexSettings();
+  const [cards, destinationCards] = await Promise.all([listTourCards(), listTourDestinationCards(destinations.order)]);
 
   return (
-    <PhotoTextScope data={cards}>
+    <PhotoTextScope data={[cards, destinationCards]}>
     <SiteShell section="/tours/" taxiLinks>
-      <section className="wrap pt-[calc(var(--header-h)+1.5rem)] pb-14 md:pt-[calc(var(--header-h)+2.5rem)] md:pb-18">
-        <div className="relative mb-6 md:mb-8">
-          <div
-            aria-hidden="true"
-            className="hero-fade pointer-events-none absolute -top-10 right-0 hidden aspect-square w-[min(36vw,420px)] overflow-clip rounded-full [--delay:200ms] md:block"
-          >
-            <div className="hero-orbit absolute inset-0 rounded-full border border-dashed border-ink/12 before:absolute before:inset-[12%] before:rounded-full before:border before:border-ink/8 after:absolute after:inset-[26%] after:rounded-full after:border after:border-ink/6">
-              <span className="absolute top-[14.6%] left-[14.6%] size-2.5 -translate-1/2 rounded-full bg-mandarin" />
-            </div>
-          </div>
-          <h1 className="hero-line relative font-display text-[clamp(2rem,5.5vw,4.25rem)] leading-[0.95] font-bold tracking-[-0.045em] uppercase [font-variation-settings:'opsz'_96]">
-            <span>{heading}</span>
-          </h1>
+      {/* The destination cards row lays out its own page margins (Rail), so it sits outside the
+          section below; with it, its title is the page's heading. */}
+      {destinationCards.length ? (
+        <div className="pt-[calc(var(--header-h)+1.5rem)] md:pt-[calc(var(--header-h)+2.5rem)]">
+          <TourDestinationsRow cards={destinationCards} title={destinations.title} text={destinations.text || undefined} />
         </div>
+      ) : null}
+      <section className={`wrap pb-14 md:pb-18 ${destinationCards.length ? "" : "pt-[calc(var(--header-h)+1.5rem)] md:pt-[calc(var(--header-h)+2.5rem)]"}`}>
+        {/* With destination cards, their title is the page's heading and "OUR TOURS" isn't shown
+            (client request, 16 Dec 2026); without them, the page keeps its own heading. */}
+        {destinationCards.length ? null : (
+          <div className="relative mb-6 md:mb-8">
+            <div
+              aria-hidden="true"
+              className="hero-fade pointer-events-none absolute -top-10 right-0 hidden aspect-square w-[min(36vw,420px)] overflow-clip rounded-full [--delay:200ms] md:block"
+            >
+              <div className="hero-orbit absolute inset-0 rounded-full border border-dashed border-ink/12 before:absolute before:inset-[12%] before:rounded-full before:border before:border-ink/8 after:absolute after:inset-[26%] after:rounded-full after:border after:border-ink/6">
+                <span className="absolute top-[14.6%] left-[14.6%] size-2.5 -translate-1/2 rounded-full bg-mandarin" />
+              </div>
+            </div>
+            <h1 className="hero-line relative font-display text-[clamp(2rem,5.5vw,4.25rem)] leading-[0.95] font-bold tracking-[-0.045em] uppercase [font-variation-settings:'opsz'_96]">
+              <span>{heading}</span>
+            </h1>
+          </div>
+        )}
 
+        {/* Only with destination cards above: without them the page heading already names the list. */}
+        {destinationCards.length ? (
+          <h2 className="mb-6 font-display text-title font-bold tracking-[-0.03em] md:mb-8">{destinations.allTitle}</h2>
+        ) : null}
         <ArchiveGrid
           perPage={perPage}
           loadMoreLabel={loadMoreLabel}

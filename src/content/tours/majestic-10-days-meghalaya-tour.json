@@ -79,6 +79,10 @@
     {
       "src": "/media/tours/Shillong-Golf-Course-3-Kaga.jpg",
       "alt": "Majestic 10 Days Meghalaya Tour"
+    },
+    {
+      "src": "/media/home/wei-sawdong-falls-2-kaga.jpg",
+      "alt": ""
     }
   ],
   "main": [
@@ -152,7 +156,8 @@
           ],
           "notes": [
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 2 : Mawlynnong and Dawki Trip",
@@ -167,7 +172,8 @@
           "notes": [
             "Breakfast",
             "Overnight camping in Shnongpdeng"
-          ]
+          ],
+          "attractions": ["umngot-river"]
         },
         {
           "title": "Day 3 : Krang Suri-Laitlum Canyons Visit",
@@ -182,7 +188,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["laitlum-canyons", "krang-suri-falls"]
         },
         {
           "title": "Day 4 : Mawryngkhang Bamboo Trek",
@@ -211,7 +218,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls"]
         },
         {
           "title": "Day 6 : Double Decker Root Bridge Trek",
@@ -226,7 +234,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["double-decker-root-bridge"]
         },
         {
           "title": "Day 7 : Nongkhnum River Island and Mawphanlur Tour",
@@ -293,19 +302,27 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Rainbow/ Sky View Guest House/ Similar"
+              "names": "Hotel Rainbow/ Sky View Guest House/ Similar",
+              "hotels": ["hotel-rainbow", "sky-view-guest-house"],
+              "similar": true
             },
             {
               "place": "Dawki",
-              "names": "Laming Guest house/ Kajaawa camping/ Similar"
+              "names": "Laming Guest house/ Kajaawa camping/ Similar",
+              "hotels": ["laming-guest-house", "kajaawa-camping"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Cordial Lodge/ JMS Lodge/ Similar"
+              "names": "Cordial Lodge/ JMS Lodge/ Similar",
+              "hotels": ["cordial-lodge", "jms-lodge"],
+              "similar": true
             },
             {
               "place": "Guwahati",
-              "names": "Hotel Rashmi/ N.K. HOTEL/ Similar"
+              "names": "Hotel Rashmi/ N.K. HOTEL/ Similar",
+              "hotels": ["hotel-rashmi", "n-k-hotel"],
+              "similar": true
             }
           ]
         },
@@ -314,19 +331,27 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills/ The Golf Retreat/ Similar"
+              "names": "Hotel Holiday Hills/ The Golf Retreat/ Similar",
+              "hotels": ["hotel-holiday-hills", "the-golf-retreat"],
+              "similar": true
             },
             {
               "place": "Dawki",
-              "names": "Betelnut Resort/ Kajaawa Private Camping/ Similar"
+              "names": "Betelnut Resort/ Kajaawa Private Camping/ Similar",
+              "hotels": ["betelnut-resort", "kajaawa-private-camping"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "The Cresent Hotel/ Cafe Cherrapunji/ Similar"
+              "names": "The Cresent Hotel/ Cafe Cherrapunji/ Similar",
+              "hotels": ["the-cresent-hotel", "cafe-cherrapunji"],
+              "similar": true
             },
             {
               "place": "Guwahati",
-              "names": "Pemaling Lords Eco Inn Guwahati/ Hotel Aashiyana/ Similar"
+              "names": "Pemaling Lords Eco Inn Guwahati/ Hotel Aashiyana/ Similar",
+              "hotels": ["pemaling-lords-eco-inn-guwahati", "hotel-aashiyana"],
+              "similar": true
             }
           ]
         },
@@ -335,19 +360,27 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Ri Kynjai Hotel/ Hotel Heiga VNS/ Similar"
+              "names": "Ri Kynjai Hotel/ Hotel Heiga VNS/ Similar",
+              "hotels": ["ri-kynjai-hotel", "hotel-heiga-vns"],
+              "similar": true
             },
             {
               "place": "Dawki",
-              "names": "Betelnut Resort/ Kajaawa Private Camping/ Similar"
+              "names": "Betelnut Resort/ Kajaawa Private Camping/ Similar",
+              "hotels": ["betelnut-resort", "kajaawa-private-camping"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Jiva Resort/ Cherrapunjee Holiday Resort/ Similar"
+              "names": "Jiva Resort/ Cherrapunjee Holiday Resort/ Similar",
+              "hotels": ["jiva-resort", "cherrapunji-holiday-resort"],
+              "similar": true
             },
             {
               "place": "Guwahati",
-              "names": "Hotel Vivanta/ Hotel Shoolin Grand/ Similar"
+              "names": "Hotel Vivanta/ Hotel Shoolin Grand/ Similar",
+              "hotels": ["hotel-vivanta", "hotel-shoolin-grand"],
+              "similar": true
             }
           ]
         }

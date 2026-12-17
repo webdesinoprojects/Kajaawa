@@ -11,7 +11,19 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { glideBackTo } from "@/motion/glide-back";
 
-export function ReadMore({ children, lines = 6, className = "" }: { children: React.ReactNode; lines?: number; className?: string }) {
+export function ReadMore({
+  children,
+  lines = 6,
+  className = "",
+  moreLabel = "Read more",
+  lessLabel = "Read less",
+}: {
+  children: React.ReactNode;
+  lines?: number;
+  className?: string;
+  moreLabel?: string;
+  lessLabel?: string;
+}) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -88,7 +100,7 @@ export function ReadMore({ children, lines = 6, className = "" }: { children: Re
           onClick={toggle}
           className="cursor-pointer font-display text-[0.95rem] font-semibold underline decoration-jade decoration-2 underline-offset-[6px] transition-colors hover:text-mandarin"
         >
-          {open ? "Read less" : "Read more"}
+          {open ? lessLabel : moreLabel}
         </button>
       ) : null}
     </div>

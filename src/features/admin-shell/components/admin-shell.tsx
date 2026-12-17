@@ -11,7 +11,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ADMIN_PATHS } from "@/config/admin";
-import { ArrowRightIcon, BinocularsIcon, CalendarCheckIcon, CarIcon, ChevronDownIcon, ClockIcon, CrossIcon, DepartIcon, FlagIcon, GridIcon, HomeIcon, SlidersIcon, PinIcon, KeyIcon, StarIcon, LogoutIcon, MailIcon, MenuIcon, PageIcon, PenIcon, PhotoIcon, RupeeCheckIcon, ShieldCheckIcon, SteeringIcon, UsersIcon, WalletIcon } from "@/ui/icons";
+import { ArrowRightIcon, BedIcon, BinocularsIcon, CalendarCheckIcon, CarIcon, ChevronDownIcon, ClockIcon, CrossIcon, DepartIcon, FlagIcon, GridIcon, HomeIcon, SlidersIcon, PinIcon, KeyIcon, StarIcon, LogoutIcon, MailIcon, MenuIcon, PageIcon, PenIcon, PhotoIcon, RupeeCheckIcon, ShieldCheckIcon, SteeringIcon, UsersIcon, WalletIcon } from "@/ui/icons";
 import type { NavId, NavItem, ShellUser } from "../admin-nav";
 import { ADMIN_API } from "@/config/admin";
 
@@ -23,6 +23,7 @@ const ICONS: Record<NavId, (p: { className?: string }) => React.JSX.Element> = {
   experiences: FlagIcon,
   destinations: PinIcon,
   attractions: BinocularsIcon,
+  hotels: BedIcon,
   tours: DepartIcon,
   "cab-pages": SteeringIcon,
   "cab-fares": WalletIcon,

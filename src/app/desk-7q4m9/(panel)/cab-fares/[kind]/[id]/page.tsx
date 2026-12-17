@@ -61,7 +61,7 @@ async function FareView({ params }: { params: Promise<{ kind: string; id: string
       <div className="mx-auto max-w-6xl">
         <Link href={list} className="inline-flex items-center gap-1.5 text-[0.9rem] text-moss hover:text-ink">
           <ArrowLeftIcon />
-          {FARE_TABS.find((tab) => tab.id === kind)!.label}
+          {FARE_TABS.find((tab) => tab.id === kind)?.label}
         </Link>
         <h1 className="mt-3 font-display text-[clamp(1.6rem,3vw,2.3rem)] leading-tight font-bold tracking-[-0.03em]">{title}</h1>
         <p className="mt-1 mb-6 text-[0.9rem] text-moss">

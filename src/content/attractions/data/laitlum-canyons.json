@@ -42,5 +42,10 @@
     "bestTime": "October to May",
     "duration": "1–2 hours",
     "fromShillong": "25 km · 1 hr"
-  }
+  },
+  "pages": [
+    "tours",
+    "things",
+    "attractions"
+  ]
 }

@@ -13,6 +13,7 @@ import { plural } from "@/features/experiences/format";
 import { NearbyPanels } from "./nearby-panels";
 import { ReviewList } from "./review-list";
 import { RatingStars } from "@/features/experiences/components/rating-stars";
+import { liveLinkTest } from "@/features/links/server/live-links";
 import { ArrowRightIcon, ArrowUpRightIcon, CarIcon, ChevronDownIcon, HeadsetIcon, ShieldCheckIcon, WalletIcon } from "@/ui/icons";
 
 /** Section title, with an optional action on the right. */
@@ -253,8 +254,8 @@ export function FaqWithCallback({ title, faqs, callback }: { title: string; faqs
  * Nearby places. Desktop: a row of tall photo panels; the one you point at (or
  * tab to) opens wide and shows its line. Phones: a plain list with thumbnails.
  */
-export function Nearby({
-  nearby,
+export async function Nearby({
+  nearby: all,
   title = "Explore tours nearby",
   variant = "panels",
 }: {
@@ -263,6 +264,9 @@ export function Nearby({
   /** "arches": the tour page's original cards. */
   variant?: "panels" | "arches";
 }) {
+  // A card whose page isn't live is left out; with none left the whole band goes (17 Dec 2026).
+  const isLive = await liveLinkTest();
+  const nearby = all.filter((n) => isLive(n.href));
   if (!nearby.length) return null;
   if (variant === "arches") return <NearbyArches nearby={nearby} title={title} />;
   return (

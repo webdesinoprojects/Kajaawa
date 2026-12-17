@@ -1,8 +1,9 @@
 /**
- * The kinds of cab, one shared list for every destination's Cabs page filter chips.
- * A cab page gets its kind once: automatically from Cab fares (a route is Outstation,
- * an airport transfer is Airport transfers, an hourly city is Hourly rentals), or the
- * "Cab type" chosen on the cab page, which wins. Client-safe (no server imports).
+ * The six fixed kinds of trip a cab was filtered by before 17 Dec 2026. Since then the
+ * list is editable ("Trip types", Admin → Themes: `themeListsSchema.cabs`), which starts
+ * with these six, with the same ids; a cab page ticks its own types. What stays: the starting
+ * list, and the older single `cabType` the live site's older code reads (TODO.md: remove
+ * after deploy). Client-safe (no server imports).
  */
 export const CAB_TYPES = [
   { id: "outstation", label: "Outstation" },
@@ -17,4 +18,3 @@ export type CabTypeId = (typeof CAB_TYPES)[number]["id"];
 
 export const CAB_TYPE_IDS = CAB_TYPES.map((t) => t.id) as [CabTypeId, ...CabTypeId[]];
 
-export const cabTypeLabel = (id: string | null | undefined) => CAB_TYPES.find((t) => t.id === id)?.label ?? null;

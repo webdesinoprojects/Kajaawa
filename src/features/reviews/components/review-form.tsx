@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
-import { blankReview, reviewSchema, type Review } from "@/content/reviews/schema";
+import { blankReview, reviewSchema, SUBJECT_NOUN, type Review } from "@/content/reviews/schema";
 import { ConfirmProvider, useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { dangerButton, errorBox, inputClass, labelClass, primaryButton, secondaryButton, spinner, successBox } from "@/features/admin-shell/components/ui";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
@@ -26,7 +26,7 @@ type Props = {
   canEdit: boolean;
   options: ReviewFormOptions;
   today: string;
-  /** A new review's tour or experience, already picked (from "Add a review" in its editor). */
+  /** A new review's tour, experience, cab page or taxi package, already picked (from "Add a review" in its editor). */
   start?: Pick<Review, "subject" | "subjectSlug">;
 };
 
@@ -165,7 +165,7 @@ function Form({ initial, canEdit, options, today, start }: Props) {
     </div>
   );
 
-  const subjectChoices = value.subject === "tour" ? options.tours : options.experiences;
+  const subjectChoices = value.subject === "general" ? [] : { tour: options.tours, experience: options.experiences, cab: options.cabs, taxi: options.taxis }[value.subject];
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-7">
@@ -176,13 +176,15 @@ function Form({ initial, canEdit, options, today, start }: Props) {
         {radio("subject", value.subject, [
           ["tour", "A tour", "Shows on the tour's page and on the pages of the destinations the tour ticks."],
           ["experience", "An experience", "Shows on the experience's page and on the pages of the destinations it ticks."],
+          ["cab", "A cab page", "Shows on the cab page (/cars/…) and on the Cabs page of the destinations the cab page ticks."],
+          ["taxi", "A taxi package", "Shows on the taxi package's page and on the Cabs page of the destinations the package ticks."],
           ["general", "Kajaawa in general", "Not about one trip. Shows on the pages of the destinations you tick below."],
         ] as const, (subject) => change({ subject, subjectSlug: null, destinations: [] }))}
 
         {value.subject !== "general" ? (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="rv-subjectSlug" className={labelClass}>
-              {value.subject === "tour" ? "Tour" : "Experience"}
+              {SUBJECT_NOUN[value.subject][0].toUpperCase() + SUBJECT_NOUN[value.subject].slice(1)}
             </label>
             <select
               id="rv-subjectSlug"
@@ -193,7 +195,7 @@ function Form({ initial, canEdit, options, today, start }: Props) {
               aria-describedby="rv-subjectSlug-note"
               className={inputClass(Boolean(errors.subjectSlug))}
             >
-              <option value="">{value.subject === "tour" ? "Pick the tour…" : "Pick the experience…"}</option>
+              <option value="">Pick the {SUBJECT_NOUN[value.subject]}…</option>
               {subjectChoices.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}

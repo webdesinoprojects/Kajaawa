@@ -44,6 +44,9 @@ export const AUDIT_ACTIONS = [
   "attraction.create",
   /** Content saved, or published / unpublished (a "status" change). */
   "attraction.update",
+  "hotel.create",
+  /** Content saved, or published / unpublished (a "status" change). */
+  "hotel.update",
   /** A photo added to the gallery (uploaded in the Gallery or from a form). */
   "media.upload",
   /** A photo's name or description changed. */
@@ -75,6 +78,7 @@ export const AUDIT_TARGET_TYPES = [
   "taxi_package",
   "review",
   "attraction",
+  "hotel",
 ] as const;
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
 

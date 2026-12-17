@@ -41,7 +41,7 @@ async function ReviewList({ searchParams }: { searchParams: Promise<Record<strin
         <div>
           <h1 className="font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Reviews</h1>
           <p className="mt-2 max-w-2xl text-moss">
-            Each review is written once here. One about a tour or experience shows on its page and on its destinations&apos; pages; a general one shows on the destinations it ticks.
+            Each review is written once here. One about a tour or experience shows on its page and on its destinations&apos; pages; one about a cab page or taxi package shows on its page and on its destinations&apos; Cabs page; a general one shows on the destinations it ticks.
           </p>
         </div>
         {hasPermission(user, "reviews:edit") ? (

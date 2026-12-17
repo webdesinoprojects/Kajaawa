@@ -1401,5 +1401,11 @@
         }
       ]
     }
+  ],
+  "destinations": [
+    "meghalaya"
+  ],
+  "cabTypes": [
+    "shared"
   ]
 }

@@ -111,7 +111,8 @@
           ],
           "notes": [
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 2 : Shillong to Cherrapunji",
@@ -125,7 +126,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls"]
         },
         {
           "title": "Day 3 : Shillong - Kaziranga",
@@ -213,19 +215,27 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Rainbow/ Sky View Guest House/ Similar"
+              "names": "Hotel Rainbow/ Sky View Guest House/ Similar",
+              "hotels": ["hotel-rainbow", "sky-view-guest-house"],
+              "similar": true
             },
             {
               "place": "Dirang",
-              "names": "Buddha Lodge/ Stay Inn Dirang/ Similar"
+              "names": "Buddha Lodge/ Stay Inn Dirang/ Similar",
+              "hotels": ["buddha-lodge", "stay-inn-dirang"],
+              "similar": true
             },
             {
               "place": "Tawang",
-              "names": "Hotel Ellora/ Hotel Tawang Centre Point/ Similar"
+              "names": "Hotel Ellora/ Hotel Tawang Centre Point/ Similar",
+              "hotels": ["hotel-ellora", "hotel-tawang-centre-point"],
+              "similar": true
             },
             {
               "place": "Tezpur",
-              "names": "Hotel Pine Yard/ Hotel Centre Point/ Similar"
+              "names": "Hotel Pine Yard/ Hotel Centre Point/ Similar",
+              "hotels": ["hotel-pine-yard", "hotel-centre-point-tezpur"],
+              "similar": true
             }
           ]
         },
@@ -234,19 +244,27 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Orange Homestay / The Golf Retreat/ Similar"
+              "names": "Orange Homestay / The Golf Retreat/ Similar",
+              "hotels": ["orange-homestay", "the-golf-retreat"],
+              "similar": true
             },
             {
               "place": "Dirang",
-              "names": "Pemaling Lords Inn Dirang/ Siphiyang Phong/ Simila"
+              "names": "Pemaling Lords Inn Dirang/ Siphiyang Phong/ Simila",
+              "hotels": ["pemaling-lords-inn-dirang", "siphiyang-phong"],
+              "similar": true
             },
             {
               "place": "Tawang",
-              "names": "Vasoometrail Tawang/ The Oak/ Similar"
+              "names": "Vasoometrail Tawang/ The Oak/ Similar",
+              "hotels": ["vasoometrail-tawang", "the-oak"],
+              "similar": true
             },
             {
               "place": "Tezpur",
-              "names": "Hotel Kalash/ Hotel TLB Palace/ Similar"
+              "names": "Hotel Kalash/ Hotel TLB Palace/ Similar",
+              "hotels": ["hotel-kalash", "hotel-tlb-palace"],
+              "similar": true
             }
           ]
         }

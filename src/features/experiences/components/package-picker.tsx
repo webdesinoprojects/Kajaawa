@@ -9,11 +9,12 @@
  * so the price ticket, the phone bar, the drawer and the popup show it.
  */
 import * as Tabs from "@radix-ui/react-tabs";
-import { BlurImage as Image } from "@/ui/blur-image";
 import { useEffect, useId, useMemo, useState } from "react";
-import type { ExperiencePackage, PackageHotel } from "@/content/experiences/schema";
-import { ArrowRightIcon, CheckIcon, GridIcon, MinusIcon, PlusIcon, StarIcon } from "@/ui/icons";
-import { Lightbox } from "./experience-gallery";
+import type { ExperiencePackage } from "@/content/experiences/schema";
+import { StayList } from "@/features/hotels/components/stay-list";
+import type { PublicHotel } from "@/features/hotels/hotel-card.types";
+import type { DayAttraction } from "@/features/attractions/day-attraction.types";
+import { ArrowRightIcon, CheckIcon, MinusIcon, PlusIcon } from "@/ui/icons";
 import { formatPrice as formatInr, plural } from "../format";
 import { ItineraryTimeline } from "./itinerary-timeline";
 import { bookOrEnquire, setPackageSelection, type PackageSelection } from "./selection-store";
@@ -38,9 +39,13 @@ type PackagePickerProps = {
   experienceTitle: string;
   packages: ExperiencePackage[];
   tour?: TourBookingInfo;
+  /** The hotels its stays pick (Admin → Hotels), by slug, for their cards and pop-ups. */
+  hotels?: Record<string, PublicHotel>;
+  /** The attractions its days pick whose pages are live, by slug, for "Attractions on this day". */
+  attractions?: Record<string, DayAttraction>;
 };
 
-export function PackagePicker({ experienceSlug, experienceTitle, packages, tour }: PackagePickerProps) {
+export function PackagePicker({ experienceSlug, experienceTitle, packages, tour, hotels = {}, attractions = {} }: PackagePickerProps) {
   const uid = useId();
   const [active, setActive] = useState(0);
   const pkg = packages[active] ?? packages[0];
@@ -148,14 +153,14 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, tour 
 
           {/* Details of the selected package. Re-keyed so it animates on change. */}
           <div id="itinerary" className="scroll-mt-32 md:scroll-mt-36 min-w-0 lg:col-span-7">
-            <PackageDetails key={pkg.id} pkg={pkg} />
+            <PackageDetails key={pkg.id} pkg={pkg} attractions={attractions} />
           </div>
 
           {/* Stays of the selected package: its own section (a tab in the sticky section bar). */}
           {pkg.hotels.length ? (
             <div id="stays" className="flex scroll-mt-32 min-w-0 flex-col gap-6 md:scroll-mt-36 lg:col-span-7">
               <h3 className="font-display text-[1.6rem] font-bold tracking-[-0.02em]">Stays</h3>
-              <HotelList key={pkg.id} hotels={pkg.hotels} />
+              <StayList key={pkg.id} stays={pkg.hotels} hotels={hotels} />
             </div>
           ) : null}
         </div>
@@ -302,78 +307,7 @@ function Counter({ label, hint, value, min, max, onChange }: { label: string; hi
   );
 }
 
-/**
- * Stays: a swipe row on phones, a two-column grid from sm up. A stay can carry
- * several photos; tapping the photo opens them all in the lightbox.
- */
-function HotelList({ hotels }: { hotels: PackageHotel[] }) {
-  const [viewer, setViewer] = useState<{ name: string; photos: { src: string; alt: string }[] } | null>(null);
-  const [index, setIndex] = useState(0);
-  return (
-    <>
-      <ul className="scrollbar-none -mx-(--gutter-x) flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-(--gutter-x) px-(--gutter-x) pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0">
-        {hotels.map((h) => {
-          const photos = hotelPhotos(h);
-          const cover = photos[0];
-          return (
-            <li key={`${h.place}-${h.name}`} className="flex w-[80%] shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-cloud sm:w-auto">
-              {cover ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIndex(0);
-                    setViewer({ name: h.name, photos });
-                  }}
-                  aria-label={`View ${photos.length > 1 ? `${photos.length} photos` : "photo"} of ${h.name}`}
-                  className="group relative aspect-[16/10] cursor-pointer overflow-hidden focus-visible:outline-offset-[-3px]"
-                >
-                  <Image src={cover.src} alt="" fill sizes="(min-width: 640px) 320px, 80vw" className="object-cover transition-transform duration-[1.2s] ease-out-expo group-hover:scale-[1.02]" />
-                  {photos.length > 1 ? (
-                    <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-fog/90 px-3 py-1.5 text-[0.8rem] font-medium text-ink backdrop-blur">
-                      <GridIcon />
-                      {photos.length} photos
-                    </span>
-                  ) : null}
-                </button>
-              ) : null}
-              <div className="flex flex-col gap-1.5 p-5">
-                <span className="label text-moss">
-                  {h.place}
-                  {h.nights ? ` · ${plural(h.nights, "night", "nights")}` : ""}
-                </span>
-                <span className="font-medium">{h.name}</span>
-                {h.stars ? (
-                  <span className="flex items-center gap-0.5 text-[0.85rem] text-mandarin" aria-label={`${h.stars}-star hotel`}>
-                    {Array.from({ length: h.stars }, (_, i) => (
-                      <StarIcon key={i} />
-                    ))}
-                  </span>
-                ) : null}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {viewer ? (
-        <Lightbox
-          photos={viewer.photos}
-          title={viewer.name}
-          open
-          onOpenChange={(o) => !o && setViewer(null)}
-          index={index}
-          setIndex={setIndex}
-        />
-      ) : null}
-    </>
-  );
-}
-
-/** The stay's photos: the single `image` (older data) followed by `images`. */
-function hotelPhotos(h: PackageHotel) {
-  return [...(h.image ? [h.image] : []), ...h.images];
-}
-
-function PackageDetails({ pkg }: { pkg: ExperiencePackage }) {
+function PackageDetails({ pkg, attractions }: { pkg: ExperiencePackage; attractions: Record<string, DayAttraction> }) {
   const tabs = [
     { id: "itinerary", label: "Itinerary" },
     { id: "glance", label: "At a glance" },
@@ -395,7 +329,7 @@ function PackageDetails({ pkg }: { pkg: ExperiencePackage }) {
         </Tabs.List>
 
         <Tabs.Content value="itinerary" className="focus-visible:outline-offset-8">
-          <ItineraryTimeline days={pkg.itinerary} />
+          <ItineraryTimeline days={pkg.itinerary} attractions={attractions} />
         </Tabs.Content>
 
         <Tabs.Content value="glance" className="focus-visible:outline-offset-8">

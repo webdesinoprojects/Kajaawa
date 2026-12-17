@@ -1,7 +1,9 @@
 import "server-only";
+import { linkStops, stayName } from "@/features/hotels/server/hotel-links";
 import { checkWhereItShows } from "@/features/destinations/server/where-it-shows";
+import { keepKnownAttractions } from "@/features/attractions/server/day-attractions";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
-import { experienceSchema, type Experience, type ExperienceCard } from "@/content/experiences/schema";
+import { experienceSchema, type Experience, type ExperienceCard, type PackageHotel } from "@/content/experiences/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { hasPermission } from "@/server/auth/permissions";
@@ -174,7 +176,7 @@ export async function createExperience(user: SessionUser, raw: unknown): Promise
   const checked = checkExperience(body.data.experience);
   if (!checked.ok) throw ApiError.validation(checked.fields);
   // Ticks of deleted destinations and themes come off quietly.
-  const { slug, ...content } = await checkWhereItShows(checked.experience, "experience");
+  const { slug, ...content } = await checkWhereItShows(await linkDays(await linkStays(checked.experience)), "experience");
   await assertTourAddressFree(slug, "experience");
 
   let doc;
@@ -210,7 +212,7 @@ export async function saveExperience(user: SessionUser, id: string, raw: unknown
   // The address is fixed: whatever slug the body carries, the saved slug is kept.
   const checked = checkExperience({ ...(body.data.experience as object), slug });
   if (!checked.ok) throw ApiError.validation(checked.fields);
-  const content = withoutSlug(await checkWhereItShows(checked.experience, "experience"));
+  const content = withoutSlug(await checkWhereItShows(await linkDays(await linkStays(checked.experience)), "experience"));
 
   const version = new Date(body.data.version);
   if (Number.isNaN(version.getTime())) throw ApiError.validation({ version: "Bad version. Reload the page and try again." });
@@ -317,4 +319,47 @@ function withoutSlug(experience: Experience): Omit<Experience, "slug"> {
   const content: Partial<Experience> = { ...experience };
   delete content.slug;
   return content as Omit<Experience, "slug">;
+}
+
+/**
+ * Each package's days (16 Dec 2026): picks of deleted attractions come off quietly, and the
+ * list of every picked attraction is rebuilt to match.
+ */
+function linkDays(experience: Experience): Promise<Experience> {
+  return keepKnownAttractions(
+    experience,
+    (e) => e.packages.flatMap((p) => p.itinerary),
+    (e, clean) => {
+      const packages = e.packages.map((p) => ({ ...p, itinerary: p.itinerary.map(clean) }));
+      return { ...e, packages, attractions: [...new Set(packages.flatMap((p) => p.itinerary.flatMap((d) => d.attractions)))] };
+    },
+  );
+}
+
+/**
+ * Each package's stays (16 Dec 2026): the picked hotels must exist on Admin → Hotels. A stay
+ * with hotels gets its older `name` ("Hotel Polo Tower or similar") and `stars` (its first
+ * hotel's) rewritten from them, and its own photos dropped (the hotels have theirs), for the
+ * live site's older code, which reads only those (TODO.md). A stay without hotels is kept as typed.
+ */
+async function linkStays(experience: Experience): Promise<Experience> {
+  const linked = await linkStops(
+    experience.packages.map((p, i) => ({ path: `packages.${i}.hotels`, stops: p.hotels.map((h) => ({ ...h, names: h.name })) })),
+    stayName,
+  );
+  if (!linked.ok) throw ApiError.validation(linked.fields, "A picked hotel no longer exists.");
+  return {
+    ...experience,
+    packages: experience.packages.map((p, i) => ({
+      ...p,
+      hotels: linked.lists[i]!.map(({ names, ...h }) => {
+        if (!h.hotels.length) return { ...h, name: names };
+        const rest: PackageHotel = { ...h, name: names, images: [] };
+        delete rest.image;
+        delete rest.stars;
+        const stars = linked.stars.get(h.hotels[0]!);
+        return stars ? { ...rest, stars } : rest;
+      }),
+    })),
+  };
 }

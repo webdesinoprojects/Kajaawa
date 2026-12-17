@@ -70,28 +70,74 @@
       "type": "p",
       "content": [
         {
-          "text": "The next three means of transportation offer straightforward access to the state. "
-        },
+          "text": "The next three means of transportation offer straightforward access to the state."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "By Train",
           "bold": true
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
-          "text": " The state of Arunachal Pradesh lacks a railroad station. However, Harmuti train station in Assam, which serves as the main rail hub connecting Arunachal Pradesh to other significant Indian towns, is the closest railhead. With excellent connections to neighbouring towns and the northeast, this station is only 46 km from Itanagar, the state capital of Arunachal Pradesh. North East Express, Donyi Polo Express, Arunachal Express, and Dibrugarh Rajdhani are a few well-liked trains that run between Harmuti and Naharlagun railheads and the rest of the nation. Avail a bus or a taxi to get to the state later on in your trip. "
-        },
+          "text": "The state of Arunachal Pradesh lacks a railroad station. However, Harmuti train station in Assam, which serves as the main rail hub connecting Arunachal Pradesh to other significant Indian towns, is the closest railhead. With excellent connections to neighbouring towns and the northeast, this station is only 46 km from Itanagar, the state capital of Arunachal Pradesh."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "North East Express, Donyi Polo Express, Arunachal Express, and Dibrugarh Rajdhani are a few well-liked trains that run between Harmuti and Naharlagun railheads and the rest of the nation. Avail a bus or a taxi to get to the state later on in your trip."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "By Air",
           "bold": true
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
-          "text": " The closest airport to Itanagar, the seat of Arunachal Pradesh, is Lilabari Airport in the Assamese district of North Lakhimpur. The capital city is 72 kilometres away, and the travel time is about two hours. Tezpur Airport and Guwahati Airport are the other closest airports to Arunachal Pradesh. Kolkata and Guwahati are easily accessible from the Lilabari Airport. From all major cities, like Delhi, Mumbai, and pune, direct flights are available to Kolkata and Guwahati. "
-        },
+          "text": "The closest airport to Itanagar, the seat of Arunachal Pradesh, is Lilabari Airport in the Assamese district of North Lakhimpur. The capital city is 72 kilometres away, and the travel time is about two hours. Tezpur Airport and Guwahati Airport are the other closest airports to Arunachal Pradesh. Kolkata and Guwahati are easily accessible from the Lilabari Airport. From all major cities, like Delhi, Mumbai, and pune, direct flights are available to Kolkata and Guwahati."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "By Road",
           "bold": true
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
-          "text": " All major cities and neighbouring states may easily travel to the state via state and national routes. There are enough intercity bus services running between all of Arunachal Pradesh’s major towns and Meghalaya (around 790 km), Assam (560 km), and Nagaland (456 km). The state is connected to the neighbouring states by the national highways NH 15, 52, and 415. Itanagar is accessible by automobile and bus from Banderdewa, North Lakhimpur, Tezpur, and Guwahati. The state’s government-owned Arunachal Pradesh State Transport Service provides excellent services. It operates a bus service to important district administrative centres such Dimapur in Nagaland, Shillong in Meghalaya, and Tezpur and Guwahati in Assam."
+          "text": "All major cities and neighbouring states may easily travel to the state via state and national routes. There are enough intercity bus services running between all of Arunachal Pradesh’s major towns and Meghalaya (around 790 km), Assam (560 km), and Nagaland (456 km)."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "The state is connected to the neighbouring states by the national highways NH 15, 52, and 415. Itanagar is accessible by automobile and bus from Banderdewa, North Lakhimpur, Tezpur, and Guwahati. The state’s government-owned Arunachal Pradesh State Transport Service provides excellent services. It operates a bus service to important district administrative centres such Dimapur in Nagaland, Shillong in Meghalaya, and Tezpur and Guwahati in Assam."
         }
       ]
     },
@@ -106,23 +152,48 @@
         {
           "text": "History",
           "bold": true
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
-          "text": " The Abor and Mishmi hills, the Tirap border tract, the Sadiya frontier tract, and the Balipara frontier tract were established by agreements between the British Indian government and the indigenous peoples of northeastern India’s Himalayas in 1912–1913 in the west, east, and south, respectively. The North East Frontier Agency, now known as Arunachal Pradesh, was formed when these territories were combined. The McMahon Line, which is roughly 550 miles prolong and has been an ongoing source of tension between India and China, is the northern limit of the territory that was established at that time. Since then, initiatives to further ingratiate the area with India have been made, starting with its recognitionIn 1972, it was a union territory, and then, 15 years later, it became a state. Although modest, economic growth has advanced, especially with the utilisation of some of the state’s enormous hydroelectric potential. The architecture of Arunachal has been improved by constructing the state’s first rail line, extending roads into some inaccessible regions, and increasing indigenous members’ access to telecommunications infrastructure, potable water, and power. "
-        },
+          "text": "The Abor and Mishmi hills, the Tirap border tract, the Sadiya frontier tract, and the Balipara frontier tract were established by agreements between the British Indian government and the indigenous peoples of northeastern India’s Himalayas in 1912–1913 in the west, east, and south, respectively. The North East Frontier Agency, now known as Arunachal Pradesh, was formed when these territories were combined. The McMahon Line, which is roughly 550 miles prolong and has been an ongoing source of tension between India and China, is the northern limit of the territory that was established at that time. Since then, initiatives to further ingratiate the area with India have been made, starting with its recognitionIn 1972, it was a union territory, and then, 15 years later, it became a state. Although modest, economic growth has advanced, especially with the utilisation of some of the state’s enormous hydroelectric potential. The architecture of Arunachal has been improved by constructing the state’s first rail line, extending roads into some inaccessible regions, and increasing indigenous members’ access to telecommunications infrastructure, potable water, and power."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "Language",
           "bold": true
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
-          "text": " The majority of languages spoken in Arunachal Pradesh include nishi. They live in the area that is directly beneath the location considered to be the bottom section of Subansiri, along the eastern border of Kameng and Papum Pare. The people who belong to the Monpa ethnic group are fluent in Monpa, one of the most widely spoken languages in Arunachal Pradesh. There are other other Arunachal Pradeshi languages that are practically the state’s identifier. The tribes’ long-term residents are responsible for the development of all of these dialects. The Adi language is one of the native tongues of Arunachal Pradesh and is mostly spoken by members of the Adi tribe. These people belong to a tribe that lives in the majestic Himalayan knolls. The areas known as Dibang valley, Siang, and Upper Subansiri are also home to a sizable section of their valley. "
-        },
+          "text": "The majority of languages spoken in Arunachal Pradesh include nishi. They live in the area that is directly beneath the location considered to be the bottom section of Subansiri, along the eastern border of Kameng and Papum Pare. The people who belong to the Monpa ethnic group are fluent in Monpa, one of the most widely spoken languages in Arunachal Pradesh. There are other other Arunachal Pradeshi languages that are practically the state’s identifier. The tribes’ long-term residents are responsible for the development of all of these dialects. The Adi language is one of the native tongues of Arunachal Pradesh and is mostly spoken by members of the Adi tribe. These people belong to a tribe that lives in the majestic Himalayan knolls. The areas known as Dibang valley, Siang, and Upper Subansiri are also home to a sizable section of their valley."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "People",
           "bold": true
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
-          "text": " Numerous diverse ethnic groups reside in Arunachal Pradesh, the majority of which share some traits with the inhabitants of western Myanmar’s valley area and Tibet. A phrase used to refer to native peoples who don’t fit into the dominent Indian social system, a majority of two-thirds of the state’s population are legally classified as Scheduled Tribes. The principal tribes in western Arunachal Pradesh include the Nissi (Nishi or Dafla), Sherdukpen, Aka, Monpa, Apa Tani, and Hill Miri. The indigenous peoples of the state largely live similar rural lives and work in rural areas; A large number of them are upkeeping farmers who also diets with activities like poaching, fishing, and foraging. The landscape is typically characterised by scattered farms and communities. Apart from the Scheduled Tribes, the majority of the rest of Arunachal Pradesh’s population is made up of migrants from Bangladesh, Assam, Nagaland, and other Indian states."
+          "text": "Numerous diverse ethnic groups reside in Arunachal Pradesh, the majority of which share some traits with the inhabitants of western Myanmar’s valley area and Tibet. A phrase used to refer to native peoples who don’t fit into the dominent Indian social system, a majority of two-thirds of the state’s population are legally classified as Scheduled Tribes. The principal tribes in western Arunachal Pradesh include the Nissi (Nishi or Dafla), Sherdukpen, Aka, Monpa, Apa Tani, and Hill Miri. The indigenous peoples of the state largely live similar rural lives and work in rural areas; A large number of them are upkeeping farmers who also diets with activities like poaching, fishing, and foraging. The landscape is typically characterised by scattered farms and communities. Apart from the Scheduled Tribes, the majority of the rest of Arunachal Pradesh’s population is made up of migrants from Bangladesh, Assam, Nagaland, and other Indian states."
         }
       ]
     },
@@ -308,14 +379,30 @@
       "type": "p",
       "content": [
         {
-          "text": "A wonderful fusion of nature and culture can be found at Tawang, a high mountain town in the shadow of the majestic Himalayas. The town has a height of ten thousand feet, making it a haven for anyone who enjoys the mountains and is trying to find high altitude locations to explore in Arunachal Pradesh. The "
+          "text": "A wonderful fusion of nature and culture can be found at Tawang, a high mountain town in the shadow of the majestic Himalayas. The town has a height of ten thousand feet, making it a haven for anyone who enjoys the mountains and is trying to find high altitude locations to explore in Arunachal Pradesh."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "The "
         },
         {
           "text": "charming",
           "bold": true
         },
         {
-          "text": " town is home to a wealth of visitor attractions, including active Buddhist temples, ascends to a great height, war memorials, and stunning lakes, which make it an alluring vacation spot. India’s biggest monastery and the Tawang War Memorial, which was created to honour the sacrifice of troops who lost their lives during the Sino-Indian War, are two of Tawang’s most significant tourist attractions."
+          "text": " town is home to a wealth of visitor attractions, including active Buddhist temples, ascends to a great height, war memorials, and stunning lakes, which make it an alluring vacation spot."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "India’s biggest monastery and the Tawang War Memorial, which was created to honour the sacrifice of troops who lost their lives during the Sino-Indian War, are two of Tawang’s most significant tourist attractions."
         }
       ]
     },
@@ -346,7 +433,15 @@
       "type": "p",
       "content": [
         {
-          "text": "Namdapha National Park, the third-biggest national park in India and the largest protected region, is another delight for wildlife aficionados in Arunachal Pradesh. With 200 to 4571 metres of elevation difference, the park spans an area of 1985 square kilometres. The national park’s high mountains, tangled jungles, and numerous water bodies are home to a wide variety of wildlife species, including the snow leopar, red panda, and clouded leopard. As a result, the park is regarded as one of the best in the world for its natural environment. Photographing wildlife and landscapes, taking boat rides, camping in the savannah, going on a safari through the jungle, and many other activities are available at Namdapha."
+          "text": "Namdapha National Park, the third-biggest national park in India and the largest protected region, is another delight for wildlife aficionados in Arunachal Pradesh. With 200 to 4571 metres of elevation difference, the park spans an area of 1985 square kilometres."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "The national park’s high mountains, tangled jungles, and numerous water bodies are home to a wide variety of wildlife species, including the snow leopar, red panda, and clouded leopard. As a result, the park is regarded as one of the best in the world for its natural environment. Photographing wildlife and landscapes, taking boat rides, camping in the savannah, going on a safari through the jungle, and many other activities are available at Namdapha."
         }
       ]
     },
@@ -372,7 +467,15 @@
       "type": "p",
       "content": [
         {
-          "text": "Tezu, one of the most important tourists destinations in Arunachal Pradesh, is a popular destination for travellers. This town, which is nestled in the picturesque Mishmi Hills, offers visitors a lot, including a wildlife sanctuary, museum, botanical garden, and charming villages. The beautiful Glow Lake, which is surrounded by peaks covered in snow and is the most well-known sight here, continues to attract most people. This town, which serves as the administrative centre for the Lohit District, allows visitors to take in both culture and environment at once, giving them a true sense of Arunachal Pradesh. One of the top tourist destinations in Arunachal Pradesh is without a doubt Tezu."
+          "text": "Tezu, one of the most important tourists destinations in Arunachal Pradesh, is a popular destination for travellers. This town, which is nestled in the picturesque Mishmi Hills, offers visitors a lot, including a wildlife sanctuary, museum, botanical garden, and charming villages."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "The beautiful Glow Lake, which is surrounded by peaks covered in snow and is the most well-known sight here, continues to attract most people. This town, which serves as the administrative centre for the Lohit District, allows visitors to take in both culture and environment at once, giving them a true sense of Arunachal Pradesh. One of the top tourist destinations in Arunachal Pradesh is without a doubt Tezu."
         }
       ]
     },
@@ -385,7 +488,15 @@
       "type": "p",
       "content": [
         {
-          "text": "Roing is defined as being cool and refreshing in the Adi Language. The Dibang River, which gives the town its name, runs beside it, adding beauty and serenity to the atmosphere of the area. Culture vultures, hikers, and history aficionados will find Roing to be a veritable gold mine. You’ll be intrigued by the fascinating history of Roing and its historical structures. You may also go on a hike to various locations to see a colourful sunset, or you can go in order to enjoy sailing at a lake in the heart of a lush woodland and take in the magnificence of nature. Mayudia, Bhismaknagar Fort, Mehao Wildlife Sanctuary, Mehao Lake, Sally Lake, Nijomaghat, Rukmini Nati, and other locations are worth viewing."
+          "text": "Roing is defined as being cool and refreshing in the Adi Language. The Dibang River, which gives the town its name, runs beside it, adding beauty and serenity to the atmosphere of the area. Culture vultures, hikers, and history aficionados will find Roing to be a veritable gold mine. You’ll be intrigued by the fascinating history of Roing and its historical structures."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "You may also go on a hike to various locations to see a colourful sunset, or you can go in order to enjoy sailing at a lake in the heart of a lush woodland and take in the magnificence of nature. Mayudia, Bhismaknagar Fort, Mehao Wildlife Sanctuary, Mehao Lake, Sally Lake, Nijomaghat, Rukmini Nati, and other locations are worth viewing."
         }
       ]
     },
@@ -398,7 +509,15 @@
       "type": "p",
       "content": [
         {
-          "text": "Bomdila, a little distant town that offers an image of the local distinctive culture and heritage, is located far from the bustle of the city. Take in the town’s beautiful natural surroundings, including the apple orchards, hills, snow-covered hills, and vivid environment. Bomdila Monastery, Sissa Orchid Sanctuary, Gompas, Eaglenest Wildlife Sanctuary, Bomdila View Point, and many more are just a few of the places you may visit in this area. You may enjoy wildlife, heritage, tradition, and the natural charm of Bomdila all in one location. One of Arunachal Pradesh’s top tourist destinations, without a doubt."
+          "text": "Bomdila, a little distant town that offers an image of the local distinctive culture and heritage, is located far from the bustle of the city. Take in the town’s beautiful natural surroundings, including the apple orchards, hills, snow-covered hills, and vivid environment."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Bomdila Monastery, Sissa Orchid Sanctuary, Gompas, Eaglenest Wildlife Sanctuary, Bomdila View Point, and many more are just a few of the places you may visit in this area. You may enjoy wildlife, heritage, tradition, and the natural charm of Bomdila all in one location. One of Arunachal Pradesh’s top tourist destinations, without a doubt."
         }
       ]
     },
@@ -411,7 +530,15 @@
       "type": "p",
       "content": [
         {
-          "text": "Dirang, a little village in the West Kameng District, is a well-liked vacation spot for all types of tourists, particularly budget travellers. The town is located at an elevation of around 4,900 feet, which guarantees excellent weather all year long. In Dirang, you may encounter the several tribes who call this place home, grasp about them, and take in the spectacular valley views. Dirang Dzong, a hot spring, Sangti Valley, along with Kalachakra Gompa and a yak research facility are a few of the must-see locations in this area."
+          "text": "Dirang, a little village in the West Kameng District, is a well-liked vacation spot for all types of tourists, particularly budget travellers. The town is located at an elevation of around 4,900 feet, which guarantees excellent weather all year long."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "In Dirang, you may encounter the several tribes who call this place home, grasp about them, and take in the spectacular valley views. Dirang Dzong, a hot spring, Sangti Valley, along with Kalachakra Gompa and a yak research facility are a few of the must-see locations in this area."
         }
       ]
     },
@@ -424,7 +551,15 @@
       "type": "p",
       "content": [
         {
-          "text": "Along the valleys of the Siang River and the Himalayas is Pasighat, sometimes referred to as the “Gateway of Arunachal.” The Arunachal Pradesh town with the most history, established in 1911 is the ideal place to learn about the customs and cultures of the locals. Rafting, fishing, angling, boating, animal safaris, photography of nature, and trekking are additional activities available here. You would never forget your visit to this town if you visit the Daying Ering Wildlife Sanctuary, Kekar Monying, Pangin, Pasighat Buddhist Temple, Bodak Scenic Area, and so on."
+          "text": "Along the valleys of the Siang River and the Himalayas is Pasighat, sometimes referred to as the “Gateway of Arunachal.” The Arunachal Pradesh town with the most history, established in 1911 is the ideal place to learn about the customs and cultures of the locals."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Rafting, fishing, angling, boating, animal safaris, photography of nature, and trekking are additional activities available here. You would never forget your visit to this town if you visit the Daying Ering Wildlife Sanctuary, Kekar Monying, Pangin, Pasighat Buddhist Temple, Bodak Scenic Area, and so on."
         }
       ]
     },
@@ -450,7 +585,15 @@
       "type": "p",
       "content": [
         {
-          "text": "Within the Himalayan foothills, Bhalukpong is located on the borders of the Kameng River. The area displays a level of visual splendour that is unrivalled. Rafting, canoeing, hiking, climbing, fishing, and animal discovery are just a few of the exciting things you may partake in here. The primary draws in this picturesque town include the Pakhui Wildlife Sanctuary, Tipi Orchidarium, and Bhalukpong Fort. Without a doubt, this location is among the top tourist attractions in Arunachal Pradesh."
+          "text": "Within the Himalayan foothills, Bhalukpong is located on the borders of the Kameng River. The area displays a level of visual splendour that is unrivalled."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Rafting, canoeing, hiking, climbing, fishing, and animal discovery are just a few of the exciting things you may partake in here. The primary draws in this picturesque town include the Pakhui Wildlife Sanctuary, Tipi Orchidarium, and Bhalukpong Fort. Without a doubt, this location is among the top tourist attractions in Arunachal Pradesh."
         }
       ]
     },
@@ -1524,22 +1667,37 @@
       "type": "p",
       "content": [
         {
-          "text": "Climate that is subtropically humid and humid subtropical climate affected by the monsoon are the two most common climate types in the state. Highland climate of the subtropics, warm, humid continental climate with a monsoon impact, and subarctic climate with a monsoon influence are some other climate types. With summertime highs in the foothills of the state reaching up to 40 °C, the state’s lowest reaches have hot, muggy conditions. While it stays between 22° and 30 °C during the monsoon season, the typical temperature in this location during the winter months is from 15° to 21 °C. The months of May through September provide a lot of rain to Arunachal Pradesh. Arunachal Pradesh experiences 300 centimetres of rain typically each year, with variations between 80 and 450 cm. "
-        },
+          "text": "Climate that is subtropically humid and humid subtropical climate affected by the monsoon are the two most common climate types in the state. Highland climate of the subtropics, warm, humid continental climate with a monsoon impact, and subarctic climate with a monsoon influence are some other climate types. With summertime highs in the foothills of the state reaching up to 40 °C, the state’s lowest reaches have hot, muggy conditions. While it stays between 22° and 30 °C during the monsoon season, the typical temperature in this location during the winter months is from 15° to 21 °C. The months of May through September provide a lot of rain to Arunachal Pradesh. Arunachal Pradesh experiences 300 centimetres of rain typically each year, with variations between 80 and 450 cm."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "Summer (March-June) :",
           "bold": true
         },
         {
-          "text": " Arunachal Pradesh is accessible year-round, in contrast to the winter and monsoon. Summer is the ideal time to visit national parks, mountain hikes, and waterfalls. Summer is the ideal season for discovering this area’s natural marvels. Additionally, you may pack lighter because you won’t need to bring along bulky knitwear and thermals due to the weather. Without the additional weight of monsoon or winter gear, you can trek without restriction. "
-        },
+          "text": " Arunachal Pradesh is accessible year-round, in contrast to the winter and monsoon. Summer is the ideal time to visit national parks, mountain hikes, and waterfalls. Summer is the ideal season for discovering this area’s natural marvels. Additionally, you may pack lighter because you won’t need to bring along bulky knitwear and thermals due to the weather. Without the additional weight of monsoon or winter gear, you can trek without restriction."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "Monsoon (July-September) :",
           "bold": true
         },
         {
-          "text": " Monsoon season in Arunachal Pradesh can make travel challenging for us mere mortals. The natural landscapes of the state are blessed though. All of the rainfall required for the dense vegetation to flourish is received. Waterfalls like Nuranang Falls and Bap Teng Kang Falls expand, slide, and splash down the mountain slide as the earth cools. You will be able to experience the wonder of the monsoon and what a delightful role it has to play in nature’s pageantry if you have scheduled your visit to Arunachal Pradesh during the season. "
-        },
+          "text": " Monsoon season in Arunachal Pradesh can make travel challenging for us mere mortals. The natural landscapes of the state are blessed though. All of the rainfall required for the dense vegetation to flourish is received. Waterfalls like Nuranang Falls and Bap Teng Kang Falls expand, slide, and splash down the mountain slide as the earth cools. You will be able to experience the wonder of the monsoon and what a delightful role it has to play in nature’s pageantry if you have scheduled your visit to Arunachal Pradesh during the season."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "Winter (October-February) :",
           "bold": true

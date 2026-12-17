@@ -1,3 +1,4 @@
+import { liveTagGroups } from "@/features/links/server/live-links";
 import { breadcrumbLd, destinationSectionTrail, SECTION_CRUMB_LABEL } from "@/features/breadcrumbs/breadcrumbs";
 import type { Metadata } from "next";
 import { destinationReviews } from "@/features/destinations/server/hub-reviews";
@@ -7,7 +8,6 @@ import { siteConfig } from "@/config/site";
 import { getDestination, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
 import type { Destination } from "@/content/destinations/schema";
 import { destinationSectionPath } from "@/content/destinations/slugs";
-import { resolveSitePath } from "@/content/routes";
 import { DestinationHero } from "@/features/destinations/components/destination-hero";
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
 import { FaqWithCallback, HubReviews, Nearby, WhyChoose } from "@/features/destinations/components/hub-sections";
@@ -104,8 +104,12 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
   // Every tour and experience here with the "Top tours" label (14 Dec 2026).
   const popularTours = destination.popular;
   const attractionLabel = (await getLabels()).find((l) => l.id === destination.sectionLabels.thingsAttractions);
-  const topAttractions = destination.attractions.filter((a) => a.labels.includes(destination.sectionLabels.thingsAttractions)).slice(0, TOP_ATTRACTIONS_MAX);
-  const tagGroups = page.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
+  // Only the attractions that tick this page ("Show on", 16 Dec 2026), with the row's label.
+  const topAttractions = destination.attractions
+    .filter((a) => a.pages.includes("things") && a.labels.includes(destination.sectionLabels.thingsAttractions))
+    .slice(0, TOP_ATTRACTIONS_MAX);
+  // Links to pages that aren't live are left out (17 Dec 2026).
+  const tagGroups = await liveTagGroups(page.tagGroups);
 
   const seeAll = (href: string, label: string) => (
     <Link href={href} className="inline-flex shrink-0 items-center font-display font-semibold whitespace-nowrap underline decoration-mandarin decoration-2 underline-offset-[6px]">
@@ -127,6 +131,8 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
         title={page.title}
         tagline={page.tagline}
         intro={page.intro}
+        // Its own background photo (Things to do page tab), else the main page's photos and film.
+        photo={destination.thingsPage.photo}
         tabs={
           <StickyTabs floating={<DestinationTabs slug={slug} current="experiences" counts={tabCounts(destination)} variant="float" />}>
             <DestinationTabs slug={slug} current="experiences" counts={tabCounts(destination)} variant="glass" />

@@ -2,12 +2,13 @@
  * Starting values for a new destination and for each item the editor can add.
  * Safe for the browser.
  */
-import { blankAttractionsPage, blankSubPage, type DestinationData as Destination } from "@/content/destinations/schema";
+import { blankAttractionsPage, blankCabsPage, blankSubPage, type DestinationData as Destination } from "@/content/destinations/schema";
 
 export const newImage = () => ({ src: "", alt: "" });
 
 export const newAttraction = (): Destination["attractions"][number] => ({
   labels: [],
+  pages: ["attractions"],
   name: "",
   slug: "",
   place: "",
@@ -44,6 +45,8 @@ export function blankDestination(): Destination {
     toursPage: blankSubPage(),
     thingsPage: blankSubPage(),
     attractionsPage: blankAttractionsPage(),
+    cabsPage: blankCabsPage(),
+    cabOrder: [],
     tourOrder: [],
     thingOrder: [],
     attractionOrder: [],

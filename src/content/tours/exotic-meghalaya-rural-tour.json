@@ -117,7 +117,8 @@
           ],
           "notes": [
             "Overnight Stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 2 : Kongthong Village Tour",
@@ -191,11 +192,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Blue Pine/ Hotel Rainbow/ Similar"
+              "names": "Hotel Blue Pine/ Hotel Rainbow/ Similar",
+              "hotels": ["hotel-blue-pine", "hotel-rainbow"],
+              "similar": true
             },
             {
               "place": "Mawlynnong",
-              "names": "Seta Stay Inn/ Benjamin Homestay/ Similar"
+              "names": "Seta Stay Inn/ Benjamin Homestay/ Similar",
+              "hotels": ["seta-stay-inn", "benjamin-homestay"],
+              "similar": true
             }
           ]
         },
@@ -204,11 +209,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills / Hotel Sapphire/ Similar"
+              "names": "Hotel Holiday Hills / Hotel Sapphire/ Similar",
+              "hotels": ["hotel-holiday-hills", "hotel-sapphire"],
+              "similar": true
             },
             {
               "place": "Mawlynnong",
-              "names": "Benjamin Homestay/ Seta Stay Inn/ Simila"
+              "names": "Benjamin Homestay/ Seta Stay Inn/ Simila",
+              "hotels": ["benjamin-homestay", "seta-stay-inn"],
+              "similar": true
             }
           ]
         },
@@ -217,7 +226,9 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "M-Crown Hotel / Ri Kynjai Hotel/ Similar"
+              "names": "M-Crown Hotel / Ri Kynjai Hotel/ Similar",
+              "hotels": ["m-crown-hotel", "ri-kynjai-hotel"],
+              "similar": true
             }
           ]
         }

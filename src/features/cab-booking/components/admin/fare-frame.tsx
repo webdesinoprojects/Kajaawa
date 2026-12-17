@@ -8,6 +8,7 @@ export const FARE_TABS = [
   { id: "hourly", label: "Hourly" },
   { id: "vehicles", label: "Cab types" },
   { id: "areas", label: "Areas and stock" },
+  { id: "availability", label: "Availability" },
   { id: "settings", label: "Settings" },
   { id: "terms", label: "Terms" },
 ] as const;

@@ -132,7 +132,8 @@
           ],
           "notes": [
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 2 : Cherrapunji Sightseeing",
@@ -146,7 +147,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls"]
         },
         {
           "title": "Day 3 : Trek to Double Decker Root Bridge",
@@ -161,7 +163,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["double-decker-root-bridge"]
         },
         {
           "title": "Day 4 : Mawlynnong-Dawki Tour",
@@ -175,7 +178,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Dawki"
-          ]
+          ],
+          "attractions": ["umngot-river"]
         },
         {
           "title": "Day 5 : Laitlum-Shillong",
@@ -189,7 +193,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["laitlum-canyons"]
         },
         {
           "title": "Day 6 : End of Romantic Meghalaya Tour",
@@ -212,15 +217,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Blue Pine/ Sky View Guest House/ Similar"
+              "names": "Hotel Blue Pine/ Sky View Guest House/ Similar",
+              "hotels": ["hotel-blue-pine", "sky-view-guest-house"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Amazing Resort / JMS Lodge/ Similar"
+              "names": "Amazing Resort / JMS Lodge/ Similar",
+              "hotels": ["amazing-resort", "jms-lodge"],
+              "similar": true
             },
             {
               "place": "Dawki",
-              "names": "Laming Guesthouse/ Kajaawa camping/ Similar"
+              "names": "Laming Guesthouse/ Kajaawa camping/ Similar",
+              "hotels": ["laming-guest-house", "kajaawa-camping"],
+              "similar": true
             }
           ]
         },
@@ -229,15 +240,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills / Orange Homestay/ Similar"
+              "names": "Hotel Holiday Hills / Orange Homestay/ Similar",
+              "hotels": ["hotel-holiday-hills", "orange-homestay"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Hotel Labana /Aisha Guesthouse/ Similar"
+              "names": "Hotel Labana /Aisha Guesthouse/ Similar",
+              "hotels": ["hotel-labana", "aisha-guesthouse"],
+              "similar": true
             },
             {
               "place": "Dawki",
-              "names": "Betelnut Resort/ Kajaawa Private Camping/ Similar"
+              "names": "Betelnut Resort/ Kajaawa Private Camping/ Similar",
+              "hotels": ["betelnut-resort", "kajaawa-private-camping"],
+              "similar": true
             }
           ]
         },
@@ -246,15 +263,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "M-Crown Hotel / Hotel Heiga VNS/ Similar"
+              "names": "M-Crown Hotel / Hotel Heiga VNS/ Similar",
+              "hotels": ["m-crown-hotel", "hotel-heiga-vns"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Cherrapunji Holiday Resort / Smoky Resort Attic Styled Cottage/ Similar"
+              "names": "Cherrapunji Holiday Resort / Smoky Resort Attic Styled Cottage/ Similar",
+              "hotels": ["cherrapunji-holiday-resort", "smoky-resort-attic-styled-cottage"],
+              "similar": true
             },
             {
               "place": "Dawki",
-              "names": "Betelnut Resort/ Kajaawa Private Camping/ Similar"
+              "names": "Betelnut Resort/ Kajaawa Private Camping/ Similar",
+              "hotels": ["betelnut-resort", "kajaawa-private-camping"],
+              "similar": true
             }
           ]
         }

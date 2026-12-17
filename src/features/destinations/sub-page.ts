@@ -5,14 +5,14 @@
  * differ. Safe for the browser (the admin shows the standard titles greyed).
  */
 import { rowTitle, type RowLabel } from "@/content/destinations/headings";
-import type { AttractionsSubPage, Destination, DestinationSubPage } from "@/content/destinations/schema";
+import type { AttractionsSubPage, CabsSubPage, Destination, DestinationSubPage } from "@/content/destinations/schema";
 import { destinationSectionPath } from "@/content/destinations/slugs";
 import { POPULAR, TOP_RATED } from "@/content/labels/schema";
 
-export type SubPageKind = "tours" | "things" | "attractions";
+export type SubPageKind = "tours" | "things" | "attractions" | "cabs";
 
 /** Where each page lives under a destination. */
-const SECTION = { tours: "tours", things: "experiences", attractions: "attractions" } as const;
+const SECTION = { tours: "tours", things: "experiences", attractions: "attractions", cabs: "cabs" } as const;
 
 /**
  * A nearby card's link on a sub-page: another destination's main page address
@@ -30,6 +30,7 @@ export function subPageTitles(name: string, kind: SubPageKind, headings: Destina
     tours: { faqs: `Questions about ${name} tours`, nearby: "Explore tours nearby" },
     things: { faqs: `Frequently asked questions about things to do in ${name}`, nearby: "Explore nearby things to do" },
     attractions: { faqs: `Frequently asked questions about places to visit in ${name}`, nearby: "Explore nearby places to visit" },
+    cabs: { faqs: `Questions about cabs in ${name}`, nearby: "Popular related destinations" },
   }[kind];
   return {
     reviews: headings.reviews || `What travellers say about ${name}`,
@@ -64,16 +65,36 @@ export const attractionRowStandard = (name: string) => ({
  * its attractions ("The 8 must-visit attractions in Meghalaya"), as it always has.
  */
 export const subPageTitle = (name: string, kind: SubPageKind, attractions = 0) =>
-  ({ tours: name, things: `Things to do in ${name}`, attractions: `The ${attractions} must-visit attractions in ${name}` })[kind];
+  ({ tours: name, things: `Things to do in ${name}`, attractions: `The ${attractions} must-visit attractions in ${name}`, cabs: `Cabs in ${name}` })[kind];
 export const subPageSeoTitle = (name: string, kind: SubPageKind) =>
-  ({ tours: `${name} Tour Packages`, things: `Things to Do in ${name}`, attractions: `Places to Visit in ${name}` })[kind];
+  ({ tours: `${name} Tour Packages`, things: `Things to Do in ${name}`, attractions: `Places to Visit in ${name}`, cabs: `Cabs in ${name}` })[kind];
+
+/** The Cabs page's standard Google description, as it has always been. */
+export const cabsSeoDescription = (name: string) => `Book a cab in ${name}: outstation routes, airport transfers, sightseeing and hourly rentals with local drivers.`;
+
+/** The Cabs page's section titles: the typed ones, else the standard ones (16 Dec 2026). */
+export function cabRowTitles(name: string, rows: CabsSubPage["rows"] = {}) {
+  const standard = cabRowStandard(name);
+  return Object.fromEntries(Object.entries(standard).map(([k, v]) => [k, rows[k as keyof typeof standard] || v])) as typeof standard;
+}
+
+/** The Cabs page's standard section titles, as the page has always had them. */
+export const cabRowStandard = (name: string) => ({
+  book: `Book a cab in ${name}`,
+  cabs: `Cab routes in ${name}`,
+  outstation: "Popular outstation routes",
+  packages: "Sightseeing taxi packages",
+  transfers: "Airport transfers",
+  hourly: "Hourly rentals",
+});
 
 const either = <T>(own: T[], main: T[]) => (own.length ? own : main);
 
 export function subPageContent(destination: Destination, kind: SubPageKind) {
-  const own = { tours: destination.toursPage, things: destination.thingsPage, attractions: destination.attractionsPage }[kind];
+  const own = { tours: destination.toursPage, things: destination.thingsPage, attractions: destination.attractionsPage, cabs: destination.cabsPage }[kind];
   const { name } = destination;
-  const intro = either(own.intro, destination.hero.intro);
+  // The Cabs page has no text under the photos unless it has its own (client request, 16 Dec 2026).
+  const intro = kind === "cabs" ? own.intro : either(own.intro, destination.hero.intro);
   return {
     title: own.title || subPageTitle(name, kind, destination.attractions.length),
     tagline: own.tagline || destination.hero.tagline,
@@ -92,7 +113,7 @@ export function subPageContent(destination: Destination, kind: SubPageKind) {
     seo: {
       title: own.seo.title || subPageSeoTitle(name, kind),
       // The Things to do and Attractions pages have always used their own intro for Google when they had one.
-      description: own.seo.description || (kind !== "tours" && own.intro[0]) || destination.seo.description,
+      description: own.seo.description || (kind !== "tours" && own.intro[0]) || (kind === "cabs" ? cabsSeoDescription(name) : destination.seo.description),
       // Its own share photo, else the main page's (15 Dec 2026).
       image: own.seo.image ?? sharePhotoOf(destination),
     },

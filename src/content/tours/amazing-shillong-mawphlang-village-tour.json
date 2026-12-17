@@ -135,7 +135,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls", "seven-sisters-falls"]
         },
         {
           "title": "Day 3 : Mawlynnong and Dawki",
@@ -161,7 +162,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["laitlum-canyons", "krang-suri-falls"]
         },
         {
           "title": "Day 5 : Mawphlang Village and Mawsynram",
@@ -198,15 +200,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Nalgre Guest House/ Sky View Guest House/ Similar"
+              "names": "Nalgre Guest House/ Sky View Guest House/ Similar",
+              "hotels": ["nalgre-guest-house", "sky-view-guest-house"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Abobe of clouds/ JMS Lodge/ Similar"
+              "names": "Abobe of clouds/ JMS Lodge/ Similar",
+              "hotels": ["abode-of-clouds", "jms-lodge"],
+              "similar": true
             },
             {
               "place": "Mawlynnong",
-              "names": "Seta Stay Inn/ Benjamin Homestay/ Similar"
+              "names": "Seta Stay Inn/ Benjamin Homestay/ Similar",
+              "hotels": ["seta-stay-inn", "benjamin-homestay"],
+              "similar": true
             }
           ]
         },
@@ -215,15 +223,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Sapphire/ Orange Homestay/ Similar"
+              "names": "Hotel Sapphire/ Orange Homestay/ Similar",
+              "hotels": ["hotel-sapphire", "orange-homestay"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "The Cresent Hotel/Aisha Guest house/ Similar"
+              "names": "The Cresent Hotel/Aisha Guest house/ Similar",
+              "hotels": ["the-cresent-hotel", "aisha-guesthouse"],
+              "similar": true
             },
             {
               "place": "Mawlynnong",
-              "names": "Seta Stay Inn/ Hala Tyngkong Stay Inn/ Similar"
+              "names": "Seta Stay Inn/ Hala Tyngkong Stay Inn/ Similar",
+              "hotels": ["seta-stay-inn", "hala-tyngkong-stay-inn"],
+              "similar": true
             }
           ]
         },
@@ -232,15 +246,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Polo Tower/ Hotel Heiga VNS/ Similar"
+              "names": "Hotel Polo Tower/ Hotel Heiga VNS/ Similar",
+              "hotels": ["hotel-polo-tower", "hotel-heiga-vns"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Jiva Resort/ Polo Orchid Resort/ Similar"
+              "names": "Jiva Resort/ Polo Orchid Resort/ Similar",
+              "hotels": ["jiva-resort", "polo-orchid-resort"],
+              "similar": true
             },
             {
               "place": "Mawlynnong",
-              "names": "Seta Stay Inn/ Hala Tyngkong Stay Inn/ Similar"
+              "names": "Seta Stay Inn/ Hala Tyngkong Stay Inn/ Similar",
+              "hotels": ["seta-stay-inn", "hala-tyngkong-stay-inn"],
+              "similar": true
             }
           ]
         }

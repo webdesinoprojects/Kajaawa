@@ -99,7 +99,8 @@
           ],
           "notes": [
             "Overnight camping in Krang Suri"
-          ]
+          ],
+          "attractions": ["krang-suri-falls"]
         },
         {
           "title": "Day 2 : Departure",
@@ -110,7 +111,8 @@
           "notes": [
             "Breakfast",
             "Departure"
-          ]
+          ],
+          "attractions": ["krang-suri-falls"]
         }
       ]
     },

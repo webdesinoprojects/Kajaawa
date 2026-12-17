@@ -4,7 +4,7 @@
  * exist, is the city in a service area…) are in the services.
  */
 import { z } from "zod";
-import { SERVICES } from "@/content/cab-booking/schema";
+import { rowDestinationsSchema, SERVICES } from "@/content/cab-booking/schema";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 
 export const FARE_KINDS = ["vehicles", "routes", "transfers", "hourly", "areas"] as const;
@@ -65,6 +65,8 @@ export const routeSchema = z.object({
   duration: optionalText(40),
   /** Its /cars/<slug>/ page, if any. */
   page: slug.nullable().optional(),
+  /** The destinations whose Cabs page lists this route (17 Dec 2026). */
+  destinations: rowDestinationsSchema,
   fares: onePerCab(z.object({ vehicle: cabKey, oneWay: money, round: money.nullable().optional(), perExtraDay: charge.nullable().optional() })).refine((f) => f.length, "Add at least one cab fare."),
   sortOrder,
 });
@@ -74,6 +76,8 @@ export const transferSchema = z.object({
   area: text(100),
   distanceKm: whole(0, 5000),
   duration: optionalText(40),
+  /** The destinations whose Cabs page lists this transfer (17 Dec 2026). */
+  destinations: rowDestinationsSchema,
   fares: onePerCab(
     z.object({ vehicle: cabKey, pickup: money.nullable().optional(), drop: money.nullable().optional() }).refine((f) => f.pickup || f.drop, "Enter a pickup or a drop fare."),
   ).refine((f) => f.length, "Add at least one cab fare."),
@@ -114,6 +118,8 @@ export const bookingSettingsEditSchema = z.object({
   freeCancelHours: whole(0, 720),
   airportFreeWait: whole(0, 600),
   hourlyCities: z.array(text(100)).max(50).superRefine(noRepeat<string>((c) => c, "This city is listed twice.")),
+  /** The destinations each hourly city is listed on, by city name (17 Dec 2026); kept here so a save of these settings keeps them. */
+  hourlyDestinations: z.record(z.string(), rowDestinationsSchema).default({}),
   dropNote: optionalText(600),
   locations: z.array(z.object({ id: slug, name: text(100), image: photo.nullish() })).max(100).superRefine(noRepeat<{ id: string }>((l) => l.id, "This location is listed twice.")),
 });
@@ -136,6 +142,8 @@ export const taxiPackageSchema = z.object({
   locations: z.array(slug).min(1, "Choose at least one location.").max(20),
   /** The destination in the page's breadcrumb; none = Home > Taxi packages. */
   destination: slug.optional(),
+  /** The destinations whose Cabs page lists this package (17 Dec 2026). */
+  destinations: rowDestinationsSchema,
   cover: photo,
   gallery: z.array(photo).max(30),
   itinerary: z.array(z.object({ title: text(200), text: optionalText(3000) })).max(60),

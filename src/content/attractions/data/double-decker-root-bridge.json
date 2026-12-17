@@ -42,5 +42,10 @@
     "bestTime": "October to April",
     "duration": "Half day to a full day",
     "fromShillong": "65 km · 2 hrs to the trailhead"
-  }
+  },
+  "pages": [
+    "tours",
+    "things",
+    "attractions"
+  ]
 }

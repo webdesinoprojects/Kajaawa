@@ -9,6 +9,7 @@
  * after a theme is saved. Safe for the browser (the editors use it too).
  */
 import { z } from "zod";
+import { CAB_TYPES } from "@/content/cabs/types";
 import { labelIdFrom } from "@/content/labels/schema";
 
 const ID = /^[a-z0-9-]+$/;
@@ -107,8 +108,8 @@ export function knownThemes(ticked: readonly string[], list: readonly Theme[]): 
  * The single shared list above (`themes`) stays stored and unchanged until this work is
  * deployed: the live site's older code reads it.
  */
-export type ThemeKind = "tours" | "experiences" | "attractions";
-export const THEME_KINDS: readonly ThemeKind[] = ["tours", "experiences", "attractions"];
+export type ThemeKind = "tours" | "experiences" | "attractions" | "cabs";
+export const THEME_KINDS: readonly ThemeKind[] = ["tours", "experiences", "attractions", "cabs"];
 
 /** A theme in the experience or attraction list: no "Page title wording" (only tours have theme pages). */
 const plainTheme = theme.omit({ wording: true });
@@ -140,10 +141,19 @@ function themeList<T extends z.ZodType<{ id: string; name: string }>>(item: T) {
   );
 }
 
+/**
+ * Trip types for cabs ("Outstation", "Airport transfers"…, named "Cab types" in the code): the filter chips on a destination's Cabs page,
+ * a fourth list (client decision, 17 Dec 2026). It starts with the six fixed types cabs had
+ * before (src/content/cabs/types.ts), with the same ids, so a cab keeps its type when it moves
+ * to this list. A record saved before then has no `cabs` yet: it gets the starting six.
+ */
+export const defaultCabTypes: Theme[] = CAB_TYPES.map(({ id, label }) => ({ id, name: label }));
+
 export const themeListsSchema = z.object({
   tours: themeList(theme),
   experiences: themeList(plainTheme),
   attractions: themeList(plainTheme),
+  cabs: themeList(plainTheme).default(defaultCabTypes),
 });
 export type ThemeLists = z.infer<typeof themeListsSchema>;
 
@@ -181,4 +191,5 @@ export const defaultThemeLists: ThemeLists = {
     { id: "viewpoints", name: "Viewpoints" },
     { id: "sacred", name: "Sacred forests" },
   ],
+  cabs: defaultCabTypes,
 };

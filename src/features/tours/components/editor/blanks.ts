@@ -13,12 +13,14 @@ export const blankTour = (): Tour => ({
   destinations: [],
   themes: [],
   thingsThemes: [],
+  pages: ["tours"],
   showOn: "tours",
   duration: { label: "Duration", value: "" },
   gallery: [],
   highlights: [],
   overview: [],
   itinerary: [],
+  attractions: [],
   price: { tiers: [newPriceTier()], onlineBooking: true },
   inclusions: { included: [], excluded: [] },
   goodToKnow: [],
@@ -34,7 +36,7 @@ export function newPriceTier(): Tour["price"]["tiers"][number] {
   return { name: "Standard", amount: null, unit: "per person", stays: [] };
 }
 export const newDay = () => ({ title: "", items: [] as string[], notes: [] as string[] });
-export const newStay = () => ({ place: "", names: "" });
+export const newStay = () => ({ place: "", names: "", hotels: [] as string[], similar: true });
 export const newGoodToKnow = () => ({ kind: "generic" as const, title: "", blocks: [] });
 export const newFaq = () => ({ question: "", answer: [] });
 export const newReview = () => ({ name: "", rating: 5, text: "" });

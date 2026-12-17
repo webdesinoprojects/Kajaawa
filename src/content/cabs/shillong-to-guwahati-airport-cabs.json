@@ -1207,5 +1207,11 @@
         }
       ]
     }
+  ],
+  "destinations": [
+    "meghalaya"
+  ],
+  "cabTypes": [
+    "airport"
   ]
 }

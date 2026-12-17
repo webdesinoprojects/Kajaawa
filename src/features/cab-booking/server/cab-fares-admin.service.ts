@@ -1,3 +1,4 @@
+import { destinationChoices, existingDestinations } from "@/features/destinations/server/where-it-shows";
 import "server-only";
 import { bookingSettingsSchema, CAB_FARE_SETTING_KEYS, cabTermsSchema } from "@/content/cab-booking/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
@@ -122,6 +123,7 @@ const routes: Kind<"routes"> = {
         distanceKm: r.distanceKm,
         duration: r.duration,
         page: r.pageSlug,
+        destinations: r.destinations,
         fares: r.fares.map((f) => ({ vehicle: keyOf.get(f.vehicleId)!, oneWay: f.oneWay, round: f.round, perExtraDay: f.perExtraDay })),
         sortOrder: r.sortOrder,
       },
@@ -148,6 +150,8 @@ const routes: Kind<"routes"> = {
       data: {
         key,
         ...r,
+        // A destination that no longer exists is dropped quietly (17 Dec 2026).
+        destinations: await existingDestinations(r.destinations),
         fromCity: from,
         toCity: to,
         pairKey: pairKey(from, to),
@@ -162,7 +166,7 @@ const routes: Kind<"routes"> = {
     const { idOf } = await cabIds();
     return getDb().cabRoute.update({
       where: { id, updatedAt: version },
-      data: { ...r, fromCity: from, toCity: to, pairKey: pairKey(from, to), pageSlug: page ?? null, sortOrder, ...stamp, fares: { deleteMany: {}, create: rows(fares, idOf) } },
+      data: { ...r, destinations: await existingDestinations(r.destinations), fromCity: from, toCity: to, pairKey: pairKey(from, to), pageSlug: page ?? null, sortOrder, ...stamp, fares: { deleteMany: {}, create: rows(fares, idOf) } },
     });
   },
   remove: async (id) => {
@@ -183,6 +187,7 @@ const transfers: Kind<"transfers"> = {
         area: t.area,
         distanceKm: t.distanceKm,
         duration: t.duration,
+        destinations: t.destinations,
         fares: t.fares.map((f) => ({ vehicle: keyOf.get(f.vehicleId)!, pickup: f.pickup, drop: f.drop })),
         sortOrder: t.sortOrder,
       },
@@ -199,14 +204,14 @@ const transfers: Kind<"transfers"> = {
   create: async (key, { fares, sortOrder, ...t }, stamp) => {
     const { idOf } = await cabIds();
     return getDb().cabTransfer.create({
-      data: { key, ...t, pairKey: pairKey(t.airport, t.area), sortOrder: sortOrder ?? nextOrder(await getDb().cabTransfer.findFirst(lastBy)), ...stamp, fares: { create: rows(fares, idOf) } },
+      data: { key, ...t, destinations: await existingDestinations(t.destinations), pairKey: pairKey(t.airport, t.area), sortOrder: sortOrder ?? nextOrder(await getDb().cabTransfer.findFirst(lastBy)), ...stamp, fares: { create: rows(fares, idOf) } },
     });
   },
   update: async (id, version, { fares, sortOrder, ...t }, stamp) => {
     const { idOf } = await cabIds();
     return getDb().cabTransfer.update({
       where: { id, updatedAt: version },
-      data: { ...t, pairKey: pairKey(t.airport, t.area), sortOrder, ...stamp, fares: { deleteMany: {}, create: rows(fares, idOf) } },
+      data: { ...t, destinations: await existingDestinations(t.destinations), pairKey: pairKey(t.airport, t.area), sortOrder, ...stamp, fares: { deleteMany: {}, create: rows(fares, idOf) } },
     });
   },
   remove: async (id) => {
@@ -437,8 +442,11 @@ export async function saveFareRecord(user: SessionUser, name: FareRecord, raw: u
   const { label, edit, stored } = RECORDS[name];
   const checked = edit.safeParse(body.data.content);
   if (!checked.success) throw ApiError.validation(issueFields(checked.error));
-  const content = stored.parse(checked.data) as Record<string, unknown>;
-  if (name === "settings") await checkSettings(bookingSettingsSchema.parse(content));
+  let content = stored.parse(checked.data) as Record<string, unknown>;
+  if (name === "settings") {
+    await checkSettings(bookingSettingsSchema.parse(content));
+    content = await cleanHourlyDestinations(content);
+  }
   const before = await findRecord(name);
 
   let row;
@@ -455,6 +463,22 @@ export async function saveFareRecord(user: SessionUser, name: FareRecord, raw: u
   if (changes.length) await recordAudit(user, { action: "content_setting.update", target: { type: "content_setting", id: row.id, label }, changes });
   refreshFares();
   return toRecord(row);
+}
+
+/**
+ * Each hourly city's destination ticks (17 Dec 2026), cleaned on every save: only cities still in
+ * the list keep theirs (the city's name as listed, matched without regard to case), a destination
+ * that no longer exists is dropped, and a city left with none has no entry.
+ */
+async function cleanHourlyDestinations(content: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const settings = bookingSettingsSchema.parse(content);
+  const byName = new Map(Object.entries(settings.hourlyDestinations).map(([city, slugs]) => [norm(city), slugs]));
+  const cleaned: Record<string, string[]> = {};
+  for (const city of settings.hourlyCities) {
+    const slugs = await existingDestinations(byName.get(norm(city)) ?? []);
+    if (slugs.length) cleaned[city.trim()] = slugs;
+  }
+  return { ...content, hourlyDestinations: cleaned };
 }
 
 async function checkSettings(settings: ReturnType<typeof bookingSettingsSchema.parse>): Promise<void> {
@@ -481,5 +505,6 @@ export async function fareFormOptions(user: SessionUser) {
     cabs,
     cabPages: pages.map((p) => ({ value: p.slug, label: `${p.title || p.slug}${p.status === "draft" ? " (draft)" : ""}` })),
     locations: settings.success ? settings.data.locations.map((l) => ({ value: l.id, label: l.name })) : [],
+    destinations: await destinationChoices(),
   };
 }

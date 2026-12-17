@@ -1,6 +1,7 @@
 /**
  * Destinations as the admin screens see them. Safe for the browser.
  */
+import type { ListingPage } from "@/content/destinations/listing-pages";
 import type { DestinationData } from "@/content/destinations/schema";
 import type { AdminDestinationStatus } from "./destinations-admin.schema";
 
@@ -45,8 +46,8 @@ export type PickOption = {
   labels: string[];
   /** The destinations it ticks ("Where this shows"): the lists it is on. */
   destinations: string[];
-  /** Which page of those destinations lists it (its "Show on"). */
-  showOn: "tours" | "things" | "both";
+  /** Which pages of those destinations list it (its "Show on" ticks, 16 Dec 2026). */
+  pages: ListingPage[];
   /** When it was added (ISO), for the order of items not arranged yet. */
   createdAt: string;
 };
@@ -64,8 +65,10 @@ export type CabPickOption = {
   image: string | null;
   /** The card price, and where it comes from; null when there is none. */
   fare: { amount: number; from: "fares" | "page" } | null;
-  /** The places its trip touches (route, airport or hourly city), from the cab price list. */
+  /** The places its trip touches (route, airport or hourly city), from the cab price list: shown as information. */
   places: string[];
-  /** Its kind (the cab page's own, else from Cab fares); null when neither tells. */
-  type: string | null;
+  /** The destinations (by address) it ticks: those whose Cabs page lists it (17 Dec 2026). */
+  destinations: string[];
+  /** Its trip types' names (the page's ticks from the Trip types list, Admin → Themes). */
+  types: string[];
 };

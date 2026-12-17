@@ -1,10 +1,12 @@
+import { liveTagGroups } from "@/features/links/server/live-links";
 import type { Metadata } from "next";
+import { hotelSlugsOf, stayHotels } from "@/features/hotels/server/hotels.read";
+import { dayAttractionLinks } from "@/features/attractions/server/day-attractions.read";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { experiencePath } from "@/content/experiences/slugs";
-import { resolveSitePath } from "@/content/routes";
 import { getShareImage } from "@/features/settings/server/settings.service";
-import type { Tour } from "@/content/tours/schema";
+import { cardPhotosOf, type Tour } from "@/content/tours/schema";
 import { tourPath } from "@/content/tours/slugs";
 import { breadcrumbLd, listingTrail } from "@/features/breadcrumbs/breadcrumbs";
 import { ExperienceCard } from "@/features/experiences/components/experience-card";
@@ -52,6 +54,7 @@ export async function generateMetadata({ params }: PageProps<"/tours/[slug]">): 
     const experience = await getExperience(slug);
     if (!experience) return {};
     const path = experiencePath(experience.slug);
+    const share = experience.seo.image ?? experience.gallery[0];
     return {
       title: experience.seo.title,
       description: experience.seo.description,
@@ -64,7 +67,7 @@ export async function generateMetadata({ params }: PageProps<"/tours/[slug]">): 
         siteName: siteConfig.name,
         title: experience.seo.title,
         description: experience.seo.description,
-        ...(experience.gallery[0] && { images: [await sharePhoto(experience.gallery[0].src, experience.gallery[0].alt)] }),
+        ...(share && { images: [await sharePhoto(share.src, share.alt)] }),
         locale: "en_US",
       },
       twitter: { card: "summary_large_image" },
@@ -107,11 +110,17 @@ export default async function TourPage({ params }: PageProps<"/tours/[slug]">) {
   const reviews = await getPageReviews("tour", tour.slug);
   const experience = { ...tourAsExperience(tour), reviews };
   const enquiryTitle = tour.enquiry.formTitle || "Send Enquiry";
+  // The hotels its stays pick (Admin → Hotels, 16 Dec 2026), for their cards and pop-ups.
+  const hotels = await stayHotels(experience.packages.flatMap((p) => hotelSlugsOf(p.hotels)));
+  // "Attractions on this day" (16 Dec 2026): the picked ones with a live page.
+  const attractions = await dayAttractionLinks(tour.attractions);
 
   return (
-    <PhotoTextScope data={[tour, related]}>
+    <PhotoTextScope data={[tour, related, hotels]}>
     <ExperiencePageView
       experience={experience}
+      hotels={hotels}
+      attractions={attractions}
       crumbs={crumbs}
       badge={badgeOf(tour.labels, await getLabels())}
       tagGroups={[]}
@@ -142,11 +151,16 @@ async function ExperienceVariant({ slug }: { slug: string }) {
   if (!stored) notFound();
   // Reviews come from Admin → Reviews (15 Dec 2026), not from the experience itself.
   const experience = { ...stored, reviews: await getPageReviews("experience", stored.slug) };
+  // The hotels its stays pick (Admin → Hotels, 16 Dec 2026), for their cards and pop-ups.
+  const hotels = await stayHotels(experience.packages.flatMap((p) => hotelSlugsOf(p.hotels)));
+  // "Attractions on this day" (16 Dec 2026): the picked ones with a live page.
+  const attractions = await dayAttractionLinks(experience.attractions);
 
   const related = await getExperienceCards(experience.related.filter((s) => s !== experience.slug));
   // Home > Destinations > <main destination> > Things to Do (15 Dec 2026).
   const crumbs = await listingTrail(experience);
-  const tagGroups = experience.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
+  // Links to pages that aren't live are left out (17 Dec 2026).
+  const tagGroups = await liveTagGroups(experience.tagGroups);
   const url = `${siteConfig.url}${experiencePath(experience.slug)}`;
   const graph: object[] = [
     breadcrumbLd(crumbs, { label: experience.title, url }),
@@ -158,9 +172,11 @@ async function ExperienceVariant({ slug }: { slug: string }) {
   }
 
   return (
-    <PhotoTextScope data={[experience, related]}>
+    <PhotoTextScope data={[experience, related, hotels]}>
     <ExperiencePageView
       experience={experience}
+      hotels={hotels}
+      attractions={attractions}
       crumbs={crumbs}
       badge={badgeOf(experience.labels, await getLabels())}
       tagGroups={tagGroups}
@@ -191,7 +207,7 @@ async function structuredData(tour: Tour, crumbs: { label: string; href: string 
     breadcrumbLd(crumbs, { label: tour.title, url }),
   ];
   graph.push(tripLd(tour, url, reviews));
-  const photos = await pagePhotosLd({ url, name: tour.seo.title, photos: [tour.card.image, ...tour.gallery], about: `${url}#trip` });
+  const photos = await pagePhotosLd({ url, name: tour.seo.title, photos: cardPhotosOf(tour), about: `${url}#trip` });
   if (photos) graph.push(photos);
   if (tour.faq) {
     graph.push({
@@ -221,7 +237,7 @@ function tripLd(tour: Tour, url: string, reviews: Review[]) {
     name: tour.title,
     description: tour.seo.description,
     url,
-    image: [...new Set([...tour.gallery.map((g) => g.src), ...(tour.card.image ? [tour.card.image] : [])])].slice(0, 6).map((src) => new URL(src, siteConfig.url).href),
+    image: cardPhotosOf(tour).slice(0, 6).map((p) => new URL(p.src, siteConfig.url).href),
     brand: { "@type": "Brand", name: siteConfig.name },
     ...(tour.duration && { additionalProperty: { "@type": "PropertyValue", name: tour.duration.label, value: tour.duration.value } }),
     ...(prices.length && {

@@ -9,12 +9,17 @@
  * warning) is ContentEditor; this file only lays out the experience's fields.
  * People with view access only see it read-only.
  */
+import { HotelPicker, type HotelChoice } from "@/features/hotels/components/hotel-picker";
+import { AttractionPicker, type AttractionChoice } from "@/features/attractions/components/attraction-picker";
+import { LinkPagesProvider, PageLinkPicker } from "@/features/links/components/page-link-picker";
+import type { LinkablePage } from "@/features/links/link-page.types";
+import { LISTING_PAGE_LABELS, LISTING_PAGES } from "@/content/destinations/listing-pages";
 import { MainDestinationSelect } from "@/features/destinations/components/editor/main-destination-select";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { experienceSchema, FACT_ICONS, type Experience } from "@/content/experiences/schema";
 import { experiencePath } from "@/content/experiences/slugs";
 import { ContentEditor, EditorSectionCard, EditorSubsection, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
-import { Choices, getAt, ImageFields, Lines, List, LongText, NumberField, Optional, Row, SearchChoices, Select, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { Choices, getAt, ImageFields, Lines, List, LongText, NumberField, Optional, Row, SearchChoices, Select, SharePhotoField, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import type { Label } from "@/content/labels/schema";
 import type { ThemeLists } from "@/content/themes/schema";
 import { ThemePicker } from "@/features/settings/components/theme-picker";
@@ -51,7 +56,7 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "links", title: "Related & links", roots: ["related", "tagGroups"] },
   // Settings.
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
-  { tab: "settings", id: "where", title: "Where this experience shows", roots: ["destinations", "mainDestination", "showOn", "themes", "toursThemes", "labels"] },
+  { tab: "settings", id: "where", title: "Where this experience shows", roots: ["destinations", "mainDestination", "pages", "showOn", "themes", "toursThemes", "labels"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
 
@@ -73,13 +78,13 @@ const FACT_ICON_LABELS: Record<(typeof FACT_ICONS)[number], string> = {
 
 const EXPERIENCE_NAMES: Record<string, string> = {
   title: "Title", slug: "Address", seo: "Search engines", location: "Place", name: "Name", region: "Region", href: "Link",
-  duration: "Duration", type: "Length", label: "Label", summary: "Summary", labels: "Labels", categories: "Categories", showOn: "Show on", destinations: "Destination", mainDestination: "Main destination", themes: "Themes", toursThemes: "Themes on the Tours page",
+  duration: "Duration", type: "Length", label: "Label", summary: "Summary", labels: "Labels", categories: "Categories", pages: "Show on", showOn: "Show on", destinations: "Destination", mainDestination: "Main destination", themes: "Themes", toursThemes: "Themes on the Tours page",
   gallery: "Photo", src: "Photo address", alt: "Description", facts: "Key fact", icon: "Icon", text: "Text",
   highlights: "Highlights", description: "Description", includes: "Included", excludes: "Not included", heading: "Subheading", notSuitableFor: "Not suitable for",
   importantInfo: "Good-to-know group", items: "Notes", meetingPoint: "Meeting point",
   packages: "Package", chips: "Facts", pricingMode: "Pricing", askGroupSize: "Ask group size", onlineBooking: "Book online",
   priceOptions: "Price", guests: "People", min: "at least", max: "at most",
-  price: "Price", compareAt: "Was price", who: "Price for", itinerary: "Day", stops: "Stop", time: "Time", kind: "Kind", tags: "Tags",
+  price: "Price", compareAt: "Was price", who: "Price for", itinerary: "Day", attractions: "Attractions on this day", stops: "Stop", time: "Time", kind: "Kind", tags: "Tags",
   hotels: "Stay", place: "Town", stars: "Stars", nights: "Nights", image: "Photo", images: "Photo",
   rating: "Rating", average: "Average", count: "Number of ratings", breakdown: "Score", score: "Score",
   reviews: "Review", country: "Country", date: "Date", packageName: "Package booked", reply: "Reply",
@@ -99,6 +104,9 @@ export function ExperienceEditor({
   destinations,
   themes,
   reviews,
+  hotels,
+  attractions,
+  linkPages,
 }: {
   /** null = adding a new experience. */
   initial: AdminExperience | null;
@@ -113,10 +121,17 @@ export function ExperienceEditor({
   themes: Pick<ThemeLists, "tours" | "experiences">;
   /** Its reviews in Admin → Reviews, for the note where they used to be typed. */
   reviews: ReviewsNoteInfo;
+  /** Every hotel (Admin → Hotels), for the packages' stays. */
+  hotels: HotelChoice[];
+  /** Every attraction (Admin → Attractions), for the packages' itinerary days. */
+  attractions: AttractionChoice[];
+  /** Every page a link can open (the link blocks at the bottom), picked by search (17 Dec 2026). */
+  linkPages: LinkablePage[];
 }) {
   const relatedOptions = otherExperiences.map((e) => ({ value: e.slug, label: e.title || e.slug }));
 
   return (
+    <LinkPagesProvider pages={linkPages}>
     <ContentEditor<Experience>
       bodyKey="experience"
       api={`${ADMIN_API}/experiences/`}
@@ -183,7 +198,7 @@ export function ExperienceEditor({
 
           <EditorSectionCard id="packages" title="Packages, itinerary & stays" text="What visitors choose from. Each package has its own prices, day plan (Itinerary tab) and stays (Stays tab).">
             <List path={["packages"]} label="Packages" make={newPackage} min={1} addLabel="Add package" title={(k: { name: string }) => k.name || "New package"}>
-              {(p) => <PackageFields path={p} />}
+              {(p) => <PackageFields path={p} hotels={hotels} attractions={attractions} />}
             </List>
           </EditorSectionCard>
 
@@ -257,7 +272,7 @@ export function ExperienceEditor({
                     {(lp) => (
                       <>
                         <Text path={[...lp, "label"]} label="Text" />
-                        <Text path={[...lp, "href"]} label="Address" hint="e.g. /shillong-tourism/" />
+                        <PageLinkPicker path={[...lp, "href"]} label="Opens" />
                       </>
                     )}
                   </List>
@@ -290,15 +305,11 @@ export function ExperienceEditor({
           >
             <SearchChoices path={["destinations"]} label="Destinations" options={destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="The destinations whose pages list this experience. Type the first letters to find one; draft destinations are marked." />
             <MainDestinationSelect destinations={destinations} ticked={data.destinations} current={data.mainDestination} />
-            <Select
-              path={["showOn"]}
+            <Choices
+              path={["pages"]}
               label="Show on the destination's"
-              options={[
-                { value: "tours", label: "Tours page" },
-                { value: "things", label: "Things to do page" },
-                { value: "both", label: "Both" },
-              ]}
-              hint="Which page of each ticked destination lists this experience. An experience labelled for “Top tours” (Popular) is in that row either way."
+              options={LISTING_PAGES.map((p) => ({ value: p, label: LISTING_PAGE_LABELS[p] }))}
+              hint="Which pages of each ticked destination list this experience: any mix, at least one. On the Attractions page its labels decide the rows (Top experiences, Popular tours). An experience labelled for “Top tours” (Popular) is in that row on the main page either way."
             />
             <ThemePicker
               path={["themes"]}
@@ -306,7 +317,7 @@ export function ExperienceEditor({
               themes={themes.experiences}
               hint="The filter chips this experience shows under on the Things to do page. From the experience themes on Admin → Themes."
             />
-            {data.showOn !== "things" ? (
+            {data.pages?.includes("tours") ? (
               <ThemePicker
                 path={["toursThemes"]}
                 kind="tours"
@@ -326,14 +337,16 @@ export function ExperienceEditor({
           <EditorSectionCard id="seo" title="Search engines" text="What Google and link previews show for this page.">
             <Text path={["seo", "title"]} label="Page title" wide maxLength={60} hint="About 60 characters at most." />
             <LongText path={["seo", "description"]} label="Description" rows={3} maxLength={160} hint="About 160 characters at most." />
+            <SharePhotoField path={["seo", "image"]} fallback="it uses the first gallery photo" />
           </EditorSectionCard>
         </>
       )}
     </ContentEditor>
+    </LinkPagesProvider>
   );
 }
 
-function PackageFields({ path }: { path: Path }) {
+function PackageFields({ path, hotels, attractions }: { path: Path; hotels: readonly HotelChoice[]; attractions: readonly AttractionChoice[] }) {
   const perPerson = getAt(useEditor().data, [...path, "pricingMode"]) === "per-unit";
   return (
     <>
@@ -424,29 +437,54 @@ function PackageFields({ path }: { path: Path }) {
                   </>
                 )}
               </List>
+              <AttractionPicker path={[...dp, "attractions"]} attractions={attractions} kind="experience" />
             </>
           )}
         </List>
       </EditorSubsection>
 
-      <EditorSubsection title="Stays" text="Shown in the page's Stays section when this package is selected.">
-        <List path={[...path, "hotels"]} label="Stays" make={newHotel} addLabel="Add stay" title={(h: { name: string; place: string }) => [h.place, h.name].filter(Boolean).join(" · ") || "New stay"}>
-          {(hp) => (
-            <>
-              <Text path={[...hp, "place"]} label="Town" />
-              <Text path={[...hp, "name"]} label="Hotel" hint="e.g. “Hotel Polo Tower or similar”." />
-              <NumberField path={[...hp, "stars"]} label="Stars" optional min={1} hint="1 to 5." />
-              <NumberField path={[...hp, "nights"]} label="Nights" optional min={1} />
-              <Optional path={[...hp, "image"]} label="Has a cover photo" make={newImage}>
-                <ImageFields path={[...hp, "image"]} />
-              </Optional>
-              <List path={[...hp, "images"]} label="More photos" make={newImage} addLabel="Add photo" title={(im: { alt: string; src: string }) => im.alt || im.src || "New photo"}>
-                {(ip) => <ImageFields path={ip} />}
-              </List>
-            </>
-          )}
+      <EditorSubsection title="Stays" text="Shown in the page's Stays section when this package is selected. Each stay picks its hotels from Admin → Hotels, which hold their photos and stars.">
+        <List
+          path={[...path, "hotels"]}
+          label="Stays"
+          make={newHotel}
+          addLabel="Add stay"
+          title={(h: { name: string; place: string; hotels?: string[]; similar?: boolean; nights?: number }) =>
+            [h.place, stayTitle(h, hotels), h.nights ? `${h.nights} night${h.nights === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") || "New stay"
+          }
+        >
+          {(hp) => <StayFields path={hp} hotels={hotels} />}
         </List>
       </EditorSubsection>
+    </>
+  );
+}
+
+/** A stay's hotels in its list row: the picked ones' names, else the older typed name. */
+function stayTitle(h: { name: string; hotels?: string[]; similar?: boolean }, hotels: readonly HotelChoice[]): string {
+  if (!h.hotels?.length) return h.name;
+  return `${h.hotels.map((slug) => hotels.find((o) => o.slug === slug)?.name ?? slug).join(", ")}${h.similar ? " or similar" : ""}`;
+}
+
+/**
+ * One stay of a package (16 Dec 2026): its town, the hotels picked from Admin → Hotels, "or
+ * similar" and the nights. A stay saved before then shows its typed name until hotels are picked.
+ */
+function StayFields({ path, hotels }: { path: Path; hotels: readonly HotelChoice[] }) {
+  const { data } = useEditor();
+  const stay = (getAt(data, path) ?? {}) as { place?: string; name?: string; hotels?: string[] };
+  const typed = !stay.hotels?.length && stay.name?.trim() ? stay.name.trim() : "";
+  return (
+    <>
+      <Text path={[...path, "place"]} label="Town" placeholder="Shillong" />
+      <NumberField path={[...path, "nights"]} label="Nights" optional min={1} />
+      <HotelPicker path={[...path, "hotels"]} place={stay.place ?? ""} hotels={hotels} />
+      {typed ? (
+        <p className="rounded-lg bg-fog/70 px-3 py-2 text-[0.85rem] text-moss sm:col-span-2">
+          Typed before the hotel list: <span className="text-ink">{typed}</span>. The page shows this until hotels are picked above.
+        </p>
+      ) : null}
+      <Toggle path={[...path, "similar"]} label="“or similar”" hint="On: the page adds “or similar” after the hotels." />
     </>
   );
 }

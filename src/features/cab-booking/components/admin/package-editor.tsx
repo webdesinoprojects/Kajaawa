@@ -3,7 +3,8 @@
 /** Add or change one sightseeing taxi package: draft / published, with a price per cab. */
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { Choices, Lines, List, LongText, NumberField, PhotoField, Select, Text, Toggle } from "@/features/admin-shell/components/form-kit";
+import { ReviewsNote, type ReviewsNoteInfo } from "@/features/reviews/components/reviews-note";
+import { Choices, Lines, List, LongText, NumberField, PhotoField, SearchChoices, Select, Text, Toggle } from "@/features/admin-shell/components/form-kit";
 import { issueFields, packageSlugSchema, taxiPackageSchema } from "../../cab-fares-admin.schema";
 import type { AdminTaxiPackage } from "../../cab-fares-admin.types";
 import { packagePath } from "../../search";
@@ -24,17 +25,18 @@ const SECTIONS: readonly EditorSection[] = [
   { id: "days", title: "Itinerary", roots: ["itinerary"] },
   { id: "included", title: "Included / Not included", roots: ["inclusions", "exclusions"] },
   { id: "note", title: "Please note", roots: ["notes"] },
-  { id: "lists", title: "Where it's listed", roots: ["locations", "destination", "sortOrder"] },
+  { id: "reviews", title: "Reviews", roots: [] },
+  { id: "lists", title: "Where it's listed", roots: ["destinations", "locations", "destination", "sortOrder"] },
   { id: "settings", title: "Address and link previews", roots: ["slug", "excerpt"] },
 ];
 
 const NAMES: Record<string, string> = {
-  excerpt: "Short description", days: "Days", nights: "Nights", start: "Pickup", end: "Drop", locations: "Location", destination: "Destination", prices: "Price",
+  excerpt: "Short description", days: "Days", nights: "Nights", start: "Pickup", end: "Drop", locations: "Location", destinations: "Destination", destination: "Breadcrumb destination", prices: "Price",
   cover: "Cover photo", gallery: "Photo", about: "About", places: "Places", itinerary: "Day", inclusions: "Included", exclusions: "Not included", notes: "Please note", heading: "Subheading", text: "Note", onlineBooking: "Book online", sortOrder: "Position",
 };
 
 const blank = (): Data => ({
-  slug: "", title: "", excerpt: "", about: [], days: 1, nights: 0, start: "", end: "", places: [], locations: [], cover: "", gallery: [],
+  slug: "", title: "", excerpt: "", about: [], days: 1, nights: 0, start: "", end: "", places: [], locations: [], destinations: [], cover: "", gallery: [],
   itinerary: [], inclusions: [], exclusions: [], notes: [], onlineBooking: true, prices: [],
 });
 
@@ -44,6 +46,7 @@ export function PackageEditor({
   cabs,
   locations,
   destinations,
+  reviews,
 }: {
   initial: AdminTaxiPackage | null;
   canEdit: boolean;
@@ -51,6 +54,8 @@ export function PackageEditor({
   locations: { value: string; label: string }[];
   /** Every destination (drafts marked), for the breadcrumb's destination. */
   destinations: { value: string; label: string }[];
+  /** How many reviews this package has (Admin → Reviews). */
+  reviews: ReviewsNoteInfo;
 }) {
   const check = (data: Data) => {
     const body = taxiPackageSchema.safeParse(data);
@@ -77,7 +82,7 @@ export function PackageEditor({
           <EditorSectionCard id="top" title="Top of the page" text="The big title and the Pickup / Drop chips under it.">
             <Text path={["title"]} label="Title" wide hint="Also on the package's cards and in the breadcrumb." />
             <Text path={["start"]} label="Pickup city" hint="The “Pickup” chip. Must be in a service area (Cab fares → Settings): its cabs are the ones booked." />
-            <Text path={["end"]} label="Drop city" hint="The “Drop” chip, and “Tour ends with drop at …” under the itinerary." />
+            <Text path={["end"]} label="Drop city" hint="The “Drop” chip under the title." />
             <NumberField path={["days"]} label="Days" hint="With Nights, the badge in the booking box and on the cards, e.g. “2N / 3D”." />
             <NumberField path={["nights"]} label="Nights" />
           </EditorSectionCard>
@@ -99,7 +104,7 @@ export function PackageEditor({
             <Lines path={["places"]} label="Places covered" rows={6} hint="One per line. Shown as “Places covered: A › B › C” under the text, and on the cards." />
           </EditorSectionCard>
 
-          <EditorSectionCard id="days" title="Itinerary" text="One fold-out per day (D1, D2…). The list ends with “Tour ends with drop at” the drop city.">
+          <EditorSectionCard id="days" title="Itinerary" text="One fold-out per day (D1, D2…).">
             <List<{ title: string; text: string }> path={["itinerary"]} label="Days" addLabel="Add day" make={() => ({ title: "", text: "" })} title={(d, i) => d.title || `Day ${i + 1}`}>
               {(p) => (
                 <>
@@ -126,12 +131,17 @@ export function PackageEditor({
             </List>
           </EditorSectionCard>
 
+          <EditorSectionCard id="reviews" title="Reviews" text="Customer reviews, after Please note. Each is written once in Admin → Reviews and shows here and on the Cabs page of the destinations this package ticks. With none, this section isn't on the page.">
+            <ReviewsNote subject="taxi" slug={initial?.slug ?? ""} info={reviews} />
+          </EditorSectionCard>
+
           <EditorSectionCard
             id="lists"
             title="Where it's listed"
             text="Not on this page: where its card shows. The “More … packages” row at the bottom of this page shows the other packages of the same locations."
           >
-            <Choices path={["locations"]} label="Show under these locations" options={locations} hint="On /taxi-packages/, in the booking box's Sightseeing search, in “More … packages”, and on the Cabs page of every destination whose places include the location. Add new locations in Cab fares → Settings." />
+            <SearchChoices path={["destinations"]} label="Destinations (Cabs page)" options={destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="The destinations whose Cabs page lists this package in its “Sightseeing taxi packages” (with its prices). Type the first letters to find one; draft destinations are marked. With none ticked it shows on no destination's Cabs page." />
+            <Choices path={["locations"]} label="Show under these locations" options={locations} hint="On /taxi-packages/, in the booking box's Sightseeing search and in “More … packages”. Add new locations in Cab fares → Settings." />
             <Select
               path={["destination"]}
               label="Destination"

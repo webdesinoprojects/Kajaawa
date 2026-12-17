@@ -4,14 +4,18 @@
  * Package itinerary: a day switcher (when there is more than one day) and a
  * vertical trail of stops — time, a glyph per stop type, details and a small photo.
  * Kept compact (client: itinerary was too big): the photo is a thumbnail beside the text.
+ * Under a day's stops, "Attractions on this day": the attractions it picks (Admin, 16 Dec 2026)
+ * as links to their pages; those without a live page are left out.
  */
 import * as Tabs from "@radix-ui/react-tabs";
+import Link from "next/link";
 import { BlurImage as Image } from "@/ui/blur-image";
+import type { DayAttraction } from "@/features/attractions/day-attraction.types";
 import type { ItineraryDay, ItineraryStop } from "@/content/experiences/schema";
-import { BedIcon, CarIcon, CupIcon, FlagIcon } from "@/ui/icons";
+import { BedIcon, CarIcon, CupIcon, FlagIcon, PinIcon } from "@/ui/icons";
 
-export function ItineraryTimeline({ days }: { days: ItineraryDay[] }) {
-  if (days.length === 1 && days[0]) return <DayTrail day={days[0]} />;
+export function ItineraryTimeline({ days, attractions = {} }: { days: ItineraryDay[]; attractions?: Record<string, DayAttraction> }) {
+  if (days.length === 1 && days[0]) return <DayTrail day={days[0]} attractions={attractions} />;
 
   return (
     <Tabs.Root defaultValue="0" className="flex flex-col gap-5">
@@ -29,14 +33,15 @@ export function ItineraryTimeline({ days }: { days: ItineraryDay[] }) {
       </Tabs.List>
       {days.map((day, i) => (
         <Tabs.Content key={i} value={String(i)} className="focus-visible:outline-offset-8 motion-safe:data-[state=active]:animate-[fade-in_0.4s_var(--ease-out-expo)]">
-          <DayTrail day={day} />
+          <DayTrail day={day} attractions={attractions} />
         </Tabs.Content>
       ))}
     </Tabs.Root>
   );
 }
 
-function DayTrail({ day }: { day: ItineraryDay }) {
+function DayTrail({ day, attractions }: { day: ItineraryDay; attractions: Record<string, DayAttraction> }) {
+  const visits = day.attractions.flatMap((slug) => (attractions[slug] ? [{ slug, ...attractions[slug] }] : []));
   return (
     <div className="flex flex-col gap-4">
       <h4 className="font-display text-[1.1rem] font-semibold tracking-[-0.01em]">{day.title}</h4>
@@ -45,6 +50,24 @@ function DayTrail({ day }: { day: ItineraryDay }) {
           <Stop key={`${stop.title}-${i}`} stop={stop} last={i === day.stops.length - 1} />
         ))}
       </ol>
+      {visits.length ? (
+        <div className="flex flex-col gap-2.5 border-t border-ink/10 pt-4">
+          <p className="text-[0.85rem] font-semibold">Attractions on this day</p>
+          <ul className="flex flex-wrap gap-2">
+            {visits.map((a) => (
+              <li key={a.slug}>
+                <Link
+                  href={a.href}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-river/25 bg-river/6 py-1.5 pr-3.5 pl-3 text-[0.875rem] font-medium text-river-deep transition-colors hover:border-river hover:bg-river hover:text-fog focus-visible:outline-offset-2"
+                >
+                  <PinIcon className="text-[0.85rem]" />
+                  {a.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </div>
   );
 }

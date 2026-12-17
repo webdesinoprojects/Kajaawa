@@ -6,6 +6,9 @@
  * removing is done in each one's own editor ("Where this shows"). Items not arranged yet
  * are first, marked, until the list is arranged and saved; that is also the website's order.
  *
+ * Also an attraction's "Tours and experiences that visit it" (16 Dec 2026), with `fresh="last"`:
+ * items not arranged yet come after the arranged ones, the newest last.
+ *
  * Arranging: drag a row by its handle (mouse or finger; the page scrolls when the pointer
  * nears the top or bottom of the window), or use the buttons (also the keyboard way).
  */
@@ -34,11 +37,24 @@ const EDGE = 90;
 
 type Drag = { key: string; from: number; to: number; y: number };
 
-export function ArrangeList({ path, label, items, empty }: { path: Path; label: string; items: ArrangeItem[]; empty: React.ReactNode }) {
+export function ArrangeList({
+  path,
+  label,
+  items,
+  empty,
+  fresh: freshAt = "first",
+}: {
+  path: Path;
+  label: string;
+  items: ArrangeItem[];
+  empty: React.ReactNode;
+  /** Where items not arranged yet go, on the website too: first (newest first) or last (newest last). */
+  fresh?: "first" | "last";
+}) {
   const { data, set, disabled } = useEditor();
   const order = (getAt(data, path) as string[] | undefined) ?? [];
   const placed = new Set(order);
-  const shown = arrange(items, order);
+  const shown = arrange(items, order, freshAt);
   const fresh = shown.filter((i) => !placed.has(i.key)).length;
 
   const [drag, setDragState] = useState<Drag | null>(null);
@@ -131,7 +147,7 @@ export function ArrangeList({ path, label, items, empty }: { path: Path; label: 
       {!disabled && shown.length > 1 ? <p className="text-[0.82rem] text-moss">Drag a row by its handle (⠿) to place it anywhere, or use the arrows. Save to keep the order.</p> : null}
       {fresh ? (
         <p className="rounded-xl border border-mandarin/40 bg-mandarin/8 px-3 py-2 text-[0.85rem]">
-          {fresh === 1 ? "1 is" : `${fresh} are`} new and not arranged yet: shown first on the website, newest first. Move any item (or press “Keep this order”) and save to arrange them.
+          {fresh === 1 ? "1 is" : `${fresh} are`} new and not arranged yet: shown {freshAt === "first" ? "first on the website, newest first" : "last on the website, newest last"}. Move any item (or press “Keep this order”) and save to arrange them.
           {!disabled ? (
             <button type="button" onClick={() => set(path, shown.map((i) => i.key))} className="ml-2 font-medium text-river underline underline-offset-4">
               Keep this order

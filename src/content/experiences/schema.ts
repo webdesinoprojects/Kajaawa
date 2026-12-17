@@ -6,6 +6,8 @@
  * Validated at build time (and later at the API boundary).
  */
 import { z } from "zod";
+import { listingPagesSchema, withListingPages } from "@/content/destinations/listing-pages";
+import { dayAttractionsSchema, withVisitedAttractions } from "@/content/tours/schema";
 
 const image = z.object({ src: z.string().min(1), alt: z.string() });
 
@@ -26,17 +28,37 @@ const stop = z.object({
 });
 export type ItineraryStop = z.infer<typeof stop>;
 
-const day = z.object({ title: z.string().min(1), stops: z.array(stop).min(1) });
+/** A package's day; `attractions` as on a tour's day (`dayAttractionsSchema`, 16 Dec 2026). */
+const day = z.object({ title: z.string().min(1), stops: z.array(stop).min(1), attractions: dayAttractionsSchema });
+
+/** Every package's days: each package has its own day plan. */
+const experienceDays = (raw: Record<string, unknown>) =>
+  (Array.isArray(raw.packages) ? raw.packages : []).flatMap((p) => {
+    const days = p && typeof p === "object" ? (p as { itinerary?: unknown }).itinerary : undefined;
+    return Array.isArray(days) ? days : [];
+  });
 export type ItineraryDay = z.infer<typeof day>;
 
+/**
+ * One stay of a package. Since 16 Dec 2026 it picks hotels from Admin → Hotels (`hotels`: their
+ * slugs, in order, with "or similar" when `similar`), like a tour's stop, so their photos show
+ * on the page; `nights` stays here.
+ *
+ * `name`, `stars` and the photos are the older typed stay. `name` is what a stay shows until
+ * hotels are picked; on every save of a stay with hotels, `name` and `stars` are rewritten from
+ * them and the photos dropped (the hotels have their own), because the live site's older code
+ * reads only these (TODO.md).
+ */
 const hotel = z.object({
   place: z.string(),
-  name: z.string(),
+  name: z.string().default(""),
   stars: z.number().int().min(1).max(5).optional(),
   nights: z.number().int().min(1).optional(),
   /** Cover photo. More photos go in `images`; all of them open in the lightbox. */
   image: image.optional(),
   images: z.array(image).default([]),
+  hotels: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(10, "At most 10 hotels in one stay.").default([]),
+  similar: z.boolean().default(true),
 });
 export type PackageHotel = z.infer<typeof hotel>;
 
@@ -116,10 +138,10 @@ export type Review = z.infer<typeof review>;
 
 const link = z.object({ label: z.string().min(1), href: z.string().min(1) });
 
-export const experienceSchema = z.object({
+export const experienceSchema = z.preprocess((raw) => withVisitedAttractions(withListingPages(raw, "things"), experienceDays), z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/),
   title: z.string().min(1),
-  seo: z.object({ title: z.string().min(1), description: z.string().min(1) }),
+  seo: z.object({ title: z.string().min(1), description: z.string().min(1), image: image.optional() }),
   location: z.object({ name: z.string(), region: z.string(), href: z.string().optional() }),
   categories: z.array(z.string()).default([]),
   /**
@@ -142,13 +164,19 @@ export const experienceSchema = z.object({
   themes: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(30).default([]),
   /**
    * Its themes on the Tours page, ids from the tour list (Admin → Themes, 15 Dec 2026):
-   * used only while `showOn` includes that page. `themes` above are experience themes, for
+   * used only while `pages` includes that page. `themes` above are experience themes, for
    * the Things to do page.
    */
   toursThemes: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(30).default([]),
   /**
-   * Which page of each ticked destination lists it: its Tours page, its Things to do page,
-   * or both (user's decision, 14 Dec 2026). A new experience starts on the Things to do page.
+   * Which pages of each ticked destination list it: any mix of its Tours, Things to do and
+   * Attractions pages, at least one (user's decisions, 16 Dec 2026; listing-pages.ts). A new
+   * experience starts on the Things to do page. One saved earlier gets them from `showOn`.
+   */
+  pages: listingPagesSchema,
+  /**
+   * The older choice (Tours page, Things to do page or both), kept in step with `pages` for
+   * the live site's older code only; nothing here reads it (TODO.md: remove after deploy).
    */
   showOn: z.enum(["tours", "things", "both"]).default("things"),
   duration: z.object({ type: z.enum(["multi", "day", "hourly"]), label: z.string().min(1) }),
@@ -172,11 +200,13 @@ export const experienceSchema = z.object({
     .min(1)
     .refine((list) => new Set(list.map((p) => p.id)).size === list.length, { message: "Package ids must be unique" }),
   reviews: z.array(review).default([]),
+  /** Every attraction any package's days pick, once each (`withVisitedAttractions`; never edited directly). */
+  attractions: z.array(z.string()).default([]),
   faqs: z.array(z.object({ question: z.string(), answer: z.string() })).default([]),
   related: z.array(z.string()).default([]),
   /** SEO link blocks at the bottom ("Things to do in…", "Top destinations", …). */
   tagGroups: z.array(z.object({ title: z.string().min(1), links: z.array(link).min(1) })).default([]),
-});
+}));
 export type Experience = z.infer<typeof experienceSchema>;
 
 /** What listing cards need. */

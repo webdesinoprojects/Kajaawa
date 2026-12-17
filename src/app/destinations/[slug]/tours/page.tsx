@@ -1,3 +1,4 @@
+import { liveTagGroups } from "@/features/links/server/live-links";
 import { breadcrumbLd, destinationSectionTrail, SECTION_CRUMB_LABEL } from "@/features/breadcrumbs/breadcrumbs";
 import type { Metadata } from "next";
 import { destinationReviews } from "@/features/destinations/server/hub-reviews";
@@ -7,7 +8,6 @@ import { siteConfig } from "@/config/site";
 import { getDestination, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
 import type { Destination } from "@/content/destinations/schema";
 import { destinationSectionPath } from "@/content/destinations/slugs";
-import { resolveSitePath } from "@/content/routes";
 import { DestinationHero } from "@/features/destinations/components/destination-hero";
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
 import { StickyTabs } from "@/features/destinations/components/sticky-tabs";
@@ -106,8 +106,11 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
   // order. Its title: the one typed on the Tours page tab, else named after the label.
   const experiences = destination.outings.filter((l) => l.labels.includes(destination.sectionLabels.toursThings));
   const experiencesTitle = destination.toursPage.thingsTitle || toursThingsStandard(name, labelOf(destination.sectionLabels.toursThings));
-  // "Top attractions in …": the attractions with this page's own label (Popular unless changed), titled the same way.
-  const topAttractions = destination.attractions.filter((a) => a.labels.includes(destination.sectionLabels.toursAttractions)).slice(0, TOP_ATTRACTIONS_MAX);
+  // "Top attractions in …": the attractions that tick this page ("Show on", 16 Dec 2026) with
+  // this page's own label (Popular unless changed), titled the same way.
+  const topAttractions = destination.attractions
+    .filter((a) => a.pages.includes("tours") && a.labels.includes(destination.sectionLabels.toursAttractions))
+    .slice(0, TOP_ATTRACTIONS_MAX);
   const attractionsTitle = destination.toursPage.attractionsTitle || toursAttractionsStandard(name, labelOf(destination.sectionLabels.toursAttractions));
   // Multi-day tours, shortest first, drawn as their route.
   const seeAll = (href: string, label: string) => (
@@ -118,7 +121,8 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
   // The tours on this page carrying the label chosen for the row (Recommended unless changed),
   // in the page's order. None = no row (decided 14 Dec 2026).
   const recommended = listings.filter((l) => l.labels.includes(destination.sectionLabels.recommended));
-  const tagGroups = page.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
+  // Links to pages that aren't live are left out (17 Dec 2026).
+  const tagGroups = await liveTagGroups(page.tagGroups);
 
   return (
     <PhotoTextScope data={destination}>
