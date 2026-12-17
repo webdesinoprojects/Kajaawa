@@ -11,6 +11,7 @@
   "destinations": ["meghalaya"],
   "themes": ["adventure", "water"],
   "thingsThemes": ["adventure", "water"],
+  "pages": ["tours", "things", "attractions"],
   "showOn": "both",
   "card": {
     "image": null,
@@ -70,7 +71,8 @@
             "You can also do a tour after finishing the activity and explore the culture of the surroundings.",
             "After finishing your Snorkeling at Dawki Shnongpdeng in the clean Umngot River leave for your hometown with an adventurous memory."
           ],
-          "notes": []
+          "notes": [],
+          "attractions": ["umngot-river"]
         }
       ]
     },

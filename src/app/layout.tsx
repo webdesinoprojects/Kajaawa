@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Martian_Mono, Schibsted_Grotesk } from "next/font/google";
 import { siteConfig } from "@/config/site";
+import { sharePhoto } from "@/features/media/server/photo-text";
 import { getHomeSettings, getShareImage } from "@/features/settings/server/settings.service";
 import "./globals.css";
 
@@ -26,7 +27,8 @@ const mono = Martian_Mono({
 
 // Title and description are the home page's (edited in the admin; the live page's own to begin with).
 export async function generateMetadata(): Promise<Metadata> {
-  const [{ seo }, share] = await Promise.all([getHomeSettings(), getShareImage()]);
+  const { seo } = await getHomeSettings();
+  const share = seo.image ? await sharePhoto(seo.image.src, seo.image.alt) : await getShareImage();
   return {
     metadataBase: new URL(siteConfig.url),
     title: seo.title,

@@ -17,11 +17,36 @@ import { PhotoCaption } from "@/ui/photo-text";
  */
 export async function CabBlocks({ blocks }: { blocks: CabBlock[] }) {
   const shown = await withLiveTours(blocks);
+  const views: React.ReactNode[] = [];
+  for (let i = 0; i < shown.length; i++) {
+    const block = shown[i]!;
+    const next = shown[i + 1];
+    // A photo and the paragraph (or list) right after it sit side by side (client decision, 17 Dec 2026).
+    if (block.type === "image" && next && (next.type === "p" || next.type === "list")) {
+      views.push(<PhotoWithText key={i} image={block} text={next} />);
+      i++;
+    } else {
+      views.push(<BlockView key={i} block={block} />);
+    }
+  }
+  return <div className="flex flex-col gap-6">{views}</div>;
+}
+
+/**
+ * A photo in the article's text: small, on the right of the paragraph that follows it with the
+ * text wrapping round it on computers; full width above the paragraph on phones (it was as wide
+ * as the whole article, 17 Dec 2026).
+ */
+function PhotoWithText({ image, text }: { image: Extract<ShownBlock, { type: "image" }>; text: ShownBlock }) {
   return (
-    <div className="flex flex-col gap-6">
-      {shown.map((block, i) => (
-        <BlockView key={i} block={block} />
-      ))}
+    <div className={`${PROSE} flow-root`}>
+      <figure className="mb-4 flex flex-col gap-2 md:float-right md:mb-2 md:ml-7 md:w-[16rem]">
+        <div className={`relative aspect-[4/3] overflow-clip bg-river ${LEAF}`}>
+          <Image src={image.src} alt={image.alt} fill sizes="(min-width: 768px) 256px, 100vw" className="object-cover" />
+        </div>
+        <PhotoCaption src={image.src} caption={image.caption} className="label text-moss" />
+      </figure>
+      <BlockView block={text} />
     </div>
   );
 }
@@ -88,10 +113,11 @@ function BlockView({ block }: { block: ShownBlock }) {
     case "table":
       return <CabTable caption={block.caption} head={block.head} rows={block.rows} />;
     case "image":
+      // A photo with no paragraph after it (see PhotoWithText): kept to a moderate width.
       return (
-        <figure className={`${WIDE} flex flex-col gap-3`}>
+        <figure className={`${PROSE} flex flex-col gap-3`}>
           <div className={`relative aspect-[16/9] overflow-clip bg-river ${LEAF}`}>
-            <Image src={block.src} alt={block.alt} fill sizes="(min-width: 1100px) 1088px, 100vw" className="object-cover" />
+            <Image src={block.src} alt={block.alt} fill sizes="(min-width: 768px) 736px, 100vw" className="object-cover" />
           </div>
           <PhotoCaption src={block.src} caption={block.caption} className="label text-moss" />
         </figure>

@@ -127,7 +127,8 @@
           ],
           "notes": [
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 2 : Cherrapunji Day Trip",
@@ -141,7 +142,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["seven-sisters-falls", "nohkalikai-falls"]
         },
         {
           "title": "Day 3 : Mawlynnong and Dawki Tour",
@@ -158,7 +160,8 @@
           "notes": [
             "Breakfast",
             "Overnight riverside Camping in Shnongpdeng"
-          ]
+          ],
+          "attractions": ["umngot-river"]
         },
         {
           "title": "Day 4 : Shillong to Kaziranga",
@@ -171,7 +174,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Kaziranga"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 5 : Explore Kaziranga National Park",
@@ -210,15 +214,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Jessica Residency/Sky View Guest House/ Saman Guest House/ or Similar"
+              "names": "Jessica Residency/Sky View Guest House/ Saman Guest House/ or Similar",
+              "hotels": ["jessica-residency", "sky-view-guest-house", "saman-guest-house"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Camping"
+              "names": "Kajaawa Camping",
+              "hotels": ["kajaawa-camping"],
+              "similar": false
             },
             {
               "place": "Kaziranga",
-              "names": "Kaziranga Eco Village/ Kaziranga Florican Lodge/ Similar"
+              "names": "Kaziranga Eco Village/ Kaziranga Florican Lodge/ Similar",
+              "hotels": ["kaziranga-eco-village", "kaziranga-florican-lodge"],
+              "similar": true
             }
           ]
         },
@@ -227,15 +237,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Island Park/ Silver Brook Resort/ Rockski Boutique/ Similar"
+              "names": "Hotel Island Park/ Silver Brook Resort/ Rockski Boutique/ Similar",
+              "hotels": ["hotel-island-park", "silver-brook-resort", "rockski-boutique"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Private Camping"
+              "names": "Kajaawa Private Camping",
+              "hotels": ["kajaawa-private-camping"],
+              "similar": false
             },
             {
               "place": "Kaziranga",
-              "names": "Bon Villa Retreat/ Dhanshree Resort/ Similar"
+              "names": "Bon Villa Retreat/ Dhanshree Resort/ Similar",
+              "hotels": ["bon-villa-retreat", "dhanshree-resort"],
+              "similar": true
             },
             {
               "place": "",
@@ -248,15 +264,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Heiga VNS/ Loft Executive Inn/Similar"
+              "names": "Hotel Heiga VNS/ Loft Executive Inn/Similar",
+              "hotels": ["hotel-heiga-vns", "loft-executive-inn"],
+              "similar": true
             },
             {
               "place": "Dawki",
-              "names": "Kajaawa Private Camping"
+              "names": "Kajaawa Private Camping",
+              "hotels": ["kajaawa-private-camping"],
+              "similar": false
             },
             {
               "place": "Kaziranga",
-              "names": "Borgos Resort/ Infinity Resorts/ Iora Retreat/ Similar"
+              "names": "Borgos Resort/ Infinity Resorts/ Iora Retreat/ Similar",
+              "hotels": ["resort-borgos", "infinity-resort", "iora-the-retreat"],
+              "similar": true
             }
           ]
         }

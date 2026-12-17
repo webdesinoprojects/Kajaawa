@@ -74,6 +74,7 @@ export function BookingEmail({ account, error, wide = true }: { account: Booking
           sendLabel="Verify email"
           verifyLabel="Verify"
           outsideError={error}
+          hideEmailLabel
         />
       </div>
     );
@@ -81,7 +82,7 @@ export function BookingEmail({ account, error, wide = true }: { account: Booking
 
   return (
     <div className={`flex flex-col gap-1.5 ${span}`}>
-      <span className="text-[0.85rem] font-medium">Email (for your confirmation)</span>
+      <span className="sr-only">Email (for your confirmation)</span>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-ink/10 bg-fog/60 px-3.5 py-3">
         <span className="flex min-w-0 items-center gap-2 text-[0.98rem]">
           <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden className="shrink-0 text-river">

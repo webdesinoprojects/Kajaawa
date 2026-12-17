@@ -13,7 +13,7 @@ import { blogPostSchema, DESTINATION_POST_PAGE_LABELS, DESTINATION_POST_PAGES, t
 import { blogPath } from "@/content/blog/slugs";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { ConfirmProvider, useConfirm } from "@/features/admin-shell/components/confirm-dialog";
-import { Choices, describedBy, FieldShell, fieldId, getAt, Lines, List, LongText, Optional, PhotoField, Select, Text, useEditor } from "@/features/admin-shell/components/form-kit";
+import { Choices, describedBy, FieldShell, fieldId, getAt, Lines, List, LongText, Optional, PhotoField, Select, SharePhotoField, Text, useEditor } from "@/features/admin-shell/components/form-kit";
 import { dangerButton, errorBox, inputClass } from "@/features/admin-shell/components/ui";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import { TourPicker } from "@/features/pages/components/editor/tour-picker";
@@ -41,7 +41,7 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
 
-const NAMES: Record<string, string> = { cover: "Cover photo", author: "Author", publishedOn: "Date", body: "Article", tours: "Suggested tours", description: "Description", category: "Category", destinations: "Destination", mainDestination: "Main destination", showOn: "Show on", plan: "Day", places: "Places" };
+const NAMES: Record<string, string> = { cover: "Cover photo", author: "Author", publishedOn: "Date", body: "Article", tours: "Suggested tours", description: "Description", src: "Photo address", alt: "Description", category: "Category", destinations: "Destination", mainDestination: "Main destination", showOn: "Show on", plan: "Day", places: "Places" };
 
 /** Today in India, "YYYY-MM-DD". */
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -205,6 +205,7 @@ export function BlogEditor({
           <EditorSectionCard id="seo" title="Search engines" text="What Google and link previews show. Leave empty to use the title and the summary.">
             <Text path={["seo", "title"]} label="Page title" wide maxLength={200} hint="About 60 characters show in Google." />
             <LongText path={["seo", "description"]} label="Description" rows={3} maxLength={500} hint="About 160 characters show." />
+            <SharePhotoField path={["seo", "image"]} fallback="it uses the cover photo" />
           </EditorSectionCard>
         </>
       )}

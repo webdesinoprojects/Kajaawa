@@ -10,8 +10,10 @@ import { requirePermission } from "@/features/auth/server/guards";
 import { routeOfCabPage } from "@/features/cab-booking/server/booking-box-admin.service";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import { CabPageEditor } from "@/features/cabs/components/editor/cab-page-editor";
-import { destinationsForCabTrip } from "@/features/destinations/server/destinations.service";
+import { destinationChoices } from "@/features/destinations/server/where-it-shows";
+import { getThemeLists } from "@/features/settings/server/settings.service";
 import { cabPageLinkOptions, getCabPageAdmin } from "@/features/cabs/server/cab-pages.service";
+import { reviewCountsFor } from "@/features/reviews/server/reviews.service";
 import { hasPermission } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
@@ -38,9 +40,7 @@ async function CabPageView({ params }: { params: Promise<{ id: string }> }) {
     cabPageLinkOptions(user),
   ]);
 
-  const [route, fares] = await Promise.all([routeOfCabPage(user, record.slug), getCabFares()]);
-  const trip = fares.pagePlaces(record.slug);
-  const reach = { trip, destinations: await destinationsForCabTrip(trip) };
+  const [route, fares, destinations, themes] = await Promise.all([routeOfCabPage(user, record.slug), getCabFares(), destinationChoices(), getThemeLists()]);
 
   return (
     <div>
@@ -57,7 +57,7 @@ async function CabPageView({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       {/* The editor keeps its own state after a save (it gets the saved record back), so it isn't remounted. */}
-      <CabPageEditor key={record.id} initial={record} canEdit={hasPermission(user, "cab_pages:edit")} tours={options.tours} cardPrice={fares.cardFare(record.slug)} autoType={fares.cabTypeOf(record.slug)} reach={reach} route={route} />
+      <CabPageEditor key={record.id} initial={record} canEdit={hasPermission(user, "cab_pages:edit")} tours={options.tours} cardPrice={fares.cardFare(record.slug)} destinations={destinations} cabTypes={themes.cabs} route={route} reviews={{ counts: await reviewCountsFor("cab", record.slug), canOpen: hasPermission(user, "reviews:view") }} />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <HistoryPanel user={user} type="cab_page" id={record.id} />

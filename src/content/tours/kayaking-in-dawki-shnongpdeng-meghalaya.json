@@ -11,6 +11,7 @@
   "destinations": ["meghalaya"],
   "themes": ["adventure", "water"],
   "thingsThemes": ["adventure", "water"],
+  "pages": ["tours", "things", "attractions"],
   "showOn": "both",
   "card": {
     "image": "/media/home/Shnongpdeng-Kayaking-1-kaga.jpg",
@@ -85,7 +86,8 @@
             "After finishing the one hour activity, you can also do a local tour.",
             "Leave the spot with all the memories of kayaking."
           ],
-          "notes": []
+          "notes": [],
+          "attractions": ["umngot-river"]
         }
       ]
     },

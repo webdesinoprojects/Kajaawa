@@ -44,3 +44,22 @@ export async function checkWhereItShows<T extends { destinations: string[]; them
     ...(item.toursThemes && { toursThemes: keep(item.toursThemes, lists.tours) }),
   };
 }
+
+/** The destinations among `slugs` that exist (drafts too), once each, in the order given. */
+export async function existingDestinations(slugs: readonly string[]): Promise<string[]> {
+  const ticked = [...new Set(slugs)];
+  if (!ticked.length) return [];
+  const found = new Set((await getDb().destination.findMany({ where: { slug: { in: ticked } }, select: { slug: true } })).map((d) => d.slug));
+  return ticked.filter((slug) => found.has(slug));
+}
+
+/**
+ * A cab page's "Where this cab shows" (client decisions, 17 Dec 2026), cleaned on every save like a
+ * tour's: a destination that no longer exists and a trip type no longer in the Trip types list (Admin →
+ * Themes) are dropped without a word, repeats too.
+ */
+export async function checkCabShows<T extends { destinations: string[]; cabTypes: string[] }>(item: T): Promise<T> {
+  const [destinations, lists] = await Promise.all([existingDestinations(item.destinations), getThemeLists()]);
+  const known = new Set(lists.cabs.map((t) => t.id));
+  return { ...item, destinations, cabTypes: [...new Set(item.cabTypes)].filter((id) => known.has(id)) };
+}

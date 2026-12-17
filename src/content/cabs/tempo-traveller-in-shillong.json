@@ -1489,5 +1489,11 @@
         }
       ]
     }
+  ],
+  "destinations": [
+    "meghalaya"
+  ],
+  "cabTypes": [
+    "groups"
   ]
 }

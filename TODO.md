@@ -98,6 +98,11 @@ just saved); both use `destinationCopy` in `src/features/attractions/server/attr
 rebuilt in `saveDestination` and set to [] in `createDestination`), and
 `scripts/switch-attractions.ts`; then run the full import dry run.
 
+Also remove each attraction's `stops` ("Route stops", schema, the JSON files, the editor's
+blank): since 16 Dec 2026 tours and experiences pick attractions in their itinerary days, and
+`stops` is kept only for the older code, which needs at least one in the destination's copy
+(`destinationCopy` fills it with the place when empty).
+
 ## Destinations: remove the typed itineraries (after this work is deployed)
 
 Added 16 Dec 2026. The itineraries rows on a destination's Main, Tours, Things to do and
@@ -113,3 +118,120 @@ are the starting text), tick their destinations and pages.
 
 **After deploy:** remove `itineraries` from the schema, the JSON files and the editor's
 blank destination, and remove `ItineraryCard`.
+
+## Show on: remove the older `showOn` (after this work is deployed)
+
+Added 16 Dec 2026. Since then tours, experiences and attractions tick the destination pages
+they show on (`pages`: Tours, Things to do, Attractions; src/content/destinations/listing-pages.ts),
+and the Attractions page's tour rows and the "Top attractions" rows take only items ticking
+that page. The database and the repo files were switched with `scripts/switch-show-on-pages.ts`
+(already run on the shared database and the files; running it again changes nothing).
+
+Tours and experiences still store the older `showOn` ("tours" | "things" | "both"), kept in
+step with `pages` on every save, because the live site's older code reads it. A tour ticking
+only the Attractions page stores `showOn: "tours"` (an experience `"things"`), so until deploy
+the live site lists it on that page.
+
+**After deploy:** remove `showOn` from the tour and experience schemas, `showOnFromPages` and
+the `showOn` part of `withListingPages` (listing-pages.ts), `showOn` in the editors' blank
+records, `tour-as-experience.ts` and the tour and experience JSON files; make `pages` required
+in the files (drop the `pagesFromShowOn` fallback); remove `scripts/switch-show-on-pages.ts`;
+then run the full import dry run.
+
+## Cabs page: remove the older cab list (after this work is deployed)
+
+Added 16 Dec 2026. The destination's Cabs page tab now sets the Cabs page's own texts
+(`cabsPage`) and the cab cards' order (`cabOrder`); the cards still fill themselves by places.
+A destination saved earlier gets `cabOrder` from its stored `cabs` list (`withCabOrder` in
+src/content/destinations/schema.ts), so its order is unchanged.
+
+`cabs` is no longer read or edited here, but the live site's older code orders its cab cards
+by it. Until deploy, a new order set on the Cabs page tab shows only on this code's site.
+
+**After deploy:** remove `cabs` (the destination schema, `hubCab`, meghalaya.json, the checks
+in destination-references.ts and the schema's cab theme check) and `withCabOrder`; then run
+the full import dry run.
+
+## Tour cards: remove the older card photo (after this work is deployed)
+
+Added 16 Dec 2026. A tour's cards now show its page photos (`gallery`), photo 1 first (client
+decision); the tour editor has no "Card photo" box any more. Cards read `cardPhotosOf`
+(src/content/tours/schema.ts).
+
+`card.image` is still stored, set to the first page photo on every read and save
+(`withCardPhoto`), because the live site's older code shows it on its cards. Until deploy, a
+tour not saved since keeps its older card photo on the live site.
+
+**After deploy:** remove `card.image` from the tour schema, `withCardPhoto`, the
+`card.image` fallback in `cardPhotosOf` and in `tour-as-experience.ts`, `image` in the editor's
+blank tour and the tour JSON files, and the `card.image` line in scripts/import-content.ts;
+remove scripts/switch-card-photos.ts (already run on the shared database and the files: 16 tours
+got their card photo added at the end of their page photos); then run the full import dry run.
+
+## Hotels: deploy steps, then remove the typed hotel lines
+
+Added 16 Dec 2026. Tour and experience stays pick hotels from Admin → Hotels (the `hotels`
+table, src/content/hotels/data/); see HOTELS.md.
+
+**When deploying:** the shared database already has the table (migration
+`20261216180000_hotels`), the 98 hotels, and every tour's and experience's links
+(`scripts/switch-hotels.ts`, `scripts/switch-experience-hotels.ts`, already run; running them
+again changes nothing). On a new database: `npx prisma migrate deploy`, then `npm run
+content:import` (hotels import before tours; the tour and experience files carry the links), so
+neither switch script is needed. Restart the site after deploying.
+
+**Until then, don't edit tours or experiences in the live admin:** its older code drops the
+hotel picks (`hotels`, `similar`) on save.
+
+**Still stored for the live site's older code, no longer the source:**
+- each tour stop's typed line `names` (src/content/tours/schema.ts `stay`): rewritten from the
+  picked hotels on every save (`linkStops`, src/features/hotels/server/hotel-links.ts);
+- each experience stay's `name`, `stars`, `image` and `images`
+  (src/content/experiences/schema.ts `hotel`): `name` and `stars` rewritten and the photos
+  dropped on every save (`linkStays`, src/features/experiences/server/experiences.service.ts).
+
+**After deploy:**
+- remove `names` from the tour stay, and `name`, `stars`, `image`, `images` from the experience
+  stay (schemas, the tour and experience JSON files, the editors' blank stops `newStay` /
+  `newHotel`, `stopLine` / `stayName` and the rewriting in `linkStops` / `linkStays`, the
+  "Typed before the hotel list" note in the two editors, and the typed-line fallback in
+  `StayList`), after linking or emptying the one stop that is still typed (it only says "Similar");
+- the part of `upgradeTour` (src/content/tours/schema.ts) that puts back a stop stuck in a
+  package's name can go: no file has one any more (the three that did were fixed:
+  amazing-meghalaya-tour, awesome-meghalaya-trip, meghalaya-tour-with-cherrapunji);
+- remove `scripts/switch-hotels.ts` and `scripts/switch-experience-hotels.ts`;
+- then run the full import dry run.
+
+## Cabs: destinations tick cabs (after this work is deployed)
+
+Added 17 Dec 2026. Since then cab pages, outstation routes, airport transfers, taxi packages and
+hourly-rental cities tick the destinations they show on (like tours), and cab pages tick one or
+more trip types from the "Trip types" list (Admin → Themes; `cabTypes` in the code). Before, a destination's `places`
+picked them by the places on their trip. The migration `20261217120000_cab_destinations` adds
+`destinations` to `cab_routes` and `cab_transfers`; the rest is inside existing JSON.
+
+**Still stored for the live site's older code, no longer read (website switched 17 Dec 2026):** each
+destination's `places` (schema, `meghalaya.json`, `blankDestination`, the hidden field), each cab
+page's `cabType` (one of the six fixed types) and the six fixed types in `src/content/cabs/types.ts`
+(`CAB_TYPES` also gives the Trip types list its starting six, so keep that part). **After deploy:**
+remove `places` and `cabType`, and `CAB_TYPE_IDS`. The places matching code is already gone
+(`src/features/cab-booking/cab-places.ts` now only holds `cabsForDestination`).
+
+## Cab and taxi reviews: deploy steps
+
+Added 17 Dec 2026. Admin → Reviews can now be about a cab page or a taxi package (`cab` and
+`taxi`, next to tour, experience and general). They show on that page, after the article (cab
+page) or after "Please note" (taxi package), and on the Cabs page of the destinations the cab
+page or package ticks, where they are the only reviews (no tour, experience or general ones,
+and no star number). The main and Attractions pages are unchanged.
+
+**When deploying:** the shared database already has the two new values (migration
+`20261217140000_review_cab_taxi`). On a new database: `npx prisma migrate deploy`. Restart the
+site after deploying.
+
+**Until then, add cab or taxi reviews only to test, and delete them:** the live site's older
+code can't read the two new values, so its admin Reviews list would fail while one exists (its
+website pages don't read them, so they stay fine). There are none now.
+
+**Nothing to remove afterwards.** Before this, the Cabs page showed every tour and experience
+review of its destination; that is gone, with nothing stored for the older code.

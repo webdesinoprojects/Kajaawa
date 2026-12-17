@@ -129,7 +129,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["double-decker-root-bridge"]
         },
         {
           "title": "Day 3 : End of tour and departure",
@@ -152,11 +153,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Blue Pine/ Hotel Rainbow/ Similar"
+              "names": "Hotel Blue Pine/ Hotel Rainbow/ Similar",
+              "hotels": ["hotel-blue-pine", "hotel-rainbow"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Cordial Lodge/ JMS Lodge/ Similar"
+              "names": "Cordial Lodge/ JMS Lodge/ Similar",
+              "hotels": ["cordial-lodge", "jms-lodge"],
+              "similar": true
             }
           ]
         },
@@ -165,11 +170,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills / Orange Homestay / Similar"
+              "names": "Hotel Holiday Hills / Orange Homestay / Similar",
+              "hotels": ["hotel-holiday-hills", "orange-homestay"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "The Cresent Hotel/ Cafe Cherrapunji/ Similar"
+              "names": "The Cresent Hotel/ Cafe Cherrapunji/ Similar",
+              "hotels": ["the-cresent-hotel", "cafe-cherrapunji"],
+              "similar": true
             }
           ]
         },
@@ -178,11 +187,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "M-Crown Hotel / Hotel Heiga VNS/ Hotel Centre Point/ Similar"
+              "names": "M-Crown Hotel / Hotel Heiga VNS/ Hotel Centre Point/ Similar",
+              "hotels": ["m-crown-hotel", "hotel-heiga-vns", "hotel-centre-point-shillong"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Jiva Resort/ Similar"
+              "names": "Jiva Resort/ Similar",
+              "hotels": ["jiva-resort"],
+              "similar": true
             }
           ]
         }

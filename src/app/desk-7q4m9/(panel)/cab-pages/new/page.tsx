@@ -6,6 +6,8 @@ import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton"
 import { requirePermission } from "@/features/auth/server/guards";
 import { CabPageEditor } from "@/features/cabs/components/editor/cab-page-editor";
 import { cabPageLinkOptions } from "@/features/cabs/server/cab-pages.service";
+import { destinationChoices } from "@/features/destinations/server/where-it-shows";
+import { getThemeLists } from "@/features/settings/server/settings.service";
 import { ArrowLeftIcon } from "@/ui/icons";
 
 export const metadata: Metadata = { title: "Add cab page" };
@@ -32,7 +34,7 @@ async function NewCabPage() {
         <h1 className="mt-3 font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Add cab page</h1>
         <p className="mt-2 mb-6 text-moss">It&apos;s saved as a draft. Publish it from its page when it&apos;s ready.</p>
       </div>
-      <CabPageEditor initial={null} canEdit tours={options.tours} cardPrice={null} autoType={null} reach={null} route={null} />
+      <CabPageEditor initial={null} canEdit tours={options.tours} cardPrice={null} destinations={await destinationChoices()} cabTypes={(await getThemeLists()).cabs} route={null} reviews={{ counts: null, canOpen: false }} />
     </div>
   );
 }

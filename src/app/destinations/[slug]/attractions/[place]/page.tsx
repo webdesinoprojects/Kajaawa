@@ -3,7 +3,7 @@ import { BlurImage as Image } from "@/ui/blur-image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
-import { getDestination, listLiveDestinations } from "@/features/destinations/server/destinations.service";
+import { getDestination, listLiveDestinations, visitingListings } from "@/features/destinations/server/destinations.service";
 import { attractionPath, destinationSectionPath } from "@/content/destinations/slugs";
 import { FaqWithCallback, Nearby, WhyChoose } from "@/features/destinations/components/hub-sections";
 import { attractionRowTitles, subPageContent } from "@/features/destinations/sub-page";
@@ -20,7 +20,7 @@ import { breadcrumbLd, destinationSectionTrail } from "@/features/breadcrumbs/br
 import { Rail } from "@/ui/rail";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { sharePhoto } from "@/features/media/server/photo-text";
-import { attractionSeo } from "@/features/attractions/server/attractions.read";
+import { attractionSeo, attractionVisitOrder } from "@/features/attractions/server/attractions.read";
 import { attractionSeoDescription, attractionSeoTitle } from "@/content/attractions/schema";
 
 /**
@@ -79,7 +79,7 @@ export default async function AttractionPage({ params }: PageProps<"/destination
   const found = await load(params);
   if (!found) notFound();
   const { destination, attraction: a } = found;
-  const { name, slug, listings } = destination;
+  const { name, slug } = destination;
   const d = a.details;
   const placesHref = destinationSectionPath(slug, "attractions");
   // Home > Destinations > Delhi > Places to Visit (15 Dec 2026).
@@ -89,9 +89,8 @@ export default async function AttractionPage({ params }: PageProps<"/destination
   const places = subPageContent(destination, "attractions");
   const rows = attractionRowTitles(name, destination.attractionsPage.rows);
 
-  // Tours and experiences whose route reaches this place.
-  const stops = new Set(a.stops.map((s) => s.trim().toLowerCase()));
-  const visiting = listings.filter((l) => l.route.some((r) => stops.has(r.trim().toLowerCase())));
+  // The tours and experiences whose itinerary days pick it, in the order arranged on it (16 Dec 2026).
+  const visiting = await visitingListings(a.slug, await attractionVisitOrder(slug, a.slug));
   // Other places: same area first, then the rest.
   const others = [...destination.attractions.filter((o) => o.slug !== a.slug && o.place === a.place), ...destination.attractions.filter((o) => o.slug !== a.slug && o.place !== a.place)];
 

@@ -30,6 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
   // Left empty in the admin: the post's own title and summary.
   const title = post.seo.title || `${post.title} | ${siteConfig.name}`;
   const description = post.seo.description || post.summary;
+  const share = post.seo.image ?? post.cover;
   return {
     title,
     description,
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
       description,
       publishedTime: post.publishedOn,
       authors: [post.author],
-      ...(post.cover && { images: [await sharePhoto(post.cover.src, post.cover.alt)] }),
+      ...(share && { images: [await sharePhoto(share.src, share.alt)] }),
       locale: "en_US",
     },
   };

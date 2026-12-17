@@ -81,6 +81,10 @@
     {
       "src": "/media/tours/Laitlum-Canyons-3-kaga.jpg",
       "alt": "Amazing Meghalaya Tour"
+    },
+    {
+      "src": "/media/home/dawki-river-5-kaga.jpg",
+      "alt": ""
     }
   ],
   "main": [
@@ -153,7 +157,8 @@
           ],
           "notes": [
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 2 : Shillong to Nongkhnum River Island",
@@ -180,7 +185,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls"]
         },
         {
           "title": "Day 4 : Trekking to Nongriat",
@@ -194,7 +200,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["double-decker-root-bridge"]
         },
         {
           "title": "Day 5 : Cherrapunji to Mawlynnong",
@@ -209,7 +216,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Mawlynnong"
-          ]
+          ],
+          "attractions": ["umngot-river"]
         },
         {
           "title": "Day 6 : Mawphlang Village Tour",
@@ -223,7 +231,8 @@
           "notes": [
             "Breakfast",
             "Overnight Stay in Mawphlang"
-          ]
+          ],
+          "attractions": ["mawphlang-sacred-forest"]
         },
         {
           "title": "Day 7 : David Scott Trail Trek",
@@ -250,7 +259,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["laitlum-canyons"]
         },
         {
           "title": "Day 9 : Departure-End of Tour",
@@ -270,19 +280,31 @@
       "title": "Hotels",
       "tiers": [
         {
-          "name": "Shillong: Hotel Blue Pine/ Sky View Guest House/ Similar",
+          "name": "Standard",
           "stays": [
             {
+              "place": "Shillong",
+              "names": "Hotel Blue Pine/ Sky View Guest House/ Similar",
+              "hotels": ["hotel-blue-pine", "sky-view-guest-house"],
+              "similar": true
+            },
+            {
               "place": "Cherrapunji",
-              "names": "Amazing Resort / JMS Lodge/ Similar"
+              "names": "Amazing Resort / JMS Lodge/ Similar",
+              "hotels": ["amazing-resort", "jms-lodge"],
+              "similar": true
             },
             {
               "place": "Mawlynnong",
-              "names": "Seta Stay Inn/Benjamin Homestay/Similar"
+              "names": "Seta Stay Inn/Benjamin Homestay/Similar",
+              "hotels": ["seta-stay-inn", "benjamin-homestay"],
+              "similar": true
             },
             {
               "place": "Mawphlang",
-              "names": "Maple Pines/ Similar"
+              "names": "Maple Pines/ Similar",
+              "hotels": ["maple-pines"],
+              "similar": true
             }
           ]
         },
@@ -291,19 +313,27 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills / Orange Homestay/ Similar"
+              "names": "Hotel Holiday Hills / Orange Homestay/ Similar",
+              "hotels": ["hotel-holiday-hills", "orange-homestay"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Hotel Labana /Aisha Guesthouse/ Similar"
+              "names": "Hotel Labana /Aisha Guesthouse/ Similar",
+              "hotels": ["hotel-labana", "aisha-guesthouse"],
+              "similar": true
             },
             {
               "place": "Mawlynnong",
-              "names": "Seta Stay Inn/Hala Tyngkong Stay Inn/Similar"
+              "names": "Seta Stay Inn/Hala Tyngkong Stay Inn/Similar",
+              "hotels": ["seta-stay-inn", "hala-tyngkong-stay-inn"],
+              "similar": true
             },
             {
               "place": "Mawphlang",
-              "names": "Maple Pines/ Similar"
+              "names": "Maple Pines/ Similar",
+              "hotels": ["maple-pines"],
+              "similar": true
             }
           ]
         }

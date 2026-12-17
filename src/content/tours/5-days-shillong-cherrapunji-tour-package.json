@@ -1,4 +1,5 @@
 {
+  "pages": ["tours", "attractions"],
   "slug": "5-days-shillong-cherrapunji-tour-package",
   "url": "/tours/5-days-shillong-cherrapunji-tour-package/",
   "seo": {
@@ -67,6 +68,10 @@
     {
       "src": "/media/tours/Wards-lake-1-kaga.jpg",
       "alt": "5 Days Shillong Cherrapunji Tour Package"
+    },
+    {
+      "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg",
+      "alt": ""
     }
   ],
   "main": [
@@ -129,7 +134,8 @@
           ],
           "notes": [
             "OVERNIGHT STAY IN SHILLONG"
-          ]
+          ],
+          "attractions": ["umiam-lake", "laitlum-canyons"]
         },
         {
           "title": "Day 2 : Explore the Waterfalls of Cherrapunji",
@@ -144,7 +150,8 @@
           "notes": [
             "Breakfast",
             "OVERNIGHT STAY IN CHERRAPUNJI"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls", "seven-sisters-falls"]
         },
         {
           "title": "Day 3 : Living Root Bridges & Adventure",
@@ -157,7 +164,8 @@
           "notes": [
             "Breakfast",
             "OVERNIGHT STAY IN CHERRAPUNJI"
-          ]
+          ],
+          "attractions": ["double-decker-root-bridge"]
         },
         {
           "title": "Day 4 : Mawlynnong Village & Dawki River",
@@ -170,7 +178,8 @@
           "notes": [
             "Breakfast",
             "OVERNIGHT STAY IN SHILLONG"
-          ]
+          ],
+          "attractions": ["umngot-river"]
         },
         {
           "title": "Day 5 : Departure",
@@ -195,11 +204,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Meica Home Stay / The Shillong Hill Guest House / Similar"
+              "names": "Meica Home Stay / The Shillong Hill Guest House / Similar",
+              "hotels": ["meica-home-stay", "the-shillong-hill-guest-house"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Briency Homestay / La Kupar Inn/ Similar"
+              "names": "Briency Homestay / La Kupar Inn/ Similar",
+              "hotels": ["briency-homestay", "la-kupar-inn"],
+              "similar": true
             }
           ]
         },
@@ -208,11 +221,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills/ Fratille Guest House/ Hotel island Park/ Similar"
+              "names": "Hotel Holiday Hills/ Fratille Guest House/ Hotel island Park/ Similar",
+              "hotels": ["hotel-holiday-hills", "fratille-guest-house", "hotel-island-park"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Abode of Clouds / Aisha Guest House / Cafe Cherrapunjee"
+              "names": "Abode of Clouds / Aisha Guest House / Cafe Cherrapunjee",
+              "hotels": ["abode-of-clouds", "aisha-guesthouse", "cafe-cherrapunji"],
+              "similar": false
             }
           ]
         },
@@ -221,11 +238,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "M Crown Hotel/ Windermere Inn Similar/Similar"
+              "names": "M Crown Hotel/ Windermere Inn Similar/Similar",
+              "hotels": ["m-crown-hotel", "windermere-inn"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Royal View Resort / San Nael La Resort / Smoky Falls Mae Fi Resort /Similar"
+              "names": "Royal View Resort / San Nael La Resort / Smoky Falls Mae Fi Resort /Similar",
+              "hotels": ["royal-view-resort", "san-nael-la-resort", "smoky-falls-mae-fi-resort"],
+              "similar": true
             }
           ]
         }

@@ -297,19 +297,19 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
 function TravellerFields({ trip, errors, account }: { trip: ReviewTrip; errors: Errors; account: BookingAccount }) {
   const address =
     trip.kind === "outstation"
-      ? { label: `Pick-up address in ${trip.from}`, placeholder: "House, street, landmark" }
+      ? `Pick-up address in ${trip.from}`
       : trip.kind === "airport-pickup"
-        ? { label: `Drop address in ${trip.to}`, placeholder: "Hotel, street, landmark" }
+        ? `Drop address in ${trip.to}`
         : trip.kind === "airport-drop"
-          ? { label: `Pick-up address in ${trip.from}`, placeholder: "Hotel, street, landmark" }
-          : { label: `Exact pick-up address in ${trip.from}`, placeholder: "House, street, landmark" };
+          ? `Pick-up address in ${trip.from}`
+          : `Exact pick-up address in ${trip.from}`;
   return (
     <>
-      <Field name="address" label={address.label} placeholder={address.placeholder} required wide error={errors.address} />
-      {trip.kind === "outstation" ? <Field name="drop" label={`Drop address in ${trip.to}`} placeholder="Hotel, street, landmark" wide /> : null}
-      {trip.kind.startsWith("airport") ? <Field name="flight" label="Flight number" placeholder="6E 2341" maxLength={12} /> : null}
+      <Field name="address" label={address} required wide error={errors.address} />
+      {trip.kind === "outstation" ? <Field name="drop" label={`Drop address in ${trip.to}`} wide /> : null}
+      {trip.kind.startsWith("airport") ? <Field name="flight" label="Flight number" maxLength={12} /> : null}
       <Field name="name" label="Full name" autoComplete="name" required error={errors.name} />
-      <Field name="phone" label="Mobile number" type="tel" placeholder="+91" autoComplete="tel" required error={errors.phone} />
+      <Field name="phone" label="Mobile number" type="tel" autoComplete="tel" required error={errors.phone} />
       <BookingEmail account={account} error={errors.email} />
       <Field name="notes" label="Anything we should know?" wide textarea />
     </>
@@ -320,7 +320,6 @@ function Field({
   name,
   label,
   type = "text",
-  placeholder,
   required,
   wide,
   textarea,
@@ -331,7 +330,6 @@ function Field({
   name: string;
   label: string;
   type?: string;
-  placeholder?: string;
   required?: boolean;
   wide?: boolean;
   textarea?: boolean;
@@ -340,18 +338,18 @@ function Field({
   maxLength?: number;
 }) {
   const id = `rv-${name}`;
+  const inside = `${label}${required ? " *" : ""}`;
   const cls =
     "w-full rounded-lg border border-ink/15 bg-cloud px-3.5 py-3 text-[0.98rem] transition-colors placeholder:text-moss/50 focus:border-ink focus:outline-none aria-invalid:border-mandarin";
   return (
     <p className={`flex flex-col gap-1.5 ${wide ? "sm:col-span-2" : ""}`}>
-      <label htmlFor={id} className="text-[0.85rem] font-medium">
+      <label htmlFor={id} className="sr-only">
         {label}
-        {required ? <span className="text-mandarin"> *</span> : null}
       </label>
       {textarea ? (
-        <textarea id={id} name={name} rows={2} className={cls} />
+        <textarea id={id} name={name} rows={2} placeholder={inside} className={cls} />
       ) : (
-        <input id={id} name={name} type={type} placeholder={placeholder} autoComplete={autoComplete} maxLength={maxLength} aria-invalid={!!error || undefined} aria-describedby={error ? `${id}-err` : undefined} className={cls} />
+        <input id={id} name={name} type={type} placeholder={inside} autoComplete={autoComplete} maxLength={maxLength} aria-invalid={!!error || undefined} aria-describedby={error ? `${id}-err` : undefined} className={cls} />
       )}
       {error ? (
         <span id={`${id}-err`} className="text-[0.82rem] text-mandarin">

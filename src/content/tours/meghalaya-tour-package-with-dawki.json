@@ -1,4 +1,5 @@
 {
+  "pages": ["tours", "attractions"],
   "slug": "meghalaya-tour-package-with-dawki",
   "url": "/tours/meghalaya-tour-package-with-dawki/",
   "seo": {
@@ -60,6 +61,10 @@
     {
       "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg",
       "alt": "Meghalaya Tour Package with Dawki"
+    },
+    {
+      "src": "/media/tours/Dawki-River-6.jpg",
+      "alt": ""
     }
   ],
   "main": [
@@ -128,7 +133,8 @@
           ],
           "notes": [
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 2 : Engage in Dawki - Mawlynnong Excursion",
@@ -156,7 +162,8 @@
           "notes": [
             "Breakfast",
             "Departure"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls", "seven-sisters-falls"]
         }
       ]
     },
@@ -169,11 +176,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Blue Pine/ Hotel Rainbow/ Similar"
+              "names": "Hotel Blue Pine/ Hotel Rainbow/ Similar",
+              "hotels": ["hotel-blue-pine", "hotel-rainbow"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Amazing Resort / JMS Lodge/ Similar"
+              "names": "Amazing Resort / JMS Lodge/ Similar",
+              "hotels": ["amazing-resort", "jms-lodge"],
+              "similar": true
             }
           ]
         },
@@ -182,11 +193,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills / Orange Homestay / Similar"
+              "names": "Hotel Holiday Hills / Orange Homestay / Similar",
+              "hotels": ["hotel-holiday-hills", "orange-homestay"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Hotel Labana /Aisha Guesthouse/ Similar"
+              "names": "Hotel Labana /Aisha Guesthouse/ Similar",
+              "hotels": ["hotel-labana", "aisha-guesthouse"],
+              "similar": true
             }
           ]
         },
@@ -195,11 +210,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Ri Kynjai / Similar"
+              "names": "Ri Kynjai / Similar",
+              "hotels": ["ri-kynjai-hotel"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Cherrapunji Holiday Resort / Polo Orchid Resort/ Similar"
+              "names": "Cherrapunji Holiday Resort / Polo Orchid Resort/ Similar",
+              "hotels": ["cherrapunji-holiday-resort", "polo-orchid-resort"],
+              "similar": true
             }
           ]
         }

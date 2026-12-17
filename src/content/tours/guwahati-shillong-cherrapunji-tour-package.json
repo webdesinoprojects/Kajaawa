@@ -47,6 +47,10 @@
     {
       "src": "/media/home/Nohkalikai-Falls-1-kaga.jpg",
       "alt": "Guwahati Shillong Cherrapunji Tour Package"
+    },
+    {
+      "src": "/media/home/umiam-lake-26-kaga.jpg",
+      "alt": ""
     }
   ],
   "main": [
@@ -163,7 +167,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 6 : Cherrapunji Tour",
@@ -177,7 +182,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls"]
         },
         {
           "title": "Day 7 : Departure",

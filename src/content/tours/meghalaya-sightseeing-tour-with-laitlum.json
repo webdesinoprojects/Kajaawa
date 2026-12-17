@@ -133,7 +133,8 @@
           ],
           "notes": [
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 2 : Mawlynnong and Dawki Tour with Camping",
@@ -148,7 +149,8 @@
           "notes": [
             "Breakfast",
             "Overnight camping in Shnogpdeng"
-          ]
+          ],
+          "attractions": ["umngot-river"]
         },
         {
           "title": "Day 3 : Cherrapunji Trip",
@@ -161,7 +163,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls"]
         },
         {
           "title": "Day 4 : Laitlum-Shillong",
@@ -174,7 +177,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["laitlum-canyons"]
         },
         {
           "title": "Day 5 : Departure Day",
@@ -198,15 +202,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Blue Pine/ Hotel Rainbow/ Similar"
+              "names": "Hotel Blue Pine/ Hotel Rainbow/ Similar",
+              "hotels": ["hotel-blue-pine", "hotel-rainbow"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Camping/ Similar"
+              "names": "Kajaawa Camping/ Similar",
+              "hotels": ["kajaawa-camping"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Cordial Lodge/ JMS Lodge/ Similar"
+              "names": "Cordial Lodge/ JMS Lodge/ Similar",
+              "hotels": ["cordial-lodge", "jms-lodge"],
+              "similar": true
             }
           ]
         },
@@ -215,15 +225,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills / Hotel Sapphire/ Similar"
+              "names": "Hotel Holiday Hills / Hotel Sapphire/ Similar",
+              "hotels": ["hotel-holiday-hills", "hotel-sapphire"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Private Camping/ Similar"
+              "names": "Kajaawa Private Camping/ Similar",
+              "hotels": ["kajaawa-private-camping"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "The Cresent Hotel/ Cafe Cherrapunji/ Similar"
+              "names": "The Cresent Hotel/ Cafe Cherrapunji/ Similar",
+              "hotels": ["the-cresent-hotel", "cafe-cherrapunji"],
+              "similar": true
             }
           ]
         },
@@ -232,15 +248,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "M-Crown Hotel / Ri Kynjai Hotel/ Similar"
+              "names": "M-Crown Hotel / Ri Kynjai Hotel/ Similar",
+              "hotels": ["m-crown-hotel", "ri-kynjai-hotel"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Polo Orchid Resort/ Jiva Resort/ Similar"
+              "names": "Polo Orchid Resort/ Jiva Resort/ Similar",
+              "hotels": ["polo-orchid-resort", "jiva-resort"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Private Camping/ Similar"
+              "names": "Kajaawa Private Camping/ Similar",
+              "hotels": ["kajaawa-private-camping"],
+              "similar": true
             }
           ]
         }

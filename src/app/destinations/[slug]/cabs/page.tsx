@@ -1,18 +1,18 @@
+import { liveTagGroups } from "@/features/links/server/live-links";
 import { breadcrumbLd, destinationSectionTrail, SECTION_CRUMB_LABEL } from "@/features/breadcrumbs/breadcrumbs";
 import type { Metadata } from "next";
-import { destinationReviews } from "@/features/destinations/server/hub-reviews";
+import { destinationCabReviews } from "@/features/destinations/server/hub-reviews";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
 
 import { getDestination, getHubCabs, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
 import { destinationSectionPath } from "@/content/destinations/slugs";
-import { resolveSitePath } from "@/content/routes";
 import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { CabsOverview } from "@/features/cab-booking/components/cabs-overview";
-import { DestinationHero, HeroSummary } from "@/features/destinations/components/destination-hero";
+import { DestinationHero } from "@/features/destinations/components/destination-hero";
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
-import { FaqWithCallback, HubReviews, Nearby, WhyChoose } from "@/features/destinations/components/hub-sections";
+import { FaqWithCallback, HubReviews, Nearby, SectionHead, WhyChoose } from "@/features/destinations/components/hub-sections";
 import { hubStats } from "@/features/destinations/components/hub-stats";
 import { CabCard } from "@/features/destinations/components/result-cards";
 import { StickyTabs } from "@/features/destinations/components/sticky-tabs";
@@ -25,7 +25,8 @@ import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { sharePhoto } from "@/features/media/server/photo-text";
-import { sharePhotoOf } from "@/features/destinations/sub-page";
+import { cabRowTitles, subPageContent } from "@/features/destinations/sub-page";
+import { ReadMore } from "@/features/experiences/components/read-more";
 
 /**
  * The whole page is built from its address (`params`), and each address is prerendered
@@ -51,11 +52,10 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/destinations/[slug]/cabs">): Promise<Metadata> {
   const destination = await getDestination((await params).slug);
   if (!destination) return {};
-  // The main page's share photo (its Search engines box, else its first big photo).
-  const share = sharePhotoOf(destination);
   const path = destinationSectionPath(destination.slug, "cabs");
-  const title = `Cabs in ${destination.name}`;
-  const description = `Book a cab in ${destination.name}: outstation routes, airport transfers, sightseeing and hourly rentals with local drivers.`;
+  // Its own Google title, description and share photo (Cabs page tab), else the standard ones
+  // and the main page's share photo (16 Dec 2026).
+  const { title, description, image: share } = subPageContent(destination, "cabs").seo;
   return {
     title,
     description,
@@ -86,7 +86,12 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
   const { name, slug } = destination;
   const stats = hubStats(destination);
   const cabs = await getHubCabs(destination);
-  const tagGroups = destination.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
+  // Its own texts from the Cabs page tab (16 Dec 2026); each empty one is the standard text
+  // or the main page's, as on the other pages.
+  const page = subPageContent(destination, "cabs");
+  const rows = cabRowTitles(name, destination.cabsPage.rows);
+  // Links to pages that aren't live are left out (17 Dec 2026).
+  const tagGroups = await liveTagGroups(page.tagGroups);
 
   return (
     <PhotoTextScope data={[destination, cabs]}>
@@ -98,7 +103,10 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
         toursHref="#book"
         cta="Book a cab"
         current={SECTION_CRUMB_LABEL.cabs}
-        title={`Cabs in ${name}`}
+        title={page.title}
+        tagline={page.tagline}
+        // Its own background photo (Cabs page tab, 16 Dec 2026), else the main page's photos and film.
+        photo={destination.cabsPage.photo}
         summary={false}
         tabs={
           <StickyTabs floating={<DestinationTabs slug={slug} current="cabs" counts={tabCounts(destination)} variant="float" />}>
@@ -107,10 +115,21 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
         }
       />
 
+      {/* Its own text under the photos, if typed; no numbers here (client request, 16 Dec 2026). */}
+      {page.intro.length ? (
+        <div className="wrap pt-12 md:pt-14">
+          <ReadMore lines={5} className="flex max-w-[68ch] flex-col gap-4 text-[1.05rem] leading-relaxed text-ink/85">
+            {page.intro.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+          </ReadMore>
+        </div>
+      ) : null}
+
       {/* The booking box (Outstation, Sightseeing, Airport, Hourly). */}
       <section id="book" aria-labelledby="book-title" className="wrap flex scroll-mt-28 flex-col gap-6 pt-12 md:scroll-mt-36 md:pt-14">
         <h2 id="book-title" className="font-display text-title font-bold tracking-[-0.03em]">
-          Book a cab in {name}
+          {rows.book}
         </h2>
         <Suspense fallback={<div className="h-48 rounded-2xl bg-cloud" />}>
           <SiteBookingBox />
@@ -119,50 +138,40 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
 
       {cabs.length ? (
         <section aria-labelledby="routes-cab-title" className="flex flex-col gap-8 pt-12 md:pt-16">
+          <SectionHead id="routes-cab-title" title={rows.cabs} />
           <ThemedList
-            rail
-            heading={{ id: "routes-cab-title", title: `Cab routes in ${name}` }}
-            label={`Cab routes in ${name}`}
+            label={rows.cabs}
             themes={destination.cabThemes}
-            itemClassName="w-[60vw] max-w-[16rem] shrink-0 snap-start sm:w-[15.5rem]"
-            items={cabs.map((c) => ({ key: c.slug, themes: c.themes, node: <CabCard cab={c} tall /> }))}
+            pageSize={10}
+            outerClassName="wrap flex flex-col gap-8"
+            listClassName="grid gap-x-5 gap-y-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5"
+            items={cabs.map((c) => ({ key: c.slug, themes: c.themes, node: <CabCard cab={c} /> }))}
           />
         </section>
       ) : null}
 
       {/* Outstation routes, sightseeing packages, airport transfers, hourly rentals. */}
-      <CabsOverview
-        places={destination.places}
-        afterPackages={
-          <HeroSummary
-            destination={destination}
-            stats={stats}
-            className="pt-12 md:pt-16"
-            intro={[
-              `Every cab in ${name} comes with a local driver who knows the hill roads: which falls are running, where the traffic builds up and where to stop for lunch.`,
-              "Pick an outstation route, an airport transfer, a day of sightseeing or a cab by the hour. Fares are fixed and shown before you book, with tolls and the driver's allowance included.",
-            ]}
-          />
-        }
-      />
+      {/* No numbers block here (tours, rating, days, price): those are about tours, not cabs (client request, 16 Dec 2026). */}
+      <CabsOverview destination={destination.slug} titles={{ outstation: rows.outstation, packages: rows.packages, transfers: rows.transfers, hourly: rows.hourly }} />
 
       <div className="pt-12 md:pt-16">
-        <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={await destinationReviews(destination, "all")} />
+        {/* Only cab and taxi reviews; no tour score beside them (reviewCount 0 leaves the big number out), 17 Dec 2026. */}
+        <HubReviews name={name} rating={0} reviewCount={0} reviews={await destinationCabReviews(destination)} title={page.titles.reviews} />
       </div>
 
-      <FaqWithCallback title={`Questions about cabs in ${name}`} faqs={destination.faqs} callback={destination.callback} />
+      <FaqWithCallback title={page.titles.faqs} faqs={page.faqs} callback={page.callback} />
 
-      <Nearby nearby={destination.nearby} title="Popular related destinations" />
+      <Nearby nearby={page.nearby} title={page.titles.nearby} />
 
-      <WhyChoose why={destination.why} />
+      <WhyChoose why={page.why} title={page.titles.why} />
 
       {tagGroups.length ? (
         <div className="wrap py-12 md:py-14">
-          <TagGroups groups={tagGroups} title={`More from ${name}`} />
+          <TagGroups groups={tagGroups} title={page.titles.links} />
         </div>
       ) : null}
 
-      <MoreExploreLinks sections={destination.moreLinks} />
+      <MoreExploreLinks sections={page.moreLinks} />
 
       <EnquiryDialog title="Talk to a local expert">
         <EnquirySection title="Talk to a local expert" inDialog />

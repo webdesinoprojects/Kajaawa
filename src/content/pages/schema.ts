@@ -128,6 +128,8 @@ export const pageSchema = z
       description: z.string().trim().min(1).max(500),
       /** As the old page had it ("index, follow, max-image-preview:large…"); absent means index, follow. */
       robots: z.string().max(200).optional(),
+      /** Share photo; absent uses the hero photo. */
+      image: z.object({ src: imageSrc, alt: z.string().max(300) }).optional(),
     }),
     /** The page's H1, shown in the hero and the breadcrumb. */
     title: z.string().trim().min(1).max(200),

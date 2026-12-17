@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import type { Review as PageReview } from "@/content/experiences/schema";
-import { reviewSchema, type Review } from "@/content/reviews/schema";
+import { reviewSchema, SUBJECT_NOUN, type Review } from "@/content/reviews/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { AuditChange } from "@/features/audit/audit.types";
 import type { SessionUser } from "@/features/auth/server/auth.service";
@@ -40,7 +40,7 @@ const SLUG = /^[a-z0-9-]+$/;
  * order they were added. Drafts don't matter here: the page itself only exists once
  * published. Cached; every change in Admin → Reviews expires it.
  */
-export async function getPageReviews(subject: "tour" | "experience", slug: string): Promise<PageReview[]> {
+export async function getPageReviews(subject: "tour" | "experience" | "cab" | "taxi", slug: string): Promise<PageReview[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(REVIEWS_TAG);
@@ -99,8 +99,39 @@ export async function getHubReviews(destination: string, items: { kind: "tour" |
   });
 }
 
-/** How many reviews a tour or experience has, for the note in its editor. */
-export async function reviewCountsFor(subject: "tour" | "experience", slug: string): Promise<{ shown: number; hidden: number }> {
+/**
+ * The Cabs page's reviews (decided 17 Dec 2026): the shown reviews of the cab pages and taxi
+ * packages `items` (the ones that tick the destination), nothing else: no tour, experience or
+ * general reviews. Newest first; undated ones after, in the order they were added. Cached;
+ * every change in Admin → Reviews expires it.
+ */
+export async function getCabHubReviews(items: { kind: "cab" | "taxi"; slug: string; title: string; href: string }[]): Promise<HubReview[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(REVIEWS_TAG);
+  if (!items.length) return [];
+  const slugs = (kind: "cab" | "taxi") => items.filter((i) => i.kind === kind).map((i) => i.slug);
+  const rows = await getDb().review.findMany({
+    where: { status: "published", OR: [{ subject: "cab", subjectSlug: { in: slugs("cab") } }, { subject: "taxi", subjectSlug: { in: slugs("taxi") } }] },
+    orderBy: [{ date: { sort: "desc", nulls: "last" } }, { createdAt: "asc" }, { id: "asc" }],
+  });
+  const byKey = new Map(items.map((i) => [`${i.kind}:${i.slug}`, i]));
+  return rows.map((r) => {
+    const item = byKey.get(`${r.subject}:${r.subjectSlug}`);
+    return {
+      id: r.id,
+      name: r.name,
+      from: r.place,
+      date: r.date ? isoDay(r.date) : "",
+      rating: r.rating,
+      text: r.text,
+      ...(item && { tour: { title: item.title, href: item.href } }),
+    };
+  });
+}
+
+/** How many reviews a tour, experience, cab page or taxi package has, for the note in its editor. */
+export async function reviewCountsFor(subject: "tour" | "experience" | "cab" | "taxi", slug: string): Promise<{ shown: number; hidden: number }> {
   const groups = await getDb().review.groupBy({ by: ["status"], where: { subject, subjectSlug: slug }, _count: { _all: true } });
   const count = (status: ReviewStatus) => groups.find((g) => g.status === status)?._count._all ?? 0;
   return { shown: count("published"), hidden: count("hidden") };
@@ -126,7 +157,7 @@ type StoredReview = {
 };
 
 /** The names a review's "about" line needs, by address. */
-type Names = { tours: Map<string, string>; experiences: Map<string, string>; destinations: Map<string, string> };
+type Names = { tours: Map<string, string>; experiences: Map<string, string>; cabs: Map<string, string>; taxis: Map<string, string>; destinations: Map<string, string> };
 
 /** One page of reviews for the admin list, newest first, with a count per tab. Search: name, place, text or the tour's address. */
 export async function listReviewsAdmin(user: SessionUser, query: ListQuery<ReviewStatus>): Promise<Paged<AdminReview>> {
@@ -166,15 +197,19 @@ export async function getReviewAdmin(user: SessionUser, id: string): Promise<Adm
 export async function reviewFormOptions(user: SessionUser): Promise<ReviewFormOptions> {
   if (!hasPermission(user, "reviews:view")) throw ApiError.forbidden();
   const db = getDb();
-  const [tours, experiences, destinations] = await Promise.all([
+  const [tours, experiences, cabs, taxis, destinations] = await Promise.all([
     db.tour.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
     db.experience.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
+    db.cabPage.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
+    db.taxiPackage.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
     db.destination.findMany({ select: { slug: true, name: true, status: true }, orderBy: [{ name: "asc" }, { slug: "asc" }] }),
   ]);
   const choice = (slug: string, name: string, status: string): ReviewChoice => ({ value: slug, label: `${name || slug}${status === "draft" ? " (draft)" : ""}` });
   return {
     tours: tours.map((t) => choice(t.slug, t.title, t.status)),
     experiences: experiences.map((e) => choice(e.slug, e.title, e.status)),
+    cabs: cabs.map((c) => choice(c.slug, c.title, c.status)),
+    taxis: taxis.map((t) => choice(t.slug, t.title, t.status)),
     destinations: destinations.map((d) => choice(d.slug, d.name, d.status)),
   };
 }
@@ -266,8 +301,12 @@ async function checkForSave(raw: unknown): Promise<Review> {
   const db = getDb();
   if (review.subject !== "general" && review.subjectSlug) {
     const where = { where: { slug: review.subjectSlug }, select: { id: true } };
-    const found = review.subject === "tour" ? await db.tour.findUnique(where) : await db.experience.findUnique(where);
-    if (!found) throw ApiError.validation({ subjectSlug: review.subject === "tour" ? "This tour no longer exists. Pick another." : "This experience no longer exists. Pick another." });
+    const found =
+      review.subject === "tour" ? await db.tour.findUnique(where)
+      : review.subject === "experience" ? await db.experience.findUnique(where)
+      : review.subject === "cab" ? await db.cabPage.findUnique(where)
+      : await db.taxiPackage.findUnique(where);
+    if (!found) throw ApiError.validation({ subjectSlug: `This ${SUBJECT_NOUN[review.subject]} no longer exists. Pick another.` });
   }
   const ticked = [...new Set(review.destinations)];
   const existing = ticked.length ? new Set((await db.destination.findMany({ where: { slug: { in: ticked } }, select: { slug: true } })).map((d) => d.slug)) : new Set<string>();
@@ -294,32 +333,37 @@ function toRow(r: Review) {
   };
 }
 
-/** The tour, experience and destination names these reviews mention. */
+/** The tour, experience, cab page, taxi package and destination names these reviews mention. */
 async function namesFor(rows: Pick<StoredReview, "subject" | "subjectSlug" | "destinations">[]): Promise<Names> {
   const slugs = (kind: Review["subject"]) => [...new Set(rows.filter((r) => r.subject === kind && r.subjectSlug).map((r) => r.subjectSlug!))];
   const dests = [...new Set(rows.flatMap((r) => r.destinations))];
   const db = getDb();
-  const [tours, experiences, destinations] = await Promise.all([
+  const [tours, experiences, cabs, taxis, destinations] = await Promise.all([
     slugs("tour").length ? db.tour.findMany({ where: { slug: { in: slugs("tour") } }, select: { slug: true, title: true } }) : [],
     slugs("experience").length ? db.experience.findMany({ where: { slug: { in: slugs("experience") } }, select: { slug: true, title: true } }) : [],
+    slugs("cab").length ? db.cabPage.findMany({ where: { slug: { in: slugs("cab") } }, select: { slug: true, title: true } }) : [],
+    slugs("taxi").length ? db.taxiPackage.findMany({ where: { slug: { in: slugs("taxi") } }, select: { slug: true, title: true } }) : [],
     dests.length ? db.destination.findMany({ where: { slug: { in: dests } }, select: { slug: true, name: true } }) : [],
   ]);
   return {
     tours: new Map(tours.map((t) => [t.slug, t.title || t.slug])),
     experiences: new Map(experiences.map((e) => [e.slug, e.title || e.slug])),
+    cabs: new Map(cabs.map((c) => [c.slug, c.title || c.slug])),
+    taxis: new Map(taxis.map((t) => [t.slug, t.title || t.slug])),
     destinations: new Map(destinations.map((d) => [d.slug, d.name || d.slug])),
   };
 }
 
-/** "Tour · Camping at Dawki", "Experience · …", "General · Meghalaya, Assam", "General · no destination ticked". */
+/** "Tour · Camping at Dawki", "Experience · …", "Cab page · …", "Taxi package · …", "General · Meghalaya, Assam", "General · no destination ticked". */
 function aboutText(r: Pick<StoredReview, "subject" | "subjectSlug" | "destinations">, names: Names): string {
   if (r.subject === "general") {
     const places = r.destinations.map((s) => names.destinations.get(s) ?? s);
     return `General · ${places.length ? places.join(", ") : "no destination ticked"}`;
   }
-  const map = r.subject === "tour" ? names.tours : names.experiences;
+  const map = { tour: names.tours, experience: names.experiences, cab: names.cabs, taxi: names.taxis }[r.subject];
+  const label = { tour: "Tour", experience: "Experience", cab: "Cab page", taxi: "Taxi package" }[r.subject];
   const slug = r.subjectSlug ?? "";
-  return `${r.subject === "tour" ? "Tour" : "Experience"} · ${map.get(slug) ?? `${slug} (no longer exists)`}`;
+  return `${label} · ${map.get(slug) ?? `${slug} (no longer exists)`}`;
 }
 
 /** "Ananya R. (5★)": how the history names a review. */

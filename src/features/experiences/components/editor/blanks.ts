@@ -13,9 +13,9 @@ export const newPriceOption = (): PriceOption => ({ id: shortId("opt"), label: "
 
 export const newStop = (): ItineraryStop => ({ title: "", kind: "visit", tags: [] });
 
-export const newDay = (): ItineraryDay => ({ title: "", stops: [newStop()] });
+export const newDay = (): ItineraryDay => ({ title: "", stops: [newStop()], attractions: [] });
 
-export const newHotel = (): PackageHotel => ({ place: "", name: "", images: [] });
+export const newHotel = (): PackageHotel => ({ place: "", name: "", images: [], hotels: [], similar: true });
 
 export const newPackage = (): ExperiencePackage => ({
   id: shortId("pkg"),
@@ -42,6 +42,7 @@ export function blankExperience(): Experience {
     destinations: [],
     themes: [],
     toursThemes: [],
+    pages: ["things"],
     showOn: "things",
     categories: [],
     duration: { type: "day", label: "" },
@@ -57,6 +58,7 @@ export function blankExperience(): Experience {
     importantInfo: [],
     packages: [newPackage()],
     reviews: [],
+    attractions: [],
     faqs: [],
     related: [],
     tagGroups: [],

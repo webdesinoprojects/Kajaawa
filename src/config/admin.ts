@@ -39,6 +39,7 @@ export const ADMIN_PATHS = {
   redirects: `${ADMIN_BASE}/redirects/`,
   reviews: `${ADMIN_BASE}/reviews/`,
   attractions: `${ADMIN_BASE}/attractions/`,
+  hotels: `${ADMIN_BASE}/hotels/`,
   gallery: `${ADMIN_BASE}/gallery/`,
   blog: `${ADMIN_BASE}/blog/`,
   homePage: `${ADMIN_BASE}/home-page/`,

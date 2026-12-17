@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * Themes ticked from one list on Admin → Themes (tour, experience or attraction themes, 15 Dec 2026),
+ * Themes ticked from one list on Admin → Themes (tour, experience or attraction themes, 15 Dec 2026;
+ * trip types for cabs too, 17 Dec 2026),
  * with a box to add a new theme right here: it is saved to that list at once and ticked on
  * this item. The item itself is saved with the editor's Save, as usual.
  */
@@ -37,7 +38,14 @@ export function ThemePicker({
   const [own, setOwn] = useState(initial);
   const themes = onListChange ? initial : own;
   const setThemes = onListChange ?? setOwn;
-  const noun = kind === "tours" ? "tour" : kind === "experiences" ? "experience" : "attraction";
+  // What one is called ("tour theme", "trip type"), the example placeholder, and the list's name on Admin → Themes.
+  const { what, example, listName } = {
+    tours: { what: "tour theme", example: "Wildlife", listName: "tour themes" },
+    experiences: { what: "experience theme", example: "Kayaking", listName: "experience themes" },
+    attractions: { what: "attraction theme", example: "Caves", listName: "attraction themes" },
+    cabs: { what: "trip type", example: "Honeymoon cabs", listName: "trip types" },
+  }[kind];
+  const noun = what;
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -77,14 +85,14 @@ export function ThemePicker({
       <Choices path={path} label={label} options={themes.map((t) => ({ value: t.id, label: t.name }))} hint={hint} />
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor={inputId} className="sr-only">
-          New {noun} theme
+          New {noun}
         </label>
         <input
           id={inputId}
           value={name}
           disabled={disabled || busy}
           maxLength={40}
-          placeholder={`New ${noun} theme, e.g. “${kind === "tours" ? "Wildlife" : kind === "experiences" ? "Kayaking" : "Caves"}”`}
+          placeholder={`New ${noun}, e.g. “${example}”`}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -95,10 +103,10 @@ export function ThemePicker({
           className={`${inputClass(Boolean(error))} h-10 max-w-xs px-3`}
         />
         <button type="button" onClick={() => void add()} disabled={disabled || busy || !name.trim()} className={secondaryButton}>
-          {busy ? "Adding…" : "Add theme"}
+          {busy ? "Adding…" : kind === "cabs" ? "Add type" : "Add theme"}
         </button>
       </div>
-      {error ? <p className="text-[0.85rem] text-alert">{error}</p> : <p className="text-[0.82rem] text-moss">A new theme is added to the {noun} themes on Admin → Themes at once and ticked here.</p>}
+      {error ? <p className="text-[0.85rem] text-alert">{error}</p> : <p className="text-[0.82rem] text-moss">A new {kind === "cabs" ? "type" : "theme"} is added to the {listName} on Admin → Themes at once and ticked here.</p>}
     </div>
   );
 }

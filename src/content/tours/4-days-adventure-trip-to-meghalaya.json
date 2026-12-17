@@ -120,7 +120,8 @@
           ],
           "notes": [
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["umiam-lake", "nohkalikai-falls"]
         },
         {
           "title": "Day 2 : Double Decker Root Bridge Trek and Shnongpdeng Camping",
@@ -134,7 +135,8 @@
           "notes": [
             "Breakfast",
             "Overnight camping in Shnongpdeng"
-          ]
+          ],
+          "attractions": ["double-decker-root-bridge"]
         },
         {
           "title": "Day 3 : Mawlynnong – Dawki Trip with Adventure Activities",
@@ -169,15 +171,21 @@
           "stays": [
             {
               "place": "Cherrapunji",
-              "names": "Abobe of clouds/ JMS Lodge/ Similar"
+              "names": "Abobe of clouds/ JMS Lodge/ Similar",
+              "hotels": ["abode-of-clouds", "jms-lodge"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Camping/ Similar"
+              "names": "Kajaawa Camping/ Similar",
+              "hotels": ["kajaawa-camping"],
+              "similar": true
             },
             {
               "place": "Shillong",
-              "names": "Hotel Sapphire/ Orange Homestay/ Similar"
+              "names": "Hotel Sapphire/ Orange Homestay/ Similar",
+              "hotels": ["hotel-sapphire", "orange-homestay"],
+              "similar": true
             }
           ]
         },
@@ -186,15 +194,21 @@
           "stays": [
             {
               "place": "Cherrapunji",
-              "names": "The Cresent Hotel/Aisha Guesthouse/ Similar"
+              "names": "The Cresent Hotel/Aisha Guesthouse/ Similar",
+              "hotels": ["the-cresent-hotel", "aisha-guesthouse"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Private Camping/ Similar"
+              "names": "Kajaawa Private Camping/ Similar",
+              "hotels": ["kajaawa-private-camping"],
+              "similar": true
             },
             {
               "place": "Shillong",
-              "names": "Hotel Rainbow/ Lalam Homestay/ Similar"
+              "names": "Hotel Rainbow/ Lalam Homestay/ Similar",
+              "hotels": ["hotel-rainbow", "lalam-homestay"],
+              "similar": true
             }
           ]
         }

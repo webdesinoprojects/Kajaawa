@@ -127,7 +127,8 @@
           ],
           "notes": [
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 2 : Mawphlang Village - Mawsynram Tour",
@@ -155,7 +156,8 @@
           "notes": [
             "Breakfast",
             "Overnight riverside camping in Shnongpdeng"
-          ]
+          ],
+          "attractions": ["laitlum-canyons", "umngot-river", "krang-suri-falls"]
         },
         {
           "title": "Day 4 : Dawki - Mawlynnong Tour",
@@ -170,7 +172,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Mawlynnong"
-          ]
+          ],
+          "attractions": ["umngot-river"]
         },
         {
           "title": "Day 5 : Cherrapunjee Tour",
@@ -184,7 +187,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls"]
         },
         {
           "title": "Day 6 : Double Decker Living Root Bridge Trek",
@@ -200,7 +204,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["double-decker-root-bridge"]
         },
         {
           "title": "Day 7 : Departure Day",
@@ -225,19 +230,27 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Rainbow/ Sky View Guest House/ Similar"
+              "names": "Hotel Rainbow/ Sky View Guest House/ Similar",
+              "hotels": ["hotel-rainbow", "sky-view-guest-house"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Camping/ Similar"
+              "names": "Kajaawa Camping/ Similar",
+              "hotels": ["kajaawa-camping"],
+              "similar": true
             },
             {
               "place": "Mawlynnong",
-              "names": "Seta Stay Inn/ Benjamin Homestay/ Similar"
+              "names": "Seta Stay Inn/ Benjamin Homestay/ Similar",
+              "hotels": ["seta-stay-inn", "benjamin-homestay"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Abode of Clouds/ Breiancy Holiday Inn/ JMS Lodge/ Similar"
+              "names": "Abode of Clouds/ Breiancy Holiday Inn/ JMS Lodge/ Similar",
+              "hotels": ["abode-of-clouds", "breiancy-holiday-inn", "jms-lodge"],
+              "similar": true
             }
           ]
         },
@@ -246,19 +259,27 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills/ Silver Brook Resort/ Similar"
+              "names": "Hotel Holiday Hills/ Silver Brook Resort/ Similar",
+              "hotels": ["hotel-holiday-hills", "silver-brook-resort"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Private Camping/ Similar"
+              "names": "Kajaawa Private Camping/ Similar",
+              "hotels": ["kajaawa-private-camping"],
+              "similar": true
             },
             {
               "place": "Mawlynnong",
-              "names": "Seta Stay Inn/ Hala Tyngkong Stay Inn/ Similar"
+              "names": "Seta Stay Inn/ Hala Tyngkong Stay Inn/ Similar",
+              "hotels": ["seta-stay-inn", "hala-tyngkong-stay-inn"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Cafe Cherrapunji/Sulawado Resort/ Aisha Guest House/Similar"
+              "names": "Cafe Cherrapunji/Sulawado Resort/ Aisha Guest House/Similar",
+              "hotels": ["cafe-cherrapunji", "sulawado-resort", "aisha-guesthouse"],
+              "similar": true
             }
           ]
         },
@@ -267,19 +288,27 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "The Loft Executive Inn/ Hotel Heiga VNS/ Similar"
+              "names": "The Loft Executive Inn/ Hotel Heiga VNS/ Similar",
+              "hotels": ["loft-executive-inn", "hotel-heiga-vns"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Private Camping/ Similar"
+              "names": "Kajaawa Private Camping/ Similar",
+              "hotels": ["kajaawa-private-camping"],
+              "similar": true
             },
             {
               "place": "Mawlynnong",
-              "names": "Seta Stay Inn/ Hala Tyngkong Stay Inn/ Similar"
+              "names": "Seta Stay Inn/ Hala Tyngkong Stay Inn/ Similar",
+              "hotels": ["seta-stay-inn", "hala-tyngkong-stay-inn"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Cherrapunjee Holiday Resort/ Royal View Resort/ Similar"
+              "names": "Cherrapunjee Holiday Resort/ Royal View Resort/ Similar",
+              "hotels": ["cherrapunji-holiday-resort", "royal-view-resort"],
+              "similar": true
             }
           ]
         }

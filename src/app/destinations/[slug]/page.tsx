@@ -1,3 +1,4 @@
+import { liveTagGroups } from "@/features/links/server/live-links";
 import { breadcrumbLd, destinationTrail } from "@/features/breadcrumbs/breadcrumbs";
 import type { Metadata } from "next";
 import { destinationReviews } from "@/features/destinations/server/hub-reviews";
@@ -8,7 +9,6 @@ import { getDestination, getHubCabs, listLiveDestinationSlugs } from "@/features
 import type { Destination } from "@/content/destinations/schema";
 import { headingsFor } from "@/content/destinations/headings";
 import { destinationPath, destinationSectionPath } from "@/content/destinations/slugs";
-import { resolveSitePath } from "@/content/routes";
 import { ExploreWays, type Way } from "@/features/destinations/components/explore-ways";
 import { GoodToKnow, GuideHero, MustVisit, PlacesToVisit, ThingsToDo } from "@/features/destinations/components/guide-sections";
 import { Handbook } from "@/features/destinations/components/handbook";
@@ -110,7 +110,8 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
   const topThings = experiences.filter((o) => o.labels.includes(destination.sectionLabels.things));
   // Every tour and experience here with the "Top tours" label (14 Dec 2026).
   const popular = destination.popular;
-  const tagGroups = destination.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
+  // Links to pages that aren't live are left out (17 Dec 2026).
+  const tagGroups = await liveTagGroups(destination.tagGroups);
 
   const ways: Way[] = [
     { label: `${name} tours`, count: listings.length, unit: "packages, a day to a week", href: toursHref, image: destination.hero.images[0]! },

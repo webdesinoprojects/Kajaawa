@@ -11,15 +11,17 @@ import { breadcrumbLd, CARS_CRUMB, carsTrail, type Crumb } from "@/features/brea
 import { CabBlocks } from "./cab-blocks";
 import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { CabsOverview } from "@/features/cab-booking/components/cabs-overview";
-import { OtherServices } from "@/features/cab-booking/components/other-services";
+import { OtherCabs } from "./other-cabs";
 import { RouteCabOptions, RouteSummary } from "@/features/cab-booking/components/route-sections";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { ExperienceReviews } from "@/features/experiences/components/experience-reviews";
+import { getPageReviews } from "@/features/reviews/server/reviews.service";
 
 /**
  * /cars/ (`slug` null) and /cars/<slug>/: hero with the page's title (h1) and the
  * booking form, then the page's own article.
  */
-export async function CabPageView({ page, slug }: { page: CabIndexPage; slug: string | null }) {
+export async function CabPageView({ page, slug, destinations = [] }: { page: CabIndexPage; slug: string | null; destinations?: readonly string[] }) {
   const { title, blocks: body } = page;
 
   // Home > Cars, and Home > Cars > <title> on a route page (client's list, 15 Dec 2026).
@@ -28,6 +30,8 @@ export async function CabPageView({ page, slug }: { page: CabIndexPage; slug: st
 
   const fares = await getCabFares();
   const booking = fares.cabPageBooking(slug ?? "");
+  // Reviews come from Admin → Reviews (17 Dec 2026); /cars/ itself has none.
+  const reviews = slug ? await getPageReviews("cab", slug) : [];
 
   return (
     <PhotoTextScope data={[page, fares.catalog]}>
@@ -92,11 +96,15 @@ export async function CabPageView({ page, slug }: { page: CabIndexPage; slug: st
         <CabBlocks blocks={body} />
       </article>
 
-      {booking.route ? (
-        <div className="pb-10 md:pb-14">
-          <OtherServices city={booking.route.from} exclude={booking.route.id} />
+      {/* After the article, before "Other taxi services" (client's placement, 17 Dec 2026); hidden when there are none. */}
+      {reviews.length ? (
+        <div className="wrap pb-10 md:pb-14">
+          <ExperienceReviews reviews={reviews} />
         </div>
       ) : null}
+
+      {/* The other cab pages of the destination(s) this one ticks (17 Dec 2026). */}
+      {slug ? <OtherCabs slug={slug} destinations={destinations} /> : null}
 
       <JsonLd data={structuredData(page, slug ? cabPath(slug) : "/cars/", crumbs, current)} />
     </SiteShell>

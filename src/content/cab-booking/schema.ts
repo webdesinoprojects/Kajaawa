@@ -30,6 +30,14 @@ const vehicle = z.object({
 });
 export type Vehicle = z.infer<typeof vehicle>;
 
+/**
+ * The destinations (by address) whose Cabs page lists a price row, ticked on the row like a tour
+ * ticks its destinations (decided 17 Dec 2026). Before then a destination's "places" picked the
+ * rows that start or end there. Cleaned on every save in the admin (a deleted destination's tick
+ * is dropped).
+ */
+export const rowDestinationsSchema = z.array(z.string().regex(/^[a-z0-9-]+$/)).max(50).default([]);
+
 const route = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   from: z.string().min(1),
@@ -40,6 +48,8 @@ const route = z.object({
   fares: z.array(z.object({ vehicle: z.string(), oneWay: z.number().int().positive(), round: z.number().int().positive().optional(), perExtraDay: z.number().int().optional() })),
   /** Its existing /cars/<page>/ article, if any. */
   page: z.string().optional(),
+  /** The destinations whose Cabs page lists this route (see `rowDestinationsSchema`). */
+  destinations: rowDestinationsSchema,
 });
 export type Route = z.infer<typeof route>;
 
@@ -51,6 +61,8 @@ const transfer = z.object({
   duration: z.string(),
   /** Per cab: fare for pickup from the airport and for drop to it (absent = not offered). */
   fares: z.array(z.object({ vehicle: z.string(), pickup: z.number().int().positive().optional(), drop: z.number().int().positive().optional() })),
+  /** The destinations whose Cabs page lists this transfer (see `rowDestinationsSchema`). */
+  destinations: rowDestinationsSchema,
 });
 export type Transfer = z.infer<typeof transfer>;
 
@@ -79,6 +91,12 @@ const pkg = z.object({
    * Taxi packages > this.
    */
   destination: z.string().regex(/^[a-z0-9-]+$/).optional(),
+  /**
+   * The destinations whose Cabs page lists this package (see `rowDestinationsSchema`; decided
+   * 17 Dec 2026). `destination` above is only the one in its breadcrumb. Before, its
+   * `locations` below picked it (the live site's older code still reads them).
+   */
+  destinations: rowDestinationsSchema,
   cover: z.string(),
   gallery: z.array(z.string()),
   itinerary: z.array(z.object({ title: z.string(), text: z.string() })),
@@ -122,6 +140,12 @@ export const catalogSchema = z
       freeCancelHours: z.number().int().nonnegative(),
       airportFreeWait: z.number().int().nonnegative(),
       hourlyCities: z.array(z.string()),
+      /**
+       * The destinations whose Cabs page lists each hourly-rental city, by city name as typed in
+       * `hourlyCities` (matched without regard to case; decided 17 Dec 2026): a city's ticks, like
+       * the other price rows'. A city with none is on no destination's page.
+       */
+      hourlyDestinations: z.record(z.string(), rowDestinationsSchema).default({}),
       dropNote: z.string(),
     }),
     vehicles: z.array(vehicle).min(1),

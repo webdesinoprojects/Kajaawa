@@ -1,4 +1,7 @@
+import { linkablePages } from "@/features/links/server/linkable-pages";
 import { ContentTypeTag } from "@/features/admin-shell/components/content-type-tag";
+import { hotelChoices } from "@/features/hotels/server/hotels.service";
+import { attractionChoices } from "@/features/attractions/server/day-attractions";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -66,6 +69,8 @@ async function ExperienceView({ params }: { params: Promise<{ id: string }> }) {
         labels={await getLabels()}
         destinations={await destinationChoices()}
         themes={await getThemeLists()}
+        hotels={await hotelChoices()} attractions={await attractionChoices()}
+        linkPages={await linkablePages()}
       />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">

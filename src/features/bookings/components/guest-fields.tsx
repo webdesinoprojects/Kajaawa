@@ -7,7 +7,8 @@
  */
 import { useState } from "react";
 
-const INPUT = "w-full rounded-lg border border-ink/15 bg-fog px-3.5 py-3 text-[0.98rem] placeholder:text-moss/50 focus:border-ink focus:outline-none aria-invalid:border-alert";
+const BOX =
+  "flex items-center justify-between gap-2 rounded-lg border bg-fog px-3.5 py-3 transition-colors focus-within:border-ink";
 
 /** A box's number: empty or not a number counts as 0, never less than 0. */
 export const guestCount = (n: number) => (Number.isFinite(n) ? Math.max(Math.trunc(n), 0) : 0);
@@ -77,27 +78,60 @@ function Box({
   error?: string;
   hint?: string;
 }) {
+  return (
+    <NumberFieldBox
+      id={id}
+      label={label}
+      name={name}
+      required={required}
+      min={min}
+      max={max ?? undefined}
+      value={Number.isNaN(value) ? "" : value}
+      onChange={(e) => onChange(e.currentTarget.valueAsNumber)}
+      error={error}
+      hint={hint}
+    />
+  );
+}
+
+/**
+ * Number input with the label placed inside the left of the box so prefilled counts
+ * (e.g. 2 adults, 0 children) stay labelled without text above the field.
+ */
+export function NumberFieldBox({
+  id,
+  label,
+  required,
+  error,
+  hint,
+  ...rest
+}: {
+  id: string;
+  label: string;
+  required?: boolean;
+  error?: string;
+  hint?: string;
+} & React.InputHTMLAttributes<HTMLInputElement>) {
   const described = [error ? `${id}-err` : "", hint ? `${id}-hint` : ""].filter(Boolean).join(" ") || undefined;
+  const inside = `${label}${required ? " *" : ""}`;
   return (
     <p className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[0.85rem] font-medium">
-        {label}
-        {required ? <span className="text-alert"> *</span> : null}
-      </label>
-      <input
-        id={id}
-        name={name}
-        type="number"
-        inputMode="numeric"
-        min={min}
-        max={max ?? undefined}
-        required={required}
-        value={Number.isNaN(value) ? "" : value}
-        onChange={(e) => onChange(e.currentTarget.valueAsNumber)}
-        aria-invalid={!!error || undefined}
-        aria-describedby={described}
-        className={INPUT}
-      />
+      <span className={`${BOX} ${error ? "border-alert" : "border-ink/15"}`}>
+        <label htmlFor={id} className="cursor-text text-[0.98rem] text-moss/50 select-none">
+          {inside}
+        </label>
+        <input
+          id={id}
+          type="number"
+          inputMode="numeric"
+          required={required}
+          placeholder={inside}
+          aria-invalid={!!error || undefined}
+          aria-describedby={described}
+          className="w-16 min-w-0 bg-transparent text-right text-[0.98rem] text-ink placeholder:text-transparent focus:outline-none"
+          {...rest}
+        />
+      </span>
       {hint ? (
         <span id={`${id}-hint`} className="text-[0.78rem] text-moss">
           {hint}

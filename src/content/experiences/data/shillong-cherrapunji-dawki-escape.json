@@ -1,4 +1,5 @@
 {
+  "pages": ["things", "attractions"],
   "slug": "shillong-cherrapunji-dawki-escape",
   "title": "3-Day Shillong, Cherrapunji & Dawki Private Escape",
   "labels": ["recommended", "top-rated"],
@@ -188,37 +189,19 @@
           "name": "Hotel Polo Tower or similar",
           "place": "Shillong",
           "stars": 4,
-          "images": [
-            {
-              "alt": "Umiam Lake on the drive into Shillong",
-              "src": "/media/home/Umiam-Lake-7-kaga.jpg"
-            },
-            {
-              "alt": "Laitlum Canyons near Shillong",
-              "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
-            }
-          ],
-          "nights": 1
+          "images": [],
+          "nights": 1,
+          "hotels": ["hotel-polo-tower"],
+          "similar": true
         },
         {
           "name": "Polo Orchid Resort or similar",
-          "image": {
-            "alt": "Cherrapunji valley",
-            "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
-          },
           "place": "Cherrapunji",
           "stars": 4,
-          "images": [
-            {
-              "alt": "Seven Sisters Falls, Cherrapunji",
-              "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
-            },
-            {
-              "alt": "Wei Sawdong falls, Cherrapunji",
-              "src": "/media/home/wei-sawdong-falls-2-kaga.jpg"
-            }
-          ],
-          "nights": 1
+          "images": [],
+          "nights": 1,
+          "hotels": ["polo-orchid-resort"],
+          "similar": true
         }
       ],
       "summary": "Comfortable 4-star stays in Shillong and Cherrapunji.",
@@ -271,7 +254,8 @@
               "title": "Overnight in Shillong"
             }
           ],
-          "title": "Guwahati → Shillong"
+          "title": "Guwahati → Shillong",
+          "attractions": ["umiam-lake"]
         },
         {
           "stops": [
@@ -326,7 +310,8 @@
               "title": "Overnight in Cherrapunji"
             }
           ],
-          "title": "Shillong → Cherrapunji"
+          "title": "Shillong → Cherrapunji",
+          "attractions": ["laitlum-canyons", "nohkalikai-falls"]
         },
         {
           "stops": [
@@ -370,7 +355,8 @@
               "title": "Drop-off in Shillong or Guwahati"
             }
           ],
-          "title": "Cherrapunji → Dawki → drop-off"
+          "title": "Cherrapunji → Dawki → drop-off",
+          "attractions": ["umngot-river"]
         },
         {
           "stops": [
@@ -455,43 +441,21 @@
       "hotels": [
         {
           "name": "Hotel Rainbow or similar",
-          "image": {
-            "alt": "Shillong",
-            "src": "/media/tours/Lady-Hydari-Park-1-kaga.jpg"
-          },
           "place": "Shillong",
           "stars": 3,
-          "images": [
-            {
-              "alt": "Umiam Lake on the drive into Shillong",
-              "src": "/media/home/Umiam-Lake-7-kaga.jpg"
-            },
-            {
-              "alt": "Laitlum Canyons near Shillong",
-              "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
-            }
-          ],
-          "nights": 1
+          "images": [],
+          "nights": 1,
+          "hotels": ["hotel-rainbow"],
+          "similar": true
         },
         {
           "name": "Cordial Lodge or similar",
-          "image": {
-            "alt": "Cherrapunji",
-            "src": "/media/tours/Dainthlen-Falls-2-kaga.jpg"
-          },
           "place": "Cherrapunji",
           "stars": 3,
-          "images": [
-            {
-              "alt": "Seven Sisters Falls, Cherrapunji",
-              "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
-            },
-            {
-              "alt": "Wei Sawdong falls, Cherrapunji",
-              "src": "/media/home/wei-sawdong-falls-2-kaga.jpg"
-            }
-          ],
-          "nights": 1
+          "images": [],
+          "nights": 1,
+          "hotels": ["cordial-lodge"],
+          "similar": true
         }
       ],
       "summary": "Clean, well-reviewed 3-star stays.",
@@ -544,7 +508,8 @@
               "title": "Overnight in Shillong"
             }
           ],
-          "title": "Guwahati → Shillong"
+          "title": "Guwahati → Shillong",
+          "attractions": ["umiam-lake"]
         },
         {
           "stops": [
@@ -599,7 +564,8 @@
               "title": "Overnight in Cherrapunji"
             }
           ],
-          "title": "Shillong → Cherrapunji"
+          "title": "Shillong → Cherrapunji",
+          "attractions": ["laitlum-canyons", "nohkalikai-falls"]
         },
         {
           "stops": [
@@ -643,7 +609,8 @@
               "title": "Drop-off in Shillong or Guwahati"
             }
           ],
-          "title": "Cherrapunji → Dawki → drop-off"
+          "title": "Cherrapunji → Dawki → drop-off",
+          "attractions": ["umngot-river"]
         }
       ],
       "pricingMode": "group",
@@ -753,7 +720,8 @@
               "title": "Drop at your own stay in Shillong"
             }
           ],
-          "title": "Guwahati → Shillong"
+          "title": "Guwahati → Shillong",
+          "attractions": ["umiam-lake"]
         },
         {
           "stops": [
@@ -808,7 +776,8 @@
               "title": "Drop at your own stay in Cherrapunji"
             }
           ],
-          "title": "Shillong → Cherrapunji"
+          "title": "Shillong → Cherrapunji",
+          "attractions": ["laitlum-canyons", "nohkalikai-falls"]
         },
         {
           "stops": [
@@ -852,7 +821,8 @@
               "title": "Drop-off in Shillong or Guwahati"
             }
           ],
-          "title": "Cherrapunji → Dawki → drop-off"
+          "title": "Cherrapunji → Dawki → drop-off",
+          "attractions": ["umngot-river"]
         }
       ],
       "pricingMode": "group",

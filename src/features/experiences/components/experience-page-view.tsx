@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import type { PublicHotel } from "@/features/hotels/hotel-card.types";
+import type { DayAttraction } from "@/features/attractions/day-attraction.types";
 import type { Experience } from "@/content/experiences/schema";
 import { EnquiryDialog } from "@/features/enquiry/components/enquiry-dialog";
 import { EnquirySection } from "@/features/enquiry/components/enquiry-section";
@@ -31,6 +33,8 @@ export function ExperiencePageView({
   enquiry,
   jsonLd,
   badge,
+  hotels,
+  attractions,
 }: {
   experience: Experience;
   crumbs: { label: string; href: string }[];
@@ -42,6 +46,10 @@ export function ExperiencePageView({
   jsonLd: object;
   /** The first of its labels with a badge (Admin → Labels), shown on the title. */
   badge?: string;
+  /** The hotels its packages' stays pick (Admin → Hotels), by slug. */
+  hotels?: Record<string, PublicHotel>;
+  /** The attractions its itinerary days pick whose pages are live, by slug ("Attractions on this day"). */
+  attractions?: Record<string, DayAttraction>;
 }) {
   const from = fromPrice(experience);
   return (
@@ -66,7 +74,7 @@ export function ExperiencePageView({
           </div>
         </div>
 
-        <PackagePicker experienceSlug={experience.slug} experienceTitle={experience.title} packages={experience.packages} tour={tour} />
+        <PackagePicker experienceSlug={experience.slug} experienceTitle={experience.title} packages={experience.packages} tour={tour} hotels={hotels} attractions={attractions} />
 
         <div className="wrap py-12 md:py-16 lg:grid lg:grid-cols-12 lg:gap-10">
           <div className="flex min-w-0 flex-col gap-12 md:gap-16 lg:col-span-7">

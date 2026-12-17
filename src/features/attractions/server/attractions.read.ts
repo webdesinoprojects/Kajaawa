@@ -18,7 +18,7 @@ import { issueFields } from "../attractions-admin.schema";
 export const ATTRACTIONS_TAG = "attractions";
 
 /** A published attraction as the destination's pages use it, with when it was added (for the order). */
-type Published = { item: AttractionItem; seo: Attraction["seo"]; createdAt: string };
+type Published = { item: AttractionItem; seo: Attraction["seo"]; visitOrder: string[]; createdAt: string };
 
 /**
  * A destination's published attractions, every one that passes the check, in the order
@@ -36,6 +36,11 @@ export async function publishedAttractionsOf(destinationSlug: string, order: rea
 /** One published attraction's Google texts and share photo, as typed (empty = automatic). */
 export async function attractionSeo(destinationSlug: string, slug: string): Promise<Attraction["seo"]> {
   return (await publishedOf(destinationSlug)).find((a) => a.item.slug === slug)?.seo ?? {};
+}
+
+/** One published attraction's order of "Tours and experiences that visit …" (arranged in its editor). */
+export async function attractionVisitOrder(destinationSlug: string, slug: string): Promise<string[]> {
+  return (await publishedOf(destinationSlug)).find((a) => a.item.slug === slug)?.visitOrder ?? [];
 }
 
 /** Every published attraction's address, by destination: for the menu, search and the 404 check. */
@@ -66,6 +71,6 @@ async function publishedOf(destinationSlug: string): Promise<Published[]> {
     }
     // The destination's pages use the attraction as a destination stored it (no destination or seo).
     const item = attractionItemSchema.parse(parsed.data);
-    return [{ item, seo: parsed.data.seo, createdAt: r.createdAt.toISOString() }];
+    return [{ item, seo: parsed.data.seo, visitOrder: parsed.data.visitOrder, createdAt: r.createdAt.toISOString() }];
   });
 }

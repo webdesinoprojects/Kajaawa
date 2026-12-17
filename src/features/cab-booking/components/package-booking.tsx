@@ -19,6 +19,7 @@ import { useRef, useState } from "react";
 import { forgetCustomer } from "@/features/account/account-client";
 import { BookingEmail, useBookingAccount, VERIFY_FIRST } from "@/features/account/components/booking-email";
 import type { CabSettings, Vehicle } from "@/content/cab-booking/schema";
+import { NumberFieldBox } from "@/features/bookings/components/guest-fields";
 import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
 import { formatInr } from "@/features/experiences/format";
 import { PhoneIcon, WhatsAppIcon } from "@/ui/icons";
@@ -137,7 +138,7 @@ export function PackageBooking({ slug, title, badge, start, options, settings, o
         </div>
       </aside>
 
-      <div className="fixed inset-x-0 bottom-[4.5rem] z-30 flex items-center gap-3 border-t border-ink/10 bg-fog/95 px-4 py-3 backdrop-blur lg:hidden" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }}>
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] short:bottom-[calc(3.25rem+env(safe-area-inset-bottom,0px))] z-30 flex items-center gap-3 border-t border-ink/10 bg-fog/95 px-4 py-3 backdrop-blur md:bottom-0 md:pr-40 md:pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] lg:hidden">
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[0.75rem] text-moss">{opt ? `${opt.vehicle.name} · per cab` : "Price on request"}</span>
           {opt ? <span className="font-mono text-[1.15rem] font-semibold tabular-nums">{formatInr(opt.price)}</span> : null}
@@ -171,14 +172,14 @@ const waLink = (number: string, text: string) => `https://wa.me/${number}?text=$
 
 const INPUT = "w-full rounded-lg border border-ink/15 bg-fog px-3.5 py-3 text-[0.98rem] placeholder:text-moss/50 focus:border-ink focus:outline-none aria-invalid:border-mandarin";
 
-function Input({ label, name, required, wide, error, ...rest }: { label: string; name: string; required?: boolean; wide?: boolean; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+function Input({ label, name, required, wide, error, placeholder, ...rest }: { label: string; name: string; required?: boolean; wide?: boolean; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const inside = placeholder ?? `${label}${required ? " *" : ""}`;
   return (
     <p className={`flex flex-col gap-1.5 ${wide ? "sm:col-span-2" : ""}`}>
-      <label htmlFor={`pk-${name}`} className="text-[0.85rem] font-medium">
+      <label htmlFor={`pk-${name}`} className="sr-only">
         {label}
-        {required ? <span className="text-mandarin"> *</span> : null}
       </label>
-      <input id={`pk-${name}`} name={name} aria-invalid={!!error || undefined} className={INPUT} {...rest} />
+      <input id={`pk-${name}`} name={name} placeholder={inside} aria-invalid={!!error || undefined} className={INPUT} {...rest} />
       {error ? <span className="text-[0.82rem] text-mandarin">{error}</span> : null}
     </p>
   );
@@ -270,10 +271,10 @@ function BookForm({ slug, options, picked, onPick, settings: s, onCustomize }: {
           />
         </div>
         <Input label="Your name" name="name" required autoComplete="name" error={errors.name} />
-        <Input label="Phone" name="phone" type="tel" placeholder="+91" required autoComplete="tel" error={errors.phone} />
+        <Input label="Phone" name="phone" type="tel" required autoComplete="tel" error={errors.phone} />
         <BookingEmail account={account} error={errors.email} />
-        <Input label="Adults" name="adults" type="number" min={1} max={40} value={adults} onChange={(e) => setAdults(Math.max(1, Number(e.target.value) || 1))} />
-        <Input label="Children" name="children" type="number" min={0} max={20} defaultValue={0} />
+        <NumberFieldBox id="pk-adults" label="Adults" name="adults" min={1} max={40} value={adults} onChange={(e) => setAdults(Math.max(1, Number(e.target.value) || 1))} />
+        <NumberFieldBox id="pk-children" label="Children" name="children" min={0} max={20} defaultValue={0} />
         {tooMany ? (
           <p className="rounded-lg bg-mandarin/15 px-4 py-3 text-[0.88rem] sm:col-span-2">
             {picked.vehicle.name} seats {picked.vehicle.seats}.{" "}
@@ -344,14 +345,14 @@ function CustomForm({ title, settings: s }: { title: string; settings: CabSettin
       <div className={`${DRAWER_BODY} grid content-start gap-3 p-5 sm:grid-cols-2`}>
         <p className="text-[0.92rem] leading-relaxed text-ink/80 sm:col-span-2">Tell us what you would like to change (places, days, cab or dates) and we will call you with a quote.</p>
         <Input label="Your name" name="name" required autoComplete="name" error={errors.name} />
-        <Input label="Phone" name="phone" type="tel" placeholder="+91" required autoComplete="tel" error={errors.phone} />
+        <Input label="Phone" name="phone" type="tel" required autoComplete="tel" error={errors.phone} />
         <Input label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
         <Input label="Travellers" name="travellers" type="number" min={1} max={60} />
         <p className="flex flex-col gap-1.5 sm:col-span-2">
-          <label htmlFor="pk-message" className="text-[0.85rem] font-medium">
+          <label htmlFor="pk-message" className="sr-only">
             What would you like to change?
           </label>
-          <textarea id="pk-message" name="message" rows={3} className={INPUT} />
+          <textarea id="pk-message" name="message" rows={3} placeholder="What would you like to change?" className={INPUT} />
         </p>
       </div>
       <div className="border-t border-ink/10 p-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom, 0px))" }}>

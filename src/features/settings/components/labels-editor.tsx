@@ -48,8 +48,8 @@ export function LabelsEditor({ initial, items: initialItems }: { initial: AdminS
           title="Labels"
           text={
             <p>
-              Give a label to many tours and experiences at once with “Choose tours &amp; experiences” on the label (or tick it in a tour&apos;s or experience&apos;s own editor; for an attraction, in the
-              destination editor → Attractions tab). Each destination section (“Top tours”, “Top attractions”, “Top things to do”) shows the items with the label chosen for it in that
+              Give a label to many tours and experiences at once with “Choose tours &amp; experiences” on the label (or tick it in a tour&apos;s or experience&apos;s own editor; for an attraction, in its
+              editor on Admin → Attractions). Each destination section (“Top tours”, “Top attractions”, “Top things to do”) shows the items with the label chosen for it in that
               destination&apos;s editor, and is titled after the label unless you type a title there. Renaming a label changes it everywhere. Deleting one takes it off every item, and sections
               that used it show Popular. Popular can&apos;t be deleted.
             </p>

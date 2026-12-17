@@ -119,7 +119,8 @@
           ],
           "notes": [
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 2 : Shillong To Cherrapunji",
@@ -133,7 +134,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls"]
         },
         {
           "title": "Day 3 : Dawki and Mawlynnog Village Tour",
@@ -199,19 +201,27 @@
           "stays": [
             {
               "place": "Kaziranga",
-              "names": "Kaziranga Eco Camp/ Kaziranga Guest House/ Similar"
+              "names": "Kaziranga Eco Camp/ Kaziranga Guest House/ Similar",
+              "hotels": ["kaziranga-eco-camp", "kaziranga-guest-house"],
+              "similar": true
             },
             {
               "place": "Shillong",
-              "names": "Hotel Rainbow/ Sky View Guest House/ Similar"
+              "names": "Hotel Rainbow/ Sky View Guest House/ Similar",
+              "hotels": ["hotel-rainbow", "sky-view-guest-house"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Cordial Lodge/ JMS Lodge/ Similar"
+              "names": "Cordial Lodge/ JMS Lodge/ Similar",
+              "hotels": ["cordial-lodge", "jms-lodge"],
+              "similar": true
             },
             {
               "place": "Mawlynnong",
-              "names": "Seta Stay Inn/Benjamin Homestay/Similar"
+              "names": "Seta Stay Inn/Benjamin Homestay/Similar",
+              "hotels": ["seta-stay-inn", "benjamin-homestay"],
+              "similar": true
             }
           ]
         },
@@ -220,19 +230,27 @@
           "stays": [
             {
               "place": "Kaziranga",
-              "names": "IORA The Retreat/ Bon Villa Retreat/ Similar"
+              "names": "IORA The Retreat/ Bon Villa Retreat/ Similar",
+              "hotels": ["iora-the-retreat", "bon-villa-retreat"],
+              "similar": true
             },
             {
               "place": "Shillong",
-              "names": "Orange Homestay/ The Golf Retreat/ Similar"
+              "names": "Orange Homestay/ The Golf Retreat/ Similar",
+              "hotels": ["orange-homestay", "the-golf-retreat"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "The Cresent Hotel/ Cafe Cherrapunji/ Similar"
+              "names": "The Cresent Hotel/ Cafe Cherrapunji/ Similar",
+              "hotels": ["the-cresent-hotel", "cafe-cherrapunji"],
+              "similar": true
             },
             {
               "place": "Mawlynnong",
-              "names": "Seta Stay Inn/Hala Tyngkong Stay Inn/Similar"
+              "names": "Seta Stay Inn/Hala Tyngkong Stay Inn/Similar",
+              "hotels": ["seta-stay-inn", "hala-tyngkong-stay-inn"],
+              "similar": true
             }
           ]
         },
@@ -241,19 +259,27 @@
           "stays": [
             {
               "place": "Kaziranga",
-              "names": "Resort Borgos/ Infinity Resort/ Similar"
+              "names": "Resort Borgos/ Infinity Resort/ Similar",
+              "hotels": ["resort-borgos", "infinity-resort"],
+              "similar": true
             },
             {
               "place": "Shillong",
-              "names": "Ri Kynjai Hotel/ Hotel Heiga VNS/ Similar"
+              "names": "Ri Kynjai Hotel/ Hotel Heiga VNS/ Similar",
+              "hotels": ["ri-kynjai-hotel", "hotel-heiga-vns"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Jiva Resort/ Cherrapunjee Holiday Resort/ Similar"
+              "names": "Jiva Resort/ Cherrapunjee Holiday Resort/ Similar",
+              "hotels": ["jiva-resort", "cherrapunji-holiday-resort"],
+              "similar": true
             },
             {
               "place": "Mawlynnong",
-              "names": "Seta Stay Inn/Hala Tyngkong Stay Inn/Similar"
+              "names": "Seta Stay Inn/Hala Tyngkong Stay Inn/Similar",
+              "hotels": ["seta-stay-inn", "hala-tyngkong-stay-inn"],
+              "similar": true
             }
           ]
         }

@@ -11,6 +11,7 @@
   "destinations": ["meghalaya"],
   "themes": ["adventure", "water"],
   "thingsThemes": ["adventure", "water"],
+  "pages": ["tours", "things", "attractions"],
   "showOn": "both",
   "card": {
     "image": null,
@@ -80,7 +81,8 @@
             "After finishing the activity you can also do an excursion in the surrounding area and explore the local culture.",
             "Finally you can leave Shnongpdeng, Dawki with the memories of scuba diving."
           ],
-          "notes": []
+          "notes": [],
+          "attractions": ["umngot-river"]
         }
       ]
     },

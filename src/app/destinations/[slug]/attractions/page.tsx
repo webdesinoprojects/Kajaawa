@@ -1,3 +1,4 @@
+import { liveTagGroups } from "@/features/links/server/live-links";
 import { breadcrumbLd, destinationSectionTrail, SECTION_CRUMB_LABEL } from "@/features/breadcrumbs/breadcrumbs";
 import type { Metadata } from "next";
 import { destinationReviews } from "@/features/destinations/server/hub-reviews";
@@ -7,7 +8,6 @@ import { siteConfig } from "@/config/site";
 import { getDestination, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
 import type { Destination } from "@/content/destinations/schema";
 import { destinationSectionPath } from "@/content/destinations/slugs";
-import { resolveSitePath } from "@/content/routes";
 import { DestinationHero } from "@/features/destinations/components/destination-hero";
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
 import { FaqWithCallback, HubReviews, Nearby, WhyChoose } from "@/features/destinations/components/hub-sections";
@@ -96,16 +96,22 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
   const stats = hubStats(destination);
   // The first number under the photos counts the places; the rating, days and price are
   // the destination's tours, as on its other pages (15 Dec 2026).
-  const things = destination.outings;
+  // Each row takes only the tours and experiences that tick this page ("Show on"), and the
+  // row's label picks which of them (user's decision, 16 Dec 2026). Those ticking only this
+  // page join the experiences row (experiences) or the tours row (tours), at the end.
+  const onThisPage = (l: { pages: readonly string[] }) => l.pages.includes("attractions");
+  const extraThings = destination.attractionsOnly.filter((l) => l.kind === "experience");
+  const extraTours = destination.attractionsOnly.filter((l) => l.kind === "tour");
   // "Top … experiences": the things to do carrying the label chosen for that row on the
   // Things to do page (Top rated unless changed), the same row as there (14 Dec 2026).
-  const topThings = things.filter((l) => l.labels.includes(destination.sectionLabels.topThings));
-  // Every tour and experience here with the "Top tours" label (14 Dec 2026).
-  const popularTours = destination.popular;
+  const topThings = [...destination.outings, ...extraThings].filter((l) => onThisPage(l) && l.labels.includes(destination.sectionLabels.topThings));
+  // The tours and experiences here with the "Top tours" label (14 Dec 2026).
+  const popularTours = destination.popular.filter(onThisPage);
   // "More … tours": the Tours page's tours with the label chosen on the Attractions page tab
   // (Recommended unless changed), in that page's order; hidden when none (Phase 3, 14 Dec 2026).
-  const moreTours = listings.filter((l) => l.labels.includes(destination.sectionLabels.attractionsTours));
-  const tagGroups = page.tagGroups.map((g) => ({ title: g.title, links: g.links.map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }));
+  const moreTours = [...listings, ...extraTours].filter((l) => onThisPage(l) && l.labels.includes(destination.sectionLabels.attractionsTours));
+  // Links to pages that aren't live are left out (17 Dec 2026).
+  const tagGroups = await liveTagGroups(page.tagGroups);
 
   const seeAll = (href: string, label: string) => (
     <Link href={href} className="inline-flex shrink-0 items-center font-display font-semibold whitespace-nowrap underline decoration-mandarin decoration-2 underline-offset-[6px]">

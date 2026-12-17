@@ -22,7 +22,8 @@ function backToTop(list: HTMLElement | null) {
   if (section) glideBackTo(section);
 }
 
-export function ExperienceReviews({ rating, reviews }: { rating: Experience["rating"]; reviews: Experience["reviews"] }) {
+/** `rating` is left out where there is no typed score (cab pages and taxi packages, 17 Dec 2026): then only the list shows. */
+export function ExperienceReviews({ rating, reviews }: { rating?: Experience["rating"]; reviews: Experience["reviews"] }) {
   const [shown, setShown] = useState(PAGE);
   // "Show more" must not send the reader back to the first review (client note): the new
   // reviews start right under the last one shown, and the first new one is focused (no scroll).
@@ -50,7 +51,7 @@ export function ExperienceReviews({ rating, reviews }: { rating: Experience["rat
   };
   const button = "w-full cursor-pointer rounded-full border border-ink/25 px-6 py-3 font-display font-medium transition-colors hover:bg-ink hover:text-fog active:scale-[0.98] md:w-auto";
 
-  if (!reviews.length && !rating.count) return null;
+  if (!reviews.length && !rating?.count) return null;
 
   return (
     <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-32 md:scroll-mt-36 flex flex-col gap-10">
@@ -59,6 +60,7 @@ export function ExperienceReviews({ rating, reviews }: { rating: Experience["rat
       </h2>
 
       <div className="grid gap-10">
+        {rating ? (
         <div className="grid gap-8 md:grid-cols-2">
           <div className="flex items-end gap-4">
             <span className="font-display text-[clamp(3.5rem,7vw,5.5rem)] leading-[0.85] font-bold tracking-[-0.04em] tabular-nums">{rating.average.toFixed(1)}</span>
@@ -84,6 +86,7 @@ export function ExperienceReviews({ rating, reviews }: { rating: Experience["rat
             </dl>
           ) : null}
         </div>
+        ) : null}
 
         <div className="flex min-w-0 flex-col gap-6">
           <ul

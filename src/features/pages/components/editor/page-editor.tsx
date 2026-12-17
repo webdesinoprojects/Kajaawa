@@ -14,7 +14,7 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { FIXED_PAGE_CATEGORIES, GUIDE_CATEGORIES } from "@/content/pages/categories";
 import { pageSchema, type Page } from "@/content/pages/schema";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
-import { FieldShell, fieldId, getAt, LongText, Select, Text, useEditor } from "@/features/admin-shell/components/form-kit";
+import { FieldShell, fieldId, getAt, LongText, Select, SharePhotoField, Text, useEditor } from "@/features/admin-shell/components/form-kit";
 import { errorBox, inputClass, labelClass, primaryButton, secondaryButton, spinner } from "@/features/admin-shell/components/ui";
 import { CATEGORY_LABELS, issueFields, PAGE_LIST_KINDS } from "../../pages-admin.schema";
 import type { AdminPage } from "../../pages-admin.types";
@@ -45,7 +45,7 @@ const SECTIONS: readonly EditorSection[] = [
 ];
 
 const NAMES: Record<string, string> = {
-  path: "Address", hero: "Hero photo", description: "Description", robots: "Robots", blocks: "Block", content: "Text",
+  path: "Address", hero: "Hero photo", description: "Description", robots: "Robots", blocks: "Block", content: "Text", src: "Photo address", alt: "Description",
   items: "Item", head: "Header row", rows: "Row", caption: "Caption", slugs: "Tour", level: "Size", place: "Place",
   layout: "Cards", body: "Content", bookingBox: "Cabs search form", tab: "Opens on", trip: "Trip", dir: "Direction", from: "Pickup filled in", to: "Drop filled in", city: "City filled in", loc: "Location", price: "Price", lines: "Extras", cta: "Button text", category: "Kind of page",
 };
@@ -166,6 +166,7 @@ export function PageEditor({
           <EditorSectionCard id="seo" title="Search engines" text="What Google and link previews show.">
             <Text path={["seo", "title"]} label="Page title" wide maxLength={70} hint="About 60 characters show in Google." />
             <LongText path={["seo", "description"]} label="Description" rows={3} maxLength={160} hint="About 160 characters at most." />
+            <SharePhotoField path={["seo", "image"]} fallback="it uses the hero photo" />
           </EditorSectionCard>
         </>
       )}

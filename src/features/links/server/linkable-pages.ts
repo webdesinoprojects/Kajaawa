@@ -1,0 +1,77 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { destinationSectionPath, destinationThemePath } from "@/content/destinations/slugs";
+import { ATTRACTIONS_TAG } from "@/features/attractions/server/attractions.read";
+import { BLOG_TAG } from "@/features/blog/server/blog.service";
+import { CAB_FARES_TAG } from "@/features/cab-booking/server/cab-fares.service";
+import { CAB_PAGES_TAG } from "@/features/cabs/server/cab-pages.service";
+import { DESTINATIONS_TAG, getDestination, listLiveDestinations } from "@/features/destinations/server/destinations.service";
+import { EXPERIENCES_TAG } from "@/features/experiences/server/experiences.service";
+import { PAGES_TAG } from "@/features/pages/server/pages.service";
+import { getSearchIndex } from "@/features/search/server/search-index";
+import { THEMES_TAG } from "@/features/settings/server/settings.service";
+import { TOURS_TAG } from "@/features/tours/server/tours.service";
+import type { LinkablePage } from "../link-page.types";
+
+/**
+ * Every page a link can point to (client decisions, 17 Dec 2026): what the admin's page search
+ * offers, and what decides whether a saved link is still live (a link to anything else is hidden
+ * on the website).
+ *
+ * It is the site search's list (every live tour, experience, destination, attraction, cab and
+ * taxi package, old-site guide, place page and blog post) plus the list pages:
+ * - the main lists: all tours, destinations, cabs, taxi packages and blog posts;
+ * - each published destination's own pages: Tours, Things to do, Places to visit and Cabs, and
+ *   a page for each tour theme its Tours page uses ("Meghalaya → Tours → Family").
+ *
+ * Cached ("use cache") and tagged like what it reads, so saving, publishing or unpublishing any
+ * of them changes it. Company & legal pages are not in it (user's decision, 17 Dec 2026).
+ */
+
+/** The main list pages; they replace the same address in the site search's list. */
+const MAIN_LISTS: readonly { title: string; href: string; words: string }[] = [
+  { title: "All tours", href: "/tours/", words: "tour packages list" },
+  { title: "All destinations", href: "/destinations/", words: "destinations list regions" },
+  { title: "All cabs", href: "/cars/", words: "cabs taxi car hire list" },
+  { title: "All taxi packages", href: "/taxi-packages/", words: "taxi packages list" },
+  { title: "All blog posts", href: "/blog/", words: "blog articles travel guides list" },
+];
+
+export async function linkablePages(): Promise<LinkablePage[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(DESTINATIONS_TAG, ATTRACTIONS_TAG, TOURS_TAG, EXPERIENCES_TAG, CAB_PAGES_TAG, CAB_FARES_TAG, PAGES_TAG, BLOG_TAG, THEMES_TAG);
+
+  const lists: LinkablePage[] = MAIN_LISTS.map((l) => ({ ...l, type: "List" }));
+  try {
+    for (const live of await listLiveDestinations()) {
+      const d = await getDestination(live.slug);
+      if (!d) continue;
+      const own = (title: string, href: string, words: string): LinkablePage => ({ title: `${d.name} → ${title}`, href, type: "List", words: `${d.name} ${words}` });
+      lists.push(
+        own("Tours", destinationSectionPath(d.slug, "tours"), "tour packages"),
+        own("Things to do", destinationSectionPath(d.slug, "experiences"), "experiences things to do"),
+        own("Places to visit", destinationSectionPath(d.slug, "attractions"), "attractions places to visit"),
+        own("Cabs", destinationSectionPath(d.slug, "cabs"), "cabs taxi"),
+        ...d.categories.map((c) => own(`Tours → ${c.label}`, destinationThemePath(d.slug, c.id), `tour packages ${c.label}`)),
+      );
+    }
+  } catch (error) {
+    // Search still works without them if the database can't be read.
+    console.error("[links] Could not read destinations for the linkable pages:", error);
+  }
+
+  const pages: LinkablePage[] = [...lists];
+  const seen = new Set(pages.map((p) => p.href));
+  for (const e of await getSearchIndex()) {
+    if (seen.has(e.u)) continue;
+    seen.add(e.u);
+    pages.push({ title: e.t, href: e.u, type: e.k, words: e.x ?? "" });
+  }
+  return pages;
+}
+
+/** The addresses of every live page (see `linkablePages`): for hiding links that lead nowhere. */
+export async function liveAddresses(): Promise<Set<string>> {
+  return new Set((await linkablePages()).map((p) => p.href));
+}

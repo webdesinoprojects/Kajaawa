@@ -47,13 +47,15 @@ export function tourAsExperience(tour: Tour): Experience {
     ? tour.itinerary.map((d, i) => {
         const items = d.items.length ? d.items : [d.title ?? `Day ${i + 1}`];
         const notes = d.notes.join(" ");
-        return { title: d.title?.trim() || `Day ${i + 1}`, stops: items.map((item, n) => stop(item, n === items.length - 1 && notes ? notes : undefined)) };
+        return { title: d.title?.trim() || `Day ${i + 1}`, stops: items.map((item, n) => stop(item, n === items.length - 1 && notes ? notes : undefined)), attractions: d.attractions };
       })
-    : [{ title: tour.duration?.value || "Your trip", stops: [stop(tour.title)] }];
+    : [{ title: tour.duration?.value || "Your trip", stops: [stop(tour.title)], attractions: [] }];
 
   const online = tour.price.onlineBooking;
   const anyPriced = tour.price.tiers.some((t) => t.amount != null);
-  const stays = (t: Tour["price"]["tiers"][number]) => t.stays.map((s) => ({ place: s.place, name: s.names, images: [] as { src: string; alt: string }[] }));
+  // A stop's picked hotels go along (Admin → Hotels, 16 Dec 2026); `name` is its typed line until the page shows the hotels themselves.
+  const stays = (t: Tour["price"]["tiers"][number]) =>
+    t.stays.map((s) => ({ place: s.place, name: s.names, images: [] as { src: string; alt: string }[], hotels: s.hotels, similar: s.similar }));
   // A package per price; with no price at all, the unpriced packages are shown to ask about.
   // The id carries the package's place in the tour's price list: booking names it by that.
   const shown = tour.price.tiers.map((t, index) => ({ t, index })).filter(({ t }) => (anyPriced ? t.amount != null : true));
@@ -98,6 +100,8 @@ export function tourAsExperience(tour: Tour): Experience {
     // Experience themes are the tour's Things to do themes; its tour themes are the Tours page's.
     themes: tour.thingsThemes,
     toursThemes: tour.themes,
+    attractions: tour.attractions,
+    pages: tour.pages,
     showOn: tour.showOn,
     seo: { title: tour.seo.title, description: tour.seo.description },
     // Tours have no single place; the hero leaves the place out when it is empty.

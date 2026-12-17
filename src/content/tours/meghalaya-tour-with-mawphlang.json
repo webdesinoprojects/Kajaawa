@@ -116,7 +116,8 @@
           ],
           "notes": [
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake", "mawphlang-sacred-forest"]
         },
         {
           "title": "Day 2 : Nartiang Village and Krangsuri",
@@ -155,7 +156,9 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Blue Pine/ Sky View Guest House/ Similar"
+              "names": "Hotel Blue Pine/ Sky View Guest House/ Similar",
+              "hotels": ["hotel-blue-pine", "sky-view-guest-house"],
+              "similar": true
             }
           ]
         },
@@ -164,7 +167,9 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills / Orange Homestay/ Similar"
+              "names": "Hotel Holiday Hills / Orange Homestay/ Similar",
+              "hotels": ["hotel-holiday-hills", "orange-homestay"],
+              "similar": true
             }
           ]
         },
@@ -173,7 +178,9 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "M-Crown Hotel / Hotel Heiga VNS/ Similar"
+              "names": "M-Crown Hotel / Hotel Heiga VNS/ Similar",
+              "hotels": ["m-crown-hotel", "hotel-heiga-vns"],
+              "similar": true
             }
           ]
         }

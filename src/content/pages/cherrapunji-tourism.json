@@ -43,7 +43,15 @@
       "type": "p",
       "content": [
         {
-          "text": "Cherrapunji is known as the wettest place on earth with record rainfall of 104 centimetres. But that record was broken by a village on the southern slopes of the Khasi hills near Cherrapunji, named Mawsynram with a rainfall of 2300 centimetres. If someone wants to bask in the true beauty of nature, Cherrapunji is the place. A result of bio-engineering by the local Khasi people, the double-decker living root bridge is a beauty in itself. It is also a splendid location for trekking. It also provides a mind-blowing view of the plains of Bangladesh."
+          "text": "Cherrapunji is known as the wettest place on earth with record rainfall of 104 centimetres. But that record was broken by a village on the southern slopes of the Khasi hills near Cherrapunji, named Mawsynram with a rainfall of 2300 centimetres. If someone wants to bask in the true beauty of nature, Cherrapunji is the place."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "A result of bio-engineering by the local Khasi people, the double-decker living root bridge is a beauty in itself. It is also a splendid location for trekking. It also provides a mind-blowing view of the plains of Bangladesh."
         }
       ]
     },
@@ -179,7 +187,23 @@
       "type": "p",
       "content": [
         {
-          "text": "The best way to reach Cherrapunji, especially by train is to first reach Shillong and then travel there. Since the closest airport to Cherrapunji is Shillong airport, it is really easy to travel from Shillong. Almost all types of transportation are available. Since there is no airport in Cherrapunji itself, you cannot fly in there directly. One can also travel from Guwahati since the Guwahati railway Station is the nearest railway station to Cherrapunji. It is about 150 kilometres from Guwahati and is a well-connected station. Tourists can get to Sohra by availing of the direct transportation available in Guwahati. If someone is willing to travel by road then traveling from Shillong is the best way. Local bus service as well as transportation provided by private service providers are available. While local buses are more crowded, private transportation provides a much more comfortable option for traveling by road. In a place like Cherrapunji, where the terrain is rough especially just after the monsoon season, traveling by crowded buses may not be comfortable or relaxing so to speak for tourists who visit Cherrapunji only to experience the beauty for a few days."
+          "text": "The best way to reach Cherrapunji, especially by train is to first reach Shillong and then travel there. Since the closest airport to Cherrapunji is Shillong airport, it is really easy to travel from Shillong. Almost all types of transportation are available. Since there is no airport in Cherrapunji itself, you cannot fly in there directly."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "One can also travel from Guwahati since the Guwahati railway Station is the nearest railway station to Cherrapunji. It is about 150 kilometres from Guwahati and is a well-connected station. Tourists can get to Sohra by availing of the direct transportation available in Guwahati."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "If someone is willing to travel by road then traveling from Shillong is the best way. Local bus service as well as transportation provided by private service providers are available. While local buses are more crowded, private transportation provides a much more comfortable option for traveling by road. In a place like Cherrapunji, where the terrain is rough especially just after the monsoon season, traveling by crowded buses may not be comfortable or relaxing so to speak for tourists who visit Cherrapunji only to experience the beauty for a few days."
         }
       ]
     },
@@ -311,23 +335,48 @@
         {
           "text": "The History",
           "bold": true
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
-          "text": " Though Cherrapunji is known for tall plunging waterfalls and lush green hills, it has a rich history too. The original name of the town was Sohra, which was pronounced “Cherra” by the British. The name eventually became ‘Cherrapunji’ which means ‘the land of the oranges’. Cherrapunji was the capital of the Khasi states until Shillong become the capital in 1864. There are shreds of evidence all over the town of Cherrapunji that it was under British authority. One can see the monument of David Scott who was the administrator of North East India from 1802 to 1831. "
-        },
+          "text": "Though Cherrapunji is known for tall plunging waterfalls and lush green hills, it has a rich history too. The original name of the town was Sohra, which was pronounced “Cherra” by the British. The name eventually became ‘Cherrapunji’ which means ‘the land of the oranges’. Cherrapunji was the capital of the Khasi states until Shillong become the capital in 1864. There are shreds of evidence all over the town of Cherrapunji that it was under British authority. One can see the monument of David Scott who was the administrator of North East India from 1802 to 1831."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "The Language",
           "bold": true
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
-          "text": " Khasi is the official language of Cherrapunji and Meghalaya as a matter of fact. Cherrapunji is a culturally rich and diverse part of the state that seemed to have grabbed the attention of the entire world. The people have their own mother tongue to speak even if the official language is Khasi. All the official, legal and Government-related documents are processed in Khasi. The Khasi language didn’t have a script of its own. Today it follows the Roman script introduced by Rev. Thomas Jones in 1842. It has a very strong oral tradition. "
-        },
+          "text": "Khasi is the official language of Cherrapunji and Meghalaya as a matter of fact. Cherrapunji is a culturally rich and diverse part of the state that seemed to have grabbed the attention of the entire world. The people have their own mother tongue to speak even if the official language is Khasi. All the official, legal and Government-related documents are processed in Khasi. The Khasi language didn’t have a script of its own. Today it follows the Roman script introduced by Rev. Thomas Jones in 1842. It has a very strong oral tradition."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "The People",
           "bold": true
-        },
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
-          "text": " The town of Cherrapunji is comprised of mainly three tribal groups- the Khasis, the Jaintias, and the Garos. However, the majority of the Garo population lives in the western part of the state. The Khasis occupy the central part of the state and the Jaintias occupy the eastern part of the state. The Khasis & Jaintias together known as HynniewTrep, as of the Austro Mon-Khmer population are believed to have originated from Laos and Cambodia area and are said to be one of the oldest inhabitants. They are probably one of the oldest ethnic groups in the Indian Sub-continent."
+          "text": "The town of Cherrapunji is comprised of mainly three tribal groups- the Khasis, the Jaintias, and the Garos. However, the majority of the Garo population lives in the western part of the state. The Khasis occupy the central part of the state and the Jaintias occupy the eastern part of the state. The Khasis & Jaintias together known as HynniewTrep, as of the Austro Mon-Khmer population are believed to have originated from Laos and Cambodia area and are said to be one of the oldest inhabitants. They are probably one of the oldest ethnic groups in the Indian Sub-continent."
         }
       ]
     },
@@ -812,7 +861,23 @@
       "type": "p",
       "content": [
         {
-          "text": "If you are visiting the wettest place in the world, then packing an umbrella is a must. If you are visiting in the winter times then make sure you are packing enough winter clothes, especially things like wind cheaters as the winds get stronger and chilled during the winters. If you are visiting during the summers then you wouldn’t need the woollen garments at all but be prepared to get a very humid atmosphere. Try to stick to the local transportation in Cherrapunji since they are much cheaper than private transportation. Be aware of what you consume. You may not be tolerant of every local food available. Make sure you have full knowledge about what you are eating. It is also advised to not go anywhere alone without proper guidance since Meghalaya is a hilly region and getting stuck alone is a big problem. Always stick to a group and travel with a guide. Do not go swimming in areas with no population or where it is not allowed to. Apart from these, Cherrapunji can be considered a pretty safe place to travel around."
+          "text": "If you are visiting the wettest place in the world, then packing an umbrella is a must. If you are visiting in the winter times then make sure you are packing enough winter clothes, especially things like wind cheaters as the winds get stronger and chilled during the winters. If you are visiting during the summers then you wouldn’t need the woollen garments at all but be prepared to get a very humid atmosphere."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Try to stick to the local transportation in Cherrapunji since they are much cheaper than private transportation. Be aware of what you consume. You may not be tolerant of every local food available. Make sure you have full knowledge about what you are eating."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "It is also advised to not go anywhere alone without proper guidance since Meghalaya is a hilly region and getting stuck alone is a big problem. Always stick to a group and travel with a guide. Do not go swimming in areas with no population or where it is not allowed to. Apart from these, Cherrapunji can be considered a pretty safe place to travel around."
         }
       ]
     },
@@ -825,7 +890,23 @@
       "type": "p",
       "content": [
         {
-          "text": "If you are vacationing in a place far away from your home town then you must take a few tips. It is advised to not go alone without proper guidance since Meghalaya is a hilly region with a population only in selected areas and getting stuck alone is a big problem. Always be with a guide. Apart from these, Cherrapunji can be considered a pretty safe place to travel around. Pack an umbrella! That is a must. Make sure you pack appropriately. Try to stick to the local transportation in Cherrapunji since they are much cheaper than private transportation. Make sure you have a piece of full knowledge about what you are eating. Stay healthy and eat healthy, always."
+          "text": "If you are vacationing in a place far away from your home town then you must take a few tips. It is advised to not go alone without proper guidance since Meghalaya is a hilly region with a population only in selected areas and getting stuck alone is a big problem. Always be with a guide. Apart from these, Cherrapunji can be considered a pretty safe place to travel around."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Pack an umbrella! That is a must. Make sure you pack appropriately."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
+        {
+          "text": "Try to stick to the local transportation in Cherrapunji since they are much cheaper than private transportation. Make sure you have a piece of full knowledge about what you are eating. Stay healthy and eat healthy, always."
         }
       ]
     },
@@ -855,22 +936,37 @@
           "bold": true
         },
         {
-          "text": " is one of the best activities for thrill-seekers. Crossing a river, climbing a boulder, trekking by the river, this activity includes all. This is a very challenging activity and one’s physicality should be taken into account. "
-        },
+          "text": " is one of the best activities for thrill-seekers. Crossing a river, climbing a boulder, trekking by the river, this activity includes all. This is a very challenging activity and one’s physicality should be taken into account."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "Boating",
           "bold": true
         },
         {
-          "text": " along the Dawki river is an experience of a lifetime. The water is so clear, that one can clearly see the marine life in the water. The view of the river is mesmerizing but what is more wonderful is the view of the lush green hills while boating in the river. "
-        },
+          "text": " along the Dawki river is an experience of a lifetime. The water is so clear, that one can clearly see the marine life in the water. The view of the river is mesmerizing but what is more wonderful is the view of the lush green hills while boating in the river."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "Ziplining",
           "bold": true
         },
         {
-          "text": " is not an activity for the faint-hearted. Ziplining over the valley of Mawdok Dyempep. The activity is looked after by a team of well-trained staff who make sure that all the people undertaking this activity stay safe. It costs around five hundred rupees and can be done from sunrise to sunset. "
-        },
+          "text": " is not an activity for the faint-hearted. Ziplining over the valley of Mawdok Dyempep. The activity is looked after by a team of well-trained staff who make sure that all the people undertaking this activity stay safe. It costs around five hundred rupees and can be done from sunrise to sunset."
+        }
+      ]
+    },
+    {
+      "type": "p",
+      "content": [
         {
           "text": "Camping",
           "bold": true

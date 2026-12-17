@@ -139,7 +139,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 4 : Shillong Sightseeing",
@@ -175,11 +176,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Blue Pine/ Sky View Guest House/ Similar"
+              "names": "Hotel Blue Pine/ Sky View Guest House/ Similar",
+              "hotels": ["hotel-blue-pine", "sky-view-guest-house"],
+              "similar": true
             },
             {
               "place": "Kaziranga",
-              "names": "Kaziranga Eco Camp/ Kaziranga Guest House/ Similar"
+              "names": "Kaziranga Eco Camp/ Kaziranga Guest House/ Similar",
+              "hotels": ["kaziranga-eco-camp", "kaziranga-guest-house"],
+              "similar": true
             }
           ]
         },
@@ -188,11 +193,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills / Orange Homestay/ Similar"
+              "names": "Hotel Holiday Hills / Orange Homestay/ Similar",
+              "hotels": ["hotel-holiday-hills", "orange-homestay"],
+              "similar": true
             },
             {
               "place": "Kaziranga",
-              "names": "IORA The Retreat/ Bon Villa Retreat/ Similar"
+              "names": "IORA The Retreat/ Bon Villa Retreat/ Similar",
+              "hotels": ["iora-the-retreat", "bon-villa-retreat"],
+              "similar": true
             }
           ]
         },
@@ -201,11 +210,15 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "M-Crown Hotel / Hotel Heiga VNS/ Similar"
+              "names": "M-Crown Hotel / Hotel Heiga VNS/ Similar",
+              "hotels": ["m-crown-hotel", "hotel-heiga-vns"],
+              "similar": true
             },
             {
               "place": "Kaziranga",
-              "names": "IORA The Retreat/ Bon Villa Retreat/ Similar"
+              "names": "IORA The Retreat/ Bon Villa Retreat/ Similar",
+              "hotels": ["iora-the-retreat", "bon-villa-retreat"],
+              "similar": true
             }
           ]
         }

@@ -143,7 +143,8 @@
           ],
           "notes": [
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 2 : Shillong Sightseeing",
@@ -169,7 +170,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls"]
         },
         {
           "title": "Day 4 : Double Decker Root Bridge Trek",
@@ -183,7 +185,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["double-decker-root-bridge"]
         },
         {
           "title": "Day 5 : Transfer to Kaziranga",
@@ -233,15 +236,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Rainbow/ Sky View Guest House/ Similar"
+              "names": "Hotel Rainbow/ Sky View Guest House/ Similar",
+              "hotels": ["hotel-rainbow", "sky-view-guest-house"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Cordial Lodge/ JMS Lodge/ Similar"
+              "names": "Cordial Lodge/ JMS Lodge/ Similar",
+              "hotels": ["cordial-lodge", "jms-lodge"],
+              "similar": true
             },
             {
               "place": "Kaziranga",
-              "names": "Kaziranga Eco Camp/ Kaziranga Guest House/ Similar"
+              "names": "Kaziranga Eco Camp/ Kaziranga Guest House/ Similar",
+              "hotels": ["kaziranga-eco-camp", "kaziranga-guest-house"],
+              "similar": true
             }
           ]
         },
@@ -250,15 +259,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Sapphire/ The Golf Retreat/ Similar"
+              "names": "Hotel Sapphire/ The Golf Retreat/ Similar",
+              "hotels": ["hotel-sapphire", "the-golf-retreat"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "The Cresent Hotel/ Cafe Cherrapunji/ Similar"
+              "names": "The Cresent Hotel/ Cafe Cherrapunji/ Similar",
+              "hotels": ["the-cresent-hotel", "cafe-cherrapunji"],
+              "similar": true
             },
             {
               "place": "Kaziranga",
-              "names": "IORA The Retreat/ Bon Villa Retreat/ Similar"
+              "names": "IORA The Retreat/ Bon Villa Retreat/ Similar",
+              "hotels": ["iora-the-retreat", "bon-villa-retreat"],
+              "similar": true
             }
           ]
         },
@@ -267,15 +282,21 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Ri Kynjai Hotel/ Hotel Heiga VNS/ Similar"
+              "names": "Ri Kynjai Hotel/ Hotel Heiga VNS/ Similar",
+              "hotels": ["ri-kynjai-hotel", "hotel-heiga-vns"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Jiva Resort/ Cherrapunjee Holiday Resort/ Similar"
+              "names": "Jiva Resort/ Cherrapunjee Holiday Resort/ Similar",
+              "hotels": ["jiva-resort", "cherrapunji-holiday-resort"],
+              "similar": true
             },
             {
               "place": "Kaziranga",
-              "names": "Resort Borgos/ Infinity Resort/ Similar"
+              "names": "Resort Borgos/ Infinity Resort/ Similar",
+              "hotels": ["resort-borgos", "infinity-resort"],
+              "similar": true
             }
           ]
         }

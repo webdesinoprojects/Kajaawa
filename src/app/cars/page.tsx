@@ -9,6 +9,7 @@ import { sharePhoto } from "@/features/media/server/photo-text";
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getCabIndexPage();
   if (!page) return {};
+  const share = page.seo.ogImage ?? page.heroImage;
   return {
     title: page.seo.title,
     description: page.seo.description,
@@ -19,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: siteConfig.name,
       title: page.seo.title,
       description: page.seo.description,
-      ...(page.heroImage && { images: [await sharePhoto(page.heroImage)] }),
+      ...(share && { images: [await sharePhoto(share)] }),
       locale: "en_US",
     },
   };

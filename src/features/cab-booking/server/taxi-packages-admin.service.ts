@@ -1,3 +1,4 @@
+import { existingDestinations } from "@/features/destinations/server/where-it-shows";
 import "server-only";
 import { bookingSettingsSchema, CAB_FARE_SETTING_KEYS, taxiPackageContentSchema } from "@/content/cab-booking/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
@@ -75,7 +76,8 @@ async function check(raw: unknown): Promise<TaxiPackageInput> {
   if (pkg.destination && !(await getDb().destination.findUnique({ where: { slug: pkg.destination }, select: { id: true } }))) {
     throw ApiError.validation({ destination: `No destination "${pkg.destination}". Choose one from the list.` });
   }
-  return pkg;
+  // Ticks of destinations that no longer exist come off quietly (17 Dec 2026).
+  return { ...pkg, destinations: await existingDestinations(pkg.destinations) };
 }
 
 async function toStored(pkg: TaxiPackageInput, user: SessionUser) {

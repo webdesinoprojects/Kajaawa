@@ -1,27 +1,55 @@
 /**
- * The dots on a card's photo strip: never more than three, however many photos the card
- * has (all of them stay swipeable). The lit dot shows roughly how far through the photos
- * you are: first third, middle, last third. Clicking a dot jumps to the first, middle or
- * last photo. With two photos there are two dots, as before.
+ * Headout-style photo dots for multi-image cards: shows up to 5 circular dots in a
+ * sliding window. When there are more than 5 photos, the window slides with the active
+ * photo so every single image change visibly advances or shifts the dots, and edge dots
+ * shrink slightly whenever more photos lie off-screen in that direction.
  *
- * Renders only the buttons; the caller's wrapper places them on the photo.
+ * Renders only the dot strip; the caller's wrapper places it over the photo.
  */
-const MAX_DOTS = 3;
+const MAX_DOTS = 5;
+const DOT_SLOT_PX = 12;
 
 export function PhotoDots({ count, index, onGo }: { count: number; index: number; onGo: (photo: number) => void }) {
-  const dots = Math.min(count, MAX_DOTS);
-  const active = dots === count ? index : Math.round((index * (dots - 1)) / (count - 1));
+  if (count <= 1) return null;
+  const clamped = Math.max(0, Math.min(count - 1, index));
+  const visible = Math.min(count, MAX_DOTS);
+  const start = count <= MAX_DOTS ? 0 : Math.max(0, Math.min(count - MAX_DOTS, clamped - 2));
+  const hasLeft = start > 0;
+  const hasRight = start + MAX_DOTS < count;
+
   return (
-    <>
-      {Array.from({ length: dots }, (_, k) => {
-        // The photo a dot stands for: the first, the middle, the last.
-        const target = dots === count ? k : Math.round((k * (count - 1)) / (dots - 1));
-        return (
-          <button key={k} type="button" aria-label={`Photo ${target + 1} of ${count}`} aria-pressed={k === active} onClick={() => onGo(target)} className="grid size-4 cursor-pointer place-items-center">
-            <span className={`block rounded-full bg-fog transition-all duration-300 ${k === active ? "h-1.5 w-4" : "size-1.5 opacity-60"}`} />
-          </button>
-        );
-      })}
-    </>
+    <div className="overflow-hidden" style={{ width: visible * DOT_SLOT_PX }}>
+      <div
+        className="flex items-center transition-transform duration-300 ease-out"
+        style={{ transform: `translateX(-${start * DOT_SLOT_PX}px)` }}
+      >
+        {Array.from({ length: count }, (_, k) => {
+          const active = k === clamped;
+          const isSmallEdge =
+            !active && ((hasLeft && k === start) || (hasRight && k === start + MAX_DOTS - 1));
+          const dotClass = active
+            ? "size-2 bg-fog shadow-[0_1px_2px_rgb(0_0_0/0.35)]"
+            : isSmallEdge
+              ? "size-1 bg-fog/55"
+              : "size-1.5 bg-fog/65 hover:bg-fog/90";
+
+          return (
+            <button
+              key={k}
+              type="button"
+              aria-label={`Photo ${k + 1} of ${count}`}
+              aria-pressed={active}
+              onClick={(e) => {
+                e.stopPropagation();
+                onGo(k);
+              }}
+              className="grid h-4 w-3 shrink-0 cursor-pointer place-items-center"
+            >
+              <span className={`block rounded-full transition-all duration-300 ${dotClass}`} />
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

@@ -120,7 +120,8 @@
           ],
           "notes": [
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 2 : Travel to Cherrapunjee",
@@ -132,7 +133,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["nohkalikai-falls", "seven-sisters-falls"]
         },
         {
           "title": "Day 3 : Dawki and Mawlynnong Tour",
@@ -148,7 +150,8 @@
           "notes": [
             "Breakfast",
             "Overnight Riverside Camping in Dawki"
-          ]
+          ],
+          "attractions": ["umngot-river"]
         },
         {
           "title": "Day 4 : Jowai Tour",
@@ -161,7 +164,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["krang-suri-falls"]
         },
         {
           "title": "Day 5 : Shillong Sightseeing and travel to Guwahati",
@@ -219,19 +223,27 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Jessica Residency/ Sky View Guest House/ Similar"
+              "names": "Jessica Residency/ Sky View Guest House/ Similar",
+              "hotels": ["jessica-residency", "sky-view-guest-house"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "La Kupar Inn, Abode of Clouds Resort/ Similar"
+              "names": "La Kupar Inn, Abode of Clouds Resort/ Similar",
+              "hotels": ["la-kupar-inn", "abode-of-clouds"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Camping/ Similar"
+              "names": "Kajaawa Camping/ Similar",
+              "hotels": ["kajaawa-camping"],
+              "similar": true
             },
             {
               "place": "Guwahati",
-              "names": "Hotel Aashiyana/ Similar"
+              "names": "Hotel Aashiyana/ Similar",
+              "hotels": ["hotel-aashiyana"],
+              "similar": true
             }
           ]
         },
@@ -240,19 +252,27 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Holiday Hills/ Silver Brook Resort/ Similar"
+              "names": "Hotel Holiday Hills/ Silver Brook Resort/ Similar",
+              "hotels": ["hotel-holiday-hills", "silver-brook-resort"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Sulawado Resort, Aisha Guest House/ Similar"
+              "names": "Sulawado Resort, Aisha Guest House/ Similar",
+              "hotels": ["sulawado-resort", "aisha-guesthouse"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Private Camping/ Similar"
+              "names": "Kajaawa Private Camping/ Similar",
+              "hotels": ["kajaawa-private-camping"],
+              "similar": true
             },
             {
               "place": "Guwahati",
-              "names": "Hotel SJ International, Hotel Royal Heritage/ Similar"
+              "names": "Hotel SJ International, Hotel Royal Heritage/ Similar",
+              "hotels": ["hotel-sj-international", "hotel-royal-heritage"],
+              "similar": true
             }
           ]
         },
@@ -261,19 +281,27 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Loft Exectuive Inn/ Hotel Heiga VNS/ Similar"
+              "names": "Loft Exectuive Inn/ Hotel Heiga VNS/ Similar",
+              "hotels": ["loft-executive-inn", "hotel-heiga-vns"],
+              "similar": true
             },
             {
               "place": "Cherrapunji",
-              "names": "Cherrapunjee Holiday Resort/Royal View Resort/ Similar"
+              "names": "Cherrapunjee Holiday Resort/Royal View Resort/ Similar",
+              "hotels": ["cherrapunji-holiday-resort", "royal-view-resort"],
+              "similar": true
             },
             {
               "place": "Shnongpdeng",
-              "names": "Kajaawa Private Camping/ Similar"
+              "names": "Kajaawa Private Camping/ Similar",
+              "hotels": ["kajaawa-private-camping"],
+              "similar": true
             },
             {
               "place": "Guwahati",
-              "names": "Hotel Shoolin Grand/Greenwood Resort/similar"
+              "names": "Hotel Shoolin Grand/Greenwood Resort/similar",
+              "hotels": ["hotel-shoolin-grand", "greenwood-resort"],
+              "similar": true
             }
           ]
         }

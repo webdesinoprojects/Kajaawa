@@ -525,6 +525,20 @@ export function ImageFields({ path, label = "Photo" }: { path: Path; label?: str
   );
 }
 
+/** Optional share photo in a Search engines box: empty = `fallback`. */
+export function SharePhotoField({ path, fallback }: { path: Path; fallback: string }) {
+  return (
+    <>
+      <Optional path={path} label="Use its own share photo" make={() => ({ src: "", alt: "" })}>
+        <ImageFields path={path} label="Share photo" />
+      </Optional>
+      <p className="text-[0.85rem] text-moss sm:col-span-2">
+        The picture Google, WhatsApp and Facebook show with a link to this page. Without its own, {fallback}. A wide photo works best (about 1200 × 630).
+      </p>
+    </>
+  );
+}
+
 /**
  * Pick any number from a fixed list (e.g. a tour's themes from the destination's own
  * theme list), as tick boxes. Saves the chosen ids in the list's order. A saved id
@@ -700,7 +714,20 @@ export function SearchChoices({
   );
 }
 
-export function Choices({ path, label, hint, options }: { path: Path; label: string; hint?: string; options: readonly { value: string; label: string }[] }) {
+/** Tick boxes for a list of ids. `locked` ones always show ticked and can't be unticked (an attraction's Attractions page). */
+export function Choices({
+  path,
+  label,
+  hint,
+  options,
+  locked = [],
+}: {
+  path: Path;
+  label: string;
+  hint?: string;
+  options: readonly { value: string; label: string }[];
+  locked?: readonly string[];
+}) {
   const f = useField<string[]>(path);
   const { errors } = useEditor();
   const chosen = f.value ?? [];
@@ -719,7 +746,8 @@ export function Choices({ path, label, hint, options }: { path: Path; label: str
       {all.length ? (
         <div className="flex flex-wrap gap-2">
           {all.map((o) => {
-            const on = chosen.includes(o.value);
+            const fixed = locked.includes(o.value);
+            const on = fixed || chosen.includes(o.value);
             return (
               <label
                 key={o.value}
@@ -727,7 +755,7 @@ export function Choices({ path, label, hint, options }: { path: Path; label: str
                   on ? "border-river bg-river/8 text-ink" : "border-ink/15 text-moss hover:border-ink/30"
                 } ${known.has(o.value) ? "" : "border-alert/40 text-alert"}`}
               >
-                <input type="checkbox" checked={on} disabled={f.disabled} onChange={(e) => toggle(o.value, e.target.checked)} className="size-3.5 accent-river" />
+                <input type="checkbox" checked={on} disabled={f.disabled || fixed} onChange={(e) => toggle(o.value, e.target.checked)} className="size-3.5 accent-river" />
                 {o.label}
               </label>
             );

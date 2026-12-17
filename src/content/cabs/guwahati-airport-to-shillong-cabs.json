@@ -1058,72 +1058,12 @@
           ]
         }
       ]
-    },
-    {
-      "type": "heading",
-      "level": 3,
-      "text": "Our Other Cab Services:"
-    },
-    {
-      "type": "list",
-      "ordered": false,
-      "items": [
-        [
-          {
-            "text": "Guwahati to Shillong Taxi"
-          }
-        ],
-        [
-          {
-            "text": "Guwahati to Shillong Shared Cabs"
-          }
-        ],
-        [
-          {
-            "text": "Guwahati to Cherrapunji Cabs"
-          }
-        ],
-        [
-          {
-            "text": "Shillong to Guwahati Cabs"
-          }
-        ],
-        [
-          {
-            "text": "Shillong to Guwahati Shared Cabs"
-          }
-        ],
-        [
-          {
-            "text": "Shillong to Guwahati Airport Cabs"
-          }
-        ],
-        [
-          {
-            "text": "Shillong to Cherrapunjee Cabs"
-          }
-        ],
-        [
-          {
-            "text": "Shillong to Kaziranga Cabs"
-          }
-        ],
-        [
-          {
-            "text": "Shillong Taxi"
-          }
-        ],
-        [
-          {
-            "text": "Shillong Sightseeing Taxi"
-          }
-        ],
-        [
-          {
-            "text": "Shillong Airport Taxi"
-          }
-        ]
-      ]
     }
+  ],
+  "destinations": [
+    "meghalaya"
+  ],
+  "cabTypes": [
+    "airport"
   ]
 }

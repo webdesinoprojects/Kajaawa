@@ -126,14 +126,19 @@ export async function saveThemeLists(user: SessionUser, raw: unknown): Promise<A
  * tour or experience list from a tour's or experience's editor (anyone who can edit tours or
  * experiences: a tour's Things to do box adds to the experience list, an experience's Tours
  * page box to the tour list), to the attraction list from a destination's attractions
- * (anyone who can edit destinations). A theme with the same name (any case) in that list is not added twice: that one is
+ * (anyone who can edit destinations), to the trip type list from a cab page (anyone who can edit cab pages, 17 Dec 2026). A theme with the same name (any case) in that list is not added twice: that one is
  * returned. Returns the new theme and that whole list.
  */
 export async function addTheme(user: SessionUser, raw: unknown): Promise<{ theme: Theme; themes: Theme[] }> {
   const body = addThemeSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const { kind } = body.data;
-  const allowed = kind === "attractions" ? hasPermission(user, "destinations:edit") : hasPermission(user, "tours:edit") || hasPermission(user, "experiences:edit");
+  const allowed =
+    kind === "attractions"
+      ? hasPermission(user, "destinations:edit")
+      : kind === "cabs"
+        ? hasPermission(user, "cab_pages:edit")
+        : hasPermission(user, "tours:edit") || hasPermission(user, "experiences:edit");
   if (!user.active || !allowed) throw ApiError.forbidden();
   const name = body.data.name.trim();
   const db = getDb();
@@ -172,7 +177,7 @@ export async function addTheme(user: SessionUser, raw: unknown): Promise<{ theme
 }
 
 const addThemeSchema = z.object({
-  kind: z.enum(["tours", "experiences", "attractions"]),
+  kind: z.enum(["tours", "experiences", "attractions", "cabs"]),
   name: z.string().trim().min(1, "Type the theme's name.").max(40, "At most 40 characters."),
 });
 

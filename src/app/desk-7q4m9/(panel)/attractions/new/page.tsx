@@ -33,7 +33,7 @@ async function NewAttraction() {
         <h1 className="mt-3 font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Add attraction</h1>
         <p className="mt-2 mb-6 text-moss">It&apos;s saved as a draft. Publish it from its page when it&apos;s ready.</p>
       </div>
-      <AttractionEditor initial={null} canEdit destinations={destinations} labels={labels} themes={themes.attractions} />
+      <AttractionEditor initial={null} canEdit destinations={destinations} labels={labels} themes={themes.attractions} visitors={[]} />
     </div>
   );
 }

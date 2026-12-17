@@ -11,6 +11,7 @@
   "destinations": ["meghalaya"],
   "themes": ["family", "views"],
   "thingsThemes": ["family", "views"],
+  "pages": ["tours", "things", "attractions"],
   "showOn": "both",
   "card": {
     "image": "/media/tours/Shillong-Golf-Course-1-kaga.jpeg",

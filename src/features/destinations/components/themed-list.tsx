@@ -24,27 +24,37 @@ type Props = {
   outerClassName?: string;
   /** Rail only: section title drawn by the rail, with its arrows at the right. */
   heading?: RailHeading;
+  /** Grid only: show this many cards initially, revealing that many more per "Show more" click. */
+  pageSize?: number;
 };
 
-export function ThemedList({ label, themes, items, rail = false, itemClassName = "", listClassName = "", outerClassName = "", heading }: Props) {
+export function ThemedList({ label, themes, items, rail = false, itemClassName = "", listClassName = "", outerClassName = "", heading, pageSize }: Props) {
   const [theme, setTheme] = useState<string | null>(null);
+  const [limit, setLimit] = useState(pageSize);
   // Only themes that have something behind them.
   const options = themes.filter((t) => items.some((i) => i.themes.includes(t.id)));
   const shown = theme ? items.filter((i) => i.themes.includes(theme)) : items;
+  const visible = !rail && limit != null ? shown.slice(0, limit) : shown;
+  const hasMore = !rail && limit != null && shown.length > visible.length;
+
+  const pickTheme = (next: string | null) => {
+    setTheme(next);
+    setLimit(pageSize);
+  };
 
   const chips =
     options.length > 1 ? (
         <div className="wrap">
           <div role="group" aria-label={`${label}: themes`} className="scrollbar-none -mx-(--gutter-x) flex gap-2 overflow-x-auto px-(--gutter-x) md:mx-0 md:flex-wrap md:px-0">
-            <Chip on={!theme} onClick={() => setTheme(null)} label="All" count={items.length} />
+            <Chip on={!theme} onClick={() => pickTheme(null)} label="All" count={items.length} />
             {options.map((t) => (
-              <Chip key={t.id} on={theme === t.id} onClick={() => setTheme(theme === t.id ? null : t.id)} label={t.label} count={items.filter((i) => i.themes.includes(t.id)).length} />
+              <Chip key={t.id} on={theme === t.id} onClick={() => pickTheme(theme === t.id ? null : t.id)} label={t.label} count={items.filter((i) => i.themes.includes(t.id)).length} />
             ))}
           </div>
         </div>
     ) : null;
 
-  const cells = shown.map((i) => (
+  const cells = visible.map((i) => (
     <div key={i.key} className={itemClassName}>
       {i.node}
     </div>
@@ -61,6 +71,15 @@ export function ThemedList({ label, themes, items, rail = false, itemClassName =
       ) : (
         <div className={outerClassName}>
           <div className={listClassName}>{cells}</div>
+          {hasMore ? (
+            <button
+              type="button"
+              onClick={() => setLimit((n) => (n ?? 0) + (pageSize ?? 0))}
+              className="mx-auto inline-flex cursor-pointer items-center rounded-full border border-ink/20 px-7 py-3 font-display font-semibold transition-colors hover:border-ink hover:bg-ink hover:text-fog"
+            >
+              Show more
+            </button>
+          ) : null}
         </div>
       )}
     </div>

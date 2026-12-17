@@ -47,6 +47,10 @@
     {
       "src": "/media/tours/Living-Root-Bridge-1-Mawlynnong-kaga.jpg",
       "alt": "Splendid Guwahati Shillong Cherrapunji Tour"
+    },
+    {
+      "src": "/media/home/Kaziranga-National-Park-1-kaga.jpg",
+      "alt": ""
     }
   ],
   "main": [
@@ -127,7 +131,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 3 : Shillong-Cherrapunji",
@@ -140,7 +145,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Cherrapunji"
-          ]
+          ],
+          "attractions": ["seven-sisters-falls", "nohkalikai-falls"]
         },
         {
           "title": "Day 4 : Cherrapunji- Mawlynnong village",

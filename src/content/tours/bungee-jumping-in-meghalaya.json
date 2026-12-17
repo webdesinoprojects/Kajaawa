@@ -11,6 +11,7 @@
   "destinations": ["meghalaya"],
   "themes": ["adventure", "views"],
   "thingsThemes": ["adventure", "views"],
+  "pages": ["tours", "things", "attractions"],
   "showOn": "both",
   "card": {
     "image": "/media/home/Bungee-Jumping-in-Meghalaya.jpg",

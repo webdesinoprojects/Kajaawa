@@ -12,6 +12,7 @@ import { RemoveButton } from "@/features/cab-booking/components/admin/remove-but
 import { fareFormOptions } from "@/features/cab-booking/server/cab-fares-admin.service";
 import { getTaxiPackage } from "@/features/cab-booking/server/taxi-packages-admin.service";
 import { destinationChoices } from "@/features/destinations/server/where-it-shows";
+import { reviewCountsFor } from "@/features/reviews/server/reviews.service";
 import { hasPermission } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
@@ -57,7 +58,7 @@ async function View({ params }: { params: Promise<{ id: string }> }) {
         </p>
       </div>
 
-      <PackageEditor key={record?.id ?? "new"} initial={record} canEdit={canEdit} cabs={options.cabs} locations={options.locations} destinations={destinations} />
+      <PackageEditor key={record?.id ?? "new"} initial={record} canEdit={canEdit} cabs={options.cabs} locations={options.locations} destinations={destinations} reviews={{ counts: record ? await reviewCountsFor("taxi", record.slug) : null, canOpen: hasPermission(user, "reviews:view") }} />
 
       {record ? (
         <div className="mx-auto mt-10 flex max-w-6xl flex-col gap-8 lg:pl-[15rem]">

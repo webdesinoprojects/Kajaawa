@@ -31,6 +31,7 @@ export async function generateMetadata({ params }: PageProps<"/cars/[slug]">): P
   const page = await getCabPage((await params).slug);
   if (!page) return {};
   const canonical = cabPath(page.slug);
+  const share = page.seo.ogImage ?? page.heroImage;
   return {
     title: page.seo.title,
     description: page.seo.description,
@@ -41,7 +42,7 @@ export async function generateMetadata({ params }: PageProps<"/cars/[slug]">): P
       siteName: siteConfig.name,
       title: page.seo.title,
       description: page.seo.description,
-      ...(page.heroImage && { images: [await sharePhoto(page.heroImage)] }),
+      ...(share && { images: [await sharePhoto(share)] }),
       locale: "en_US",
     },
   };
@@ -50,5 +51,5 @@ export async function generateMetadata({ params }: PageProps<"/cars/[slug]">): P
 export default async function CabPageRoute({ params }: PageProps<"/cars/[slug]">) {
   const page = await getCabPage((await params).slug);
   if (!page) notFound();
-  return <CabPageView page={page} slug={page.slug} />;
+  return <CabPageView page={page} slug={page.slug} destinations={page.destinations} />;
 }

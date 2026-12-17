@@ -110,7 +110,8 @@
           ],
           "notes": [
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["umiam-lake"]
         },
         {
           "title": "Day 2 : Nongjrong-Laitlum Tour",
@@ -124,7 +125,8 @@
           "notes": [
             "Breakfast",
             "Overnight stay in Shillong"
-          ]
+          ],
+          "attractions": ["laitlum-canyons"]
         },
         {
           "title": "Day 3 : Day-3:Departure",
@@ -147,7 +149,9 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Rainbow/ Sky View Guest House/ Similar"
+              "names": "Hotel Rainbow/ Sky View Guest House/ Similar",
+              "hotels": ["hotel-rainbow", "sky-view-guest-house"],
+              "similar": true
             }
           ]
         },
@@ -156,7 +160,9 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Hotel Sapphire/ The Golf Retreat/ Similar"
+              "names": "Hotel Sapphire/ The Golf Retreat/ Similar",
+              "hotels": ["hotel-sapphire", "the-golf-retreat"],
+              "similar": true
             }
           ]
         },
@@ -165,7 +171,9 @@
           "stays": [
             {
               "place": "Shillong",
-              "names": "Ri Kynjai Hotel/ Hotel Heiga VNS/ Similar"
+              "names": "Ri Kynjai Hotel/ Hotel Heiga VNS/ Similar",
+              "hotels": ["ri-kynjai-hotel", "hotel-heiga-vns"],
+              "similar": true
             }
           ]
         }

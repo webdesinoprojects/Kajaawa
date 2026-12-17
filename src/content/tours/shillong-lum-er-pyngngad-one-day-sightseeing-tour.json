@@ -11,6 +11,7 @@
   "destinations": ["meghalaya"],
   "themes": ["culture", "views", "village"],
   "thingsThemes": ["food", "views", "village"],
+  "pages": ["tours", "things", "attractions"],
   "showOn": "both",
   "card": {
     "image": "/media/tours/Lum-er-Pyngngad-3-kaga.jpeg",
@@ -100,7 +101,8 @@
             "If time permits, your last destination of the day will be the Ward's Lake. You can spend a refreshing time here engaging yourself in the scenic walk or simply adoring the serene atmosphere.",
             "Later, you'll be dropped back to Guwahati Airport or Railway Station which will mark the end of your amazing Shillong & Lum 'er Pyngngad (Mini Pahalgam) One-Day Sightseeing Tour."
           ],
-          "notes": []
+          "notes": [],
+          "attractions": ["umiam-lake"]
         }
       ]
     },

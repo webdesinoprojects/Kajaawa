@@ -7,19 +7,19 @@
  */
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { Lines, NumberField, PhotoField, Select, Text, Toggle } from "@/features/admin-shell/components/form-kit";
+import { Lines, NumberField, PhotoField, SearchChoices, Select, Text, Toggle } from "@/features/admin-shell/components/form-kit";
 import { errorBox } from "@/features/admin-shell/components/ui";
 import { FARE_SCHEMAS, issueFields, type FareItems, type FareKind } from "../../cab-fares-admin.schema";
 import type { AdminFare } from "../../cab-fares-admin.types";
 import { norm } from "../../rules";
 import { CabGrid, type CabOption } from "./cab-grid";
 
-export type FareOptions = { cabs: CabOption[]; cabPages: { value: string; label: string }[] };
+export type FareOptions = { cabs: CabOption[]; cabPages: { value: string; label: string }[]; destinations: { value: string; label: string }[] };
 
 const BLANK: { [K in FareKind]: () => FareItems[K] } = {
   vehicles: () => ({ name: "", category: "", seats: 4, ac: true, extraKm: 0, extraHour: 0, waiting: 0, perExtraDay: 0, shape: "sedan", image: null, active: true }),
-  routes: () => ({ from: "", to: "", distanceKm: 0, duration: "", page: null, fares: [] }),
-  transfers: () => ({ airport: "", area: "", distanceKm: 0, duration: "", fares: [] }),
+  routes: () => ({ from: "", to: "", distanceKm: 0, duration: "", page: null, destinations: [], fares: [] }),
+  transfers: () => ({ airport: "", area: "", distanceKm: 0, duration: "", destinations: [], fares: [] }),
   hourly: () => ({ hours: 4, km: 40, fares: [] }),
   areas: () => ({ name: "", cities: [], stock: [] }),
 };
@@ -28,7 +28,7 @@ const NAMES: Record<string, string> = {
   name: "Name", category: "Category", seats: "Seats", extraKm: "Extra km", extraHour: "Extra hour", waiting: "Waiting", perExtraDay: "Extra day",
   image: "Photo", from: "Pickup", to: "Drop", distanceKm: "Distance", duration: "Duration", page: "Cab page", fares: "Fare", airport: "Airport",
   area: "Area", hours: "Hours", km: "Km", cities: "City", stock: "Cab count", sortOrder: "Position",
-  oneWay: "One way", round: "Round trip", pickup: "From the airport", drop: "To the airport", fare: "Fare", count: "Cabs",
+  destinations: "Destination", oneWay: "One way", round: "Round trip", pickup: "From the airport", drop: "To the airport", fare: "Fare", count: "Cabs",
 };
 
 const SECTIONS: Record<FareKind, readonly EditorSection[]> = {
@@ -38,10 +38,12 @@ const SECTIONS: Record<FareKind, readonly EditorSection[]> = {
   ],
   routes: [
     { id: "basics", title: "Route", roots: ["from", "to", "distanceKm", "duration", "page", "sortOrder"] },
+    { id: "where", title: "Where this route shows", roots: ["destinations"] },
     { id: "fares", title: "Fares", roots: ["fares"] },
   ],
   transfers: [
     { id: "basics", title: "Transfer", roots: ["airport", "area", "distanceKm", "duration", "sortOrder"] },
+    { id: "where", title: "Where this transfer shows", roots: ["destinations"] },
     { id: "fares", title: "Fares", roots: ["fares"] },
   ],
   hourly: [
@@ -128,7 +130,7 @@ export function FareEditor({ kind, initial, canEdit, options }: { kind: FareKind
                   label="Cab page for this route"
                   optional
                   options={options.cabPages}
-                  hint="Its article shows under the search results. It is also the card destinations show for this route (on every destination whose places include the pickup or drop city)."
+                  hint="Its article shows under the search results. It is also the card destinations show for this route: which destinations is ticked on the cab page itself (Cab pages → Where this cab shows)."
                 />
                 {!now.page ? (
                   <p className="text-[0.85rem] text-alert sm:col-span-2">
@@ -136,6 +138,13 @@ export function FareEditor({ kind, initial, canEdit, options }: { kind: FareKind
                   </p>
                 ) : null}
                 <Position />
+              </EditorSectionCard>
+              <EditorSectionCard
+                id="where"
+                title="Where this route shows"
+                text="The destinations whose Cabs page lists this route in its “Popular outstation routes” (with its fares). Each ticked destination lists it by itself; the card with a photo comes from the cab page's own ticks."
+              >
+                <SearchChoices path={["destinations"]} label="Destinations" options={options.destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="Type the first letters to find one; draft destinations are marked. With none ticked it shows on no destination's Cabs page." />
               </EditorSectionCard>
               <EditorSectionCard id="fares" title="Fares">
                 <CabGrid
@@ -159,6 +168,9 @@ export function FareEditor({ kind, initial, canEdit, options }: { kind: FareKind
                 <NumberField path={["distanceKm"]} label="Distance (km)" />
                 <Text path={["duration"]} label="Duration" placeholder="1 hr 30 min" />
                 <Position />
+              </EditorSectionCard>
+              <EditorSectionCard id="where" title="Where this transfer shows" text="The destinations whose Cabs page lists this transfer in its “Airport transfers” (with its fares). Each ticked destination lists it by itself.">
+                <SearchChoices path={["destinations"]} label="Destinations" options={options.destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="Type the first letters to find one; draft destinations are marked. With none ticked it shows on no destination's Cabs page." />
               </EditorSectionCard>
               <EditorSectionCard id="fares" title="Fares">
                 <CabGrid

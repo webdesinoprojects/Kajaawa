@@ -1,6 +1,7 @@
 import "server-only";
+import { linkStops } from "@/features/hotels/server/hotel-links";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
-import { formatAmount, tourSchema, type Tour, upgradeTour } from "@/content/tours/schema";
+import { cardPhotosOf, formatAmount, tourSchema, type Tour, upgradeTour } from "@/content/tours/schema";
 import { tourPath } from "@/content/tours/slugs";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
@@ -26,6 +27,7 @@ import {
 import type { AdminTour, AdminTourRow, TourOption } from "../tours-admin.types";
 import { badgeOf, type Label } from "@/content/labels/schema";
 import { getLabels, LABELS_TAG } from "@/features/settings/server/settings.service";
+import { keepKnownAttractions } from "@/features/attractions/server/day-attractions";
 import { checkWhereItShows } from "@/features/destinations/server/where-it-shows";
 
 /**
@@ -134,7 +136,8 @@ function toCard(tour: Tour, labels: Label[]): TourListCard {
     slug: tour.slug,
     href: tourPath(tour.slug),
     title: tour.title,
-    image: tour.card.image,
+    // Its first page photo (client decision, 16 Dec 2026).
+    image: cardPhotosOf(tour)[0]?.src ?? null,
     duration: tour.duration?.value ?? "",
     ...(first && { price: { label: CARD_PRICE_LABEL, amount: formatAmount(first.amount!), unit: first.unit } }),
     includes: tour.card.includes,
@@ -347,8 +350,18 @@ async function checkForSave(raw: unknown, message?: string): Promise<Tour> {
     });
     if (Object.keys(broken).length) throw ApiError.validation(broken, message ?? "Some suggested tours don't exist.");
   }
-  // Ticks of deleted destinations and themes come off quietly.
-  return checkWhereItShows(checked.tour, "tour");
+  // Each stop's picked hotels must exist; its typed line is rewritten from them (16 Dec 2026).
+  const linked = await linkStops(checked.tour.price.tiers.map((t, i) => ({ path: `price.tiers.${i}.stays`, stops: t.stays })));
+  if (!linked.ok) throw ApiError.validation(linked.fields, message ?? "A picked hotel no longer exists.");
+  const tour = { ...checked.tour, price: { ...checked.tour.price, tiers: checked.tour.price.tiers.map((t, i) => ({ ...t, stays: linked.lists[i]! })) } };
+  // Ticks of deleted destinations and themes come off quietly; so do picks of deleted attractions.
+  return checkWhereItShows(await keepKnownAttractions(tour, (t) => t.itinerary, rebuildDays), "tour");
+}
+
+/** The tour with each day cleaned, and its list of every picked attraction rebuilt to match. */
+function rebuildDays(tour: Tour, clean: (day: Tour["itinerary"][number]) => Tour["itinerary"][number]): Tour {
+  const itinerary = tour.itinerary.map(clean);
+  return { ...tour, itinerary, attractions: [...new Set(itinerary.flatMap((d) => d.attractions))] };
 }
 
 async function findById(id: string): Promise<StoredTour> {

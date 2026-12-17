@@ -19,7 +19,7 @@ const slug = z.string().min(1).max(120).regex(/^[a-z0-9-]+$/, "Small letters, nu
 /** A page of this site, e.g. "/cars/shillong-to-dawki-cabs/". */
 const sitePath = z.string().max(160).regex(/^\/(?!\/)[a-z0-9/-]*$/, "A page address on this site, starting with /.");
 const title = z.string().trim().min(1, "Give it a title.").max(80);
-const seo = z.object({ title: z.string().trim().min(1, "Search engines need a title.").max(200), description: z.string().trim().min(1, "Search engines need a description.").max(500) });
+const seo = z.object({ title: z.string().trim().min(1, "Search engines need a title.").max(200), description: z.string().trim().min(1, "Search engines need a description.").max(500), image: photo.optional() });
 
 // ─── Site-wide settings ──────────────────────────────────────────────────────
 
@@ -165,5 +165,24 @@ export type HomeSettings = z.infer<typeof homeSchema>;
 
 // ─── /tours/ ─────────────────────────────────────────────────────────────────
 
-export const toursIndexSchema = z.object({ seo, heading: title });
+/**
+ * The row of destination cards at the top of /tours/ (client request, 16 Dec 2026): each
+ * published destination with tours, its tour count and lowest price, opening its own Tours
+ * page. Its title, the line under it and the cards' order are set here; then the grid of
+ * every tour, under its own title.
+ */
+export const TOURS_DESTINATIONS_DEFAULTS = { title: "Explore tours by destination", allTitle: "All tours" };
+const toursDestinations = z
+  .object({
+    title: z.string().trim().min(1, "Give it a title.").max(80).default(TOURS_DESTINATIONS_DEFAULTS.title),
+    /** The line under the title; empty = none. */
+    text: z.string().trim().max(200).default(""),
+    /** Destination addresses in the cards' order; destinations not in it yet come first, newest first. */
+    order: z.array(z.string().regex(/^[a-z0-9-]+$/)).default([]),
+    /** The title over the grid of every tour. */
+    allTitle: z.string().trim().min(1, "Give it a title.").max(80).default(TOURS_DESTINATIONS_DEFAULTS.allTitle),
+  })
+  .default({ ...TOURS_DESTINATIONS_DEFAULTS, text: "", order: [] });
+
+export const toursIndexSchema = z.object({ seo, heading: title, destinations: toursDestinations });
 export type ToursIndexSettings = z.infer<typeof toursIndexSchema>;

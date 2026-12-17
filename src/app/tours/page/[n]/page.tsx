@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { archivePageNumbers } from "@/content/tour-archive";
+import { sharePhoto } from "@/features/media/server/photo-text";
 import { getShareImage, getToursIndexSettings } from "@/features/settings/server/settings.service";
 import { TourArchiveView } from "@/features/tours/components/tour-archive-view";
 
@@ -33,7 +34,8 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/tours/page/[n]">): Promise<Metadata> {
   const { n } = await params;
   const canonical = `/tours/page/${n}/`;
-  const [{ seo }, share] = await Promise.all([getToursIndexSettings(), getShareImage()]);
+  const { seo } = await getToursIndexSettings();
+  const share = seo.image ? await sharePhoto(seo.image.src, seo.image.alt) : await getShareImage();
   return {
     title: seo.title,
     description: seo.description,

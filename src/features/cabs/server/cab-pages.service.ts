@@ -1,3 +1,4 @@
+import { checkCabShows } from "@/features/destinations/server/where-it-shows";
 import "server-only";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import {
@@ -427,7 +428,8 @@ async function checkPageForSave(raw: unknown, message?: string): Promise<CabPage
   const checked = checkCabPage(raw);
   if (!checked.ok) throw ApiError.validation(checked.fields, message);
   await checkTourRails(checked.value.blocks, message);
-  return checked.value;
+  // Ticks of deleted destinations and trip types come off quietly (17 Dec 2026).
+  return checkCabShows(checked.value);
 }
 
 /** Every tour in a rail must exist (drafts allowed: the website skips unpublished ones). */

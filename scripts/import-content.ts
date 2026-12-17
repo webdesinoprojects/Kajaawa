@@ -8,10 +8,12 @@
  *   npm run content:import -- --only experiences
  *   npm run content:import -- --only destinations
  *   npm run content:import -- --only attractions  one record each (after destinations)
+ *   npm run content:import -- --only hotels       one record each (before tours, which stay at them)
  *   npm run content:import -- --only tours
  *   npm run content:import -- --only cabs     cab pages, the /cars/ page, the cab form, redirects
  *   npm run content:import -- --only fares    cab types, fares, taxi packages, stock, booking settings (after cabs)
  *   npm run content:import -- --only pages    old-site pages whose category has moved (MOVE_PLAN.md)
+ *   npm run content:import -- --only pages --page /meghalaya-tour-packages/   just these pages (others untouched)
  *   npm run content:import -- --only media    lists the photos in public/media in the gallery
  *   npm run content:import -- --only blog     the old blog post, src/content/blog/posts.json and the /blog/ page text
  *   npm run content:import -- --only settings the home page, /tours/ text and site settings
@@ -54,6 +56,8 @@ const IMPORTERS: Record<string, () => Promise<Importer>> = {
   destinations: destinationsImporter,
   // After destinations: each attraction belongs to one.
   attractions: attractionsImporter,
+  // Before tours and experiences: their packages stay at hotels (16 Dec 2026).
+  hotels: hotelsImporter,
   tours: toursImporter,
   cabs: cabsImporter,
   fares: faresImporter,
@@ -147,10 +151,14 @@ function packageCardTexts(): Map<string, { route?: string; summary?: string }> {
   return new Map([...texts].map(([slug, { route, summary }]) => [slug, { ...(route && { route }), ...(summary && { summary }) }]));
 }
 
+/** `--page <path>`: the pages importer writes only these pages (17 Dec 2026), so admin edits on the others stay. */
+let onlyPages: string[] | undefined;
+
 async function main(): Promise<void> {
   const { values } = parseArgs({
-    options: { "dry-run": { type: "boolean", default: false }, only: { type: "string", multiple: true } },
+    options: { "dry-run": { type: "boolean", default: false }, only: { type: "string", multiple: true }, page: { type: "string", multiple: true } },
   });
+  onlyPages = values.page?.length ? values.page : undefined;
   for (const file of [".env.local", ".env"]) if (existsSync(file)) process.loadEnvFile(file);
 
   const names = values.only?.length ? values.only : Object.keys(IMPORTERS);
@@ -197,12 +205,14 @@ async function reviewsImporter(): Promise<Importer> {
   return {
     name: "Reviews",
     async run(db, dryRun) {
-      const [tours, experiences, destinations] = await Promise.all([
+      const [tours, experiences, cabs, taxis, destinations] = await Promise.all([
         db.tour.findMany({ select: { slug: true } }),
         db.experience.findMany({ select: { slug: true } }),
+        db.cabPage.findMany({ select: { slug: true } }),
+        db.taxiPackage.findMany({ select: { slug: true } }),
         db.destination.findMany({ select: { slug: true } }),
       ]);
-      const known = { tour: new Set(tours.map((t) => t.slug)), experience: new Set(experiences.map((e) => e.slug)) };
+      const known = { tour: new Set(tours.map((t) => t.slug)), experience: new Set(experiences.map((e) => e.slug)), cab: new Set(cabs.map((c) => c.slug)), taxi: new Set(taxis.map((t) => t.slug)) };
       const places = new Set(destinations.map((d) => d.slug));
       const problems = reviews.flatMap((r) => [
         ...(r.subject !== "general" && !known[r.subject].has(r.subjectSlug ?? "") ? [`${r.name}: no ${r.subject} "${r.subjectSlug}" in the database`] : []),
@@ -592,6 +602,58 @@ async function attractionsImporter(): Promise<Importer> {
 }
 
 /**
+ * src/content/hotels/data/*.json → `hotels` (Admin → Hotels, 16 Dec 2026). Matched by slug
+ * like the others: a new one is added (published), a changed one overwritten, an unchanged
+ * one left alone. The folder may be empty.
+ */
+async function hotelsImporter(): Promise<Importer> {
+  const { hotelSchema } = await import("@/content/hotels/schema");
+
+  return {
+    name: "Hotels",
+    async run(db, dryRun) {
+      // 1. Read and check every file first.
+      const dir = path.join("src", "content", "hotels", "data");
+      const plans: { slug: string; name: string; place: string; content: Record<string, unknown> }[] = [];
+      for (const file of existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json")).sort() : []) {
+        const parsed = hotelSchema.safeParse(JSON.parse(readFileSync(path.join(dir, file), "utf8")));
+        if (!parsed.success) {
+          const first = parsed.error.issues[0];
+          throw new Error(`${file} fails the hotel check at "${first?.path.join(".")}": ${first?.message}`);
+        }
+        if (`${parsed.data.slug}.json` !== file) throw new Error(`${file}: its slug is "${parsed.data.slug}"; the file name must match.`);
+        const { slug, ...content } = parsed.data;
+        plans.push({ slug, name: content.name, place: content.place, content });
+      }
+
+      // 2. Compare with the database and write.
+      const existing = new Map((await db.hotel.findMany({ select: { slug: true, content: true, name: true, place: true } })).map((h) => [h.slug, h]));
+      const counts = { added: 0, updated: 0, unchanged: 0 };
+      for (const p of plans) {
+        const fileContent = JSON.parse(JSON.stringify(p.content)) as Record<string, unknown>;
+        const stored = existing.get(p.slug);
+        if (!stored) {
+          counts.added++;
+          console.log(`  + ${p.slug}  (${p.name}, ${p.place})`);
+          if (!dryRun) await db.hotel.create({ data: { slug: p.slug, status: "published", name: p.name, place: p.place, content: fileContent as object } });
+        } else if (!isDeepStrictEqual(stored.content, fileContent) || stored.name !== p.name || stored.place !== p.place) {
+          counts.updated++;
+          console.log(`  ~ ${p.slug}  (${p.name})`);
+          if (!dryRun) {
+            await db.hotel.update({ where: { slug: p.slug }, data: { content: fileContent as object, name: p.name, place: p.place, updatedById: null, updatedByName: null } });
+          }
+        } else {
+          counts.unchanged++;
+        }
+      }
+      const extra = [...existing.keys()].filter((slug) => !plans.some((p) => p.slug === slug));
+      console.log(`  ${counts.added} added, ${counts.updated} updated, ${counts.unchanged} unchanged${dryRun ? " (dry run)" : ""}.`);
+      if (extra.length) console.log(`  In the database but not in the files (left as they are): ${extra.join(", ")}`);
+    },
+  };
+}
+
+/**
  * src/content/destinations/data/*.json → `destinations`. Each destination still holds a copy
  * of its attractions until the separate attractions work is deployed (TODO.md); the
  * attractions' own records come from src/content/attractions/data/ (`attractionsImporter`).
@@ -798,7 +860,7 @@ async function cabsImporter(): Promise<Importer> {
   const read = (file: string) => JSON.parse(readFileSync(path.join(dir, file), "utf8")) as Record<string, unknown>;
 
   type OldBlock = Record<string, unknown> & { type: string };
-  type OldPage = { slug: string; url: string; seo: { title: string; description: string; canonical: string }; heroImage: string | null; cardFare?: number; cabType?: string; features?: unknown; blocks: OldBlock[] };
+  type OldPage = { slug: string; url: string; seo: { title: string; description: string; canonical: string }; heroImage: string | null; cardFare?: number; cabType?: string; destinations?: string[]; cabTypes?: string[]; features?: unknown; blocks: OldBlock[] };
 
   /** Old page file → the shape `cabPageSchema` checks (with the slug; "" for /cars/). */
   function convert(file: string, old: OldPage): Record<string, unknown> {
@@ -815,6 +877,9 @@ async function cabsImporter(): Promise<Importer> {
       heroImage: old.heroImage,
       ...(old.cardFare !== undefined && { cardFare: old.cardFare }),
       ...(old.cabType !== undefined && { cabType: old.cabType }),
+      // Where it shows and its trip types (Admin, 17 Dec 2026).
+      ...(old.destinations !== undefined && { destinations: old.destinations }),
+      ...(old.cabTypes !== undefined && { cabTypes: old.cabTypes }),
       blocks: blocks.map((block, i) => {
         if (block.type !== "cards") return block;
         const items = block.items as { href: string }[];
@@ -1040,12 +1105,12 @@ async function faresImporter(): Promise<Importer> {
       const routeFare = (vehicle: string, f: { oneWay: number; round?: number | null; perExtraDay?: number | null }) => ({ vehicle, oneWay: f.oneWay, round: f.round ?? null, perExtraDay: f.perExtraDay ?? null });
       const storedRoutes = await db.cabRoute.findMany({ include: { fares: true } });
       const fileRoutes = new Map(
-        data.routes.map((r, i) => [r.id, { fromCity: r.from, toCity: r.to, pairKey: pairKey(r.from, r.to), distanceKm: r.distanceKm, duration: r.duration, pageSlug: r.page ?? null, sortOrder: i, fares: byCab(r.fares.map((f) => routeFare(f.vehicle, f))) }]),
+        data.routes.map((r, i) => [r.id, { fromCity: r.from, toCity: r.to, pairKey: pairKey(r.from, r.to), distanceKm: r.distanceKm, duration: r.duration, pageSlug: r.page ?? null, destinations: r.destinations, sortOrder: i, fares: byCab(r.fares.map((f) => routeFare(f.vehicle, f))) }]),
       );
       await sync(
         "Routes",
         fileRoutes,
-        new Map(storedRoutes.map((r) => [r.key, { fromCity: r.fromCity, toCity: r.toCity, pairKey: r.pairKey, distanceKm: r.distanceKm, duration: r.duration, pageSlug: r.pageSlug, sortOrder: r.sortOrder, fares: byCab(r.fares.map((f) => routeFare(cabKey.get(f.vehicleId)!, f))) }])),
+        new Map(storedRoutes.map((r) => [r.key, { fromCity: r.fromCity, toCity: r.toCity, pairKey: r.pairKey, distanceKm: r.distanceKm, duration: r.duration, pageSlug: r.pageSlug, destinations: r.destinations, sortOrder: r.sortOrder, fares: byCab(r.fares.map((f) => routeFare(cabKey.get(f.vehicleId)!, f))) }])),
         (key, { fares, ...r }) => db.cabRoute.create({ data: { key, ...r, fares: { create: withIds(fares) } } }),
         (key, { fares, ...r }) => db.cabRoute.update({ where: { key }, data: { ...r, ...saved, fares: { deleteMany: {}, create: withIds(fares) } } }),
       );
@@ -1055,8 +1120,8 @@ async function faresImporter(): Promise<Importer> {
       const storedTransfers = await db.cabTransfer.findMany({ include: { fares: true } });
       await sync(
         "Airport transfers",
-        new Map(data.transfers.map((t, i) => [t.id, { airport: t.airport, area: t.area, pairKey: pairKey(t.airport, t.area), distanceKm: t.distanceKm, duration: t.duration, sortOrder: i, fares: byCab(t.fares.map((f) => transferFare(f.vehicle, f))) }])),
-        new Map(storedTransfers.map((t) => [t.key, { airport: t.airport, area: t.area, pairKey: t.pairKey, distanceKm: t.distanceKm, duration: t.duration, sortOrder: t.sortOrder, fares: byCab(t.fares.map((f) => transferFare(cabKey.get(f.vehicleId)!, f))) }])),
+        new Map(data.transfers.map((t, i) => [t.id, { airport: t.airport, area: t.area, pairKey: pairKey(t.airport, t.area), distanceKm: t.distanceKm, duration: t.duration, destinations: t.destinations, sortOrder: i, fares: byCab(t.fares.map((f) => transferFare(f.vehicle, f))) }])),
+        new Map(storedTransfers.map((t) => [t.key, { airport: t.airport, area: t.area, pairKey: t.pairKey, distanceKm: t.distanceKm, duration: t.duration, destinations: t.destinations, sortOrder: t.sortOrder, fares: byCab(t.fares.map((f) => transferFare(cabKey.get(f.vehicleId)!, f))) }])),
         (key, { fares, ...t }) => db.cabTransfer.create({ data: { key, ...t, fares: { create: withIds(fares) } } }),
         (key, { fares, ...t }) => db.cabTransfer.update({ where: { key }, data: { ...t, ...saved, fares: { deleteMany: {}, create: withIds(fares) } } }),
       );
@@ -1363,6 +1428,11 @@ async function pagesImporter(): Promise<Importer> {
         const { path: pagePath, layout, category: cat, ...content } = parsed.data;
         return { path: pagePath, layout, category: cat, title: content.title, sortOrder: position * 10, content };
       });
+      if (onlyPages) {
+        const unknownPages = onlyPages.filter((want) => !pages.some((p) => p.path === want));
+        if (unknownPages.length) throw new Error(`No moved page at ${unknownPages.join(", ")}. Give the address with slashes, e.g. /meghalaya-tour-packages/.`);
+        pages.splice(0, pages.length, ...pages.filter((p) => onlyPages!.includes(p.path)));
+      }
 
       // Tour cards must point at tours that exist (in the files or already in the database).
       const tourFiles = readdirSync(path.join("src", "content", "tours"))
@@ -1406,7 +1476,7 @@ async function pagesImporter(): Promise<Importer> {
           counts.unchanged++;
         }
       }
-      const extra = [...existing.keys()].filter((p) => !pages.some((page) => page.path === p));
+      const extra = onlyPages ? [] : [...existing.keys()].filter((p) => !pages.some((page) => page.path === p));
       console.log(`  ${counts.added} added, ${counts.updated} updated, ${counts.unchanged} unchanged${dryRun ? " (dry run)" : ""}.`);
       if (extra.length) console.log(`  In the database but not in the files (left as they are): ${extra.join(", ")}`);
     },
