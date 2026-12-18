@@ -16,7 +16,7 @@ import { FaqWithCallback, HubReviews } from "@/features/destinations/components/
 import { EnquiryDialog } from "@/features/enquiry/components/enquiry-dialog";
 import { EnquirySection } from "@/features/enquiry/components/enquiry-section";
 import { JsonLd } from "@/ui/json-ld";
-import type { Destination, DestinationListing } from "@/content/destinations/schema";
+import { blankThemePage, type Destination, type DestinationListing } from "@/content/destinations/schema";
 import { toursPageContent, toursPagePhoto } from "@/features/destinations/sub-page";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
@@ -49,6 +49,28 @@ async function load(params: PageProps<"/destinations/[slug]/tours/[theme]">["par
 const themeTitle = (name: string, phrase: string) => `${name} ${phrase} tour packages`;
 
 /**
+ * The theme page's own content (Admin → Destinations → Theme pages, 19 Dec 2026), each part
+ * falling back to what the page showed before: automatic, or the Tours page's.
+ */
+function themeContent(destination: Destination, theme: { id: string; label: string; wording?: string }) {
+  const own = destination.themePages[theme.id] ?? blankThemePage();
+  const page = toursPageContent(destination);
+  const phrase = phraseOf(theme);
+  const title = own.title || themeTitle(destination.name, phrase);
+  return {
+    phrase,
+    title,
+    listTitle: own.listTitle || title,
+    tagline: own.tagline || page.tagline,
+    intro: own.intro.length ? own.intro : page.intro,
+    photo: own.photo ?? toursPagePhoto(destination),
+    faqs: own.faqs.length ? own.faqs : page.faqs,
+    seo: { title: own.seo.title, description: own.seo.description, image: own.seo.image ?? page.seo.image },
+    page,
+  };
+}
+
+/**
  * The line above the Tours page's intro, from the numbers (decided 15 Dec 2026):
  * "57 family tours in Meghalaya, from day trips to 13-day journeys, run by our own local team."
  */
@@ -73,12 +95,13 @@ export async function generateMetadata({ params }: PageProps<"/destinations/[slu
   if (!found) return {};
   const { destination, theme, tours } = found;
   const path = destinationThemePath(destination.slug, theme.id);
-  // Automatic title and description (decided 15 Dec 2026).
-  const phrase = phraseOf(theme);
-  const title = `${destination.name} ${titleCase(phrase)} Tour Packages`;
-  const description = `${tours.length} ${themeTitle(destination.name, phrase)}. Compare prices, durations and itineraries, and book with a local expert.`;
-  // The Tours page's share photo (its own, else the main page's), 15 Dec 2026.
-  const image = toursPageContent(destination).seo.image;
+  const content = themeContent(destination, theme);
+  const { phrase } = content;
+  // Its own (19 Dec 2026), else automatic (decided 15 Dec 2026).
+  const title = content.seo.title || `${destination.name} ${titleCase(phrase)} Tour Packages`;
+  const description = content.seo.description || `${tours.length} ${themeTitle(destination.name, phrase)}. Compare prices, durations and itineraries, and book with a local expert.`;
+  // Its own share photo, else the Tours page's (its own, else the main page's), 15 Dec 2026.
+  const image = content.seo.image;
   return {
     title,
     description,
@@ -101,21 +124,23 @@ export async function generateMetadata({ params }: PageProps<"/destinations/[slu
 /**
  * One theme's tours in a destination ("Meghalaya family tour packages"): the Tours page's
  * hero and tabs, then every tour on the Tours page that has the theme, all at once
- * (15 Dec 2026). The Tours page's "See all" links lead here.
+ * (15 Dec 2026). The Tours page's "See all" links lead here. Its photo, title, tagline,
+ * intro, list heading, FAQs and SEO can be its own (themeContent, 19 Dec 2026).
  */
 export default async function DestinationThemePage({ params }: PageProps<"/destinations/[slug]/tours/[theme]">) {
   const found = await load(params);
   if (!found) notFound();
   const { destination, theme, tours } = found;
   const { name, slug } = destination;
-  const page = toursPageContent(destination);
+  const content = themeContent(destination, theme);
+  const { page, phrase, title } = content;
   const toursHref = destinationSectionPath(slug, "tours");
-  const phrase = phraseOf(theme);
-  const title = themeTitle(name, phrase);
   // Home > Destinations > Delhi > Honeymoon Tours (client's list, 15 Dec 2026).
   const crumbs = destinationSectionTrail(destination);
   // The numbers under the photos count this theme's tours only.
-  const stats = hubStats({ ...destination, listings: tours, outings: [] });
+  // The same reviews as its Tours page, so the same rating (18 Dec 2026).
+  const reviews = await destinationReviews(destination, "tours");
+  const stats = hubStats({ ...destination, listings: tours, outings: [] }, reviews);
 
   return (
     <PhotoTextScope data={destination}>
@@ -127,9 +152,9 @@ export default async function DestinationThemePage({ params }: PageProps<"/desti
           toursHref="#tours"
           current={themeCrumbLabel(theme.label)}
           title={title}
-          tagline={page.tagline}
-          intro={[themeLine(name, phrase, stats), ...page.intro]}
-          photo={toursPagePhoto(destination)}
+          tagline={content.tagline}
+          intro={[themeLine(name, phrase, stats), ...content.intro]}
+          photo={content.photo}
           tabs={
             <StickyTabs floating={<DestinationTabs slug={slug} current="tours" counts={tabCounts(destination)} variant="float" />}>
               <DestinationTabs slug={slug} current="tours" counts={tabCounts(destination)} variant="glass" />
@@ -140,7 +165,7 @@ export default async function DestinationThemePage({ params }: PageProps<"/desti
         <section id="tours" aria-labelledby="tours-title" className="scroll-mt-28 bg-cloud pt-12 pb-14 md:scroll-mt-36 md:pt-16 md:pb-18">
           <div className="wrap flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-0">
             <h2 id="tours-title" className="font-display text-title font-bold tracking-[-0.03em]">
-              {title}
+              {content.listTitle}
             </h2>
             <Link href={toursHref} className="inline-flex shrink-0 items-center font-display font-semibold whitespace-nowrap underline decoration-mandarin decoration-2 underline-offset-[6px]">
               Back to all {name} tours
@@ -150,16 +175,16 @@ export default async function DestinationThemePage({ params }: PageProps<"/desti
         </section>
 
         {/* The Tours page's reviews, FAQs and callback box (each falls back to the main page's), as agreed 15 Dec 2026. */}
-        <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={await destinationReviews(destination, "tours")} title={page.titles.reviews} />
+        <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={reviews} title={page.titles.reviews} />
 
-        <FaqWithCallback title={page.titles.faqs} faqs={page.faqs} callback={page.callback} />
+        <FaqWithCallback title={page.titles.faqs} faqs={content.faqs} callback={page.callback} />
 
         {/* "Talk to a local expert", "Get a callback" and "Send Enquiry" open the enquiry form as a popup. */}
         <EnquiryDialog title="Talk to a local expert">
           <EnquirySection title="Talk to a local expert" inDialog />
         </EnquiryDialog>
 
-        <JsonLd data={structuredData(destination, theme, tours, page.faqs)} />
+        <JsonLd data={structuredData(destination, theme, tours, content.faqs)} />
       </SiteShell>
     </PhotoTextScope>
   );

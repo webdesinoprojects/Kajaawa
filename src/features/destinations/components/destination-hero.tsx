@@ -178,7 +178,7 @@ export function HeroSummary({
         ) : (
           <Stat value={String(stats.tours)} label={things ? "things to do to choose from" : "tours to choose from"} />
         )}
-        {/* Nothing rated yet (tours or experiences): no rating, rather than "0.0". */}
+        {/* No reviews on this page: no rating, rather than "0.0". */}
         {stats.reviews ? (
           <Stat
             value={
@@ -187,7 +187,7 @@ export function HeroSummary({
                 <StarIcon className="text-[0.55em] text-mandarin" />
               </span>
             }
-            label={`from ${stats.reviews.toLocaleString("en-IN")} ratings`}
+            label={`from ${stats.reviews.toLocaleString("en-IN")} ${stats.reviews === 1 ? "review" : "reviews"}`}
           />
         ) : null}
         <Stat value={days} label={things ? "from a few hours to a few days" : "from a few hours to a full loop"} />

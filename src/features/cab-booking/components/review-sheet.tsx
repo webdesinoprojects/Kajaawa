@@ -18,8 +18,7 @@ import { PayButton } from "@/ui/pay-button";
 import { revealFirstError } from "@/ui/reveal-error";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { forgetCustomer } from "@/features/account/account-client";
-import { BookingEmail, useBookingAccount, VERIFY_FIRST, type BookingAccount } from "@/features/account/components/booking-email";
+import { BookingEmail, bookingEmailProblem, ConfirmationLine, useBookingAccount, type BookingAccount } from "@/features/account/components/booking-email";
 import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
 import { formatInr } from "@/features/experiences/format";
 import { CheckIcon, ClockIcon, CrossIcon } from "@/ui/icons";
@@ -99,7 +98,8 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
     if (f.has("address") && !get("address")) next.address = "Please enter the address.";
     if (!get("name")) next.name = "Please enter your name.";
     if (!/^(\+?91[\s-]?)?[6-9]\d{9}$/.test(get("phone").replace(/[\s-]/g, ""))) next.phone = "Please enter a valid 10-digit mobile number.";
-    if (!account.customer) next.email = VERIFY_FIRST;
+    const emailProblem = bookingEmailProblem(account);
+        if (emailProblem) next.email = emailProblem;
     setErrors(next);
     setFailure(null);
     if (Object.keys(next).length) {
@@ -131,11 +131,10 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
     if (result.kind === "redirecting") return;
     if (result.kind === "paid") return void router.replace(`/booking/${result.ref}/`);
     if (result.newAttempt) submissionId.current = newSubmissionId();
-    if (result.needsLogin) forgetCustomer();
     const mapped: Errors = {};
     for (const [k, v] of Object.entries(result.fields)) if (FIELD_OF[k]) mapped[FIELD_OF[k]] = v;
     setErrors(mapped);
-    const allInline = !result.needsLogin && Object.keys(mapped).length > 0 && Object.keys(mapped).length === Object.keys(result.fields).length;
+    const allInline = Object.keys(mapped).length > 0 && Object.keys(mapped).length === Object.keys(result.fields).length;
     setFailure(allInline ? null : { message: result.message, soldOut: "vehicle" in result.fields });
     setBusy(false);
     if (Object.keys(mapped).length) revealFirstError(form);
@@ -272,6 +271,7 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
                 </p>
               </div>
             ) : null}
+            <ConfirmationLine account={account} />
             <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
               <p className="text-[0.8rem] text-moss md:flex-1">
                 {mode === "part" ? `Pay ${trip.partPercent}% now, ${formatInr(balance)} to the driver.` : "Pay the full fare now, nothing to pay the driver."}
@@ -318,7 +318,7 @@ function TravellerFields({ trip, errors, account }: { trip: ReviewTrip; errors: 
       <Field name="name" label="Full name" autoComplete="name" required error={errors.name} />
       <Field name="phone" label="Mobile number" type="tel" autoComplete="tel" required error={errors.phone} />
       <div className="col-span-2">
-        <BookingEmail account={account} error={errors.email} wide={false} compact />
+        <BookingEmail account={account} error={errors.email} wide={false} />
       </div>
       <Field name="notes" label="Anything we should know?" wide textarea />
     </>

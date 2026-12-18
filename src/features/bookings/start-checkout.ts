@@ -21,8 +21,6 @@ export type CheckoutResult =
       fields: Record<string, string>;
       /** True when nothing was booked, so the next try needs a new submission id. */
       newAttempt: boolean;
-      /** The customer isn't logged in any more (401): the form asks for the email code again. */
-      needsLogin?: boolean;
     };
 
 export const newSubmissionId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}`);
@@ -39,7 +37,8 @@ export async function startCheckout(body: unknown, url = "/api/bookings/"): Prom
     const json = (await res.json().catch(() => null)) as BookingReply | null;
     if (!res.ok || !json?.ok) {
       const error = json && !json.ok ? json.error : null;
-      if (res.status === 401) return { kind: "failed", message: "Please verify your email again: we'll send you a new code.", fields: {}, newAttempt: true, needsLogin: true };
+      // Only "Pay now" in My bookings needs a login (booking itself doesn't since 18 Dec 2026).
+      if (res.status === 401) return failed("You've been logged out. Please log in again to pay.", true);
       return failed(error?.message ?? "Something went wrong. Please try again, or call us.", true, error?.fields ?? {});
     }
     const booking = json.data;

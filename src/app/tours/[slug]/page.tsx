@@ -223,8 +223,8 @@ async function structuredData(tour: UnifiedTour, crumbs: { label: string; href: 
 
 /**
  * The package itself: a TouristTrip, also typed Product so its price can show in
- * search results. The rating is the typed one shown at the top of the page (one rating
- * everywhere, client decision 14 Dec 2026); the reviews listed on the page go with it.
+ * search results. The rating is the one at the top of the page: the average of the reviews
+ * listed on it (client decision, 18 Dec 2026), sent with those reviews.
  */
 function tripLd(tour: UnifiedTour, url: string, reviews: Review[]) {
   const prices = tour.packages.flatMap((p) => p.priceOptions.flatMap((o) => (o.price > 0 ? [o.price] : [])));
@@ -249,12 +249,12 @@ function tripLd(tour: UnifiedTour, url: string, reviews: Review[]) {
         url,
       },
     }),
-    // Same rule as the page: no stars until the tour has a typed rating with a count.
+    // Same rule as the page: no stars until the tour has a shown review.
     ...(rating.count > 0 && {
       aggregateRating: {
         "@type": "AggregateRating",
         ratingValue: rating.average,
-        ratingCount: rating.count,
+        reviewCount: rating.count,
         bestRating: 5,
       },
     }),

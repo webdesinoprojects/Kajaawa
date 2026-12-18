@@ -23,7 +23,7 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { FACT_ICONS, type ItineraryDay } from "@/content/experiences/schema";
 import { lengthGroupOf, unifiedTourSchema, type TourType, type UnifiedTour } from "@/content/tours/unified-schema";
 import { tourPath } from "@/content/tours/slugs";
-import { ContentEditor, EditorSectionCard, EditorSubsection, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
+import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { Choices, getAt, ImageFields, Lines, List, LongText, NumberField, Optional, Row, SearchChoices, Select, SharePhotoField, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass, secondaryButton } from "@/features/admin-shell/components/ui";
@@ -33,8 +33,9 @@ import { ThemePicker } from "@/features/settings/components/theme-picker";
 import { RelatedPicker } from "@/features/experiences/components/editor/related-picker";
 import type { RelatedChoice } from "@/features/experiences/related-choice.types";
 import { newDay, newHotel, newImage, newPackage, newPriceOption, newStop } from "@/features/experiences/components/editor/blanks";
-import { ReviewsNote, type ReviewsNoteInfo } from "@/features/reviews/components/reviews-note";
+import { SubjectReviews, type SubjectReviewsInfo } from "@/features/reviews/components/subject-reviews";
 import { IncludeIconPicker } from "./include-icon-picker";
+import { PackageSwitcher } from "./package-switcher";
 import { blankTour } from "./one-tour-blanks";
 import { issueFields, TOUR_TYPE_LABELS, TOUR_TYPES } from "../../tours-admin.schema";
 import type { AdminTour } from "../../tours-admin.types";
@@ -50,10 +51,14 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "photos", title: "Photos", roots: ["gallery"] },
   { tab: "page", id: "facts", title: "Key facts", roots: ["facts"] },
   { tab: "page", id: "overview", title: "Overview", roots: ["summary", "highlights", "description"] },
-  { tab: "page", id: "packages", title: "Packages, itinerary & stays", roots: ["packages"] },
+  // Three sections since 18 Dec 2026 (client: one stacked card was confusing); the day plan
+  // and stays still live inside each package.
+  { tab: "page", id: "packages", title: "Packages & prices", roots: ["packages"] },
+  { tab: "page", id: "itinerary", title: "Itinerary", roots: ["packages.*.itinerary"] },
+  { tab: "page", id: "stays", title: "Stays", roots: ["packages.*.hotels"] },
   { tab: "page", id: "included", title: "What’s included", roots: ["includes", "excludes"] },
   { tab: "page", id: "know", title: "Good to know", roots: ["meetingPoint", "importantInfo", "notSuitableFor"] },
-  { tab: "page", id: "reviews", title: "Rating & reviews", roots: ["rating"] },
+  { tab: "page", id: "reviews", title: "Reviews", roots: ["rating"] },
   { tab: "page", id: "faqs", title: "FAQs", roots: ["faqs"] },
   { tab: "page", id: "links", title: "Related & links", roots: ["relatedTitle", "related", "tagGroups"] },
   // Settings.
@@ -129,8 +134,8 @@ export function TourEditor({
   destinations: { value: string; label: string }[];
   /** The tour and experience theme lists (Admin → Themes). */
   themes: Pick<ThemeLists, "tours" | "experiences">;
-  /** Its reviews in Admin → Reviews. */
-  reviews: ReviewsNoteInfo;
+  /** Its reviews (the same ones as in Admin → Reviews), added and changed in the Reviews section. */
+  reviews: SubjectReviewsInfo;
   /** Every hotel (Admin → Hotels), for the packages' stays. */
   hotels: HotelChoice[];
   /** Every attraction (Admin → Attractions), for the packages' itinerary days. */
@@ -165,7 +170,7 @@ export function TourEditor({
           <>
             {/* ------------------------------------------------ Page content */}
 
-            <EditorSectionCard id="hero" title="Top of the page" text="The title, tags, place and length shown at the top. Labels (and the ribbon by the title) are in Settings → Where it shows. The star rating comes from Rating & reviews below.">
+            <EditorSectionCard id="hero" title="Top of the page" text="The title, tags, place and length shown at the top. Labels (and the ribbon by the title) are in Settings → Where it shows. The star rating is the average of its reviews (Reviews, below).">
               <Text path={["title"]} label="Title" wide />
               <Select
                 path={["duration", "type"]}
@@ -207,10 +212,22 @@ export function TourEditor({
               <Lines path={["description"]} label="Description" paragraphs rows={8} hint="Longer paragraphs under Highlights (behind “Read more” if long)." />
             </EditorSectionCard>
 
-            <EditorSectionCard id="packages" title="Packages, itinerary & stays" text="What visitors choose from. Each package has its own prices, day plan and stays. Type a day plan once, then copy it into the other packages with “Copy day plan from”.">
+            <EditorSectionCard id="packages" title="Packages & prices" text="What visitors choose from: each package's name, prices and how it's booked. Each package's day plan and hotels are in the next two sections, Itinerary and Stays.">
               <List path={["packages"]} label="Packages" make={newPackage} min={1} addLabel="Add package" title={(k: { name: string }) => k.name || "New package"}>
-                {(p) => <PackageFields path={p} hotels={hotels} attractions={attractions} />}
+                {(p) => <PackageFields path={p} />}
               </List>
+            </EditorSectionCard>
+
+            <EditorSectionCard id="itinerary" title="Itinerary" text="The day plan shown when a visitor picks a package. Each package has its own: pick one below. Type a plan once, then copy it into the other packages with “Copy day plan from”.">
+              <PackageSwitcher what="day plan" count={(p) => plural((p as { itinerary?: unknown[] }).itinerary?.length ?? 0, "day", "days")}>
+                {(path) => <ItineraryFields path={path} attractions={attractions} />}
+              </PackageSwitcher>
+            </EditorSectionCard>
+
+            <EditorSectionCard id="stays" title="Stays" text="The hotels shown when a visitor picks a package. Each package has its own: pick one below. Hotels are picked from Admin → Hotels, which hold their photos and stars.">
+              <PackageSwitcher what="stays" count={(p) => plural((p as { hotels?: unknown[] }).hotels?.length ?? 0, "stay", "stays")}>
+                {(path) => <StaysFields path={path} hotels={hotels} />}
+              </PackageSwitcher>
             </EditorSectionCard>
 
             <EditorSectionCard id="included" title="What’s included" text="The green “Included” and light “Not included” cards.">
@@ -234,20 +251,8 @@ export function TourEditor({
               <Lines path={["notSuitableFor"]} label="Not suitable for" rows={3} hint="Shown as pills inside Good to know." />
             </EditorSectionCard>
 
-            <EditorSectionCard id="reviews" title="Rating & reviews" text="The overall rating, typed by hand (also at the top, on cards and for Google). The reviews under it are written once in Admin → Reviews.">
-              <Row>
-                <NumberField path={["rating", "average"]} label="Average rating" step={0.1} min={0} hint="0 to 5, e.g. 4.8." />
-                <NumberField path={["rating", "count"]} label="Number of ratings" min={0} />
-              </Row>
-              <List path={["rating", "breakdown"]} label="Scores by topic" make={() => ({ label: "", score: 5 })} addLabel="Add score" title={(b: { label: string; score: number }) => `${b.label || "New score"} · ${b.score}`}>
-                {(p) => (
-                  <>
-                    <Text path={[...p, "label"]} label="Topic" />
-                    <NumberField path={[...p, "score"]} label="Score" step={0.1} min={0} hint="0 to 5." />
-                  </>
-                )}
-              </List>
-              <ReviewsNote subject={reviewSubject} slug={initial?.slug ?? ""} info={reviews} />
+            <EditorSectionCard id="reviews" title="Reviews" text="Its reviews: add, change, hide or delete them here (they also appear in Admin → Reviews). The star rating at the top of the page, on its cards and for Google is their average; with no shown reviews, no stars show anywhere.">
+              <SubjectReviews subject={reviewSubject} slug={initial?.slug ?? null} {...reviews} />
             </EditorSectionCard>
 
             <EditorSectionCard id="faqs" title="FAQs">
@@ -385,111 +390,120 @@ function PaymentFields() {
   );
 }
 
-function PackageFields({ path, hotels, attractions }: { path: Path; hotels: readonly HotelChoice[]; attractions: readonly AttractionChoice[] }) {
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** A package in Packages & prices: its name, card text, booking mode and prices. */
+function PackageFields({ path }: { path: Path }) {
   const perPerson = getAt(useEditor().data, [...path, "pricingMode"]) === "per-unit";
   return (
     <>
-      <EditorSubsection title="Package details & pricing" text="Name, ribbon, booking mode, and prices.">
-        <Text path={[...path, "name"]} label="Package name" wide hint="e.g. “Standard”, “Deluxe”, “Private car & 4★ hotels”." />
-        <Text path={[...path, "tag"]} label="Ribbon" optional hint="e.g. “Most popular”, “30% off”." />
-        <Text path={[...path, "summary"]} label="Description" optional hint="Shown on this package's card. Say what it includes." />
-        <Lines path={[...path, "chips"]} label="Facts shown on the package" rows={3} hint="e.g. “Free cancellation (24 hours notice)”." />
-        <Select
-          path={[...path, "pricingMode"]}
-          label="How it's priced"
-          wide
-          options={[
-            { value: "group", label: "One price for the whole group, by group size" },
-            { value: "per-unit", label: "A price per person or seat type, added up" },
-          ]}
-        />
-        <Toggle path={[...path, "askGroupSize"]} label="Ask how many travellers" hint="Off: the cheapest price is used and no number is asked." />
-        <Toggle path={[...path, "onlineBooking"]} label="Book online" hint="On: customers pay online with “Book now”. Off: the button becomes “Send query” and only sends an enquiry (for packages you quote by hand)." />
-        <List
-          path={[...path, "priceOptions"]}
-          label="Prices"
-          hint="Group pricing: the ranges must not overlap. Prices in rupees."
-          make={newPriceOption}
-          min={1}
-          addLabel="Add price"
-          title={(o: { label: string; price: number }) => `₹${Number.isFinite(o.price) ? o.price.toLocaleString("en-IN") : "?"} · ${o.label || "New price"}`}
-        >
-          {(p) => (
-            <>
-              <Text path={[...p, "label"]} label="Label" hint="e.g. “Person”, “2 people”, “Adult”." wide />
-              <NumberField path={[...p, "guests", "min"]} label="Covers at least (people)" min={1} />
-              <NumberField path={[...p, "guests", "max"]} label="Covers at most (people)" min={1} />
-              <NumberField path={[...p, "price"]} label="Price" prefix="₹" min={0} hint="Enter 0 to show “Price on request”." />
-              <NumberField path={[...p, "compareAt"]} label="Was price" prefix="₹" optional min={0} hint="Optional, shown struck through." />
-              {perPerson ? (
-                <Select
-                  path={[...p, "who"]}
-                  label="Price for"
-                  optional
-                  options={[
-                    { value: "adult", label: "Adult" },
-                    { value: "child", label: "Child" },
-                  ]}
-                  hint="What the booking form's Adults and Children boxes charge. None: worked out from the name; no child price = children pay the adult price."
-                />
-              ) : null}
-            </>
-          )}
-        </List>
-      </EditorSubsection>
-
-      <EditorSubsection title="Itinerary" text="Shown in the page's Itinerary section when this package is selected.">
-        <CopyDayPlan path={path} />
-        <List path={[...path, "itinerary"]} label="Day plan" make={newDay} min={1} addLabel="Add day" title={(d: { title: string }, i) => d.title || `Day ${i + 1}`}>
-          {(dp) => (
-            <>
-              <Text path={[...dp, "title"]} label="Day heading" wide />
-              <List path={[...dp, "stops"]} label="Stops" make={newStop} min={1} addLabel="Add stop" title={(s: { title: string; time?: string }) => `${s.time ? `${s.time} · ` : ""}${s.title || "New stop"}`}>
-                {(sp) => (
-                  <>
-                    <Text path={[...sp, "title"]} label="Stop" wide />
-                    <Select
-                      path={[...sp, "kind"]}
-                      label="Kind"
-                      options={[
-                        { value: "start", label: "Start" },
-                        { value: "visit", label: "Visit" },
-                        { value: "transfer", label: "Drive / transfer" },
-                        { value: "meal", label: "Meal" },
-                        { value: "stay", label: "Overnight stay" },
-                        { value: "end", label: "End" },
-                      ]}
-                    />
-                    <Text path={[...sp, "time"]} label="Time" optional hint="e.g. 09:00" />
-                    <Text path={[...sp, "duration"]} label="How long" optional hint="e.g. “1 hour”." />
-                    <Lines path={[...sp, "tags"]} label="Tags" rows={2} hint="e.g. “Guided”, “Photo stop”." />
-                    <LongText path={[...sp, "text"]} label="Details" optional rows={3} />
-                    <Optional path={[...sp, "image"]} label="Has a photo" make={newImage}>
-                      <ImageFields path={[...sp, "image"]} />
-                    </Optional>
-                  </>
-                )}
-              </List>
-              <AttractionPicker path={[...dp, "attractions"]} attractions={attractions} kind="tour" />
-            </>
-          )}
-        </List>
-      </EditorSubsection>
-
-      <EditorSubsection title="Stays" text="Shown in the page's Stays section when this package is selected. Each stay picks its hotels from Admin → Hotels, which hold their photos and stars.">
-        <List
-          path={[...path, "hotels"]}
-          label="Stays"
-          make={newHotel}
-          addLabel="Add stay"
-          title={(h: { name: string; place: string; hotels?: string[]; similar?: boolean; nights?: number }) =>
-            [h.place, stayTitle(h, hotels), h.nights ? `${h.nights} night${h.nights === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") || "New stay"
-          }
-        >
-          {(hp) => <StayFields path={hp} hotels={hotels} />}
-        </List>
-      </EditorSubsection>
+      <Text path={[...path, "name"]} label="Package name" wide hint="e.g. “Standard”, “Deluxe”, “Private car & 4★ hotels”." />
+      <Text path={[...path, "tag"]} label="Ribbon" optional hint="e.g. “Most popular”, “30% off”." />
+      <Text path={[...path, "summary"]} label="Description" optional hint="Shown on this package's card. Say what it includes." />
+      <Lines path={[...path, "chips"]} label="Facts shown on the package" rows={3} hint="e.g. “Free cancellation (24 hours notice)”." />
+      <Select
+        path={[...path, "pricingMode"]}
+        label="How it's priced"
+        wide
+        options={[
+          { value: "group", label: "One price for the whole group, by group size" },
+          { value: "per-unit", label: "A price per person or seat type, added up" },
+        ]}
+      />
+      <Toggle path={[...path, "askGroupSize"]} label="Ask how many travellers" hint="Off: the cheapest price is used and no number is asked." />
+      <Toggle path={[...path, "onlineBooking"]} label="Book online" hint="On: customers pay online with “Book now”. Off: the button becomes “Send query” and only sends an enquiry (for packages you quote by hand)." />
+      <List
+        path={[...path, "priceOptions"]}
+        label="Prices"
+        hint="Group pricing: the ranges must not overlap. Prices in rupees."
+        make={newPriceOption}
+        min={1}
+        addLabel="Add price"
+        title={(o: { label: string; price: number }) => `₹${Number.isFinite(o.price) ? o.price.toLocaleString("en-IN") : "?"} · ${o.label || "New price"}`}
+      >
+        {(p) => (
+          <>
+            <Text path={[...p, "label"]} label="Label" hint="e.g. “Person”, “2 people”, “Adult”." wide />
+            <NumberField path={[...p, "guests", "min"]} label="Covers at least (people)" min={1} />
+            <NumberField path={[...p, "guests", "max"]} label="Covers at most (people)" min={1} />
+            <NumberField path={[...p, "price"]} label="Price" prefix="₹" min={0} hint="Enter 0 to show “Price on request”." />
+            <NumberField path={[...p, "compareAt"]} label="Was price" prefix="₹" optional min={0} hint="Optional, shown struck through." />
+            {perPerson ? (
+              <Select
+                path={[...p, "who"]}
+                label="Price for"
+                optional
+                options={[
+                  { value: "adult", label: "Adult" },
+                  { value: "child", label: "Child" },
+                ]}
+                hint="What the booking form's Adults and Children boxes charge. None: worked out from the name; no child price = children pay the adult price."
+              />
+            ) : null}
+          </>
+        )}
+      </List>
     </>
+  );
+}
+
+/** One package's day plan, in the Itinerary section. */
+function ItineraryFields({ path, attractions }: { path: Path; attractions: readonly AttractionChoice[] }) {
+  return (
+    <>
+      <CopyDayPlan path={path} />
+      <List path={[...path, "itinerary"]} label="Day plan" make={newDay} min={1} addLabel="Add day" title={(d: { title: string }, i) => d.title || `Day ${i + 1}`}>
+        {(dp) => (
+          <>
+            <Text path={[...dp, "title"]} label="Day heading" wide />
+            <List path={[...dp, "stops"]} label="Stops" make={newStop} min={1} addLabel="Add stop" title={(s: { title: string; time?: string }) => `${s.time ? `${s.time} · ` : ""}${s.title || "New stop"}`}>
+              {(sp) => (
+                <>
+                  <Text path={[...sp, "title"]} label="Stop" wide />
+                  <Select
+                    path={[...sp, "kind"]}
+                    label="Kind"
+                    options={[
+                      { value: "start", label: "Start" },
+                      { value: "visit", label: "Visit" },
+                      { value: "transfer", label: "Drive / transfer" },
+                      { value: "meal", label: "Meal" },
+                      { value: "stay", label: "Overnight stay" },
+                      { value: "end", label: "End" },
+                    ]}
+                  />
+                  <Text path={[...sp, "time"]} label="Time" optional hint="e.g. 09:00" />
+                  <Text path={[...sp, "duration"]} label="How long" optional hint="e.g. “1 hour”." />
+                  <Lines path={[...sp, "tags"]} label="Tags" rows={2} hint="e.g. “Guided”, “Photo stop”." />
+                  <LongText path={[...sp, "text"]} label="Details" optional rows={3} />
+                  <Optional path={[...sp, "image"]} label="Has a photo" make={newImage}>
+                    <ImageFields path={[...sp, "image"]} />
+                  </Optional>
+                </>
+              )}
+            </List>
+            <AttractionPicker path={[...dp, "attractions"]} attractions={attractions} kind="tour" />
+          </>
+        )}
+      </List>
+    </>
+  );
+}
+
+/** One package's stays, in the Stays section. */
+function StaysFields({ path, hotels }: { path: Path; hotels: readonly HotelChoice[] }) {
+  return (
+    <List
+      path={[...path, "hotels"]}
+      label="Stays"
+      make={newHotel}
+      addLabel="Add stay"
+      title={(h: { name: string; place: string; hotels?: string[]; similar?: boolean; nights?: number }) =>
+        [h.place, stayTitle(h, hotels), h.nights ? `${h.nights} night${h.nights === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") || "New stay"
+      }
+    >
+      {(hp) => <StayFields path={hp} hotels={hotels} />}
+    </List>
   );
 }
 

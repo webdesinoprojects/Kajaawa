@@ -43,6 +43,7 @@ export function blankDestination(): Destination {
     cabThemes: [],
     interlude: { title: "", text: "", cta: "" },
     toursPage: blankSubPage(),
+    themePages: {},
     thingsPage: blankSubPage(),
     attractionsPage: blankAttractionsPage(),
     cabsPage: blankCabsPage(),

@@ -77,13 +77,13 @@ export function HubReviews({ name, rating, reviewCount, reviews, title }: { name
           <h2 id="reviews-title" className="font-display text-title font-bold tracking-[-0.03em]">
             {title ?? `What travellers say about ${name}`}
           </h2>
-          {/* The overall rating only once some tours or experiences are rated (never "0.0"). */}
+          {/* The average of the reviews listed here (never "0.0"). */}
           {reviewCount ? (
           <div className="flex items-end gap-4">
             <span className="font-display text-[clamp(3.5rem,7vw,5.5rem)] leading-[0.85] font-bold tracking-[-0.04em] tabular-nums">{rating.toFixed(1)}</span>
             <span className="flex flex-col gap-1.5 pb-1">
               <RatingStars value={rating} className="text-[1.1rem] [&>span:first-child]:text-fog/20 [&>span:last-child]:text-jade" />
-              <span className="text-[0.9rem] text-fog/60">{plural(reviewCount, "rating", "ratings")} across our {name} tours and experiences</span>
+              <span className="text-[0.9rem] text-fog/60">{plural(reviewCount, "review", "reviews")} from travellers</span>
             </span>
           </div>
           ) : null}

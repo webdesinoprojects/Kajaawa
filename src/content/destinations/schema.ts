@@ -220,6 +220,31 @@ const subPage = z.object({
   seo: z.object({ title: z.string().trim().max(120).optional(), description: z.string().trim().max(300).optional(), image: image.optional() }).default({}),
 });
 export type DestinationSubPage = z.infer<typeof subPage>;
+
+/**
+ * One theme page's own content (/destinations/<slug>/tours/<theme>/, client request 19 Dec
+ * 2026), kept in its destination under the theme's id. Every part is optional: empty = what
+ * the page showed before (automatic, or the Tours page's). The tour cards, filter, reviews
+ * and numbers stay automatic.
+ */
+const themePage = z.object({
+  /** The background photo at the top; empty = the Tours page's. */
+  photo: image.optional(),
+  /** The big title; empty = "Meghalaya family tour packages". */
+  title: pageHeading,
+  /** The line under the title; empty = the Tours page's. */
+  tagline: z.string().trim().max(300).optional(),
+  /** The paragraphs under the numbers (with "Read more"); empty = the Tours page's. */
+  intro: z.array(z.string().trim().min(1)).default([]),
+  /** The heading above the tour cards; empty = the title. */
+  listTitle: pageHeading,
+  /** Empty = the Tours page's FAQs. */
+  faqs: z.array(faq).default([]),
+  /** Empty = automatic title and description, and the Tours page's share photo. */
+  seo: z.object({ title: z.string().trim().max(120).optional(), description: z.string().trim().max(300).optional(), image: image.optional() }).default({}),
+});
+export type DestinationThemePage = z.infer<typeof themePage>;
+export const blankThemePage = (): DestinationThemePage => ({ intro: [], faqs: [], seo: {} });
 export const blankSubPage = (): DestinationSubPage => ({ intro: [], reviews: [], guides: [], faqs: [], nearby: [], why: [], tagGroups: [], moreLinks: [], headings: {}, seo: {} });
 
 /**
@@ -385,6 +410,8 @@ export const destinationSchema = z.preprocess(
     cabsPage: cabsSubPage.default(blankCabsPage),
     /** The Tours page's own title, intro, reviews, info, FAQs, nearby, reasons, links and SEO. */
     toursPage: subPage.default(blankSubPage),
+    /** Each theme page's own content, by theme id ("family"); none = all automatic (19 Dec 2026). */
+    themePages: z.record(z.string().regex(SLUG), themePage).default({}),
     /**
      * The Things to do page's own versions of the same parts (14 Dec 2026). Its intro, FAQs
      * and callback box moved here from the old `thingsToDo`, whose cover photo was never

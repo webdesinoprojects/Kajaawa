@@ -1,10 +1,12 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import { experiencePath } from "@/content/experiences/slugs";
 import { getExperience, listLiveExperienceSlugs } from "@/features/experiences/server/experiences.service";
+import { getTour, listLiveTourSlugs } from "@/features/tours/server/tours.service";
 
 /**
  * Experiences and tours share one design and one address style (client decision,
- * 10 Dec 2026). The old /experiences/<slug>/ address redirects to /tours/<slug>/.
+ * 10 Dec 2026). The old /experiences/<slug>/ address redirects to /tours/<slug>/: an experience
+ * is a tour since 18 Dec 2026 (one tour list); one not moved yet is still found in its own table.
  */
 
 /**
@@ -14,13 +16,19 @@ import { getExperience, listLiveExperienceSlugs } from "@/features/experiences/s
  */
 export const instant = false;
 
-/** Published experiences' redirects are built ahead; later ones are answered on first visit. */
+/**
+ * Every published tour's redirect is built ahead (experiences are tours since 18 Dec 2026), and
+ * any experience not moved yet; later ones are answered on first visit. Never empty: Next refuses
+ * an empty list with Cache Components, which would stop the build.
+ */
 export async function generateStaticParams() {
-  return (await listLiveExperienceSlugs()).map((slug) => ({ slug }));
+  const [tours, experiences] = await Promise.all([listLiveTourSlugs(), listLiveExperienceSlugs()]);
+  return [...new Set([...tours, ...experiences])].map((slug) => ({ slug }));
 }
 
 export default async function ExperienceRedirect({ params }: PageProps<"/experiences/[slug]">) {
-  const experience = await getExperience((await params).slug);
-  if (!experience) notFound();
-  permanentRedirect(experiencePath(experience.slug));
+  const slug = (await params).slug;
+  const found = (await getTour(slug)) ?? (await getExperience(slug));
+  if (!found) notFound();
+  permanentRedirect(experiencePath(found.slug));
 }

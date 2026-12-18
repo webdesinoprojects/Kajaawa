@@ -1,9 +1,8 @@
 "use client";
 
 /**
- * Reviews: the typed overall score (the one rating shown everywhere), the typed
- * per-aspect bars, and the list, newest first. Nothing here is counted from the list,
- * so the numbers never disagree with the hero and the cards. One tidy stacked list on every screen: the first few, then "Show more"
+ * Reviews: the overall score (since 18 Dec 2026 the average of the shown reviews, the same
+ * number as the hero and the cards; worked out on the server), and the list, newest first. One tidy stacked list on every screen: the first few, then "Show more"
  * adds the next ones right under the last one shown (the page doesn't jump).
  */
 import { glideBackTo } from "@/motion/glide-back";
@@ -22,7 +21,7 @@ function backToTop(list: HTMLElement | null) {
   if (section) glideBackTo(section);
 }
 
-/** `rating` is left out where there is no typed score (cab pages and taxi packages, 17 Dec 2026): then only the list shows. */
+/** `rating` is left out where no score is shown (cab pages and taxi packages, 17 Dec 2026): then only the list shows. */
 export function ExperienceReviews({ rating, reviews }: { rating?: Experience["rating"]; reviews: Experience["reviews"] }) {
   const [shown, setShown] = useState(PAGE);
   // "Show more" must not send the reader back to the first review (client note): the new
@@ -66,7 +65,7 @@ export function ExperienceReviews({ rating, reviews }: { rating?: Experience["ra
             <span className="font-display text-[clamp(3.5rem,7vw,5.5rem)] leading-[0.85] font-bold tracking-[-0.04em] tabular-nums">{rating.average.toFixed(1)}</span>
             <span className="flex flex-col gap-1.5 pb-1">
               <RatingStars value={rating.average} className="text-[1.1rem]" />
-              <span className="text-[0.9rem] text-moss">{plural(rating.count, "rating", "ratings")}</span>
+              <span className="text-[0.9rem] text-moss">{plural(rating.count, "review", "reviews")}</span>
             </span>
           </div>
 

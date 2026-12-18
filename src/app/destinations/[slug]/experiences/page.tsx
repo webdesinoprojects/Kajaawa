@@ -93,8 +93,8 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
   const toursHref = destinationSectionPath(slug, "tours");
   // The reviews band keeps the destination's number (tours and experiences); the numbers
   // under the photos describe this page's things to do (14 Dec 2026).
-  const stats = hubStats(destination);
-  const thingStats = hubStats(destination, "things");
+  const reviews = await destinationReviews(destination, "things");
+  const thingStats = hubStats(destination, reviews, "things");
   // The picked things to do (experiences and short tours), in the admin's order.
   const things = destination.outings;
   // The two rows: the things to do carrying the label chosen for each (Top rated and
@@ -186,7 +186,7 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
         action={seeAll(destinationSectionPath(slug, "attractions"), "See all")}
       />
 
-      <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={await destinationReviews(destination, "things")} title={page.titles.reviews} />
+      <HubReviews name={name} rating={thingStats.rating} reviewCount={thingStats.reviews} reviews={reviews} title={page.titles.reviews} />
 
       {/* Itineraries and travel guides from the blog (16 Dec 2026). */}
       <DestinationPostRows destination={destination} page="experiences" />

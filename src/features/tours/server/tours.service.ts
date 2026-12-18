@@ -28,6 +28,7 @@ import {
 import type { AdminTour, AdminTourRow, TourOption } from "../tours-admin.types";
 import { badgeOf, type Label } from "@/content/labels/schema";
 import { getLabels, LABELS_TAG } from "@/features/settings/server/settings.service";
+import { getPageRatings, REVIEWS_TAG } from "@/features/reviews/server/reviews.service";
 import { keepKnownAttractions } from "@/features/attractions/server/day-attractions";
 import { checkWhereItShows } from "@/features/destinations/server/where-it-shows";
 
@@ -90,10 +91,17 @@ const CARD_PRICE_LABEL = "Starting From:";
 export async function getTour(slug: string): Promise<UnifiedTour | null> {
   "use cache";
   cacheLife("hours");
-  cacheTag(TOURS_TAG);
+  cacheTag(TOURS_TAG, REVIEWS_TAG);
   if (!SLUG.test(slug)) return null;
-  const row = await getDb().tour.findUnique({ where: { slug, status: "published" }, select: { content: true } });
-  return row ? parse(slug, row.content) : null;
+  const [row, ratings] = await Promise.all([getDb().tour.findUnique({ where: { slug, status: "published" }, select: { content: true } }), getPageRatings()]);
+  const tour = row ? parse(slug, row.content) : null;
+  if (!tour) return null;
+  // The star rating is the average of its shown reviews (client decision, 18 Dec 2026), on
+  // its page, its cards and for Google; no reviews = 0, which shows no stars anywhere. The
+  // typed rating and topic scores stay stored, unread. A former experience's reviews are
+  // still filed as an experience's.
+  const rating = ratings[`${tour.type === "experience" ? "experience" : "tour"}:${slug}`] ?? { average: 0, count: 0 };
+  return { ...tour, rating: { ...rating, breakdown: [] } };
 }
 
 /** Every published tour that passes the check, as cards, in /tours/ order. */

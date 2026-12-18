@@ -90,7 +90,7 @@ export function BookingStatusView({ phone }: { phone: string }) {
     case "confirmed":
     case "completed":
       return (
-        <Panel tone="good" title={b.trip.tourTitle ? "Your tour is booked" : b.trip.experienceTitle ? "Your experience is booked" : b.trip.packageTitle ? "Your package is booked" : "Your cab is booked"} text={`Booking ${b.ref} is confirmed. We've emailed you the details.`}>
+        <Panel tone="good" title={b.trip.tourTitle ? "Your tour is booked" : b.trip.experienceTitle ? "Your experience is booked" : b.trip.packageTitle ? "Your package is booked" : "Your cab is booked"} text={`Booking ${b.ref} is confirmed. We've emailed you the details. To see it again anytime, open My bookings and log in with the email you booked with.`}>
           {trip}
         </Panel>
       );

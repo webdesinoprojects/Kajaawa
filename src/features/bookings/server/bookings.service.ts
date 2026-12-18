@@ -44,6 +44,33 @@ const MIN_HOLD_MINUTES = 16;
 /** One phone number may have this many unpaid bookings holding cabs at once. */
 const MAX_UNPAID_PER_PHONE = 2;
 
+/** One email may have this many unpaid bookings holding cabs at once (18 Dec 2026). */
+const MAX_UNPAID_PER_EMAIL = 2;
+
+/** One connection may have this many unpaid bookings holding cabs at once (18 Dec 2026). */
+const MAX_UNPAID_PER_CONNECTION = 3;
+
+/**
+ * Each connection's recent booking references, so its unpaid ones can be counted (bookings
+ * keep no address of their own; a restart only forgets them, which errs towards the
+ * customer). Kept across hot reloads like the rate limits.
+ */
+const connectionStore = globalThis as typeof globalThis & { __kajaawaConnectionBookings?: Map<string, { ref: string; until: number }[]> };
+
+function connectionRefs(clientKey: string, now: number): string[] {
+  const map: Map<string, { ref: string; until: number }[]> = (connectionStore.__kajaawaConnectionBookings ??= new Map());
+  const live = (map.get(clientKey) ?? []).filter((b) => b.until > now);
+  if (live.length) map.set(clientKey, live);
+  else map.delete(clientKey);
+  return live.map((b) => b.ref);
+}
+
+function rememberConnectionBooking(clientKey: string, ref: string, until: number): void {
+  const map: Map<string, { ref: string; until: number }[]> = (connectionStore.__kajaawaConnectionBookings ??= new Map());
+  if (map.size >= 10_000) map.clear();
+  map.set(clientKey, [...(map.get(clientKey) ?? []), { ref, until }]);
+}
+
 export type BookingCreated = {
   ref: string;
   status: "pending_payment" | "confirmed" | "completed" | "expired" | "cancelled";
@@ -63,10 +90,16 @@ const callUs = async () => `Please call us on ${(await getContact()).call.value}
 /** Who is booking: the logged-in customer (CUSTOMER_ACCOUNTS.md, Phase 4). */
 export type BookingCustomer = { id: string; email: string };
 
-export async function createBooking(raw: unknown, clientKey: string, customer: BookingCustomer): Promise<BookingCreated> {
-  // 1. The input. Only what the customer chose; no price. The email is always the login
-  //    email (decided 10 Dec 2026): whatever the browser sent is replaced before the check.
-  if (typeof raw === "object" && raw !== null) {
+/**
+ * `customer` is the logged-in customer, or null: since 18 Dec 2026 anyone can book without an
+ * email code (the code is only for seeing bookings). A guest's booking joins the account of
+ * its email at once if there is one, else when that email first logs in (linkGuestBookings).
+ */
+export async function createBooking(raw: unknown, clientKey: string, customer: BookingCustomer | null): Promise<BookingCreated> {
+  // 1. The input. Only what the customer chose; no price. Logged in, the email is always the
+  //    login email (decided 10 Dec 2026, kept 18 Dec 2026): whatever the browser sent is
+  //    replaced before the check.
+  if (customer && typeof raw === "object" && raw !== null) {
     const body = raw as { customer?: unknown };
     body.customer = { ...(typeof body.customer === "object" && body.customer !== null ? body.customer : {}), email: customer.email };
   }
@@ -79,7 +112,7 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
 
   // 2. Already saved (double click, or a retry after a lost reply): the same answer again.
   const existing = await db.booking.findUnique({ where: { submissionId: input.submissionId } });
-  if (existing) return startPayment(ownBooking(existing, customer), true);
+  if (existing) return startPayment(ownBooking(existing, customer, input.customer.email), true);
 
   // Without Cashfree a hold could never be paid: don't take one.
   if (!getCashfreeEnv()) throw ApiError.serviceUnavailable(`Online payment isn't available right now. ${await callUs()}`);
@@ -103,6 +136,12 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
   const holdMinutes = Math.max(sale.settings.holdMinutes, MIN_HOLD_MINUTES);
   const holdUntil = new Date(now + holdMinutes * 60_000);
 
+  // The account it goes into: the logged-in one, else the one its email already has (if any).
+  const accountId = customer?.id ?? (await db.customer.findUnique({ where: { email: input.customer.email }, select: { id: true } }))?.id ?? null;
+  // Without a known address (no proxy header, e.g. on a laptop) every visitor would share
+  // one key, so the per-connection limit is skipped then.
+  const connection = clientKey && clientKey !== "unknown" ? clientKey : null;
+
   // 4. Mark holds that ran out (they already count as free; this keeps the statuses honest).
   await db.booking.updateMany({ where: { status: "pending_payment", holdUntil: { lte: new Date(now) } }, data: { status: "expired" } });
 
@@ -115,13 +154,30 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
         // Locks held until the transaction ends: two requests for the same cab type,
         // area and day (or the same phone) wait for each other, so the last cab can't be
         // sold twice. Taken in a fixed order, so two requests can't wait on each other forever.
-        const locks = [...sale.days.map((d) => `cab-hold:${sale.areaId}:${sale.vehicleId}:${d}`), `booking-phone:${input.customer.phone}`].sort();
+        const locks = [
+          ...sale.days.map((d) => `cab-hold:${sale.areaId}:${sale.vehicleId}:${d}`),
+          `booking-phone:${input.customer.phone}`,
+          `booking-email:${input.customer.email}`,
+          ...(connection ? [`booking-connection:${connection}`] : []),
+        ].sort();
         for (const key of locks) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
 
         const holding = holdingAt(new Date(now));
         const unpaid = await tx.booking.count({ where: { phone: input.customer.phone, status: "pending_payment", holdUntil: { gt: new Date(now) } } });
         if (unpaid >= MAX_UNPAID_PER_PHONE) {
           throw ApiError.conflict(`This number already has ${unpaid} bookings waiting for payment. Finish paying for one, or wait for it to expire (${holdMinutes} minutes). ${await callUs()}`);
+        }
+        // Booking needs no email code since 18 Dec 2026, so the email and the connection are
+        // limited too: real customers book once and pay, so they never meet these.
+        const waiting = { status: "pending_payment" as const, holdUntil: { gt: new Date(now) } };
+        const unpaidByEmail = await tx.booking.count({ where: { email: input.customer.email, ...waiting } });
+        if (unpaidByEmail >= MAX_UNPAID_PER_EMAIL) {
+          throw ApiError.conflict(`This email already has ${unpaidByEmail} bookings waiting for payment. Finish paying for one, or wait for it to expire (${holdMinutes} minutes). ${await callUs()}`);
+        }
+        const recent = connection ? connectionRefs(connection, now) : [];
+        const unpaidHere = recent.length ? await tx.booking.count({ where: { ref: { in: recent }, ...waiting } }) : 0;
+        if (unpaidHere >= MAX_UNPAID_PER_CONNECTION) {
+          throw ApiError.conflict(`You already have ${unpaidHere} bookings waiting for payment. Finish paying for one, or wait for it to expire (${holdMinutes} minutes). ${await callUs()}`);
         }
         for (const day of sale.days) {
           const taken = await tx.cabHold.count({ where: { vehicleId: sale.vehicleId, areaId: sale.areaId, date: day, booking: holding } });
@@ -135,7 +191,7 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
           data: {
             ref,
             submissionId: input.submissionId,
-            customerId: customer.id,
+            customerId: accountId,
             kind: "kind" in input ? input.kind : "cab",
             details: sale.details,
             pickupDate: sale.details.pickup.date,
@@ -158,6 +214,7 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
           },
         });
       });
+      if (connection) rememberConnectionBooking(connection, booking.ref, booking.holdUntil.getTime());
       // Marks it expired on time if unpaid. Never throws; without Redis the sweep does it.
       await scheduleHoldExpiry(booking.ref, booking.holdUntil);
       return startPayment(booking, false);
@@ -166,7 +223,7 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
       if (isPrismaError(error, PRISMA_ERRORS.uniqueViolation)) {
         // The same submission saved by a parallel request: answer as a repeat.
         const same = await db.booking.findUnique({ where: { submissionId: input.submissionId } });
-        if (same) return startPayment(ownBooking(same, customer), true);
+        if (same) return startPayment(ownBooking(same, customer, input.customer.email), true);
         continue; // the reference was taken: try another
       }
       if (isDatabaseDown(error)) throw ApiError.serviceUnavailable(`We couldn't save your booking just now. ${await callUs()}`);
@@ -188,8 +245,13 @@ export async function resumeBookingPayment(ref: string, customerId: string): Pro
 }
 
 /** A repeated submission only ever answers the customer who made it (never another's payment page). */
-function ownBooking<T extends { customerId: string | null }>(booking: T, customer: BookingCustomer): T {
-  if (booking.customerId !== customer.id) throw ApiError.conflict("This booking was started by someone else. Reload the page and try again.");
+/**
+ * A repeat of this submission must come from the same person: the same account when logged
+ * in, else the same email (a guest's submission id is random and known only to its form).
+ */
+function ownBooking<T extends { customerId: string | null; email: string }>(booking: T, customer: BookingCustomer | null, email: string): T {
+  const same = customer ? booking.customerId === customer.id : booking.email === email;
+  if (!same) throw ApiError.conflict("This booking was started by someone else. Reload the page and try again.");
   return booking;
 }
 

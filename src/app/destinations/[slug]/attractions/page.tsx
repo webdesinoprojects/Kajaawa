@@ -94,7 +94,8 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
   const toursHref = destinationSectionPath(slug, "tours");
   const experiencesHref = destinationSectionPath(slug, "experiences");
   const placesHref = destinationSectionPath(slug, "attractions");
-  const stats = hubStats(destination);
+  const reviews = await destinationReviews(destination, "all");
+  const stats = hubStats(destination, reviews);
   // The first number under the photos counts the places; the rating, days and price are
   // the destination's tours, as on its other pages (15 Dec 2026).
   // Each row takes only the tours and experiences that tick this page ("Show on"), and the
@@ -191,7 +192,7 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
       <DestinationPostRows destination={destination} page="attractions" />
 
       <div className="pt-12 md:pt-16">
-        <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={await destinationReviews(destination, "all")} title={page.titles.reviews} />
+        <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={reviews} title={page.titles.reviews} />
       </div>
 
       {/* The page's own HTML design, else the travel information tabs (16 Dec 2026). */}

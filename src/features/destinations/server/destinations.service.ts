@@ -18,6 +18,7 @@ import { CAB_PAGES_TAG, getCabPage, listLiveCabSlugs } from "@/features/cabs/ser
 import { BLOG_TAG, listLiveBlogSlugs } from "@/features/blog/server/blog.service";
 import { EXPERIENCES_TAG, getExperience } from "@/features/experiences/server/experiences.service";
 import { fromPrice } from "@/features/experiences/pricing";
+import { REVIEWS_TAG } from "@/features/reviews/server/reviews.service";
 import { getTour, TOURS_TAG } from "@/features/tours/server/tours.service";
 import { daysFromDuration, placesFromRoute } from "../destination-picks";
 import { badgeOf, knownLabels, sectionLabel, type Label } from "@/content/labels/schema";
@@ -82,7 +83,7 @@ export type LiveDestination = { slug: string; name: string; attractions: string[
 export async function getDestination(slug: string): Promise<Destination | null> {
   "use cache";
   cacheLife("hours");
-  cacheTag(DESTINATIONS_TAG, TOURS_TAG, EXPERIENCES_TAG, CAB_PAGES_TAG, CAB_FARES_TAG, LABELS_TAG, THEMES_TAG, BLOG_TAG, ATTRACTIONS_TAG);
+  cacheTag(DESTINATIONS_TAG, TOURS_TAG, EXPERIENCES_TAG, CAB_PAGES_TAG, CAB_FARES_TAG, LABELS_TAG, THEMES_TAG, BLOG_TAG, ATTRACTIONS_TAG, REVIEWS_TAG);
   if (!SLUG.test(slug)) return null;
   const row = await getDb().destination.findUnique({ where: { slug, status: "published" }, select: { content: true } });
   if (!row) return null;
@@ -243,7 +244,7 @@ async function tickedListings(destination: DestinationData, labels: Label[], top
 export async function visitingListings(attractionSlug: string, order: readonly string[]): Promise<DestinationListing[]> {
   "use cache";
   cacheLife("hours");
-  cacheTag(TOURS_TAG, EXPERIENCES_TAG, LABELS_TAG, ATTRACTIONS_TAG);
+  cacheTag(TOURS_TAG, EXPERIENCES_TAG, LABELS_TAG, ATTRACTIONS_TAG, REVIEWS_TAG);
   const db = getDb();
   // Each one's list of every picked attraction (`attractions`, rebuilt from its days on every save).
   const where = { status: "published" as const, content: { path: ["attractions"], array_contains: [attractionSlug] } };
@@ -437,7 +438,7 @@ export async function listTourDestinationCards(order: readonly string[]): Promis
   "use cache";
   cacheLife("hours");
   // The same tags as getDestination: saving a destination, tour or experience refreshes the cards.
-  cacheTag(DESTINATIONS_TAG, TOURS_TAG, EXPERIENCES_TAG, CAB_PAGES_TAG, CAB_FARES_TAG, LABELS_TAG, THEMES_TAG, BLOG_TAG, ATTRACTIONS_TAG);
+  cacheTag(DESTINATIONS_TAG, TOURS_TAG, EXPERIENCES_TAG, CAB_PAGES_TAG, CAB_FARES_TAG, LABELS_TAG, THEMES_TAG, BLOG_TAG, ATTRACTIONS_TAG, REVIEWS_TAG);
   const rows = await getDb().destination.findMany({ where: { status: "published" }, select: { slug: true, createdAt: true } });
   const cards = await Promise.all(
     rows.map(async (r): Promise<TourDestinationCard | null> => {
