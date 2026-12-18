@@ -12,7 +12,7 @@ import type { AttractionChoice } from "../components/attraction-picker";
 /**
  * Every attraction (drafts too, marked) with its destination's name, A–Z, for the itinerary
  * days' search box: any destination's attraction can be picked. No permission check: the
- * editor's page has already checked tours:view or experiences:view.
+ * editor's page has already checked tours:view.
  */
 export async function attractionChoices(): Promise<AttractionChoice[]> {
   const db = getDb();
@@ -44,12 +44,16 @@ export async function attractionVisitors(slug: string): Promise<ArrangeItem[]> {
   const db = getDb();
   const where = { content: { path: ["attractions"], array_contains: [slug] } };
   const [tours, experiences] = await Promise.all([
-    db.tour.findMany({ where, select: { id: true, slug: true, title: true, status: true, createdAt: true } }),
+    db.tour.findMany({ where, select: { id: true, slug: true, title: true, status: true, createdAt: true, content: true } }),
     db.experience.findMany({ where, select: { id: true, slug: true, title: true, status: true, createdAt: true } }),
   ]);
   const note = (kind: string, status: string) => (status === "published" ? kind : `${kind}, draft, not shown`);
+  // One tour list since 18 Dec 2026: a tour's type keeps a former experience's "experience:<slug>"
+  // key (arranged orders stay), and an experience already moved isn't listed twice.
+  const moved = new Set(tours.map((t) => t.slug));
+  const typeOf = (t: { content: unknown }) => ((t.content as { type?: unknown } | null)?.type === "experience" ? "experience" : "tour");
   return [
-    ...tours.map((t) => ({ key: `tour:${t.slug}`, title: t.title || t.slug, note: note("tour", t.status), href: `${ADMIN_PATHS.tours}${t.id}/`, createdAt: t.createdAt.toISOString() })),
-    ...experiences.map((e) => ({ key: `experience:${e.slug}`, title: e.title || e.slug, note: note("experience", e.status), href: `${ADMIN_PATHS.experiences}${e.id}/`, createdAt: e.createdAt.toISOString() })),
+    ...tours.map((t) => ({ key: `${typeOf(t)}:${t.slug}`, title: t.title || t.slug, note: note(typeOf(t), t.status), href: `${ADMIN_PATHS.tours}${t.id}/`, createdAt: t.createdAt.toISOString() })),
+    ...experiences.filter((e) => !moved.has(e.slug)).map((e) => ({ key: `experience:${e.slug}`, title: e.title || e.slug, note: note("experience", e.status), href: `${ADMIN_PATHS.experiences}${e.id}/`, createdAt: e.createdAt.toISOString() })),
   ];
 }

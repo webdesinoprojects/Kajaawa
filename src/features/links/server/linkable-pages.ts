@@ -47,13 +47,13 @@ export async function linkablePages(): Promise<LinkablePage[]> {
     for (const live of await listLiveDestinations()) {
       const d = await getDestination(live.slug);
       if (!d) continue;
-      const own = (title: string, href: string, words: string): LinkablePage => ({ title: `${d.name} → ${title}`, href, type: "List", words: `${d.name} ${words}` });
+      const own = (title: string, text: string, href: string, words: string): LinkablePage => ({ title: `${d.name} → ${title}`, text, href, type: "List", words: `${d.name} ${words}` });
       lists.push(
-        own("Tours", destinationSectionPath(d.slug, "tours"), "tour packages"),
-        own("Things to do", destinationSectionPath(d.slug, "experiences"), "experiences things to do"),
-        own("Places to visit", destinationSectionPath(d.slug, "attractions"), "attractions places to visit"),
-        own("Cabs", destinationSectionPath(d.slug, "cabs"), "cabs taxi"),
-        ...d.categories.map((c) => own(`Tours → ${c.label}`, destinationThemePath(d.slug, c.id), `tour packages ${c.label}`)),
+        own("Tours", `${d.name} tours`, destinationSectionPath(d.slug, "tours"), "tour packages"),
+        own("Things to do", `Things to do in ${d.name}`, destinationSectionPath(d.slug, "experiences"), "experiences things to do"),
+        own("Places to visit", `Places to visit in ${d.name}`, destinationSectionPath(d.slug, "attractions"), "attractions places to visit"),
+        own("Cabs", `${d.name} cabs`, destinationSectionPath(d.slug, "cabs"), "cabs taxi"),
+        ...d.categories.map((c) => own(`Tours → ${c.label}`, `${c.label} tours in ${d.name}`, destinationThemePath(d.slug, c.id), `tour packages ${c.label}`)),
       );
     }
   } catch (error) {
@@ -73,5 +73,13 @@ export async function linkablePages(): Promise<LinkablePage[]> {
 
 /** The addresses of every live page (see `linkablePages`): for hiding links that lead nowhere. */
 export async function liveAddresses(): Promise<Set<string>> {
-  return new Set((await linkablePages()).map((p) => p.href));
+  return new Set((await liveTitles()).keys());
+}
+
+/**
+ * Every live page's address with the words a link to it shows on the website: the page's
+ * current title (client decision, 18 Dec 2026), so a renamed page renames its links too.
+ */
+export async function liveTitles(): Promise<Map<string, string>> {
+  return new Map((await linkablePages()).map((p) => [p.href, p.text ?? p.title]));
 }

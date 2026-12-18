@@ -1,373 +1,561 @@
 "use client";
 
 /**
- * The tour edit form, in two tabs like the experience form:
- * - "Page content": the sections in the top-to-bottom order of the live page
- *   (/tours/<slug>/, drawn with the experience page design since 10 Dec 2026, see
- *   tour-as-experience.ts);
- * - "Settings": the address, what search engines show, and the card's own photo and route.
+ * The tour edit form: one editor for tours and experiences (client decisions, 18 Dec 2026).
+ * Two tabs: "Page content" in the exact top-to-bottom order of the live /tours/<slug>/ page, and
+ * "Settings" (type, payment, address, where it shows, search engines, card, enquiry form).
  *
- * Client decisions of 12 Dec 2026: each package carries its own hotels (the day plan is
- * one shared itinerary); the card's icons also show in the icon row at the top of the
- * page; one typed star rating shows on the cards and the page; the boxes the page
- * ignored (note under the prices, button text, section headings) are gone.
+ * Every tour has experience-style packages: each with its own prices, day plan and stays, and a
+ * "Copy day plan from" control so a plan is typed once. The type (Tour / Experience) only names
+ * it in the admin; payment is in full or an advance of a percentage, per tour.
  *
- * The shared frame (action bar, save / publish, tabs, section menu, error list, leave
- * warning) is ContentEditor; this file only lays out the fields.
+ * The shared frame (action bar, save / publish, tabs, section menu, error list, leave warning)
+ * is ContentEditor. People with view access only see it read-only.
  */
+import { useState } from "react";
 import { HotelPicker, type HotelChoice } from "@/features/hotels/components/hotel-picker";
 import { AttractionPicker, type AttractionChoice } from "@/features/attractions/components/attraction-picker";
+import { LinkPagesProvider, PageLinkPicker } from "@/features/links/components/page-link-picker";
+import type { LinkablePage } from "@/features/links/link-page.types";
 import { LISTING_PAGE_LABELS, LISTING_PAGES } from "@/content/destinations/listing-pages";
 import { MainDestinationSelect } from "@/features/destinations/components/editor/main-destination-select";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
-import { formatAmount, tourSchema, type Tour } from "@/content/tours/schema";
+import { FACT_ICONS, type ItineraryDay } from "@/content/experiences/schema";
+import { lengthGroupOf, unifiedTourSchema, type TourType, type UnifiedTour } from "@/content/tours/unified-schema";
 import { tourPath } from "@/content/tours/slugs";
-import { InlineText } from "@/features/admin-shell/components/block-editor";
 import { ContentEditor, EditorSectionCard, EditorSubsection, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
-import { Choices, getAt, ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Row, SearchChoices, Select, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
+import { Choices, getAt, ImageFields, Lines, List, LongText, NumberField, Optional, Row, SearchChoices, Select, SharePhotoField, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { inputClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import type { Label } from "@/content/labels/schema";
 import type { ThemeLists } from "@/content/themes/schema";
 import { ThemePicker } from "@/features/settings/components/theme-picker";
-import { IncludeIconPicker } from "./include-icon-picker";
-import { issueFields } from "../../tours-admin.schema";
-import type { AdminTour, TourOption } from "../../tours-admin.types";
-import { blankTour, newDay, newFaq, newGoodToKnow, newImage, newPriceTier, newStay } from "./blanks";
+import { RelatedPicker } from "@/features/experiences/components/editor/related-picker";
+import type { RelatedChoice } from "@/features/experiences/related-choice.types";
+import { newDay, newHotel, newImage, newPackage, newPriceOption, newStop } from "@/features/experiences/components/editor/blanks";
 import { ReviewsNote, type ReviewsNoteInfo } from "@/features/reviews/components/reviews-note";
-import { TourBlocks } from "./tour-blocks";
+import { IncludeIconPicker } from "./include-icon-picker";
+import { blankTour } from "./one-tour-blanks";
+import { issueFields, TOUR_TYPE_LABELS, TOUR_TYPES } from "../../tours-admin.schema";
+import type { AdminTour } from "../../tours-admin.types";
 
 const TABS: readonly EditorTab[] = [
-  { id: "page", label: "Page content", text: "Sections in the top-to-bottom order of the live page.", href: tourPath },
-  { id: "settings", label: "Settings", text: "The page address, what search engines show, and the card's own photo and route." },
+  { id: "page", label: "Page content", text: "Sections in the exact top-to-bottom order of the live page.", href: tourPath },
+  { id: "settings", label: "Settings", text: "Type, payment, the page address, where it shows, search engines, its card and the enquiry form." },
 ];
 
 const SECTIONS: readonly EditorSection[] = [
   // Page content, top to bottom.
-  { tab: "page", id: "top", title: "Top of the page", roots: ["title", "duration", "card.rating"] },
+  { tab: "page", id: "hero", title: "Top of the page", roots: ["title", "categories", "location", "duration"] },
   { tab: "page", id: "photos", title: "Photos", roots: ["gallery"] },
-  { tab: "page", id: "icons", title: "Icon row", roots: ["card.includes"] },
-  { tab: "page", id: "overview", title: "Overview", roots: ["card.summary", "highlights", "overview"] },
-  { tab: "page", id: "packages", title: "Packages, prices & hotels", roots: ["price"] },
-  { tab: "page", id: "itinerary", title: "Itinerary", roots: ["itinerary"] },
-  { tab: "page", id: "included", title: "Included / Not included", roots: ["inclusions"] },
-  { tab: "page", id: "know", title: "Good to know", roots: ["goodToKnow"] },
-  { tab: "page", id: "reviews", title: "Reviews", roots: ["reviews"] },
-  { tab: "page", id: "faq", title: "FAQs", roots: ["faq"] },
-  { tab: "page", id: "related", title: "Suggested tours", roots: ["related"] },
-  { tab: "page", id: "enquiry", title: "Enquiry form", roots: ["enquiry"] },
+  { tab: "page", id: "facts", title: "Key facts", roots: ["facts"] },
+  { tab: "page", id: "overview", title: "Overview", roots: ["summary", "highlights", "description"] },
+  { tab: "page", id: "packages", title: "Packages, itinerary & stays", roots: ["packages"] },
+  { tab: "page", id: "included", title: "What’s included", roots: ["includes", "excludes"] },
+  { tab: "page", id: "know", title: "Good to know", roots: ["meetingPoint", "importantInfo", "notSuitableFor"] },
+  { tab: "page", id: "reviews", title: "Rating & reviews", roots: ["rating"] },
+  { tab: "page", id: "faqs", title: "FAQs", roots: ["faqs"] },
+  { tab: "page", id: "links", title: "Related & links", roots: ["relatedTitle", "related", "tagGroups"] },
   // Settings.
+  { tab: "settings", id: "type", title: "Type & payment", roots: ["type", "payment"] },
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
-  { tab: "settings", id: "where", title: "Where this tour shows", roots: ["destinations", "mainDestination", "pages", "showOn", "themes", "thingsThemes", "labels"] },
+  { tab: "settings", id: "where", title: "Where it shows", roots: ["destinations", "mainDestination", "pages", "showOn", "themes", "thingsThemes", "labels"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
   { tab: "settings", id: "card", title: "Card", roots: ["card"] },
+  { tab: "settings", id: "enquiry", title: "Enquiry form", roots: ["enquiry"] },
 ];
 
-const NAMES: Record<string, string> = {
-  duration: "Duration", value: "Value", rating: "Star rating", average: "Stars", count: "Number of ratings", ogImage: "Share photo", description: "Description", gallery: "Photo", card: "Card",
-  includes: "Icons", summary: "Intro summary", route: "Route", price: "Packages", tiers: "Package", amount: "Price", unit: "Per", stays: "Hotel", place: "Place", names: "Hotels",
-  highlights: "Highlight", overview: "Overview", itinerary: "Day", items: "Item", days: "Day", notes: "Note", attractions: "Attractions on this day",
-  blocks: "Block", content: "Text", head: "Header", rows: "Row", caption: "Caption", inclusions: "Included / Not included", included: "Included", excluded: "Not included",
-  goodToKnow: "Good to know", faq: "FAQs", reviews: "Reviews", related: "Suggested tours", slugs: "Tour", enquiry: "Enquiry form",
-  formTitle: "Form title", adultsMax: "Most adults", childrenMax: "Most children",
-  destinations: "Destination", mainDestination: "Main destination", pages: "Show on", showOn: "Show on", themes: "Themes", thingsThemes: "Themes on the Things to do page", labels: "Labels",
+const FACT_ICON_LABELS: Record<(typeof FACT_ICONS)[number], string> = {
+  cancel: "Free cancellation",
+  "pay-later": "Pay later",
+  duration: "Duration",
+  guide: "Guide",
+  pickup: "Pickup",
+  confirm: "Confirmation",
+  group: "Group",
+  hotel: "Hotel",
+  breakfast: "Breakfast",
+  camping: "Camping",
+  sightseeing: "Sightseeing",
+  activities: "Activities",
+  included: "Tick (anything included)",
 };
 
-const check = (data: Tour) => {
-  const parsed = tourSchema.safeParse(data);
+const NAMES: Record<string, string> = {
+  title: "Title", slug: "Address", seo: "Search engines", location: "Place", name: "Name", region: "Region", href: "Link",
+  duration: "Duration", type: "Type", label: "Label", summary: "Summary", labels: "Labels", categories: "Categories", pages: "Show on", showOn: "Show on",
+  destinations: "Destination", mainDestination: "Main destination", themes: "Themes on the Tours page", thingsThemes: "Themes on the Things to do page",
+  gallery: "Photo", src: "Photo address", alt: "Description", facts: "Key fact", icon: "Icon", text: "Text",
+  highlights: "Highlights", description: "Description", includes: "Included", excludes: "Not included", heading: "Subheading", notSuitableFor: "Not suitable for",
+  importantInfo: "Good-to-know group", items: "Notes", meetingPoint: "Meeting point",
+  packages: "Package", chips: "Facts", pricingMode: "Pricing", askGroupSize: "Ask group size", onlineBooking: "Book online",
+  priceOptions: "Price", guests: "People", min: "at least", max: "at most",
+  price: "Price", compareAt: "Was price", who: "Price for", itinerary: "Day", attractions: "Attractions on this day", stops: "Stop", time: "Time", kind: "Kind", tags: "Tags",
+  hotels: "Stay", place: "Town", stars: "Stars", nights: "Nights", image: "Photo", images: "Photo",
+  rating: "Rating", average: "Average", count: "Number of ratings", breakdown: "Score", score: "Score",
+  faqs: "FAQ", question: "Question", answer: "Answer", related: "You might also like", relatedTitle: "Heading of the row", tagGroups: "Link block", links: "Link",
+  payment: "Payment", mode: "How customers pay", percent: "Advance",
+  enquiry: "Enquiry form", formTitle: "Form title", adultsMax: "Most adults", childrenMax: "Most children", card: "Card", route: "Route",
+};
+
+const check = (data: UnifiedTour) => {
+  const parsed = unifiedTourSchema.safeParse(data);
   return parsed.success ? null : issueFields(parsed.error);
 };
 
 export function TourEditor({
   initial,
+  newType = "tour",
   canEdit,
-  tours,
+  relatedChoices,
   labels,
   destinations,
   themes,
   reviews,
   hotels,
   attractions,
+  linkPages,
 }: {
   /** null = adding a new tour. */
   initial: AdminTour | null;
+  /** A new one's type: it sets where it starts showing and its length. */
+  newType?: TourType;
   canEdit: boolean;
-  /** Every tour (drafts too) that can be suggested. */
-  tours: TourOption[];
+  /** Every other tour (any type, drafts too, marked), for "You might also like". */
+  relatedChoices: RelatedChoice[];
   /** Every label (Admin → Labels). */
   labels: Label[];
-  /** Every destination (drafts too, marked), to tick where the tour shows. */
+  /** Every destination (drafts too, marked). */
   destinations: { value: string; label: string }[];
-  /** Every theme (Admin → Themes). */
   /** The tour and experience theme lists (Admin → Themes). */
   themes: Pick<ThemeLists, "tours" | "experiences">;
-  /** Its reviews in Admin → Reviews, for the note where they used to be typed. */
+  /** Its reviews in Admin → Reviews. */
   reviews: ReviewsNoteInfo;
-  /** Every hotel (Admin → Hotels), for the packages' stops. */
+  /** Every hotel (Admin → Hotels), for the packages' stays. */
   hotels: HotelChoice[];
-  /** Every attraction (Admin → Attractions), for the itinerary days. */
+  /** Every attraction (Admin → Attractions), for the packages' itinerary days. */
   attractions: AttractionChoice[];
+  /** Every page a link can open (the link blocks at the bottom). */
+  linkPages: LinkablePage[];
 }) {
+  const linkTitle = (l: { href: string }) => linkPages.find((pg) => pg.href === l.href)?.title ?? (l.href || "New link");
+  const themeOptions = [
+    ...themes.tours.map((t) => ({ value: t.id, label: `${t.name} (tours)` })),
+    ...themes.experiences.filter((t) => !themes.tours.some((o) => o.id === t.id)).map((t) => ({ value: t.id, label: `${t.name} (things to do)` })),
+  ];
+  // The review subject until reviews move to the one tour list (step 4).
+  const reviewSubject = initial?.tour.type === "experience" ? "experience" : "tour";
+
   return (
-    <ContentEditor<Tour>
-      bodyKey="tour"
-      api={`${ADMIN_API}/tours/`}
-      adminPath={ADMIN_PATHS.tours}
-      publicPath={tourPath}
-      initial={initial && { id: initial.id, slug: initial.slug, status: initial.status, version: initial.version, data: initial.tour }}
-      blank={blankTour}
-      check={check}
-      canEdit={canEdit}
-      tabs={TABS}
-      sections={SECTIONS}
-      names={NAMES}
-    >
-      {({ data, isNew }) => {
-        const pickable = tours.filter((t) => t.value !== data.slug);
-        return (
+    <LinkPagesProvider pages={linkPages}>
+      <ContentEditor<UnifiedTour>
+        bodyKey="tour"
+        api={`${ADMIN_API}/tours/`}
+        adminPath={ADMIN_PATHS.tours}
+        publicPath={tourPath}
+        initial={initial && { id: initial.id, slug: initial.slug, status: initial.status, version: initial.version, data: initial.tour }}
+        blank={() => blankTour(newType)}
+        check={check}
+        canEdit={canEdit}
+        tabs={TABS}
+        sections={SECTIONS}
+        names={NAMES}
+      >
+        {({ data, isNew }) => (
           <>
             {/* ------------------------------------------------ Page content */}
 
-            <EditorSectionCard id="top" title="Top of the page" text="The title, the duration and the star rating.">
-              <Text path={["title"]} label="Title" wide hint="The big heading on the page and the title on its cards." />
-              <Optional path={["duration"]} label="Show a duration" make={() => ({ label: "Duration", value: "" })} nullable>
-                <Text path={["duration", "value"]} label="Duration" placeholder="5 Days / 4 Nights" hint="Shown at the top, first in the icon row, and on the cards (shortened to “5D/4N” on the home and cab pages)." />
-              </Optional>
-              <Optional path={["card", "rating"]} label="Show a star rating" make={() => ({ average: 5, count: 0 })}>
-                <Row>
-                  <NumberField path={["card", "rating", "average"]} label="Stars" step={0.1} hint="From 0 to 5, e.g. 4.8. Shown here and on the tour's cards." />
-                  <NumberField path={["card", "rating", "count"]} label="Number of ratings" hint="Shown in brackets, e.g. (126)." />
-                </Row>
-              </Optional>
+            <EditorSectionCard id="hero" title="Top of the page" text="The title, tags, place and length shown at the top. Labels (and the ribbon by the title) are in Settings → Where it shows. The star rating comes from Rating & reviews below.">
+              <Text path={["title"]} label="Title" wide />
+              <Select
+                path={["duration", "type"]}
+                label="Length"
+                options={[
+                  { value: "hourly", label: "A few hours" },
+                  { value: "day", label: "One day" },
+                  { value: "multi", label: "Several days" },
+                ]}
+                hint="Also its group in the length filters (a day or less, 2–3 days, 4 days or more)."
+              />
+              <Text path={["duration", "label"]} label="Duration text" hint="Shown with the clock icon, e.g. “5 Days / 4 Nights” or “3 hours”. For several days, the number of days here sets its length group." />
+              <Text path={["location", "name"]} label="Place" optional hint="Shown under the title, e.g. “Dawki”. Empty leaves it out." />
+              <Text path={["location", "region"]} label="Region" optional hint="e.g. “Meghalaya”." />
+              <Text path={["location", "href"]} label="Place link" optional wide hint="Optional destination or place page path, e.g. /destinations/meghalaya/." />
+              <Lines path={["categories"]} label="Category tags" rows={3} hint="Shown as outlined pills above the title, e.g. “Day trips”, “Boat rides”." />
             </EditorSectionCard>
 
-            <EditorSectionCard id="photos" title="Photos" text="The photos under the title, in order. The tour's cards show the same photos: photo 1 is the card's first photo (/tours/, the home page, destinations, suggestions), and also the share photo when none is set in Settings.">
-              <List path={["gallery"]} label="Photos" make={newImage} addLabel="Add photo" title={(im: { alt: string; src: string }) => im.alt || im.src || "New photo"}>
+            <EditorSectionCard id="photos" title="Photos" text="The photo gallery under the title. Photo 1 is also the cover and the first photo of its cards.">
+              <List path={["gallery"]} label="Photos" make={newImage} min={1} addLabel="Add photo" title={(p: { alt: string; src: string }) => p.alt || p.src || "New photo"}>
                 {(p) => <ImageFields path={p} />}
               </List>
             </EditorSectionCard>
 
-            <EditorSectionCard
-              id="icons"
-              title="Icon row"
-              text="The row of icons under the photos: the duration, then the icons chosen here, then “Book with a 30% advance” when the tour can be booked online. The same icons show on the tour's cards."
-            >
-              <IncludeIconPicker path={["card", "includes"]} label="Icons" hint="Click an icon to show it; click again to remove it." />
-            </EditorSectionCard>
-
-            <EditorSectionCard id="overview" title="Overview" text="The “About this tour” section.">
-              <LongText
-                path={["card", "summary"]}
-                label="Intro summary"
-                optional
-                rows={4}
-                maxLength={1500}
-                hint="Shown bold at the top of the Overview, and on the big cards of the package list pages. Empty uses the first line of the text below."
-              />
-              <Lines path={["highlights"]} label="Highlights" rows={6} hint="One per line: the numbered list under the intro summary." />
-              <EditorSubsection title="Text" text="The paragraphs under the highlights (behind “Read more” when long). Bold, links and tables show as plain text.">
-                <TourBlocks path={["overview"]} />
-              </EditorSubsection>
-            </EditorSectionCard>
-
-            <EditorSectionCard
-              id="packages"
-              title="Packages, prices & hotels"
-              text="What visitors choose from (e.g. Standard, Deluxe, Premium). Each package has its price and its own hotels; every package shows the same day plan (Itinerary below). The cheapest price is the “Starting from” price on the cards."
-            >
-              <List
-                path={["price", "tiers"]}
-                label="Packages"
-                make={newPriceTier}
-                addLabel="Add package"
-                title={(t: { name?: string; amount: number | null; unit: string }) => `${t.name || "Package"}: ${t.amount ? `₹${formatAmount(t.amount)} ${t.unit}` : "price on request"}`}
-              >
+            <EditorSectionCard id="facts" title="Key facts" text="The row of icon pills right under the photos. The payment line (“Pay in full”, “Book with a 30% advance”) is added by itself from Settings → Type & payment.">
+              <List path={["facts"]} label="Facts" make={() => ({ icon: "duration" as const, title: "", text: "" })} addLabel="Add fact" title={(f: { title: string }) => f.title || "New fact"}>
                 {(p) => (
                   <>
-                    <Text path={[...p, "name"]} label="Package name" optional placeholder="Standard" />
-                    <NumberField path={[...p, "amount"]} label="Price" prefix="₹" nullable hint="Whole rupees, e.g. 12500. Empty: “price on request” (the visitor sends a query)." />
-                    <Text path={[...p, "unit"]} label="Per" placeholder="per person" />
-                    <LongText path={[...p, "description"]} label="Description" optional rows={2} maxLength={300} hint="On this package's card. Say what it includes." />
-                    <List
-                      path={[...p, "stays"]}
-                      label="Hotels"
-                      make={newStay}
-                      addLabel="Add stop"
-                      title={(s: { place: string; names: string; hotels?: string[]; similar?: boolean }) => [s.place, stopTitle(s, hotels)].filter(Boolean).join(": ") || "New stop"}
-                    >
-                      {(sp) => <StopFields path={sp} hotels={hotels} />}
+                    <Select path={[...p, "icon"]} label="Icon" options={FACT_ICONS.map((i) => ({ value: i, label: FACT_ICON_LABELS[i] }))} />
+                    <Text path={[...p, "title"]} label="Label" hint="Short pill text, e.g. “Free cancellation”." />
+                  </>
+                )}
+              </List>
+            </EditorSectionCard>
+
+            <EditorSectionCard id="overview" title="Overview" text="The “About this tour” section. Plain text.">
+              <LongText path={["summary"]} label="Intro summary" rows={3} hint="Shown bold at the top of Overview, and on cards." />
+              <Lines path={["highlights"]} label="Highlights" rows={5} hint="Numbered list under the intro summary." />
+              <Lines path={["description"]} label="Description" paragraphs rows={8} hint="Longer paragraphs under Highlights (behind “Read more” if long)." />
+            </EditorSectionCard>
+
+            <EditorSectionCard id="packages" title="Packages, itinerary & stays" text="What visitors choose from. Each package has its own prices, day plan and stays. Type a day plan once, then copy it into the other packages with “Copy day plan from”.">
+              <List path={["packages"]} label="Packages" make={newPackage} min={1} addLabel="Add package" title={(k: { name: string }) => k.name || "New package"}>
+                {(p) => <PackageFields path={p} hotels={hotels} attractions={attractions} />}
+              </List>
+            </EditorSectionCard>
+
+            <EditorSectionCard id="included" title="What’s included" text="The green “Included” and light “Not included” cards.">
+              <Lines path={["includes"]} label="Included" rows={5} />
+              <Lines path={["excludes"]} label="Not included" rows={4} />
+            </EditorSectionCard>
+
+            <EditorSectionCard id="know" title="Good to know" text="Meeting point, important notes, and who it is not suitable for. Plain text.">
+              <Optional path={["meetingPoint"]} label="Has a meeting point" make={() => ({ title: "", text: "" })}>
+                <Text path={["meetingPoint", "title"]} label="Heading" wide />
+                <LongText path={["meetingPoint", "text"]} label="Where to meet" rows={3} />
+              </Optional>
+              <List path={["importantInfo"]} label="Important notes" make={() => ({ title: "", items: [] as string[] })} addLabel="Add group" title={(g: { title: string }) => g.title || "New group"}>
+                {(p) => (
+                  <>
+                    <Text path={[...p, "title"]} label="Heading" wide />
+                    <Lines path={[...p, "items"]} label="Notes" />
+                  </>
+                )}
+              </List>
+              <Lines path={["notSuitableFor"]} label="Not suitable for" rows={3} hint="Shown as pills inside Good to know." />
+            </EditorSectionCard>
+
+            <EditorSectionCard id="reviews" title="Rating & reviews" text="The overall rating, typed by hand (also at the top, on cards and for Google). The reviews under it are written once in Admin → Reviews.">
+              <Row>
+                <NumberField path={["rating", "average"]} label="Average rating" step={0.1} min={0} hint="0 to 5, e.g. 4.8." />
+                <NumberField path={["rating", "count"]} label="Number of ratings" min={0} />
+              </Row>
+              <List path={["rating", "breakdown"]} label="Scores by topic" make={() => ({ label: "", score: 5 })} addLabel="Add score" title={(b: { label: string; score: number }) => `${b.label || "New score"} · ${b.score}`}>
+                {(p) => (
+                  <>
+                    <Text path={[...p, "label"]} label="Topic" />
+                    <NumberField path={[...p, "score"]} label="Score" step={0.1} min={0} hint="0 to 5." />
+                  </>
+                )}
+              </List>
+              <ReviewsNote subject={reviewSubject} slug={initial?.slug ?? ""} info={reviews} />
+            </EditorSectionCard>
+
+            <EditorSectionCard id="faqs" title="FAQs">
+              <List path={["faqs"]} label="Questions" make={() => ({ question: "", answer: "" })} addLabel="Add question" title={(q: { question: string }) => q.question || "New question"}>
+                {(p) => (
+                  <>
+                    <Text path={[...p, "question"]} label="Question" wide />
+                    <LongText path={[...p, "answer"]} label="Answer" rows={3} />
+                  </>
+                )}
+              </List>
+            </EditorSectionCard>
+
+            <EditorSectionCard id="links" title="Related & links" text="The “You might also like” row and the link blocks at the bottom of the page.">
+              <Text path={["relatedTitle"]} label="Heading of the row" optional placeholder="You might also like" maxLength={120} hint="Left empty, the website shows “You might also like”." wide />
+              <RelatedPicker
+                path={["related"]}
+                label="Tours in the row"
+                choices={relatedChoices}
+                destinations={destinations}
+                themes={themeOptions}
+                ownLength={lengthGroupOf(data.duration)}
+                hint="Exactly these, in this order: nothing is added by itself. Filter the search by type, length, destination and theme. Drafts are skipped on the website."
+              />
+              <List path={["tagGroups"]} label="Link blocks at the bottom" make={() => ({ title: "", links: [{ label: "", href: "" }] })} addLabel="Add link block" title={(g: { title: string }) => g.title || "New link block"}>
+                {(p) => (
+                  <>
+                    <Text path={[...p, "title"]} label="Heading" wide />
+                    <List path={[...p, "links"]} label="Links" make={() => ({ label: "", href: "" })} min={1} addLabel="Add link" title={linkTitle}>
+                      {(lp) => <PageLinkPicker path={[...lp, "href"]} label="Opens (the link shows this page's title)" />}
                     </List>
                   </>
                 )}
               </List>
-              <Toggle path={["price", "onlineBooking"]} label="Book online" hint="On: customers can pay a 30% advance online with “Book now”. Off: the page only takes enquiries (for custom tours you quote by hand)." />
-            </EditorSectionCard>
-
-            <EditorSectionCard id="itinerary" title="Itinerary" text="The day plan, shown inside every package.">
-              <List path={["itinerary"]} label="Days" make={newDay} addLabel="Add day" title={(d: { title?: string }, i) => d.title || `Day ${i + 1}`}>
-                {(dp) => (
-                  <>
-                    <Text path={[...dp, "title"]} label="Day title" optional wide placeholder="Day 1: Guwahati to Shillong" />
-                    <Lines path={[...dp, "items"]} label="What happens" rows={5} hint="One stop per line." />
-                    <Lines path={[...dp, "notes"]} label="Notes" rows={2} hint="Added under the last stop, e.g. “Overnight stay in Shillong”." />
-                    <AttractionPicker path={[...dp, "attractions"]} attractions={attractions} kind="tour" />
-                  </>
-                )}
-              </List>
-            </EditorSectionCard>
-
-            <EditorSectionCard id="included" title="Included / Not included" text="The green “Included” and light “Not included” cards.">
-              <Optional path={["inclusions"]} label="Show included / not included" nullable make={() => ({ included: [], excluded: [] })}>
-                <Lines path={["inclusions", "included"]} label="Included" rows={6} />
-                <Lines path={["inclusions", "excluded"]} label="Not included" rows={6} />
-              </Optional>
-            </EditorSectionCard>
-
-            <EditorSectionCard id="know" title="Good to know" text="Headed notes, in order: getting there, confirmation, cancellation, payment, refunds… Bold, links and tables show as plain text.">
-              <List path={["goodToKnow"]} label="Notes" make={newGoodToKnow} addLabel="Add note" title={(s: { title: string }) => s.title || "New note"}>
-                {(p) => (
-                  <>
-                    <Text path={[...p, "title"]} label="Heading" wide placeholder="Cancellation Policy" />
-                    <TourBlocks path={[...p, "blocks"]} />
-                  </>
-                )}
-              </List>
-            </EditorSectionCard>
-
-            <EditorSectionCard id="reviews" title="Reviews" text="Customer reviews, under the star rating. Each is written once in Admin → Reviews and shows here and on the destinations this tour ticks. They don't change the rating at the top (typed in Top of the page; also the rating Google gets).">
-              <ReviewsNote subject="tour" slug={initial?.slug ?? ""} info={reviews} />
-            </EditorSectionCard>
-
-            <EditorSectionCard id="faq" title="FAQs">
-              <Optional path={["faq"]} label="Show FAQs" nullable make={() => ({ items: [newFaq()] })}>
-                <List path={["faq", "items"]} label="Questions" make={newFaq} addLabel="Add question" title={(q: { question: string }) => q.question || "New question"}>
-                  {(p) => (
-                    <>
-                      <Text path={[...p, "question"]} label="Question" wide />
-                      <InlineText path={[...p, "answer"]} label="Answer" />
-                    </>
-                  )}
-                </List>
-              </Optional>
-            </EditorSectionCard>
-
-            <EditorSectionCard id="related" title="Suggested tours" text="Cards at the bottom of the page. Drafts can be picked; they show once published.">
-              <Optional path={["related"]} label="Show suggested tours" nullable make={() => ({ title: "Suggested Tour Packages", slugs: [] as string[] })}>
-                <Text path={["related", "title"]} label="Heading" wide />
-                <List
-                  path={["related", "slugs"]}
-                  label="Tours"
-                  make={() => ""}
-                  addLabel="Add tour"
-                  openNew
-                  title={(slug: string) => tours.find((t) => t.value === slug)?.label ?? (slug || "Choose a tour")}
-                >
-                  {(p) => <Select path={p} label="Tour" wide options={pickable} />}
-                </List>
-              </Optional>
-            </EditorSectionCard>
-
-            <EditorSectionCard id="enquiry" title="Enquiry form" text="The form that opens from “Send query” and the enquiry buttons.">
-              <Text path={["enquiry", "formTitle"]} label="Form title" wide />
-              <Row>
-                <NumberField path={["enquiry", "adultsMax"]} label="Most adults" nullable hint="Empty uses the site's limit." />
-                <NumberField path={["enquiry", "childrenMax"]} label="Most children" nullable hint="Empty uses the site's limit." />
-              </Row>
             </EditorSectionCard>
 
             {/* ------------------------------------------------ Settings */}
 
-            <EditorSectionCard id="address" title="Page address" text="Tours and experiences share these addresses.">
+            <EditorSectionCard id="type" title="Type & payment" text="What it's called in the admin, and how customers pay when they book online.">
+              <Select
+                path={["type"]}
+                label="Type"
+                options={TOUR_TYPES.map((t) => ({ value: t, label: TOUR_TYPE_LABELS[t] }))}
+                hint="Only for the admin: the Tours list's filter (All · Tours · Experiences). Where it shows on the website is Where it shows below."
+              />
+              <PaymentFields />
+            </EditorSectionCard>
+
+            <EditorSectionCard id="address" title="Page address" text="Every tour lives at /tours/<address>/.">
               {isNew ? (
                 <Text path={["slug"]} label="Address" wide hint="The end of the page address: /tours/<this>/. Small letters, numbers and dashes. Can't be changed after adding." />
               ) : (
                 <p className="text-[0.9rem] text-moss sm:col-span-2">
-                  Address: <span className="font-mono text-ink">/tours/{data.slug}/</span> (fixed)
+                  Address: <span className="font-mono text-ink">{tourPath(data.slug)}</span> (fixed)
                 </p>
               )}
             </EditorSectionCard>
 
             <EditorSectionCard
               id="where"
-              title="Where this tour shows"
+              title="Where it shows"
               text={
                 <p>
-                  Tick the destinations this tour belongs to, choose which of their pages list it, what it&apos;s about (themes), and its labels. Each ticked destination lists the
-                  tour by itself, with these themes as its filter chips; the destination only arranges the order.
+                  Tick the destinations it belongs to, which of their pages list it, its themes and its labels. Each ticked destination lists it by itself, with these themes as its
+                  filter chips; the destination only arranges the order.
                 </p>
               }
             >
-              <SearchChoices path={["destinations"]} label="Destinations" options={destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="The destinations whose pages list this tour. Type the first letters to find one; draft destinations are marked." />
+              <SearchChoices path={["destinations"]} label="Destinations" options={destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="The destinations whose pages list it. Type the first letters to find one; draft destinations are marked." />
               <MainDestinationSelect destinations={destinations} ticked={data.destinations} current={data.mainDestination} />
               <Choices
                 path={["pages"]}
                 label="Show on the destination's"
                 options={LISTING_PAGES.map((p) => ({ value: p, label: LISTING_PAGE_LABELS[p] }))}
-                hint="Which pages of each ticked destination list this tour: any mix, at least one. On the Attractions page its labels decide the rows (Top experiences, Popular tours, More tours). A tour labelled for “Top tours” (Popular) is in that row on the main page either way."
+                hint="Which pages of each ticked destination list it: any mix, at least one. On the Attractions page its labels decide the rows. One labelled for “Top tours” (Popular) is in that row on the main page either way."
               />
-              <ThemePicker
-                path={["themes"]}
-                kind="tours"
-                themes={themes.tours}
-                hint="The filter chips this tour shows under on the Tours page, and its theme pages (such as …/tours/family/). From the tour themes on Admin → Themes."
-              />
+              {data.pages?.includes("tours") ? (
+                <ThemePicker path={["themes"]} kind="tours" label="Themes on the Tours page" themes={themes.tours} hint="The filter chips it shows under on the Tours page and its theme pages (such as …/tours/family/). From the tour themes on Admin → Themes." />
+              ) : null}
               {data.pages?.includes("things") ? (
-                <ThemePicker
-                  path={["thingsThemes"]}
-                  kind="experiences"
-                  label="Themes on the Things to do page"
-                  themes={themes.experiences}
-                  hint="The filter chips this tour shows under on the Things to do page. From the experience themes on Admin → Themes (Trekking, Camping…)."
-                />
+                <ThemePicker path={["thingsThemes"]} kind="experiences" label="Themes on the Things to do page" themes={themes.experiences} hint="The filter chips it shows under on the Things to do page. From the experience themes on Admin → Themes." />
               ) : null}
               <Choices
                 path={["labels"]}
                 label="Labels"
                 options={labels.map((l) => ({ value: l.id, label: l.badge ? `${l.name} (badge)` : l.name }))}
-                hint="Popular, Recommended, New… A destination's “Top tours” (and “Top things to do”, for short tours) shows the tours with the label it chose. A label with its badge on shows on this tour's cards. Labels are made on Admin → Labels."
+                hint="A destination's “Top tours” and “Top things to do” show the ones with the label they chose. The first label with its badge on is the ribbon by the title and on the cards. Labels are made on Admin → Labels."
               />
             </EditorSectionCard>
 
-            <EditorSectionCard id="seo" title="Search engines" text="What Google and link previews show.">
+            <EditorSectionCard id="seo" title="Search engines" text="What Google and link previews show for this page.">
               <Text path={["seo", "title"]} label="Page title" wide maxLength={70} hint="About 60 characters show in Google." />
               <LongText path={["seo", "description"]} label="Description" rows={3} maxLength={160} hint="About 160 characters at most." />
-              <PhotoField path={["seo", "ogImage"]} label="Share photo" nullable hint="Shown when the link is shared (WhatsApp, Facebook…). Empty uses the first photo, or the site's photo if there are none." />
+              <SharePhotoField path={["seo", "image"]} fallback="it uses the first gallery photo" />
             </EditorSectionCard>
 
-            <EditorSectionCard
-              id="card"
-              title="Card"
-              text="The tour's card on /tours/, the home page, destinations and in suggestions. Its photos, title, duration, price, icons, rating and summary come from the Page content tab; only the route is the card's own."
-            >
-              <Text path={["card", "route"]} label="Route" optional wide maxLength={200} placeholder="Shillong (1N) Cherrapunji (1N)" hint="On the big cards of the package list pages (/meghalaya-tour-packages/ …), and how destinations find the tours that visit an attraction." />
+            <EditorSectionCard id="card" title="Card" text="Its card on /tours/, the home page, destinations and in suggestions. Photos, title, length, price, rating and summary come from the Page content tab; these are the card's own.">
+              <IncludeIconPicker path={["card", "includes"]} label="Icons on the card" hint="Short words with icons under the card's title (Hotel, Breakfast…). Click an icon to show it; click again to remove it." />
+              <Text path={["card", "route"]} label="Route" optional wide maxLength={200} placeholder="Shillong (1N) Cherrapunji (1N)" hint="On the big cards of the package list pages (/meghalaya-tour-packages/ …)." />
+            </EditorSectionCard>
+
+            <EditorSectionCard id="enquiry" title="Enquiry form" text="The form that opens from “Send query” and the enquiry buttons.">
+              <Text path={["enquiry", "formTitle"]} label="Form title" wide optional placeholder="Send Enquiry" />
+              <Row>
+                <NumberField path={["enquiry", "adultsMax"]} label="Most adults" nullable hint="Empty uses the site's limit." />
+                <NumberField path={["enquiry", "childrenMax"]} label="Most children" nullable hint="Empty uses the site's limit." />
+              </Row>
             </EditorSectionCard>
           </>
-        );
-      }}
-    </ContentEditor>
+        )}
+      </ContentEditor>
+    </LinkPagesProvider>
   );
 }
 
-/** A stop's hotels in its list row: the picked ones' names, else the older typed line. */
-function stopTitle(s: { names: string; hotels?: string[]; similar?: boolean }, hotels: readonly HotelChoice[]): string {
-  if (!s.hotels?.length) return s.names;
-  const names = s.hotels.map((slug) => hotels.find((h) => h.slug === slug)?.name ?? slug);
-  return `${names.join(", ")}${s.similar ? " or similar" : ""}`;
+/** How customers pay online (client decisions, 18 Dec 2026): in full, or an advance of a percentage set here. */
+function PaymentFields() {
+  const { data } = useEditor();
+  const mode = getAt(data, ["payment", "mode"]);
+  return (
+    <>
+      <Select
+        path={["payment", "mode"]}
+        label="How customers pay"
+        options={[
+          { value: "full", label: "Pay in full online" },
+          { value: "advance", label: "Pay an advance online, the rest before the trip" },
+        ]}
+        wide
+      />
+      {mode === "advance" ? (
+        <NumberField path={["payment", "percent"]} label="Advance" min={1} hint="Percent of the total paid online, from 1 to 99, e.g. 30." />
+      ) : null}
+    </>
+  );
+}
+
+function PackageFields({ path, hotels, attractions }: { path: Path; hotels: readonly HotelChoice[]; attractions: readonly AttractionChoice[] }) {
+  const perPerson = getAt(useEditor().data, [...path, "pricingMode"]) === "per-unit";
+  return (
+    <>
+      <EditorSubsection title="Package details & pricing" text="Name, ribbon, booking mode, and prices.">
+        <Text path={[...path, "name"]} label="Package name" wide hint="e.g. “Standard”, “Deluxe”, “Private car & 4★ hotels”." />
+        <Text path={[...path, "tag"]} label="Ribbon" optional hint="e.g. “Most popular”, “30% off”." />
+        <Text path={[...path, "summary"]} label="Description" optional hint="Shown on this package's card. Say what it includes." />
+        <Lines path={[...path, "chips"]} label="Facts shown on the package" rows={3} hint="e.g. “Free cancellation (24 hours notice)”." />
+        <Select
+          path={[...path, "pricingMode"]}
+          label="How it's priced"
+          wide
+          options={[
+            { value: "group", label: "One price for the whole group, by group size" },
+            { value: "per-unit", label: "A price per person or seat type, added up" },
+          ]}
+        />
+        <Toggle path={[...path, "askGroupSize"]} label="Ask how many travellers" hint="Off: the cheapest price is used and no number is asked." />
+        <Toggle path={[...path, "onlineBooking"]} label="Book online" hint="On: customers pay online with “Book now”. Off: the button becomes “Send query” and only sends an enquiry (for packages you quote by hand)." />
+        <List
+          path={[...path, "priceOptions"]}
+          label="Prices"
+          hint="Group pricing: the ranges must not overlap. Prices in rupees."
+          make={newPriceOption}
+          min={1}
+          addLabel="Add price"
+          title={(o: { label: string; price: number }) => `₹${Number.isFinite(o.price) ? o.price.toLocaleString("en-IN") : "?"} · ${o.label || "New price"}`}
+        >
+          {(p) => (
+            <>
+              <Text path={[...p, "label"]} label="Label" hint="e.g. “Person”, “2 people”, “Adult”." wide />
+              <NumberField path={[...p, "guests", "min"]} label="Covers at least (people)" min={1} />
+              <NumberField path={[...p, "guests", "max"]} label="Covers at most (people)" min={1} />
+              <NumberField path={[...p, "price"]} label="Price" prefix="₹" min={0} hint="Enter 0 to show “Price on request”." />
+              <NumberField path={[...p, "compareAt"]} label="Was price" prefix="₹" optional min={0} hint="Optional, shown struck through." />
+              {perPerson ? (
+                <Select
+                  path={[...p, "who"]}
+                  label="Price for"
+                  optional
+                  options={[
+                    { value: "adult", label: "Adult" },
+                    { value: "child", label: "Child" },
+                  ]}
+                  hint="What the booking form's Adults and Children boxes charge. None: worked out from the name; no child price = children pay the adult price."
+                />
+              ) : null}
+            </>
+          )}
+        </List>
+      </EditorSubsection>
+
+      <EditorSubsection title="Itinerary" text="Shown in the page's Itinerary section when this package is selected.">
+        <CopyDayPlan path={path} />
+        <List path={[...path, "itinerary"]} label="Day plan" make={newDay} min={1} addLabel="Add day" title={(d: { title: string }, i) => d.title || `Day ${i + 1}`}>
+          {(dp) => (
+            <>
+              <Text path={[...dp, "title"]} label="Day heading" wide />
+              <List path={[...dp, "stops"]} label="Stops" make={newStop} min={1} addLabel="Add stop" title={(s: { title: string; time?: string }) => `${s.time ? `${s.time} · ` : ""}${s.title || "New stop"}`}>
+                {(sp) => (
+                  <>
+                    <Text path={[...sp, "title"]} label="Stop" wide />
+                    <Select
+                      path={[...sp, "kind"]}
+                      label="Kind"
+                      options={[
+                        { value: "start", label: "Start" },
+                        { value: "visit", label: "Visit" },
+                        { value: "transfer", label: "Drive / transfer" },
+                        { value: "meal", label: "Meal" },
+                        { value: "stay", label: "Overnight stay" },
+                        { value: "end", label: "End" },
+                      ]}
+                    />
+                    <Text path={[...sp, "time"]} label="Time" optional hint="e.g. 09:00" />
+                    <Text path={[...sp, "duration"]} label="How long" optional hint="e.g. “1 hour”." />
+                    <Lines path={[...sp, "tags"]} label="Tags" rows={2} hint="e.g. “Guided”, “Photo stop”." />
+                    <LongText path={[...sp, "text"]} label="Details" optional rows={3} />
+                    <Optional path={[...sp, "image"]} label="Has a photo" make={newImage}>
+                      <ImageFields path={[...sp, "image"]} />
+                    </Optional>
+                  </>
+                )}
+              </List>
+              <AttractionPicker path={[...dp, "attractions"]} attractions={attractions} kind="tour" />
+            </>
+          )}
+        </List>
+      </EditorSubsection>
+
+      <EditorSubsection title="Stays" text="Shown in the page's Stays section when this package is selected. Each stay picks its hotels from Admin → Hotels, which hold their photos and stars.">
+        <List
+          path={[...path, "hotels"]}
+          label="Stays"
+          make={newHotel}
+          addLabel="Add stay"
+          title={(h: { name: string; place: string; hotels?: string[]; similar?: boolean; nights?: number }) =>
+            [h.place, stayTitle(h, hotels), h.nights ? `${h.nights} night${h.nights === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") || "New stay"
+          }
+        >
+          {(hp) => <StayFields path={hp} hotels={hotels} />}
+        </List>
+      </EditorSubsection>
+    </>
+  );
 }
 
 /**
- * One stop of a package (16 Dec 2026): its place, the hotels picked from Admin → Hotels and
- * "or similar". A stop saved before then shows its typed line until hotels are picked.
+ * "Copy day plan from" (client decision, 18 Dec 2026): replaces this package's days with a copy
+ * of another package's, so a plan shared by Standard, Deluxe and Premium is typed once. Asks first
+ * when this package already has a plan.
  */
-function StopFields({ path, hotels }: { path: Path; hotels: readonly HotelChoice[] }) {
+function CopyDayPlan({ path }: { path: Path }) {
+  const { data, set, disabled } = useEditor();
+  const confirm = useConfirm();
+  const [from, setFrom] = useState("");
+  const index = Number(path[path.length - 1]);
+  const packages = (getAt(data, ["packages"]) as { id: string; name: string; itinerary: ItineraryDay[] }[] | undefined) ?? [];
+  const others = packages.map((p, i) => ({ p, i })).filter(({ i, p }) => i !== index && p.itinerary.some((d) => d.title.trim() || d.stops.some((s) => s.title.trim())));
+  if (!others.length || disabled) return null;
+  const current = (getAt(data, [...path, "itinerary"]) as ItineraryDay[] | undefined) ?? [];
+  const hasPlan = current.some((d) => d.title.trim() || d.stops.some((s) => s.title.trim()));
+
+  const copy = async () => {
+    const source = others.find(({ i }) => String(i) === from);
+    if (!source) return;
+    if (hasPlan && !(await confirm({ title: "Replace this package's day plan?", text: `${current.length === 1 ? "Its 1 day is" : `Its ${current.length} days are`} replaced by a copy of “${source.p.name || `Package ${source.i + 1}`}”.`, confirmLabel: "Replace" }))) return;
+    set([...path, "itinerary"], structuredClone(source.p.itinerary));
+    setFrom("");
+  };
+
+  return (
+    <div className="flex flex-wrap items-end gap-2 sm:col-span-2">
+      <label className="flex flex-col gap-1.5 text-[0.9rem] font-medium">
+        Copy day plan from
+        <select value={from} onChange={(e) => setFrom(e.target.value)} className={`${inputClass(false)} h-10 min-w-56 px-3 font-normal`}>
+          <option value="">Choose a package…</option>
+          {others.map(({ p, i }) => (
+            <option key={p.id} value={String(i)}>
+              {p.name || `Package ${i + 1}`} ({p.itinerary.length} day{p.itinerary.length === 1 ? "" : "s"})
+            </option>
+          ))}
+        </select>
+      </label>
+      <button type="button" disabled={!from} onClick={copy} className={`${secondaryButton} h-10 px-4 text-[0.9rem] disabled:opacity-50`}>
+        Copy
+      </button>
+    </div>
+  );
+}
+
+/** A stay's hotels in its list row: the picked ones' names, else the older typed name. */
+function stayTitle(h: { name: string; hotels?: string[]; similar?: boolean }, hotels: readonly HotelChoice[]): string {
+  if (!h.hotels?.length) return h.name;
+  return `${h.hotels.map((slug) => hotels.find((o) => o.slug === slug)?.name ?? slug).join(", ")}${h.similar ? " or similar" : ""}`;
+}
+
+/** One stay of a package: its town, the hotels picked from Admin → Hotels, "or similar" and the nights. */
+function StayFields({ path, hotels }: { path: Path; hotels: readonly HotelChoice[] }) {
   const { data } = useEditor();
-  const stop = (getAt(data, path) ?? {}) as { place?: string; names?: string; hotels?: string[] };
-  const typed = !stop.hotels?.length && stop.names?.trim() ? stop.names.trim() : "";
+  const stay = (getAt(data, path) ?? {}) as { place?: string; name?: string; hotels?: string[] };
+  const typed = !stay.hotels?.length && stay.name?.trim() ? stay.name.trim() : "";
   return (
     <>
-      <Text path={[...path, "place"]} label="Place" placeholder="Shillong" />
-      <HotelPicker path={[...path, "hotels"]} place={stop.place ?? ""} hotels={hotels} />
+      <Text path={[...path, "place"]} label="Town" placeholder="Shillong" />
+      <NumberField path={[...path, "nights"]} label="Nights" optional min={1} />
+      <HotelPicker path={[...path, "hotels"]} place={stay.place ?? ""} hotels={hotels} />
       {typed ? (
         <p className="rounded-lg bg-fog/70 px-3 py-2 text-[0.85rem] text-moss sm:col-span-2">
-          Typed before the hotel list: <span className="text-ink">{typed}</span>. The page shows this line until hotels are picked above.
+          Typed before the hotel list: <span className="text-ink">{typed}</span>. The page shows this until hotels are picked above.
         </p>
       ) : null}
       <Toggle path={[...path, "similar"]} label="“or similar”" hint="On: the page adds “or similar” after the hotels." />

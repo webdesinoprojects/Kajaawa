@@ -11,7 +11,7 @@
  */
 import { LISTING_PAGE_LABELS, LISTING_PAGES } from "@/content/destinations/listing-pages";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
-import { attractionSchema, attractionSeoDescription, attractionSeoTitle, type Attraction } from "@/content/attractions/schema";
+import { attractionSchema, attractionSeoDescription, attractionSeoTitle, attractionVisitTitle, type Attraction } from "@/content/attractions/schema";
 import { attractionPath } from "@/content/destinations/slugs";
 import type { Label } from "@/content/labels/schema";
 import type { Theme } from "@/content/themes/schema";
@@ -31,7 +31,7 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "top", title: "Name & card", roots: ["name", "place", "text"] },
   { tab: "page", id: "photos", title: "Photos", roots: ["image", "images"] },
   { tab: "page", id: "details", title: "About & visiting details", roots: ["details"] },
-  { tab: "page", id: "visits", title: "Tours that visit it", roots: ["visitOrder"] },
+  { tab: "page", id: "visits", title: "Tours that visit it", roots: ["visitTitle", "visitOrder"] },
   { tab: "settings", id: "address", title: "Address & destination", roots: ["slug", "destination"] },
   { tab: "settings", id: "where", title: "Where it shows", roots: ["pages", "themes", "labels"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
@@ -40,7 +40,7 @@ const SECTIONS: readonly EditorSection[] = [
 const NAMES: Record<string, string> = {
   name: "Name", place: "Place", text: "Short text", image: "Cover photo", images: "Photo", src: "Photo address", alt: "Description",
   details: "Visiting details", about: "About", timings: "Timings", entry: "Entry fee", bestTime: "Best time", duration: "Time to spend",
-  fromShillong: "From Shillong", tips: "Tips", visitOrder: "Tours that visit it", slug: "Address", destination: "Destination", themes: "Themes",
+  fromShillong: "From Shillong", tips: "Tips", visitTitle: "Section title", visitOrder: "Tours that visit it", slug: "Address", destination: "Destination", themes: "Themes",
   labels: "Labels", pages: "Show on", seo: "Search engines", title: "Page title", description: "Description",
 };
 
@@ -139,8 +139,17 @@ export function AttractionEditor({
           <EditorSectionCard
             id="visits"
             title="Tours that visit it"
-            text="Its page lists, under “Tours and experiences that visit …”, every published tour and experience that picks it in an itinerary day (Itinerary → “Attractions on this day”, in each one's own editor). Here you only arrange the order; to add or remove one, change that tour's or experience's itinerary."
+            text="Its page lists every published tour and experience that picks it in an itinerary day (Itinerary → “Attractions on this day”, in each one's own editor). Here you can change the section title and arrange the order; to add or remove one, change that tour's or experience's itinerary."
           >
+            <Text
+              path={["visitTitle"]}
+              label="Section title"
+              optional
+              wide
+              maxLength={120}
+              placeholder={attractionVisitTitle({ name: data.name || "…" })}
+              hint="Leave empty to show the title shown greyed."
+            />
             <ArrangeList
               path={["visitOrder"]}
               label="Tours and experiences"

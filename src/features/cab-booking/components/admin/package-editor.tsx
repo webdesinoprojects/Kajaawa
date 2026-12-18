@@ -9,6 +9,7 @@ import { issueFields, packageSlugSchema, taxiPackageSchema } from "../../cab-far
 import type { AdminTaxiPackage } from "../../cab-fares-admin.types";
 import { packagePath } from "../../search";
 import { CabGrid, type CabOption } from "./cab-grid";
+import { ArrangeList } from "@/features/destinations/components/editor/arrange-list";
 
 type Data = Record<string, unknown>;
 
@@ -18,7 +19,7 @@ type Data = Record<string, unknown>;
  * link-preview text.
  */
 const SECTIONS: readonly EditorSection[] = [
-  { id: "top", title: "Top of the page", roots: ["title", "days", "nights", "start", "end"] },
+  { id: "top", title: "Top of the page", roots: ["title", "days", "start", "end"] },
   { id: "photos", title: "Photos", roots: ["gallery", "cover"] },
   { id: "prices", title: "Booking box and prices", roots: ["prices", "onlineBooking"] },
   { id: "about", title: "About this package", roots: ["about", "places"] },
@@ -37,7 +38,7 @@ const NAMES: Record<string, string> = {
 
 const blank = (): Data => ({
   slug: "", title: "", excerpt: "", about: [], days: 1, nights: 0, start: "", end: "", places: [], locations: [], destinations: [], cover: "", gallery: [],
-  itinerary: [], inclusions: [], exclusions: [], notes: [], onlineBooking: true, prices: [],
+  itinerary: [], inclusions: [], exclusions: [], notes: [], onlineBooking: true, prices: [], cabOrder: [],
 });
 
 export function PackageEditor({
@@ -77,14 +78,13 @@ export function PackageEditor({
       sections={SECTIONS}
       names={NAMES}
     >
-      {({ isNew }) => (
+      {({ data, isNew }) => (
         <>
           <EditorSectionCard id="top" title="Top of the page" text="The big title and the Pickup / Drop chips under it.">
             <Text path={["title"]} label="Title" wide hint="Also on the package's cards and in the breadcrumb." />
             <Text path={["start"]} label="Pickup city" hint="The “Pickup” chip. Must be in a service area (Cab fares → Settings): its cabs are the ones booked." />
             <Text path={["end"]} label="Drop city" hint="The “Drop” chip under the title." />
-            <NumberField path={["days"]} label="Days" hint="With Nights, the badge in the booking box and on the cards, e.g. “2N / 3D”." />
-            <NumberField path={["nights"]} label="Nights" />
+            <NumberField path={["days"]} label="Days" hint="The badge in the booking box and on the cards, e.g. “3 Days”." />
           </EditorSectionCard>
 
           <EditorSectionCard id="photos" title="Photos" text="The photos under the title, in order.">
@@ -96,6 +96,19 @@ export function PackageEditor({
 
           <EditorSectionCard id="prices" title="Booking box and prices" text="The box beside the text: a price per cab, the duration badge from the top of the page, and the button.">
             <CabGrid path={["prices"]} cabs={cabs} label="Price per cab, for the whole trip" hint="Leave a row empty if that cab isn't offered. The cheapest is the “Starting from” price on the cards. With no price at all, the website shows “Price on request”." columns={[{ name: "price", label: "Price", money: true }]} />
+            {/* The order of "Choose your cab": only the cabs with a price (18 Dec 2026). */}
+            <ArrangeList
+              path={["cabOrder"]}
+              label="Order of “Choose your cab”"
+              fresh="last"
+              unplacedNote="not arranged yet: shown after the others on the website, cheapest first"
+              items={cabs.flatMap((cab) => {
+                const price = ((data.prices ?? []) as { vehicle: string; price: number }[]).find((p) => p.vehicle === cab.key)?.price;
+                // `createdAt` only sorts the ones not arranged yet: cheapest first.
+                return price ? [{ key: cab.key, title: cab.name, note: `₹${price.toLocaleString("en-IN")}${cab.active ? "" : " · hidden cab type, not shown"}`, createdAt: String(price).padStart(9, "0") }] : [];
+              })}
+              empty="Give at least one cab a price above to arrange them."
+            />
             <Toggle path={["onlineBooking"]} label="Book online" hint="On: customers pay online with “Book now”. Off: the page only takes queries (“Send query”), for custom packages you quote by hand." />
           </EditorSectionCard>
 

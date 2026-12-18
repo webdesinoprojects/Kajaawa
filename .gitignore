@@ -45,3 +45,6 @@ next-env.d.ts
 
 # Database backups (DB_SWITCH.md): admin users, bookings, enquiries
 *.dump
+
+# Copies saved by scripts/switch-*.ts before they change the database
+/.switch-backups/

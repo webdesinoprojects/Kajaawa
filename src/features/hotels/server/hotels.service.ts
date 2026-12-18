@@ -1,3 +1,4 @@
+import { ADMIN_PATHS } from "@/config/admin";
 import "server-only";
 import { revalidateTag } from "next/cache";
 import { hotelSlugFrom, type Hotel } from "@/content/hotels/schema";
@@ -96,7 +97,7 @@ export async function hotelChoices(): Promise<HotelChoice[]> {
  * The tours whose packages stay at a hotel (drafts too), for "Used in N tours" on its screen:
  * each tour with the packages and places that pick it. No permission check (see above).
  */
-export async function toursUsingHotel(slug: string): Promise<{ id: string; kind: "tour" | "experience"; title: string; draft: boolean; where: string[] }[]> {
+export async function toursUsingHotel(slug: string): Promise<{ id: string; kind: "tour" | "experience"; title: string; draft: boolean; where: string[]; href: string }[]> {
   const db = getDb();
   const [tours, experiences] = await Promise.all([
     db.tour.findMany({ select: { id: true, slug: true, title: true, status: true, content: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
@@ -107,15 +108,17 @@ export async function toursUsingHotel(slug: string): Promise<{ id: string; kind:
     groups.flatMap((g) => (g.stops ?? []).filter((s) => s.hotels?.includes(slug)).map((s) => `${g.name || "Package"}, ${s.place || "a stop"}`));
   return [
     ...tours.flatMap((r) => {
-      const tiers = (r.content as { price?: { tiers?: { name?: string; stays?: Stop[] }[] } } | null)?.price?.tiers ?? [];
-      const w = where(tiers.map((t) => ({ name: t.name, stops: t.stays })));
-      return w.length ? [{ id: r.id, kind: "tour" as const, title: r.title || r.slug, draft: r.status !== "published", where: w }] : [];
+      // Either shape: the one-tour shape's packages (18 Dec 2026), or the older price list.
+      const c = r.content as { type?: string; packages?: { name?: string; hotels?: Stop[] }[]; price?: { tiers?: { name?: string; stays?: Stop[] }[] } } | null;
+      const groups = c?.packages ? c.packages.map((p) => ({ name: p.name, stops: p.hotels })) : (c?.price?.tiers ?? []).map((t) => ({ name: t.name, stops: t.stays }));
+      const w = where(groups);
+      return w.length ? [{ id: r.id, kind: c?.type === "experience" ? ("experience" as const) : ("tour" as const), title: r.title || r.slug, draft: r.status !== "published", where: w, href: `${ADMIN_PATHS.tours}${r.id}/` }] : [];
     }),
-    // Experiences' packages stay at hotels too (16 Dec 2026).
-    ...experiences.flatMap((r) => {
+    // Experiences not moved into the tour list yet (16 Dec 2026; moved ones are listed above).
+    ...experiences.filter((r) => !tours.some((t) => t.slug === r.slug)).flatMap((r) => {
       const c = r.content as { title?: string; packages?: { name?: string; hotels?: Stop[] }[] } | null;
       const w = where((c?.packages ?? []).map((p) => ({ name: p.name, stops: p.hotels })));
-      return w.length ? [{ id: r.id, kind: "experience" as const, title: c?.title || r.slug, draft: r.status !== "published", where: w }] : [];
+      return w.length ? [{ id: r.id, kind: "experience" as const, title: c?.title || r.slug, draft: r.status !== "published", where: w, href: `${ADMIN_PATHS.experiences}${r.id}/` }] : [];
     }),
   ];
 }

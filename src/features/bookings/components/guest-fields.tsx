@@ -5,10 +5,11 @@
  * A box can be emptied while typing: `guestCount` reads that as 0, so the price and the
  * Pay button never break (an empty Adults box is caught when Pay is pressed).
  */
+import { NO_SPIN } from "@/ui/no-spin";
 import { useState } from "react";
 
 const BOX =
-  "flex items-center justify-between gap-2 rounded-lg border bg-fog px-3.5 py-3 transition-colors focus-within:border-ink";
+  "flex items-center justify-between gap-2 rounded-lg border bg-cloud px-3 py-2 transition-colors focus-within:border-ink";
 
 /** A box's number: empty or not a number counts as 0, never less than 0. */
 export const guestCount = (n: number) => (Number.isFinite(n) ? Math.max(Math.trunc(n), 0) : 0);
@@ -115,9 +116,9 @@ export function NumberFieldBox({
   const described = [error ? `${id}-err` : "", hint ? `${id}-hint` : ""].filter(Boolean).join(" ") || undefined;
   const inside = `${label}${required ? " *" : ""}`;
   return (
-    <p className="flex flex-col gap-1.5">
+    <p className="flex min-w-0 flex-col gap-1">
       <span className={`${BOX} ${error ? "border-alert" : "border-ink/15"}`}>
-        <label htmlFor={id} className="cursor-text text-[0.98rem] text-moss/50 select-none">
+        <label htmlFor={id} className="min-w-0 cursor-text truncate text-[1rem] whitespace-nowrap text-moss/50 select-none md:text-[0.92rem]">
           {inside}
         </label>
         <input
@@ -128,7 +129,10 @@ export function NumberFieldBox({
           placeholder={inside}
           aria-invalid={!!error || undefined}
           aria-describedby={described}
-          className="w-16 min-w-0 bg-transparent text-right text-[0.98rem] text-ink placeholder:text-transparent focus:outline-none"
+          className={`${NO_SPIN} w-8 min-w-0 shrink-0 bg-transparent text-right text-[1rem] text-ink placeholder:text-transparent focus:outline-none md:text-[0.92rem]`}
+          // The number sits at the right: a click would put the cursor in front of it, so select it instead.
+          onFocus={(e) => e.currentTarget.select()}
+          onMouseUp={(e) => e.preventDefault()}
           {...rest}
         />
       </span>

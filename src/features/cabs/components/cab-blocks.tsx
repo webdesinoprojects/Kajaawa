@@ -4,6 +4,7 @@ import { resolveSitePath } from "@/content/routes";
 import { shortDuration } from "@/content/tours/slugs";
 import { liveTourCardsBySlug, type TourListCard } from "@/features/tours/server/tours.service";
 import { Inline } from "@/features/tours/components/content-blocks";
+import { LinkChips, linksOfList, splitHead, TABLE_HEAD, TABLE_HEAD_CELL } from "@/features/pages/components/page-look";
 import { TourCard } from "@/features/tours/components/tour-card";
 import { ArrowUpRightIcon, ChevronDownIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
@@ -92,6 +93,8 @@ function BlockView({ block }: { block: ShownBlock }) {
         </p>
       );
     case "list": {
+      const links = linksOfList(block.items);
+      if (links) return <LinkChips links={links} className={PROSE} />;
       const List = block.ordered ? "ol" : "ul";
       return (
         <List className={`${PROSE} flex flex-col gap-2.5`}>
@@ -167,7 +170,8 @@ function BlockView({ block }: { block: ShownBlock }) {
               <TourCard
                 key={card.slug}
                 layout="rail"
-                sizes="(min-width: 640px) 336px, 78vw"
+                compact
+                sizes="(min-width: 640px) 208px, 46vw"
                 tour={{
                   title: card.title,
                   href: resolveSitePath(card.href),
@@ -231,14 +235,15 @@ function BlockView({ block }: { block: ShownBlock }) {
   }
 }
 
-function CabTable({ caption, head, rows }: { caption?: string; head: CabTableCell[][]; rows: CabTableCell[][] }) {
+function CabTable({ caption, ...table }: { caption?: string; head: CabTableCell[][]; rows: CabTableCell[][] }) {
+  const { head, rows } = splitHead(table.head, table.rows);
   const cell = (c: CabTableCell, i: number, Tag: "th" | "td", scope?: "col") => (
     <Tag
       key={i}
       scope={scope}
       colSpan={c.colSpan}
       rowSpan={c.rowSpan}
-      className={Tag === "th" ? "label px-4 py-3 text-left align-bottom text-moss" : "px-4 py-3 align-top text-[0.95rem]"}
+      className={Tag === "th" ? `label px-4 py-3 text-left align-bottom ${TABLE_HEAD_CELL}` : "px-4 py-3 align-top text-[0.95rem]"}
     >
       {c.text}
     </Tag>
@@ -249,7 +254,7 @@ function CabTable({ caption, head, rows }: { caption?: string; head: CabTableCel
       <table className="w-full min-w-[34rem] border-collapse">
         {caption ? <caption className="bg-ink px-4 py-3 text-left font-display font-semibold text-fog">{caption}</caption> : null}
         {head.length ? (
-          <thead className="bg-cloud">
+          <thead className={TABLE_HEAD}>
             {head.map((row, r) => (
               <tr key={r}>{row.map((c, i) => cell(c, i, "th", "col"))}</tr>
             ))}

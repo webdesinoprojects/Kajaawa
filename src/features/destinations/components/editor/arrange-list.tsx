@@ -24,8 +24,8 @@ export type ArrangeItem = {
   title: string;
   /** Short note after the name: "experience", "draft, not shown"… */
   note?: string;
-  /** Its admin edit page. */
-  href: string;
+  /** Its admin edit page; none = no Edit link. */
+  href?: string;
   createdAt: string;
 };
 
@@ -43,6 +43,7 @@ export function ArrangeList({
   items,
   empty,
   fresh: freshAt = "first",
+  unplacedNote,
 }: {
   path: Path;
   label: string;
@@ -50,6 +51,8 @@ export function ArrangeList({
   empty: React.ReactNode;
   /** Where items not arranged yet go, on the website too: first (newest first) or last (newest last). */
   fresh?: "first" | "last";
+  /** What the box says about items not arranged yet, after "1 is" / "3 are"; default: new tours' wording. */
+  unplacedNote?: string;
 }) {
   const { data, set, disabled } = useEditor();
   const order = (getAt(data, path) as string[] | undefined) ?? [];
@@ -147,7 +150,7 @@ export function ArrangeList({
       {!disabled && shown.length > 1 ? <p className="text-[0.82rem] text-moss">Drag a row by its handle (⠿) to place it anywhere, or use the arrows. Save to keep the order.</p> : null}
       {fresh ? (
         <p className="rounded-xl border border-mandarin/40 bg-mandarin/8 px-3 py-2 text-[0.85rem]">
-          {fresh === 1 ? "1 is" : `${fresh} are`} new and not arranged yet: shown {freshAt === "first" ? "first on the website, newest first" : "last on the website, newest last"}. Move any item (or press “Keep this order”) and save to arrange them.
+          {fresh === 1 ? "1 is" : `${fresh} are`} {unplacedNote ?? `new and not arranged yet: shown ${freshAt === "first" ? "first on the website, newest first" : "last on the website, newest last"}`}. Move any item (or press “Keep this order”) and save to arrange them.
           {!disabled ? (
             <button type="button" onClick={() => set(path, shown.map((i) => i.key))} className="ml-2 font-medium text-river underline underline-offset-4">
               Keep this order
@@ -189,7 +192,7 @@ export function ArrangeList({
                 <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[0.9rem]">
                   <span className="font-medium">{item.title}</span>
                   {item.note ? <span className="text-[0.8rem] text-moss">{item.note}</span> : null}
-                  {!placed.has(item.key) ? <span className="rounded-full bg-mandarin/15 px-2 py-0.5 text-[0.75rem] font-medium">New, not arranged yet</span> : null}
+                  {!placed.has(item.key) ? <span className="rounded-full bg-mandarin/15 px-2 py-0.5 text-[0.75rem] font-medium">{unplacedNote ? "Not arranged yet" : "New, not arranged yet"}</span> : null}
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   <button type="button" className={moveButton} disabled={disabled || at === 0} onClick={() => move(at, 0)} aria-label={`Move ${item.title} to the top`} title="To the top">
@@ -204,9 +207,11 @@ export function ArrangeList({
                   <button type="button" className={moveButton} disabled={disabled || at === shown.length - 1} onClick={() => move(at, shown.length - 1)} aria-label={`Move ${item.title} to the bottom`} title="To the bottom">
                     ⤓
                   </button>
-                  <a href={item.href} target="_blank" rel="noopener noreferrer" className="ml-1 inline-flex items-center gap-1 text-[0.85rem] font-medium text-river underline underline-offset-4">
-                    Edit <ArrowUpRightIcon />
-                  </a>
+                  {item.href ? (
+                    <a href={item.href} target="_blank" rel="noopener noreferrer" className="ml-1 inline-flex items-center gap-1 text-[0.85rem] font-medium text-river underline underline-offset-4">
+                      Edit <ArrowUpRightIcon />
+                    </a>
+                  ) : null}
                 </span>
               </li>
             );

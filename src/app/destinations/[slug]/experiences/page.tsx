@@ -1,4 +1,4 @@
-import { liveTagGroups } from "@/features/links/server/live-links";
+import { liveTitledGroups } from "@/features/links/server/live-links";
 import { breadcrumbLd, destinationSectionTrail, SECTION_CRUMB_LABEL } from "@/features/breadcrumbs/breadcrumbs";
 import type { Metadata } from "next";
 import { destinationReviews } from "@/features/destinations/server/hub-reviews";
@@ -109,7 +109,7 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
     .filter((a) => a.pages.includes("things") && a.labels.includes(destination.sectionLabels.thingsAttractions))
     .slice(0, TOP_ATTRACTIONS_MAX);
   // Links to pages that aren't live are left out (17 Dec 2026).
-  const tagGroups = await liveTagGroups(page.tagGroups);
+  const tagGroups = await liveTitledGroups(page.tagGroups);
 
   const seeAll = (href: string, label: string) => (
     <Link href={href} className="inline-flex shrink-0 items-center font-display font-semibold whitespace-nowrap underline decoration-mandarin decoration-2 underline-offset-[6px]">

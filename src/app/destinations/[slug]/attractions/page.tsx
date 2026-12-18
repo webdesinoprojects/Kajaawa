@@ -1,4 +1,4 @@
-import { liveTagGroups } from "@/features/links/server/live-links";
+import { liveTitledGroups } from "@/features/links/server/live-links";
 import { breadcrumbLd, destinationSectionTrail, SECTION_CRUMB_LABEL } from "@/features/breadcrumbs/breadcrumbs";
 import type { Metadata } from "next";
 import { destinationReviews } from "@/features/destinations/server/hub-reviews";
@@ -12,7 +12,8 @@ import { DestinationHero } from "@/features/destinations/components/destination-
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
 import { FaqWithCallback, HubReviews, Nearby, WhyChoose } from "@/features/destinations/components/hub-sections";
 import { Handbook } from "@/features/destinations/components/handbook";
-import { attractionRowTitles, subPageContent } from "@/features/destinations/sub-page";
+import { attractionRowTitles, popularToursStandard, subPageContent, toursThingsStandard } from "@/features/destinations/sub-page";
+import { getLabels } from "@/features/settings/server/settings.service";
 import { hubStats, RAIL_ITEM, RAIL_SIZES } from "@/features/destinations/components/hub-stats";
 import { PlacesBrowser } from "@/features/destinations/components/places-browser";
 import { StickyTabs } from "@/features/destinations/components/sticky-tabs";
@@ -102,16 +103,26 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
   const onThisPage = (l: { pages: readonly string[] }) => l.pages.includes("attractions");
   const extraThings = destination.attractionsOnly.filter((l) => l.kind === "experience");
   const extraTours = destination.attractionsOnly.filter((l) => l.kind === "tour");
-  // "Top … experiences": the things to do carrying the label chosen for that row on the
-  // Things to do page (Top rated unless changed), the same row as there (14 Dec 2026).
-  const topThings = [...destination.outings, ...extraThings].filter((l) => onThisPage(l) && l.labels.includes(destination.sectionLabels.topThings));
-  // The tours and experiences here with the "Top tours" label (14 Dec 2026).
-  const popularTours = destination.popular.filter(onThisPage);
+  // Each row under the photo has its own label, chosen on the Attractions page tab (18 Dec
+  // 2026), and is named after it unless a title is typed there, like the Tours page's rows.
+  const labels = await getLabels();
+  const labelOf = (id: string) => labels.find((l) => l.id === id);
+  const { attractionsThings, attractionsPopular } = destination.sectionLabels;
+  // "Top … experiences": the things to do with its label (Top rated unless changed), in the Things to do order.
+  const topThings = [...destination.outings, ...extraThings].filter((l) => onThisPage(l) && l.labels.includes(attractionsThings));
+  // "Popular … tours": the tours and experiences with its label (Popular unless changed),
+  // the Tours page's first in its order, then the rest.
+  const seen = new Set<string>();
+  const popularTours = [...listings, ...destination.outings, ...destination.attractionsOnly].filter(
+    (l) => onThisPage(l) && l.labels.includes(attractionsPopular) && !seen.has(l.id) && seen.add(l.id),
+  );
+  const topThingsTitle = destination.attractionsPage.rows.topThings || toursThingsStandard(name, labelOf(attractionsThings));
+  const popularTitle = destination.attractionsPage.rows.popular || popularToursStandard(name, labelOf(attractionsPopular));
   // "More … tours": the Tours page's tours with the label chosen on the Attractions page tab
   // (Recommended unless changed), in that page's order; hidden when none (Phase 3, 14 Dec 2026).
   const moreTours = [...listings, ...extraTours].filter((l) => onThisPage(l) && l.labels.includes(destination.sectionLabels.attractionsTours));
   // Links to pages that aren't live are left out (17 Dec 2026).
-  const tagGroups = await liveTagGroups(page.tagGroups);
+  const tagGroups = await liveTitledGroups(page.tagGroups);
 
   const seeAll = (href: string, label: string) => (
     <Link href={href} className="inline-flex shrink-0 items-center font-display font-semibold whitespace-nowrap underline decoration-mandarin decoration-2 underline-offset-[6px]">
@@ -133,6 +144,8 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
         title={page.title}
         tagline={page.tagline}
         intro={page.intro}
+        // Its own background photo (Attractions page tab), else the main page's photos and film.
+        photo={destination.attractionsPage.photo}
         tabs={
           <StickyTabs floating={<DestinationTabs slug={slug} current="attractions" counts={tabCounts(destination)} variant="float" />}>
             <DestinationTabs slug={slug} current="attractions" counts={tabCounts(destination)} variant="glass" />
@@ -142,7 +155,7 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
 
       {topThings.length ? (
         <section className="pt-12 md:pt-14">
-          <Rail label={rows.topThings} heading={{ id: "top-exp-title", title: rows.topThings, action: seeAll(experiencesHref, "See all") }}>
+          <Rail label={topThingsTitle} heading={{ id: "top-exp-title", title: topThingsTitle, action: seeAll(experiencesHref, "See all") }}>
             {topThings.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
                 <TourCard listing={l} sizes={RAIL_SIZES} />
@@ -154,7 +167,7 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
 
       {popularTours.length ? (
         <section className="pt-12 md:pt-14">
-          <Rail label={rows.popular} heading={{ id: "pop-title", title: rows.popular, action: seeAll(toursHref, "See all") }}>
+          <Rail label={popularTitle} heading={{ id: "pop-title", title: popularTitle, action: seeAll(toursHref, "See all") }}>
             {popularTours.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
                 <TourCard listing={l} sizes={RAIL_SIZES} />

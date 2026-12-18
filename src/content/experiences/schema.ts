@@ -9,7 +9,8 @@ import { z } from "zod";
 import { listingPagesSchema, withListingPages } from "@/content/destinations/listing-pages";
 import { dayAttractionsSchema, withVisitedAttractions } from "@/content/tours/schema";
 
-const image = z.object({ src: z.string().min(1), alt: z.string() });
+export const experienceImageSchema = z.object({ src: z.string().min(1), alt: z.string() });
+const image = experienceImageSchema;
 
 /** The icons of the row under the photos. The last five are the tour cards' include icons (Breakfast, Camping…), so tours can show theirs. */
 export const FACT_ICONS = ["cancel", "pay-later", "duration", "guide", "pickup", "confirm", "group", "hotel", "breakfast", "camping", "sightseeing", "activities", "included"] as const;
@@ -32,7 +33,7 @@ export type ItineraryStop = z.infer<typeof stop>;
 const day = z.object({ title: z.string().min(1), stops: z.array(stop).min(1), attractions: dayAttractionsSchema });
 
 /** Every package's days: each package has its own day plan. */
-const experienceDays = (raw: Record<string, unknown>) =>
+export const experienceDays = (raw: Record<string, unknown>) =>
   (Array.isArray(raw.packages) ? raw.packages : []).flatMap((p) => {
     const days = p && typeof p === "object" ? (p as { itinerary?: unknown }).itinerary : undefined;
     return Array.isArray(days) ? days : [];
@@ -83,7 +84,7 @@ const priceOption = z.object({
 });
 export type PriceOption = z.infer<typeof priceOption>;
 
-const pkg = z.object({
+export const experiencePackageSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   /** Small ribbon such as "30% off" or "Most popular". */
@@ -122,7 +123,7 @@ const pkg = z.object({
     }
   }
 });
-export type ExperiencePackage = z.infer<typeof pkg>;
+export type ExperiencePackage = z.infer<typeof experiencePackageSchema>;
 
 const review = z.object({
   name: z.string().min(1),
@@ -136,7 +137,12 @@ const review = z.object({
 });
 export type Review = z.infer<typeof review>;
 
-const link = z.object({ label: z.string().min(1), href: z.string().min(1) });
+/**
+ * A link in a link block: the page it opens, picked by search. On the website it shows that page's
+ * current title (client decision, 18 Dec 2026); `label` is the text once typed by hand, kept but not shown.
+ */
+export const linkBlockLinkSchema = z.object({ label: z.string().default(""), href: z.string().min(1, "Pick the page this link opens.") });
+const link = linkBlockLinkSchema;
 
 export const experienceSchema = z.preprocess((raw) => withVisitedAttractions(withListingPages(raw, "things"), experienceDays), z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/),
@@ -196,7 +202,7 @@ export const experienceSchema = z.preprocess((raw) => withVisitedAttractions(wit
   importantInfo: z.array(z.object({ title: z.string(), items: z.array(z.string()).min(1) })).default([]),
   meetingPoint: z.object({ title: z.string(), text: z.string() }).optional(),
   packages: z
-    .array(pkg)
+    .array(experiencePackageSchema)
     .min(1)
     .refine((list) => new Set(list.map((p) => p.id)).size === list.length, { message: "Package ids must be unique" }),
   reviews: z.array(review).default([]),
@@ -204,6 +210,8 @@ export const experienceSchema = z.preprocess((raw) => withVisitedAttractions(wit
   attractions: z.array(z.string()).default([]),
   faqs: z.array(z.object({ question: z.string(), answer: z.string() })).default([]),
   related: z.array(z.string()).default([]),
+  /** The heading over `related` (client request, 18 Dec 2026); empty = "You might also like". */
+  relatedTitle: z.string().trim().max(120, "At most 120 characters").optional(),
   /** SEO link blocks at the bottom ("Things to do in…", "Top destinations", …). */
   tagGroups: z.array(z.object({ title: z.string().min(1), links: z.array(link).min(1) })).default([]),
 }));

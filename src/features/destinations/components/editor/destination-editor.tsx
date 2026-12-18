@@ -14,7 +14,7 @@
  * page, and cab cards their /cars/ page, from the pages that exist.
  */
 import { useState } from "react";
-import { LinkPagesProvider, PageLinkPicker } from "@/features/links/components/page-link-picker";
+import { LinkPagesProvider, PageLinkPicker, useLinkPages } from "@/features/links/components/page-link-picker";
 import type { LinkablePage } from "@/features/links/link-page.types";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import type { BlogRowOption } from "@/features/blog/blog-admin.types";
@@ -80,7 +80,6 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "main", id: "links", title: "Explore links", roots: ["headings.links", "tagGroups", "moreLinks"] },
   // Tours page, top to bottom. "tp-…": its own versions of the main page's parts.
   ...subPageSections("tours", [
-    { id: "tp-photo", title: "Background photo", roots: ["toursPage.photo"] },
     { id: "tp-popular", title: "Popular tours", roots: ["toursPage.popularTitle", "sectionLabels.toursPopular"] },
     { id: "tour-themes", title: "Filters", roots: [] },
     { id: "tours", title: "Tours on this page", roots: ["tourOrder"] },
@@ -90,7 +89,6 @@ const SECTIONS: readonly EditorSection[] = [
   ], [{ id: "tp-recommended", title: "Recommended tours", roots: ["sectionLabels.recommended"] }]),
   // Things to do page.
   ...subPageSections("things", [
-    { id: "th-photo", title: "Background photo", roots: ["thingsPage.photo"] },
     { id: "things-top", title: "Top experiences", roots: ["thingsPage.topTitle", "sectionLabels.topThings"] },
     { id: "experience-themes", title: "Filters", roots: [] },
     { id: "things-cards", title: "Things to do on this page", roots: ["thingOrder"] },
@@ -100,14 +98,14 @@ const SECTIONS: readonly EditorSection[] = [
   ], [{ id: "things-recommended", title: "Recommended things to do", roots: ["sectionLabels.recommendedThings"] }]),
   // Attractions page: the same shared parts as the other two (Phase 1, 14 Dec 2026).
   ...subPageSections("attractions", [
-    { id: "ap-rows", title: "Top experiences & Popular tours", roots: ["attractionsPage.rows.topThings", "attractionsPage.rows.popular"] },
+    { id: "ap-things", title: "Top experiences", roots: ["attractionsPage.rows.topThings", "sectionLabels.attractionsThings"] },
+    { id: "ap-popular", title: "Popular tours", roots: ["attractionsPage.rows.popular", "sectionLabels.attractionsPopular"] },
     { id: "attractions", title: "Attractions", roots: ["attractionOrder", "attractions", "attractionsPage.rows.places", "attractionsPage.rows.morePlaces", "attractionsPage.rows.placeFaqs"] },
     { id: "ap-post-itineraries", title: "Itineraries", roots: ["attractionsPage.rows.itineraries", "postRows.attractions.itinerariesTitle", "postRows.attractions.itineraries"] },
     { id: "ap-post-guides", title: "Travel guides (blog)", roots: ["postRows.attractions.guidesTitle", "postRows.attractions.guides"] },
   ], [{ id: "ap-more-tours", title: "More tours", roots: ["sectionLabels.attractionsTours", "attractionsPage.rows.moreTours"] }]),
   // Cabs page: the same shared parts as the other pages, without travel information and guides (16 Dec 2026).
   ...subPageSections("cabs", [
-    { id: "cp-photo", title: "Background photo", roots: ["cabsPage.photo"] },
     { id: "cp-book", title: "Booking box", roots: ["cabsPage.rows.book"] },
     { id: "cabs", title: "Cab routes", roots: ["cabOrder", "cabsPage.rows.cabs"] },
     { id: "cp-outstation", title: "Popular outstation routes", roots: ["cabsPage.rows.outstation"] },
@@ -259,6 +257,22 @@ export function DestinationEditor({
         const thingsToursLabel = data.sectionLabels?.thingsTours ?? data.sectionLabels?.tours ?? POPULAR;
         const thingsToursRow = popularFor(thingsToursLabel);
         const liveMine = mine.filter((o) => !o.draft).length;
+        // The Attractions page's two rows under the photo, each with its own label (18 Dec 2026),
+        // as the website orders them. Those ticking only that page join at the end.
+        const onlyAttractions = (o: Ticked) => onAttractions(o) && !o.pages.includes("tours") && !o.pages.includes("things");
+        const asRow = (options: Ticked[]) =>
+          options
+            .filter((o, n, all) => all.findIndex((x) => x.kind === o.kind && x.slug === o.slug) === n)
+            .map((o) => ({ key: `${o.kind}:${o.slug}`, title: o.title, note: o.kind === "experience" ? "experience" : undefined, href: `${o.kind === "tour" ? ADMIN_PATHS.tours : ADMIN_PATHS.experiences}${o.id}/` }));
+        const liveThingOptions = arrange(thingItems, data.thingOrder ?? []).filter((i) => !i.option.draft).map((i) => i.option);
+        const attractionsThingsLabel = data.sectionLabels?.attractionsThings ?? data.sectionLabels?.topThings ?? TOP_RATED;
+        const attractionsThingsRow = asRow(
+          [...liveThingOptions, ...mine.filter((o) => o.kind === "experience" && onlyAttractions(o))].filter((o) => onAttractions(o) && o.labels.includes(attractionsThingsLabel)),
+        );
+        const attractionsPopularLabel = data.sectionLabels?.attractionsPopular ?? data.sectionLabels?.tours ?? POPULAR;
+        const attractionsPopularRow = asRow(
+          [...liveTours.map((i) => i.option), ...liveThingOptions, ...mine.filter(onlyAttractions)].filter((o) => onAttractions(o) && o.labels.includes(attractionsPopularLabel)),
+        );
         const topAttractions = data.attractions.filter((a) => (a.labels ?? []).includes(sections.attractions)).length;
         const liveThings = thingItems.filter((i) => !i.option.draft);
         const topThings = liveThings.filter((i) => i.option.labels.includes(sections.things)).length;
@@ -278,7 +292,7 @@ export function DestinationEditor({
         const thingsRow = (key: "topThings" | "recommendedThings") => {
           const chosen = sections[key] ?? (key === "topThings" ? TOP_RATED : RECOMMENDED);
           const count = liveThings.filter((i) => i.option.labels.includes(chosen)).length;
-          const where = key === "topThings" ? "The “Top … experiences” row (on this page and the Attractions page; the Tours page has its own choice)" : "The “Recommended things to do in …” row near the bottom";
+          const where = key === "topThings" ? "The “Top … experiences” row (only this page: the Tours and Attractions pages have their own choice)" : "The “Recommended things to do in …” row near the bottom";
           return (
             <AutoCard
               id={key === "topThings" ? "things-top" : "things-recommended"}
@@ -365,12 +379,12 @@ export function DestinationEditor({
             <AutoCard
               id="top-tours"
               title="Top tours"
-              text={`The tours and experiences of this destination labelled “${nameOf(sections.tours)}”, whichever page they show on: ${topTours} of ${liveMine} now. Also the “Popular … tours” row on its Attractions page (the Tours page has its own choice). Labels are ticked in each tour's or experience's own editor.`}
+              text={`The tours and experiences of this destination labelled “${nameOf(sections.tours)}”, whichever page they show on: ${topTours} of ${liveMine} now. (The Tours and Attractions pages have their own choice.) Labels are ticked in each tour's or experience's own editor.`}
               tab="tours"
               button="Edit tours"
             >
               {title("tours")}
-              <Select path={["sectionLabels", "tours"]} label="Show tours labelled" options={labelOptions} hint="Also the “Popular … tours” row on the Attractions page; the Tours page's row has its own choice. Labels are made on Admin → Labels." />
+              <Select path={["sectionLabels", "tours"]} label="Show tours labelled" options={labelOptions} hint="Only this page: the Tours and Attractions pages have their own choice. Labels are made on Admin → Labels." />
             </AutoCard>
             <AutoCard
               id="places"
@@ -433,9 +447,9 @@ export function DestinationEditor({
               <CallbackFields path={["callback"]} />
             </EditorSectionCard>
 
-            <EditorSectionCard id="nearby" title="Related destinations" text="The “Popular related destinations” cards.">
+            <EditorSectionCard id="nearby" title="Related destinations" text="The “Popular related destinations” cards. Each opens another destination and shows its first big photo. With no destination picked, the section is hidden.">
               {title("nearby")}
-              <NearbyFields path={["nearby"]} />
+              <NearbyFields path={["nearby"]} destinationsOnly />
             </EditorSectionCard>
 
             <EditorSectionCard id="why" title="Why choose us" text="The reasons near the bottom of the page.">
@@ -453,20 +467,7 @@ export function DestinationEditor({
 
             <SubPageTop kind="tours" name={data.name} tagline={data.hero?.tagline} />
 
-            <EditorSectionCard
-              id="tp-photo"
-              title="Background photo"
-              text="The one photo behind the title at the top of the Tours page and its theme pages (such as …/tours/family/). No film or slideshow here: those stay on the main page."
-            >
-              <Optional path={["toursPage", "photo"]} label="Use its own photo" make={() => ({ src: "", alt: "" })}>
-                <ImageFields path={["toursPage", "photo"]} label="Background photo" />
-              </Optional>
-              {!data.toursPage?.photo ? (
-                <p className="text-[0.85rem] text-moss sm:col-span-2">
-                  Without its own, the page shows the main page&apos;s first photo{data.hero?.images?.[0]?.place ? ` (${data.hero.images[0].place})` : ""}.
-                </p>
-              ) : null}
-            </EditorSectionCard>
+            <SubPagePhotoCard kind="tours" hasPhoto={Boolean(data.toursPage?.photo)} firstPlace={data.hero?.images?.[0]?.place} />
 
             <AutoCard
               id="tp-popular"
@@ -546,16 +547,7 @@ export function DestinationEditor({
 
             <SubPageTop kind="things" name={data.name} tagline={data.hero?.tagline} />
 
-            <EditorSectionCard
-              id="th-photo"
-              title="Background photo"
-              text="The one photo behind the title at the top of the Things to do page, instead of the main page's photos and film."
-            >
-              <Optional path={["thingsPage", "photo"]} label="Use its own photo" make={() => ({ src: "", alt: "" })}>
-                <ImageFields path={["thingsPage", "photo"]} label="Background photo" />
-              </Optional>
-              {!data.thingsPage?.photo ? <p className="text-[0.85rem] text-moss sm:col-span-2">Without its own, the page shows the main page&apos;s photos and film, as the main page does.</p> : null}
-            </EditorSectionCard>
+            <SubPagePhotoCard kind="things" hasPhoto={Boolean(data.thingsPage?.photo)} />
 
             {thingsRow("topThings")}
 
@@ -604,13 +596,29 @@ export function DestinationEditor({
 
             <SubPageTop kind="attractions" name={data.name} tagline={data.hero?.tagline} attractions={data.attractions.length} />
 
+            <SubPagePhotoCard kind="attractions" hasPhoto={Boolean(data.attractionsPage?.photo)} />
+
+{/* The two rows under the photo, each with its own label like the Tours page's (18 Dec 2026). */}
             <AutoCard
-              id="ap-rows"
-              title="Top experiences & Popular tours"
-              text={`The two rows under the photos fill themselves with the tours and experiences that tick “Attractions page” in their own editor (Settings → Where this shows): ${mine.filter(onAttractions).length} of ${liveMine} now. Of those, “Top … experiences” shows the ones with the label chosen on the Things to do page tab, “Popular … tours” the ones with the label on the Main page tab (Top tours). Only their titles are set here.`}
+              id="ap-things"
+              title="Top experiences"
+              text={`The first row under the photo: the things to do that tick “Attractions page” in their own editor (Settings → Where this shows) and are labelled “${nameOf(attractionsThingsLabel)}” (${attractionsThingsRow.length} now), in the Things to do page tab's order, then experiences shown only on this page. Its label is its own. With none, the row is hidden. Its title follows the label unless you type one.`}
+              tab="things"
+              button="Edit things to do"
             >
-              <PageHeading path={["attractionsPage", "rows", "topThings"]} standard={rowStandard.topThings} />
-              <PageHeading path={["attractionsPage", "rows", "popular"]} standard={rowStandard.popular} />
+              <Select path={["sectionLabels", "attractionsThings"]} label="Show things to do labelled" options={labelOptions} hint="Labels are ticked in each experience's or tour's own editor, or for many at once on Admin → Labels." />
+              <PageHeading path={["attractionsPage", "rows", "topThings"]} standard={toursThingsStandard(data.name || "…", labelOf(attractionsThingsLabel))} />
+              <RowPreview items={attractionsThingsRow} empty="No published thing to do on this page has this label yet." />
+            </AutoCard>
+
+            <AutoCard
+              id="ap-popular"
+              title="Popular tours"
+              text={`The second row under the photo: the tours and experiences that tick “Attractions page” and are labelled “${nameOf(attractionsPopularLabel)}” (${attractionsPopularRow.length} now), the Tours page's first in its order. Its label is its own: the main page's Top tours row doesn't change it. With none, the row is hidden. Its title follows the label unless you type one.`}
+            >
+              <Select path={["sectionLabels", "attractionsPopular"]} label="Show tours labelled" options={labelOptions} hint="e.g. “New” for a row of new tours. Labels are ticked in each tour's or experience's own editor, or for many at once on Admin → Labels." />
+              <PageHeading path={["attractionsPage", "rows", "popular"]} standard={popularToursStandard(data.name || "…", labelOf(attractionsPopularLabel))} />
+              <RowPreview items={attractionsPopularRow} empty="No published tour or experience on this page has this label yet." />
             </AutoCard>
 
             <EditorSectionCard
@@ -662,12 +670,7 @@ export function DestinationEditor({
 
             <SubPageTop kind="cabs" name={data.name} tagline={data.hero?.tagline} />
 
-            <EditorSectionCard id="cp-photo" title="Background photo" text="The one photo behind the title at the top of the Cabs page, instead of the main page's photos and film.">
-              <Optional path={["cabsPage", "photo"]} label="Use its own photo" make={() => ({ src: "", alt: "" })}>
-                <ImageFields path={["cabsPage", "photo"]} label="Background photo" />
-              </Optional>
-              {!data.cabsPage?.photo ? <p className="text-[0.85rem] text-moss sm:col-span-2">Without its own, the page shows the main page&apos;s photos and film, as the main page does.</p> : null}
-            </EditorSectionCard>
+            <SubPagePhotoCard kind="cabs" hasPhoto={Boolean(data.cabsPage?.photo)} />
 
             <EditorSectionCard id="cp-book" title="Booking box" text="The booking form (Outstation, Sightseeing, Airport, Hourly). Only its title is set here.">
               <PageHeading path={["cabsPage", "rows", "book"]} standard={cabStandard.book} />
@@ -968,15 +971,22 @@ function HubReviewsNote({ shows, also, general = true }: { shows: string; also?:
   );
 }
 
-function NearbyFields({ path }: { path: Path }) {
+/**
+ * Related destinations cards. Each shows the photo of the page it opens (18 Dec 2026). The main
+ * page's cards open destinations only; a sub-page's cards can open any page.
+ */
+function NearbyFields({ path, destinationsOnly = false }: { path: Path; destinationsOnly?: boolean }) {
   return (
-    <List path={path} label="Destinations" make={() => ({ name: "", text: "", image: newImage(), href: "" })} addLabel="Add destination" title={(n: { name: string }) => n.name || "New destination"}>
+    <List path={path} label="Destinations" make={() => ({ name: "", text: "", href: "" })} addLabel="Add destination" title={(n: { name: string }) => n.name || "New destination"}>
       {(p) => (
         <>
           <Text path={[...p, "name"]} label="Name" />
-          <PageLinkPicker path={[...p, "href"]} label="Opens" />
+          {destinationsOnly ? (
+            <PageLinkPicker path={[...p, "href"]} label="Opens (the card shows this destination's first big photo)" only={["Destination"]} />
+          ) : (
+            <PageLinkPicker path={[...p, "href"]} label="Opens (the card shows this page's photo)" />
+          )}
           <LongText path={[...p, "text"]} label="Text" rows={2} />
-          <ImageFields path={[...p, "image"]} />
         </>
       )}
     </List>
@@ -1021,19 +1031,17 @@ function MoreLinkSections({ path, hint }: { path: Path; hint?: string }) {
   );
 }
 
+/** A block of Explore links. Each link only picks its page: the website shows that page's current title (client decision, 18 Dec 2026). */
 function LinkBlockFields({ path }: { path: Path }) {
+  const pages = useLinkPages();
+  const linkTitle = (l: { href: string }) => pages.find((pg) => pg.href === l.href)?.title ?? (l.href ? l.href : "New link");
   return (
     <List path={path} label="Link blocks" make={() => ({ title: "", links: [{ label: "", href: "" }] })} addLabel="Add link block" title={(g: { title: string }) => g.title || "New link block"}>
       {(p) => (
         <>
           <Text path={[...p, "title"]} label="Heading" wide />
-          <List path={[...p, "links"]} label="Links" make={() => ({ label: "", href: "" })} min={1} addLabel="Add link" title={(l: { label: string }) => l.label || "New link"}>
-            {(lp) => (
-              <>
-                <Text path={[...lp, "label"]} label="Text" />
-                <PageLinkPicker path={[...lp, "href"]} label="Opens" />
-              </>
-            )}
+          <List path={[...p, "links"]} label="Links" make={() => ({ label: "", href: "" })} min={1} addLabel="Add link" title={linkTitle}>
+            {(lp) => <PageLinkPicker path={[...lp, "href"]} label="Opens (the link shows this page's title)" />}
           </List>
         </>
       )}
@@ -1053,6 +1061,7 @@ function subPageSections(kind: SubPageKind, lists: Omit<EditorSection, "tab">[],
   const own = (id: string, title: string, roots: string[]) => ({ tab, id: `${p}-${id}`, title, roots });
   return [
     own("top", "Top of the page", [`${f}.title`, `${f}.tagline`, `${f}.intro`]),
+    own("photo", "Background photo", [`${f}.photo`]),
     ...lists.map((s) => ({ ...s, tab })),
     own("reviews", "Reviews", [`${f}.headings.reviews`, `${f}.reviews`]),
     // The Cabs page has no travel information, blog rows or travel guides (16 Dec 2026).
@@ -1088,6 +1097,29 @@ function SubPageTop({ kind, name, tagline, attractions = 0 }: { kind: SubPageKin
         rows={5}
         hint={`The first paragraph shows in full; the rest sit behind “Read more”. ${kind === "cabs" ? "Empty = no text there." : OWN}`}
       />
+    </EditorSectionCard>
+  );
+}
+
+/** "Background photo" on a sub-page tab: optional hero photo replacing the main page's stage. */
+function SubPagePhotoCard({ kind, hasPhoto, firstPlace }: { kind: SubPageKind; hasPhoto: boolean; firstPlace?: string }) {
+  const { field: f, prefix: p, page } = SUB[kind];
+  const text =
+    kind === "tours"
+      ? "The one photo behind the title at the top of the Tours page and its theme pages (such as …/tours/family/). No film or slideshow here: those stay on the main page."
+      : `The one photo behind the title at the top of the ${page}, instead of the main page's photos and film.`;
+  return (
+    <EditorSectionCard id={`${p}-photo`} title="Background photo" text={text}>
+      <Optional path={[f, "photo"]} label="Use its own photo" make={() => ({ src: "", alt: "" })}>
+        <ImageFields path={[f, "photo"]} label="Background photo" />
+      </Optional>
+      {!hasPhoto ? (
+        <p className="text-[0.85rem] text-moss sm:col-span-2">
+          {kind === "tours"
+            ? `Without its own, the page shows the main page's first photo${firstPlace ? ` (${firstPlace})` : ""}.`
+            : "Without its own, the page shows the main page's photos and film, as the main page does."}
+        </p>
+      ) : null}
     </EditorSectionCard>
   );
 }
@@ -1147,7 +1179,7 @@ function SubPageCards({ kind, name, postRows, children }: { kind: SubPageKind; n
         <CallbackFields path={[f, "callback"]} />
       </EditorSectionCard>
 
-      <EditorSectionCard id={`${p}-nearby`} title={standard.nearby} text={`The other destinations' cards, as on the main page. Picking a destination (e.g. Kaziranga) opens ${same} of that destination from here; any other page opens as it is. ${OWN}`}>
+      <EditorSectionCard id={`${p}-nearby`} title={standard.nearby} text={`The other destinations' cards, as on the main page. Each shows the photo of the page it opens: a tour's photo, a destination's first big photo… Picking a destination (e.g. Kaziranga) opens ${same} of that destination from here; any other page opens as it is. A card whose page has no photo is hidden. ${OWN}`}>
         {heading("nearby")}
         <NearbyFields path={[f, "nearby"]} />
       </EditorSectionCard>

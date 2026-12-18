@@ -129,11 +129,11 @@ export function bookingConfirmedEmail(b: BookingEmailData, office: OfficeContact
 
   const paid = b.balance > 0 ? `We received your advance of ${inr(b.payNow)}.` : `We received your payment of ${inr(b.payNow)}.`;
   const { html, text } = renderEmail({
-    heading: d.tour ? "Your tour is booked" : d.experience ? "Your experience is booked" : d.package ? "Your package is booked" : "Your cab is booked",
+    heading: d.tour || d.service === "tour" ? "Your tour is booked" : d.experience ? "Your experience is booked" : d.package ? "Your package is booked" : "Your cab is booked",
     intro: d.tour
       ? `Hi ${b.name}, your ${d.tour.title}${d.tour.tier ? ` (${d.tour.tier})` : ""} starting ${formatDay(b.pickupDate)} is confirmed for ${d.tour.people} ${d.tour.people === 1 ? "person" : "people"}. ${paid}${b.balance > 0 ? " Our team will contact you about the balance and the trip details." : ""}`
       : d.experience
-      ? `Hi ${b.name}, ${d.experience.title} (${d.experience.packageName}) on ${formatDay(b.pickupDate)} is confirmed for ${d.experience.people} ${d.experience.people === 1 ? "person" : "people"}. ${paid}`
+      ? `Hi ${b.name}, ${d.experience.title} (${d.experience.packageName}) on ${formatDay(b.pickupDate)} is confirmed for ${d.experience.people} ${d.experience.people === 1 ? "person" : "people"}. ${paid}${b.balance > 0 ? " Our team will contact you about the balance and the trip details." : ""}`
       : d.package
         ? `Hi ${b.name}, your ${d.package.title} package with a ${itemName(d)}, starting ${formatDay(b.pickupDate)}, is confirmed. ${paid}`
         : `Hi ${b.name}, your ${itemName(d)} from ${b.fromPlace} to ${b.toPlace} on ${formatDay(b.pickupDate)} is confirmed. ${paid}`,
@@ -154,7 +154,7 @@ export function newBookingOfficeEmail(b: BookingEmailData): EmailMessage {
     linkRow("WhatsApp", "Open chat", phone.whatsapp),
     linkRow("Email", b.email, `mailto:${b.email}`),
     ...(b.notes ? [row("Notes", b.notes)] : []),
-    ...moneyRows(b, b.details.tour ? "Balance to collect" : "Driver collects"),
+    ...moneyRows(b, b.details.tour || b.details.experience ? "Balance to collect" : "Driver collects"),
     ...(b.confirmedAt ? [row("Confirmed", formatReceived(b.confirmedAt))] : []),
   ];
 
@@ -163,7 +163,10 @@ export function newBookingOfficeEmail(b: BookingEmailData): EmailMessage {
     intro: b.details.tour
       ? `${b.name} booked ${b.details.tour.title}${b.details.tour.tier ? ` (${b.details.tour.tier})` : ""}, starting ${formatDay(b.pickupDate)}, ${b.details.tour.people} ${b.details.tour.people === 1 ? "person" : "people"}. Paid an advance of ${inr(b.payNow)} online; ${inr(b.balance)} is still to collect. Please arrange the tour and contact the customer.`
       : b.details.experience
-      ? `${b.name} booked ${b.details.experience.title} (${b.details.experience.packageName}) for ${formatDay(b.pickupDate)}, ${b.details.experience.people} ${b.details.experience.people === 1 ? "person" : "people"}. Paid ${inr(b.payNow)} online, in full. Please arrange it.`
+      ? `${b.name} booked ${b.details.experience.title} (${b.details.experience.packageName}) for ${formatDay(b.pickupDate)}, ${b.details.experience.people} ${b.details.experience.people === 1 ? "person" : "people"}. ${
+          // A tour paid with an advance (each tour's own setting since 18 Dec 2026).
+          b.balance > 0 ? `Paid an advance of ${inr(b.payNow)} online; ${inr(b.balance)} is still to collect. Please arrange it and contact the customer.` : `Paid ${inr(b.payNow)} online, in full. Please arrange it.`
+        }`
       : `${b.name} booked ${b.details.package ? `the ${b.details.package.title} package with a ${itemName(b.details)}` : `a ${itemName(b.details)} from ${b.fromPlace} to ${b.toPlace}`} for ${when(b.pickupDate, b.pickupTime)}. Paid ${inr(b.payNow)} online. Please assign a driver.`,
     rows,
     footer: FOOTER,

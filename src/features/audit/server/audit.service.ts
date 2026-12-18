@@ -90,7 +90,8 @@ const VIEW_PERMISSION: Partial<Record<AuditTargetType, Permission>> = {
   enquiry: "enquiries:view",
   cab_enquiry: "cab_enquiries:view",
   booking: "cab_enquiries:view",
-  experience: "experiences:view",
+  // Experiences are in Tours since 18 Dec 2026: their older history needs the same access.
+  experience: "tours:view",
   destination: "destinations:view",
   tour: "tours:view",
   blog_post: "blog:view",

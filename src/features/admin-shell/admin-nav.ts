@@ -12,7 +12,6 @@ export type NavId =
   | "enquiries"
   | "cab-enquiries"
   | "bookings"
-  | "experiences"
   | "destinations"
   | "tours"
   | "cab-pages"
@@ -48,7 +47,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "enquiries", label: "Enquiries", href: ADMIN_PATHS.enquiries, ready: true },
   { id: "cab-enquiries", label: "Cab enquiries", href: ADMIN_PATHS.cabEnquiries, ready: true },
   { id: "bookings", label: "Bookings", href: ADMIN_PATHS.bookings, ready: true },
-  { id: "experiences", label: "Experiences", href: ADMIN_PATHS.experiences, ready: true },
   { id: "destinations", label: "Destinations", href: ADMIN_PATHS.destinations, ready: true },
   { id: "attractions", label: "Attractions", href: ADMIN_PATHS.attractions, ready: true },
   { id: "hotels", label: "Hotels", href: ADMIN_PATHS.hotels, ready: true },

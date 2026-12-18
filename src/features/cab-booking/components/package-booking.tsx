@@ -4,14 +4,16 @@
  * The package page's booking side: "Choose your cab" (price per cab for the
  * whole trip), a booking card that stays in view (right column on desktop, a
  * bar at the bottom on phones), and two dialogs:
- *  - Book Now: name, phone, email, adults, children, pickup point, travel date
- *    and pickup time, full or part (30%) payment. More adults than seats asks
+ *  - Book Now (compact, like the cab "Review booking": two columns on desktop):
+ *    the package, cab, travel date and pickup time, adults and children; name, phone,
+ *    email and pickup point; full or part (30%) payment in the bar at the bottom. More adults than seats asks
  *    for a bigger cab or a custom trip. Pay saves the booking (the server prices it),
  *    holds the cab for every day of the package and opens Cashfree's checkout; the
  *    balance of a part payment is paid to the driver at pickup (BOOKING_AND_PAYMENT.md 7f).
  *  - Customize Package: what they want to change, sent to us on WhatsApp.
  * Both open as drawers.
  */
+import { NO_SPIN } from "@/ui/no-spin";
 import { PayButton } from "@/ui/pay-button";
 import { revealFirstError } from "@/ui/reveal-error";
 import { useRouter } from "next/navigation";
@@ -157,9 +159,9 @@ export function PackageBooking({ slug, title, badge, start, options, settings, o
         ) : null}
       </div>
 
-      <Drawer open={dialog !== null} onOpenChange={(o) => !o && setDialog(null)} tall={dialog === "book"} title={dialog === "custom" ? (onlineBooking ? "Customize this package" : "Send your query") : "Book now"}>
+      <Drawer open={dialog !== null} onOpenChange={(o) => !o && setDialog(null)} tall={dialog === "book"} extraWide={dialog === "book"} title={dialog === "custom" ? (onlineBooking ? "Customize this package" : "Send your query") : "Book now"}>
         {dialog === "book" && opt && onlineBooking ? (
-          <BookForm slug={slug} options={options} picked={opt} onPick={setPicked} settings={s} onCustomize={() => setDialog("custom")} />
+          <BookForm slug={slug} title={title} badge={badge} start={start} options={options} picked={opt} onPick={setPicked} settings={s} onCustomize={() => setDialog("custom")} />
         ) : dialog === "custom" ? (
           <CustomForm title={title} settings={s} />
         ) : null}
@@ -170,16 +172,16 @@ export function PackageBooking({ slug, title, badge, start, options, settings, o
 
 const waLink = (number: string, text: string) => `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 
-const INPUT = "w-full rounded-lg border border-ink/15 bg-fog px-3.5 py-3 text-[0.98rem] placeholder:text-moss/50 focus:border-ink focus:outline-none aria-invalid:border-mandarin";
+const INPUT = "w-full min-w-0 rounded-lg border border-ink/15 bg-cloud px-3 py-2 text-[1rem] md:text-[0.92rem] placeholder:text-moss/50 focus:border-ink focus:outline-none aria-invalid:border-mandarin";
 
 function Input({ label, name, required, wide, error, placeholder, ...rest }: { label: string; name: string; required?: boolean; wide?: boolean; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   const inside = placeholder ?? `${label}${required ? " *" : ""}`;
   return (
-    <p className={`flex flex-col gap-1.5 ${wide ? "sm:col-span-2" : ""}`}>
+    <p className={`flex min-w-0 flex-col gap-1 ${wide ? "col-span-2" : ""}`}>
       <label htmlFor={`pk-${name}`} className="sr-only">
         {label}
       </label>
-      <input id={`pk-${name}`} name={name} placeholder={inside} aria-invalid={!!error || undefined} className={INPUT} {...rest} />
+      <input id={`pk-${name}`} name={name} placeholder={inside} aria-invalid={!!error || undefined} className={`${NO_SPIN} ${INPUT}`} {...rest} />
       {error ? <span className="text-[0.82rem] text-mandarin">{error}</span> : null}
     </p>
   );
@@ -197,7 +199,7 @@ const validContact = (f: FormData) => {
 /** Form field ← booking API field. */
 const FIELD_OF: Record<string, string> = { "customer.name": "name", "customer.phone": "phone", "customer.email": "email", "customer.pickupAddress": "pickup", pickup: "when", adults: "adults" };
 
-function BookForm({ slug, options, picked, onPick, settings: s, onCustomize }: { slug: string; options: PackageOption[]; picked: PackageOption; onPick: (id: string) => void; settings: CabSettings; onCustomize: () => void }) {
+function BookForm({ slug, title, badge, start, options, picked, onPick, settings: s, onCustomize }: { slug: string; title: string; badge: string; start: string; options: PackageOption[]; picked: PackageOption; onPick: (id: string) => void; settings: CabSettings; onCustomize: () => void }) {
   const now = useNow();
   const [whenPick, setWhen] = useState<When | null>(null);
   const when = whenPick ?? (now ? defaultPickup(s, now) : null);
@@ -233,7 +235,6 @@ function BookForm({ slug, options, picked, onPick, settings: s, onCustomize }: {
         setErrors(next);
         setFailure(null);
         if (Object.keys(next).length || tooMany || !when) {
-          if (Object.keys(next).length) setFailure("Please fill in the highlighted details, then press Pay again.");
           revealFirstError(e.currentTarget);
           return;
         }
@@ -256,71 +257,103 @@ function BookForm({ slug, options, picked, onPick, settings: s, onCustomize }: {
         const mapped: Record<string, string> = {};
         for (const [k, v] of Object.entries(result.fields)) if (FIELD_OF[k]) mapped[FIELD_OF[k]] = v;
         setErrors(mapped);
-        setFailure(result.message);
+        const allInline = !result.needsLogin && Object.keys(mapped).length > 0 && Object.keys(mapped).length === Object.keys(result.fields).length;
+        setFailure(allInline ? null : result.message);
         setBusy(false);
         if (Object.keys(mapped).length) revealFirstError(formRef.current);
       }}
     >
-      <div className={`${DRAWER_BODY} grid content-start gap-3 p-5 sm:grid-cols-2`}>
-        <div className="sm:col-span-2">
-          <ChoiceField
-            label="Cab"
-            value={picked.vehicle.id}
-            onChange={onPick}
-            options={options.map((o) => ({ value: o.vehicle.id, label: `${o.vehicle.name} · ${o.vehicle.seats} seats · ${formatInr(o.price)}` }))}
-          />
+      <div className={DRAWER_BODY}>
+        <div className="flex flex-col gap-2.5 px-3 py-2.5 md:grid md:grid-cols-2 md:items-start md:gap-x-4 md:px-5 md:py-4">
+          {/* The trip */}
+          <section className="flex flex-col gap-2 rounded-xl bg-fog p-3 md:p-3.5">
+            <div className="flex flex-col gap-0.5">
+              <p className="font-display text-[1.05rem] font-semibold tracking-[-0.01em]">{title}</p>
+              <p className="text-[0.85rem] text-moss">
+                {badge} · Pickup: {start}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 border-t border-ink/10 pt-2">
+              <div className="col-span-2">
+                <ChoiceField
+                  label="Cab"
+                  value={picked.vehicle.id}
+                  onChange={onPick}
+                  options={options.map((o) => ({ value: o.vehicle.id, label: `${o.vehicle.name} · ${o.vehicle.seats} seats · ${formatInr(o.price)}` }))}
+                />
+              </div>
+              <div className="col-span-2 flex flex-col gap-1">
+                <WhenField label="Travel date & pickup time" value={when} onChange={setWhen} service="sightseeing" settings={s} onOutOfHours={() => setHoursMsg(true)} />
+                {errors.when || hoursMsg ? <span className="text-[0.82rem] text-mandarin">{errors.when ?? serviceHoursMessage(s)}</span> : null}
+              </div>
+              <NumberFieldBox id="pk-adults" label="Adults" name="adults" min={1} max={40} value={adults} onChange={(e) => setAdults(Math.max(1, Number(e.target.value) || 1))} />
+              <NumberFieldBox id="pk-children" label="Children" name="children" min={0} max={20} defaultValue={0} />
+              {tooMany ? (
+                <p className="col-span-2 rounded-lg bg-mandarin/15 px-3 py-2 text-[0.85rem]">
+                  {picked.vehicle.name} seats {picked.vehicle.seats}.{" "}
+                  {bigger ? (
+                    <button type="button" onClick={() => onPick(bigger.vehicle.id)} className="cursor-pointer font-semibold underline underline-offset-4">
+                      Switch to {bigger.vehicle.name}
+                    </button>
+                  ) : null}
+                  {bigger ? " or " : ""}
+                  <button type="button" onClick={onCustomize} className="cursor-pointer font-semibold underline underline-offset-4">
+                    customize the trip
+                  </button>
+                  .
+                </p>
+              ) : null}
+            </div>
+          </section>
+
+          {/* Traveller */}
+          <section className="flex flex-col gap-2 rounded-xl bg-fog p-3 md:p-3.5">
+            <h3 className="font-display text-[1rem] font-semibold">Traveller details</h3>
+            <div className="grid grid-cols-2 gap-2">
+              <Input label="Your name" name="name" required autoComplete="name" error={errors.name} />
+              <Input label="Phone" name="phone" type="tel" required autoComplete="tel" error={errors.phone} />
+              <div className="col-span-2">
+                <BookingEmail account={account} error={errors.email} wide={false} compact />
+              </div>
+              <Input label="Pickup point (hotel, airport, station…)" name="pickup" required wide error={errors.pickup} />
+            </div>
+          </section>
         </div>
-        <Input label="Your name" name="name" required autoComplete="name" error={errors.name} />
-        <Input label="Phone" name="phone" type="tel" required autoComplete="tel" error={errors.phone} />
-        <BookingEmail account={account} error={errors.email} />
-        <NumberFieldBox id="pk-adults" label="Adults" name="adults" min={1} max={40} value={adults} onChange={(e) => setAdults(Math.max(1, Number(e.target.value) || 1))} />
-        <NumberFieldBox id="pk-children" label="Children" name="children" min={0} max={20} defaultValue={0} />
-        {tooMany ? (
-          <p className="rounded-lg bg-mandarin/15 px-4 py-3 text-[0.88rem] sm:col-span-2">
-            {picked.vehicle.name} seats {picked.vehicle.seats}.{" "}
-            {bigger ? (
-              <button type="button" onClick={() => onPick(bigger.vehicle.id)} className="cursor-pointer font-semibold underline underline-offset-4">
-                Switch to {bigger.vehicle.name}
-              </button>
-            ) : null}
-            {bigger ? " or " : ""}
-            <button type="button" onClick={onCustomize} className="cursor-pointer font-semibold underline underline-offset-4">
-              customize the trip
-            </button>
-            .
-          </p>
-        ) : null}
-        <Input label="Pickup point (hotel, airport, station…)" name="pickup" required wide error={errors.pickup} />
-        <div className="grid gap-2 sm:col-span-2 sm:grid-cols-1">
-          <WhenField label="Travel date & pickup time" value={when} onChange={setWhen} service="sightseeing" settings={s} onOutOfHours={() => setHoursMsg(true)} />
-          {errors.when || hoursMsg ? <span className="text-[0.82rem] text-mandarin">{errors.when ?? serviceHoursMessage(s)}</span> : null}
-        </div>
-        <fieldset className="flex flex-col gap-2 sm:col-span-2">
-          <legend className="pb-2 text-[0.85rem] font-medium">How would you like to pay?</legend>
-          {(["part", "full"] as const).map((m) => (
-            <label key={m} className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-ink/15 px-4 py-3 has-checked:border-ink has-checked:bg-fog">
-              <span className="flex items-center gap-3">
-                <input type="radio" name="mode" checked={mode === m} onChange={() => setMode(m)} className="accent-ink" />
-                {m === "part" ? `Part payment (${s.packagePartPercent}%)` : "Full payment"}
-              </span>
-              <span className="font-mono font-semibold tabular-nums">{formatInr(m === "part" ? picked.part : picked.price)}</span>
-            </label>
-          ))}
-          {mode === "part" ? <span className="text-[0.8rem] text-moss">Pay {s.packagePartPercent}% now to confirm; the balance to the driver at pickup.</span> : null}
-        </fieldset>
       </div>
-      <div className="border-t border-ink/10 p-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom, 0px))" }}>
+
+      {/* Pay bar */}
+      <div className="border-t border-ink/10 bg-fog px-3 pt-2.5 md:px-5" style={{ paddingBottom: "max(0.625rem, env(safe-area-inset-bottom, 0px))" }}>
         {failure ? (
-          <p role="alert" className="mb-3 rounded-xl border border-alert/30 bg-alert/5 px-4 py-3 text-[0.9rem] leading-relaxed">
+          <p role="alert" className="mb-2 rounded-xl border border-alert/30 bg-alert/5 px-4 py-2.5 text-[0.88rem] leading-relaxed">
             {failure}{" "}
             <a href={`tel:${s.phone.replace(/[^0-9+]/g, "")}`} className="font-semibold underline underline-offset-4">
               Call {s.phone}
             </a>
           </p>
         ) : null}
-        <PayButton busy={busy} disabled={tooMany} className="w-full">
-          {`Pay ${formatInr(mode === "part" ? picked.part : picked.price)}`}
-        </PayButton>
+        <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
+          <p className="text-[0.8rem] text-moss md:flex-1">
+            {mode === "part" ? `Pay ${s.packagePartPercent}% now to confirm; the balance to the driver at pickup.` : "Pay the full fare now, nothing to pay the driver."}
+          </p>
+          <div role="radiogroup" aria-label="How would you like to pay?" className="grid grid-cols-2 gap-2 md:w-[22rem]">
+            {(["part", "full"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={mode === m}
+                onClick={() => setMode(m)}
+                className="flex min-w-0 cursor-pointer flex-col items-start rounded-xl border border-ink/15 px-3 py-1.5 text-left md:flex-row md:items-baseline md:justify-between md:gap-2 md:py-2 transition-colors aria-checked:border-ink aria-checked:bg-ink aria-checked:text-fog"
+              >
+                <span className="text-[0.76rem] whitespace-nowrap">{m === "part" ? `Part pay (${s.packagePartPercent}%)` : "Full pay"}</span>
+                <span className="font-mono text-[0.95rem] font-semibold tabular-nums">{formatInr(m === "part" ? picked.part : picked.price)}</span>
+              </button>
+            ))}
+          </div>
+          <PayButton busy={busy} disabled={tooMany} className="min-w-36 px-6 py-2.5 max-md:w-full">
+            {`Pay ${formatInr(mode === "part" ? picked.part : picked.price)}`}
+          </PayButton>
+        </div>
       </div>
     </form>
   );
@@ -342,17 +375,17 @@ function CustomForm({ title, settings: s }: { title: string; settings: CabSettin
         if (s.whatsapp) window.open(waLink(s.whatsapp, text), "_blank", "noopener");
       }}
     >
-      <div className={`${DRAWER_BODY} grid content-start gap-3 p-5 sm:grid-cols-2`}>
-        <p className="text-[0.92rem] leading-relaxed text-ink/80 sm:col-span-2">Tell us what you would like to change (places, days, cab or dates) and we will call you with a quote.</p>
+      <div className={`${DRAWER_BODY} grid grid-cols-2 content-start gap-2 px-3 py-3 md:px-5`}>
+        <p className="col-span-2 text-[0.88rem] leading-relaxed text-ink/80">Tell us what you would like to change (places, days, cab or dates) and we will call you with a quote.</p>
         <Input label="Your name" name="name" required autoComplete="name" error={errors.name} />
         <Input label="Phone" name="phone" type="tel" required autoComplete="tel" error={errors.phone} />
         <Input label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
-        <Input label="Travellers" name="travellers" type="number" min={1} max={60} />
-        <p className="flex flex-col gap-1.5 sm:col-span-2">
+        <Input label="Travellers" name="travellers" type="number" inputMode="numeric" min={1} max={60} />
+        <p className="col-span-2 flex flex-col gap-1">
           <label htmlFor="pk-message" className="sr-only">
             What would you like to change?
           </label>
-          <textarea id="pk-message" name="message" rows={3} placeholder="What would you like to change?" className={INPUT} />
+          <textarea id="pk-message" name="message" rows={2} placeholder="What would you like to change?" className={INPUT} />
         </p>
       </div>
       <div className="border-t border-ink/10 p-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom, 0px))" }}>

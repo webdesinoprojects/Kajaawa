@@ -19,33 +19,27 @@ import { formatPrice as formatInr, plural } from "../format";
 import { ItineraryTimeline } from "./itinerary-timeline";
 import { bookOrEnquire, setPackageSelection, type PackageSelection } from "./selection-store";
 import { ExperienceBooking } from "./experience-booking";
-import { TourBookingBridge } from "@/features/tours/components/tour-booking-bridge";
-import type { PriceTier } from "@/content/tours/schema";
 import { PER_UNIT_MAX, groupRange, initialSelection, optionFor, quote, type Selection } from "../pricing";
 
-/** Set when the page is a tour: "Book now" then opens the tour booking (30% advance) for the picked price. */
-export type TourBookingInfo = {
-  slug: string;
-  title: string;
-  /** The tour's full price list: a package's id is "tier-<place in this list>". */
-  tiers: PriceTier[];
-  adultsMax: number | null;
-  childrenMax: number | null;
-};
+/**
+ * How "Book now" takes payment (client decisions, 18 Dec 2026): each tour's own setting, an
+ * advance of `advancePercent` online, or in full (null). `noun` names it in the booking drawer.
+ */
+export type BookingInfo = { advancePercent: number | null; noun: "tour" | "experience" };
 
 type PackagePickerProps = {
   /** The experience's page address, sent to the booking API. */
   experienceSlug: string;
   experienceTitle: string;
   packages: ExperiencePackage[];
-  tour?: TourBookingInfo;
+  booking?: BookingInfo;
   /** The hotels its stays pick (Admin → Hotels), by slug, for their cards and pop-ups. */
   hotels?: Record<string, PublicHotel>;
   /** The attractions its days pick whose pages are live, by slug, for "Attractions on this day". */
   attractions?: Record<string, DayAttraction>;
 };
 
-export function PackagePicker({ experienceSlug, experienceTitle, packages, tour, hotels = {}, attractions = {} }: PackagePickerProps) {
+export function PackagePicker({ experienceSlug, experienceTitle, packages, booking, hotels = {}, attractions = {} }: PackagePickerProps) {
   const uid = useId();
   const [active, setActive] = useState(0);
   const pkg = packages[active] ?? packages[0];
@@ -101,7 +95,7 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, tour,
 
   return (
     <section id="packages" aria-labelledby="packages-title" className="scroll-mt-32 md:scroll-mt-36 bg-cloud py-12 md:py-16">
-      {tour ? <TourBookingBridge tour={tour} /> : <ExperienceBooking experienceSlug={experienceSlug} experienceTitle={experienceTitle} packages={packages} />}
+      <ExperienceBooking experienceSlug={experienceSlug} experienceTitle={experienceTitle} packages={packages} advancePercent={booking?.advancePercent ?? null} noun={booking?.noun ?? "experience"} />
       <div className="wrap flex flex-col gap-12">
         <h2 id="packages-title" data-motion="lines" className="font-display text-title font-bold tracking-[-0.03em]">
           Choose your package

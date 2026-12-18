@@ -21,10 +21,12 @@ type Props = {
   tall?: boolean;
   /** Wider on desktop (the search box). */
   wide?: boolean;
+  /** Room for two columns on desktop (the compact Review booking). */
+  extraWide?: boolean;
   children: React.ReactNode;
 };
 
-export function Drawer({ open, onOpenChange, title, back, tall = false, wide = false, children }: Props) {
+export function Drawer({ open, onOpenChange, title, back, tall = false, wide = false, extraWide = false, children }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   // Phone Back closes the drawer instead of leaving the page.
   useBackToClose(open, () => onOpenChange(false));
@@ -42,7 +44,7 @@ export function Drawer({ open, onOpenChange, title, back, tall = false, wide = f
           }}
           className={`fixed inset-x-0 bottom-0 z-[61] flex flex-col overflow-hidden rounded-t-2xl bg-cloud text-ink shadow-[0_-20px_60px_-20px_rgb(8_44_41/0.5)] focus:outline-none motion-safe:animate-[sheet-up_0.45s_var(--ease-out-expo)] md:inset-x-auto md:top-0 md:right-0 md:bottom-0 md:h-auto md:max-h-none md:rounded-none md:rounded-l-2xl md:motion-safe:animate-[sheet-left_0.45s_var(--ease-out-expo)] ${
             tall ? "h-[94dvh]" : "max-h-[90dvh]"
-          } ${wide ? "md:w-[min(40rem,100vw)]" : "md:w-[min(32rem,100vw)]"}`}
+          } ${extraWide ? "md:w-[min(58rem,100vw)]" : wide ? "md:w-[min(40rem,100vw)]" : "md:w-[min(32rem,100vw)]"}`}
         >
           {/* Grab handle (phones). */}
           <span aria-hidden="true" className="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-ink/15 md:hidden" />

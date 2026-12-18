@@ -34,6 +34,8 @@ type Props = {
   outsideError?: string;
   /** Hide the label above the email box and show it as the placeholder instead (used inside booking forms). */
   hideEmailLabel?: boolean;
+  /** Email box and button on one line, to keep a booking form short. */
+  compact?: boolean;
 };
 
 /** True for Enter, which is then kept from submitting the form around it. */
@@ -43,7 +45,7 @@ const isEnter = (e: KeyboardEvent<HTMLInputElement>) => {
   return true;
 };
 
-export function CodeLogin({ onDone, initialEmail = "", sendLabel = "Send code", emailLabel = "Email", emailHint, verifyLabel = "Log in", outsideError, hideEmailLabel = false }: Props) {
+export function CodeLogin({ onDone, initialEmail = "", sendLabel = "Send code", emailLabel = "Email", emailHint, verifyLabel = "Log in", outsideError, hideEmailLabel = false, compact = false }: Props) {
   const uid = useId();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState(initialEmail);
@@ -132,8 +134,8 @@ export function CodeLogin({ onDone, initialEmail = "", sendLabel = "Send code", 
 
   if (step === "email") {
     return (
-      <div className="flex flex-col gap-4">
-        <p className="flex flex-col gap-1.5">
+      <div className={compact ? "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1" : "flex flex-col gap-4"}>
+        <p className={compact ? "contents" : "flex flex-col gap-1.5"}>
           <label htmlFor={`${uid}-email`} className={hideEmailLabel ? "sr-only" : "text-[0.85rem] font-medium"}>
             {emailLabel}
           </label>
@@ -157,20 +159,20 @@ export function CodeLogin({ onDone, initialEmail = "", sendLabel = "Send code", 
             aria-invalid={!!(fieldError || outsideError) || undefined}
             aria-describedby={fieldError ? `${uid}-email-error` : `${uid}-email-hint`}
             placeholder={hideEmailLabel ? emailLabel : "you@example.com"}
-            className={INPUT}
+            className={compact ? `${INPUT} col-start-1 row-start-1 min-w-0 py-2! text-[1rem]! md:text-[0.92rem]!` : INPUT}
           />
           {fieldError || outsideError ? (
-            <span id={`${uid}-email-error`} className="text-[0.82rem] text-alert">
+            <span id={`${uid}-email-error`} className={`text-[0.82rem] text-alert ${compact ? "col-span-2" : ""}`}>
               {fieldError ?? outsideError}
             </span>
           ) : (
-            <span id={`${uid}-email-hint`} className="text-[0.82rem] text-moss">
+            <span id={`${uid}-email-hint`} className={`text-moss ${compact ? "col-span-2 text-[0.76rem]" : "text-[0.82rem]"}`}>
               {emailHint ?? `We’ll email you a ${LOGIN_CODE.length}-digit code. No password needed.`}
             </span>
           )}
         </p>
-        {alert}
-        <button type="button" onClick={() => void send()} disabled={busy} aria-busy={busy} className={BUTTON}>
+        {compact && alert ? <div className="col-span-2">{alert}</div> : alert}
+        <button type="button" onClick={() => void send()} disabled={busy} aria-busy={busy} className={compact ? `${BUTTON} col-start-2 row-start-1 w-auto! px-4! py-2! text-[0.9rem]` : BUTTON}>
           {busy ? "Sending…" : sendLabel}
         </button>
       </div>

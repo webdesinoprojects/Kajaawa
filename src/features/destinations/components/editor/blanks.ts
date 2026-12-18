@@ -59,7 +59,7 @@ export function blankDestination(): Destination {
     itineraries: [],
     quickFacts: [],
     statementImages: [],
-    sectionLabels: { tours: "popular", attractions: "popular", things: "recommended", recommended: "recommended", topThings: "top-rated", recommendedThings: "recommended", toursAttractions: "popular", thingsAttractions: "popular", attractionsTours: "recommended", toursPopular: "popular", toursThings: "top-rated", thingsTours: "popular" },
+    sectionLabels: { tours: "popular", attractions: "popular", things: "recommended", recommended: "recommended", topThings: "top-rated", recommendedThings: "recommended", toursAttractions: "popular", thingsAttractions: "popular", attractionsTours: "recommended", toursPopular: "popular", toursThings: "top-rated", thingsTours: "popular", attractionsThings: "top-rated", attractionsPopular: "popular" },
     headings: {},
     facts: [],
     faqs: [],

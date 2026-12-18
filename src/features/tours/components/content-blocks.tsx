@@ -84,9 +84,9 @@ export function ContentBlocks({ blocks }: { blocks: ContentBlock[] }) {
                   ) : null}
                   {block.head.length ? (
                     <thead>
-                      <tr className="bg-cloud">
+                      <tr className="bg-mandarin/15">
                         {block.head.map((h) => (
-                          <th key={h} scope="col" className="label px-4 py-3 text-moss">
+                          <th key={h} scope="col" className="label px-4 py-3 text-river-deep">
                             {h}
                           </th>
                         ))}

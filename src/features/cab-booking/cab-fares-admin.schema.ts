@@ -154,6 +154,8 @@ export const taxiPackageSchema = z.object({
   onlineBooking: z.boolean().default(true),
   /** None is allowed: the website then shows "Price on request". */
   prices: onePerCab(z.object({ vehicle: cabKey, price: money })),
+  /** The order of "Choose your cab" on the page, by cab key (18 Dec 2026); empty = cheapest first. */
+  cabOrder: z.array(cabKey).max(50).default([]),
   sortOrder,
 });
 export type TaxiPackageInput = z.output<typeof taxiPackageSchema>;

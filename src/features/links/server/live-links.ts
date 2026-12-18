@@ -1,7 +1,7 @@
 import "server-only";
 import { resolveSitePath } from "@/content/routes";
 import { liveAddressOf } from "../live-address";
-import { liveAddresses } from "./linkable-pages";
+import { liveAddresses, liveTitles } from "./linkable-pages";
 
 /**
  * Hides, on the website, the links whose page isn't live (client decisions, 17 Dec 2026): an
@@ -22,14 +22,24 @@ export async function liveLinkTest(): Promise<(href: string) => boolean> {
 
 type LinkGroup = { title: string; links: { label: string; href: string }[] };
 
-/** Link blocks with only their live links, their addresses resolved to where the pages are today. Empty blocks are dropped. */
-export function keepLiveGroups(groups: readonly LinkGroup[], isLive: (href: string) => boolean): LinkGroup[] {
+/**
+ * A destination's Explore link blocks, or an experience's link blocks, ready to show (client decision, 18 Dec 2026): each link's
+ * text is the linked page's current title, not typed by the admin, so it follows the page when
+ * it is renamed. Links to pages that aren't live are left out, and a block left empty.
+ */
+export async function liveTitledGroups(groups: readonly { title: string; links: readonly { href: string }[] }[]): Promise<LinkGroup[]> {
+  const titles = await liveTitles();
+  const titleOf = (href: string) => {
+    const address = liveAddressOf(href);
+    return address === null ? undefined : titles.get(address);
+  };
   return groups
-    .map((g) => ({ title: g.title, links: g.links.filter((l) => isLive(l.href)).map((l) => ({ label: l.label, href: resolveSitePath(l.href) })) }))
+    .map((g) => ({
+      title: g.title,
+      links: g.links.flatMap((l) => {
+        const label = titleOf(l.href);
+        return label ? [{ label, href: resolveSitePath(l.href) }] : [];
+      }),
+    }))
     .filter((g) => g.links.length);
-}
-
-/** A page's link blocks ready to show. */
-export async function liveTagGroups(groups: readonly LinkGroup[]): Promise<LinkGroup[]> {
-  return keepLiveGroups(groups, await liveLinkTest());
 }

@@ -1,4 +1,4 @@
-import { liveTagGroups } from "@/features/links/server/live-links";
+import { liveTitledGroups } from "@/features/links/server/live-links";
 import { breadcrumbLd, destinationTrail } from "@/features/breadcrumbs/breadcrumbs";
 import type { Metadata } from "next";
 import { destinationReviews } from "@/features/destinations/server/hub-reviews";
@@ -111,7 +111,7 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
   // Every tour and experience here with the "Top tours" label (14 Dec 2026).
   const popular = destination.popular;
   // Links to pages that aren't live are left out (17 Dec 2026).
-  const tagGroups = await liveTagGroups(destination.tagGroups);
+  const tagGroups = await liveTitledGroups(destination.tagGroups);
 
   const ways: Way[] = [
     { label: `${name} tours`, count: listings.length, unit: "packages, a day to a week", href: toursHref, image: destination.hero.images[0]! },
@@ -186,7 +186,7 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
 
       <FaqWithCallback title={titles.faqs} faqs={destination.faqs} callback={destination.callback} />
 
-      <Nearby nearby={destination.nearby} title={titles.nearby} />
+      <Nearby nearby={destination.nearby} title={titles.nearby} destinationsOnly />
 
       <WhyChoose why={destination.why} title={titles.why} />
 

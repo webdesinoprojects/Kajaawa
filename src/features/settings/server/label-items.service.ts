@@ -53,7 +53,9 @@ export async function listLabelItems(user: SessionUser): Promise<LabelItem[]> {
     draft: r.status === "draft",
     labels: labelsOf(r.content),
   });
-  return [...tours.map(item("tour")), ...experiences.map(item("experience"))];
+  // An experience already moved into the tour list (18 Dec 2026) is listed once, as a tour row.
+  const moved = new Set(tours.map((t) => t.slug));
+  return [...tours.map(item("tour")), ...experiences.filter((e) => !moved.has(e.slug)).map(item("experience"))];
 }
 
 /**

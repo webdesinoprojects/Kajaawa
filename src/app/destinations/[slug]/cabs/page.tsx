@@ -1,4 +1,4 @@
-import { liveTagGroups } from "@/features/links/server/live-links";
+import { liveTitledGroups } from "@/features/links/server/live-links";
 import { breadcrumbLd, destinationSectionTrail, SECTION_CRUMB_LABEL } from "@/features/breadcrumbs/breadcrumbs";
 import type { Metadata } from "next";
 import { destinationCabReviews } from "@/features/destinations/server/hub-reviews";
@@ -91,7 +91,7 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
   const page = subPageContent(destination, "cabs");
   const rows = cabRowTitles(name, destination.cabsPage.rows);
   // Links to pages that aren't live are left out (17 Dec 2026).
-  const tagGroups = await liveTagGroups(page.tagGroups);
+  const tagGroups = await liveTitledGroups(page.tagGroups);
 
   return (
     <PhotoTextScope data={[destination, cabs]}>

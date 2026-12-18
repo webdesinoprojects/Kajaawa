@@ -1,3 +1,5 @@
+import { unifiedTourSchema } from "@/content/tours/unified-schema";
+import { tourAsExperience } from "@/features/tours/tour-as-experience";
 import "server-only";
 import type { z } from "zod";
 import { randomInt } from "node:crypto";
@@ -13,8 +15,7 @@ import { getCashfreeEnv } from "@/config/server-env";
 import { CashfreeError, createOrder, getOrder, type CashfreeOrder } from "@/server/payments/cashfree";
 import { createRateLimiter } from "@/server/utils/rate-limit";
 import { isDatabaseDown } from "@/server/utils/with-error-handler";
-import { createCabBookingSchema, createExperienceBookingSchema, createPackageBookingSchema, createTourBookingSchema, TOUR_PART_PERCENT, type CabBookingDetails, type CabTrip, type CreateExperienceBooking, type CreatePackageBooking, type CreateTourBooking } from "../bookings.schema";
-import { tourSchema } from "@/content/tours/schema";
+import { createCabBookingSchema, createExperienceBookingSchema, createPackageBookingSchema, type CabBookingDetails, type CabTrip, type CreateExperienceBooking, type CreatePackageBooking } from "../bookings.schema";
 import { experienceSchema } from "@/content/experiences/schema";
 import { guestProblem, guestSelection, quote as experienceQuote } from "@/features/experiences/pricing";
 import { scheduleHoldExpiry } from "./booking-jobs";
@@ -70,9 +71,10 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
     body.customer = { ...(typeof body.customer === "object" && body.customer !== null ? body.customer : {}), email: customer.email };
   }
   const kind = typeof raw === "object" && raw !== null ? (raw as { kind?: unknown }).kind : undefined;
-  const parsed = (kind === "taxi_package" ? createPackageBookingSchema : kind === "experience" ? createExperienceBookingSchema : kind === "tour" ? createTourBookingSchema : createCabBookingSchema).safeParse(raw);
+  // Every tour (and experience) is booked as "experience": by package (one tour list, 18 Dec 2026).
+  const parsed = (kind === "taxi_package" ? createPackageBookingSchema : kind === "experience" ? createExperienceBookingSchema : createCabBookingSchema).safeParse(raw);
   if (!parsed.success) throw ApiError.validation(issueFields(parsed.error));
-  const input = parsed.data as z.infer<typeof createCabBookingSchema> | CreatePackageBooking | CreateExperienceBooking | CreateTourBooking;
+  const input = parsed.data as z.infer<typeof createCabBookingSchema> | CreatePackageBooking | CreateExperienceBooking;
   const db = getDb();
 
   // 2. Already saved (double click, or a retry after a lost reply): the same answer again.
@@ -90,13 +92,12 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
   const sale =
     "kind" in input && input.kind === "experience"
       ? await priceExperience(input, now)
-      : "kind" in input && input.kind === "tour"
-        ? await priceTour(input, now)
-        : "kind" in input && input.kind === "taxi_package"
+      : "kind" in input && input.kind === "taxi_package"
         ? await pricePackage(input, now)
         : await priceTrip((input as z.infer<typeof createCabBookingSchema>).trip, (input as z.infer<typeof createCabBookingSchema>).vehicle, now);
-  // Experiences are paid in full; tours take an advance (decided 9 Dec 2026).
-  const payMode = "payMode" in input ? input.payMode : "kind" in input && input.kind === "tour" ? "part" : "full";
+  // A tour (one list with experiences since 18 Dec 2026) is paid as its own setting says; the rest in full.
+  const salePayMode = (sale as { payMode?: "part" | "full" }).payMode;
+  const payMode = "payMode" in input ? input.payMode : (salePayMode ?? "full");
   const total = sale.quote.fare;
   const payNow = payMode === "part" ? sale.quote.part : total;
   const holdMinutes = Math.max(sale.settings.holdMinutes, MIN_HOLD_MINUTES);
@@ -430,7 +431,7 @@ async function pricePackage(input: CreatePackageBooking, now: number) {
   const days = Array.from({ length: pkg.days }, (_, i) => addDays(input.pickup.date, i));
   const details: CabBookingDetails = {
     service: "package",
-    label: `Taxi package · ${pkg.nights ? `${pkg.nights}N/${pkg.days}D` : `${pkg.days} day${pkg.days > 1 ? "s" : ""}`}`,
+    label: `Taxi package · ${pkg.days} day${pkg.days > 1 ? "s" : ""}`,
     from: pkg.start,
     to: pkg.end,
     pickup: input.pickup,
@@ -456,10 +457,13 @@ async function pricePackage(input: CreatePackageBooking, now: number) {
 const EXPERIENCE_DAYS_AHEAD = 365;
 
 /**
- * An experience, priced from today's data with the same maths as the page's picker
- * (`features/experiences/pricing.ts`). Paid in full; no stock and no cab (decided 9 Dec
- * 2026: no daily limit for now). A group size with no price ("ask for a quote") is refused:
- * the page sends those to the enquiry form instead.
+ * A tour's package (one tour list since 18 Dec 2026; the booking still says "experience"),
+ * priced from today's data with the same maths as the page's picker
+ * (`features/experiences/pricing.ts`). No stock and no cab (decided 9 Dec 2026: no daily limit
+ * for now). It is paid as the tour's own setting says: in full, or an advance of its percentage
+ * with the rest collected before the trip. A group size with no price ("ask for a quote") is
+ * refused: the page sends those to the enquiry form instead. An experience not moved into the
+ * tour list yet (scripts/switch-one-tour-list.ts) is read from its own table, paid in full.
  */
 async function priceExperience(input: CreateExperienceBooking, now: number) {
   const s = (await getFreshCabFares()).settings; // the hold time and the free-cancellation note are shared
@@ -467,10 +471,15 @@ async function priceExperience(input: CreateExperienceBooking, now: number) {
     throw ApiError.validation({ [field]: message }, message);
   };
 
-  const row = await getDb().experience.findUnique({ where: { slug: input.experience, status: "published" }, select: { slug: true, title: true, location: true, content: true } });
+  const db = getDb();
+  const tourRow = await db.tour.findUnique({ where: { slug: input.experience, status: "published" }, select: { slug: true, content: true } });
+  const tourParsed = tourRow ? unifiedTourSchema.safeParse({ ...(tourRow.content as object), slug: tourRow.slug }) : null;
+  const tour = tourParsed?.success ? tourParsed.data : null;
+  const row = tour ? null : await db.experience.findUnique({ where: { slug: input.experience, status: "published" }, select: { slug: true, title: true, location: true, content: true } });
   const parsed = row ? experienceSchema.safeParse({ ...(row.content as object), slug: row.slug }) : null;
-  if (!row || !parsed?.success) return refuse("experience", `This experience can't be booked online right now. ${await callUs()}`);
-  const experience = parsed.data;
+  if (!tour && (!row || !parsed?.success)) return refuse("experience", `This can't be booked online right now. ${await callUs()}`);
+  const experience = tour ? tourAsExperience(tour) : parsed!.data!;
+  const percent = tour?.payment.mode === "advance" ? (tour.payment.percent ?? null) : null;
   const pkg = experience.packages.find((p) => p.id === input.package);
   if (!pkg) return refuse("package", "This package was just changed. Please reload the page and choose again.");
   if (!pkg.onlineBooking) return refuse("package", `This package is booked through an enquiry. ${await callUs()}`);
@@ -482,17 +491,26 @@ async function priceExperience(input: CreateExperienceBooking, now: number) {
   // Adults and children, as on a tour: a group size, or a count of the adult and child prices.
   const problem = guestProblem(pkg, input.adults, input.children);
   if (problem) return refuse(problem.field, problem.message);
+  // A tour's own limits for online bookings (its enquiry form's most adults / children).
+  const adultsMax = tour?.enquiry.adultsMax;
+  const childrenMax = tour?.enquiry.childrenMax;
+  if (adultsMax != null && input.adults > adultsMax) refuse("adults", `We take up to ${adultsMax} adults online. For a bigger group, please call us.`);
+  if (childrenMax != null && input.children > childrenMax) refuse("children", `We take up to ${childrenMax} children online. For a bigger group, please call us.`);
   const q = experienceQuote(pkg, guestSelection(pkg, input.adults, input.children));
   if (q.total == null || q.total < 1) return refuse("adults", `This group size needs a quote. Please send us an enquiry, or ${(await callUs()).replace(/^Please c/, "c")}`);
 
+  // A tour of several days holds them all ("5 Days / 4 Nights" → 5): this decides when it is marked completed.
+  const length = experience.duration.type === "multi" ? Math.min(Math.max(Number(/(\d+)\s*days?/i.exec(experience.duration.label)?.[1]) || 1, 1), 60) : 1;
+  const isTour = tour?.type === "tour";
+
   const details: CabBookingDetails = {
-    service: "experience",
-    label: `Experience · ${pkg.name}`,
-    from: row.location || experience.location.name || experience.title,
+    service: isTour ? "tour" : "experience",
+    label: `${isTour ? "Tour" : "Experience"} · ${pkg.name}`,
+    from: row?.location || experience.location.name || (isTour ? "Tour" : experience.title),
     to: experience.title,
     pickup: { date: input.date, time: "" },
     return: null,
-    days: [input.date],
+    days: Array.from({ length }, (_, i) => addDays(input.date, i)),
     area: "",
     fare: q.total,
     fareNote: q.lines.length > 1 ? q.lines.map((l) => `${l.qty} × ${l.label}`).join(", ") : null,
@@ -500,76 +518,13 @@ async function priceExperience(input: CreateExperienceBooking, now: number) {
     hours: null,
     extraKm: 0,
     extraHour: 0,
-    partPercent: 100,
+    partPercent: percent ?? 100,
     freeCancelHours: s.freeCancelHours,
     experience: { slug: experience.slug, title: experience.title, packageId: pkg.id, packageName: pkg.name, people: input.adults + input.children, lines: q.lines },
     travellers: { adults: input.adults, children: input.children },
   };
   // No stock: no days are held, so only the phone lock applies.
-  return { quote: { fare: q.total, part: q.total }, settings: s, details, days: [] as string[], stock: 0, vehicleId: "", areaId: "" };
+  const payMode: "part" | "full" = percent ? "part" : "full";
+  return { quote: { fare: q.total, part: percent ? partAmount(q.total, percent) : q.total }, settings: s, details, days: [] as string[], stock: 0, vehicleId: "", areaId: "", payMode };
 }
 
-/** Tours are booked from tomorrow (India time) up to a year ahead. */
-const TOUR_DAYS_AHEAD = 365;
-
-/**
- * A tour, priced from today's data: the chosen price per person × adults and children
- * (children are charged like adults). The advance is `TOUR_PART_PERCENT`; the office collects
- * the rest before the trip. No stock and no cab, so no daily limit (decided 9 Dec 2026). The
- * price is checked by its place in the tour's list and by its name: if the list changed since
- * the page loaded, the customer is asked to reload, never charged a different price silently.
- */
-async function priceTour(input: CreateTourBooking, now: number) {
-  const s = (await getFreshCabFares()).settings; // the hold time is shared
-  const refuse = (field: string, message: string): never => {
-    throw ApiError.validation({ [field]: message }, message);
-  };
-
-  const row = await getDb().tour.findUnique({ where: { slug: input.tour, status: "published" }, select: { slug: true, content: true } });
-  const parsed = row ? tourSchema.safeParse({ ...(row.content as object), slug: row.slug }) : null;
-  if (!row || !parsed?.success) return refuse("tour", `This tour can't be booked online right now. ${await callUs()}`);
-  const tour = parsed.data;
-
-  if (!tour.price.onlineBooking) return refuse("tour", `This tour is booked through an enquiry. ${await callUs()}`);
-  const tier = tour.price.tiers[input.tier];
-  if (!tier || tier.amount == null) return refuse("tier", "This price isn't available any more. Please reload the page and choose again.");
-  if ((tier.name ?? "") !== input.tierName) return refuse("tier", "The prices on this tour were just changed. Please reload the page and choose again.");
-
-  const { adultsMax, childrenMax } = tour.enquiry;
-  if (adultsMax != null && input.adults > adultsMax) refuse("adults", `We take up to ${adultsMax} adults online. For a bigger group, please call us.`);
-  if (childrenMax != null && input.children > childrenMax) refuse("children", `We take up to ${childrenMax} children online. For a bigger group, please call us.`);
-
-  const today = toWhen(new Date(now)).date;
-  if (input.date <= today) refuse("date", "Please choose a start date from tomorrow.");
-  if (input.date > addDays(today, TOUR_DAYS_AHEAD)) refuse("date", "Bookings open up to a year ahead.");
-
-  const people = input.adults + input.children;
-  const total = tier.amount * people;
-  // "5 Days / 4 Nights" → 5 days. A tour with no readable length counts as one day (this decides when it is marked completed).
-  const length = Math.min(Math.max(Number(/(\d+)\s*days?/i.exec(tour.duration?.value ?? "")?.[1]) || 1, 1), 60);
-  const days = Array.from({ length }, (_, i) => addDays(input.date, i));
-  const tierName = tier.name ?? "";
-
-  const details: CabBookingDetails = {
-    service: "tour",
-    label: tierName ? `Tour · ${tierName}` : "Tour",
-    from: "Tour",
-    to: tour.title,
-    pickup: { date: input.date, time: "" },
-    return: null,
-    days,
-    area: "",
-    fare: total,
-    fareNote: `${people} × ₹${new Intl.NumberFormat("en-IN").format(tier.amount)}`,
-    km: 0,
-    hours: null,
-    extraKm: 0,
-    extraHour: 0,
-    partPercent: TOUR_PART_PERCENT,
-    freeCancelHours: s.freeCancelHours,
-    travellers: { adults: input.adults, children: input.children },
-    tour: { slug: tour.slug, title: tour.title, duration: tour.duration?.value ?? null, tier: tierName, unitPrice: tier.amount, people },
-  };
-  // No stock: no days are held, so only the phone lock applies.
-  return { quote: { fare: total, part: partAmount(total, TOUR_PART_PERCENT) }, settings: s, details, days: [] as string[], stock: 0, vehicleId: "", areaId: "" };
-}

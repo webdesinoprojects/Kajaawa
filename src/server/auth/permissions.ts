@@ -29,7 +29,6 @@ export const PERMISSION_SECTIONS = [
   { id: "enquiries", label: "Enquiries" },
   /** Also the online cab bookings and their payments (decided 9 Dec 2026, BOOKING_AND_PAYMENT.md 7e). */
   { id: "cab_enquiries", label: "Cab enquiries & bookings" },
-  { id: "experiences", label: "Experiences" },
   { id: "destinations", label: "Destinations" },
   { id: "tours", label: "Tours" },
   { id: "blog", label: "Blog" },

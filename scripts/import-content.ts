@@ -175,6 +175,12 @@ async function main(): Promise<void> {
       console.log(`\n${importer.name}`);
       await importer.run(db, values["dry-run"]);
     }
+    // Tours and experiences are written in their older shapes (the live site's older code reads
+    // them). Once the new code is deployed, the switch to one tour list must follow every import.
+    if (!values["dry-run"] && (names.includes("tours") || names.includes("experiences"))) {
+      console.log("\nTours and experiences were written in their older shapes. If the new code (one tour list) is deployed, run now:");
+      console.log("  npx tsx --conditions=react-server --tsconfig tsconfig.json scripts/switch-one-tour-list.ts");
+    }
   } finally {
     await db.$disconnect();
   }

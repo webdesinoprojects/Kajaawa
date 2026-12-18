@@ -20,8 +20,8 @@ import { breadcrumbLd, destinationSectionTrail } from "@/features/breadcrumbs/br
 import { Rail } from "@/ui/rail";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { sharePhoto } from "@/features/media/server/photo-text";
-import { attractionSeo, attractionVisitOrder } from "@/features/attractions/server/attractions.read";
-import { attractionSeoDescription, attractionSeoTitle } from "@/content/attractions/schema";
+import { attractionSeo, attractionVisit } from "@/features/attractions/server/attractions.read";
+import { attractionSeoDescription, attractionSeoTitle, attractionVisitTitle } from "@/content/attractions/schema";
 
 /**
  * The whole page is built from its address (`params`), and each address is prerendered
@@ -90,7 +90,8 @@ export default async function AttractionPage({ params }: PageProps<"/destination
   const rows = attractionRowTitles(name, destination.attractionsPage.rows);
 
   // The tours and experiences whose itinerary days pick it, in the order arranged on it (16 Dec 2026).
-  const visiting = await visitingListings(a.slug, await attractionVisitOrder(slug, a.slug));
+  const visit = await attractionVisit(slug, a.slug);
+  const visiting = await visitingListings(a.slug, visit.order);
   // Other places: same area first, then the rest.
   const others = [...destination.attractions.filter((o) => o.slug !== a.slug && o.place === a.place), ...destination.attractions.filter((o) => o.slug !== a.slug && o.place !== a.place)];
 
@@ -181,7 +182,7 @@ export default async function AttractionPage({ params }: PageProps<"/destination
 
       {visiting.length ? (
         <section className="pt-12 md:pt-16">
-          <Rail label={`Tours that visit ${a.name}`} heading={{ id: "visit-title", title: `Tours and experiences that visit ${a.name}` }}>
+          <Rail label={`Tours that visit ${a.name}`} heading={{ id: "visit-title", title: visit.title || attractionVisitTitle(a) }}>
             {visiting.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
                 <TourCard listing={l} sizes={RAIL_SIZES} />

@@ -9,7 +9,6 @@ const ACCESS: Partial<Record<NavId, { permission: Permission } | { role: Role }>
   "cab-enquiries": { permission: "cab_enquiries:view" },
   // Bookings share the cab enquiries permission (decided 9 Dec 2026).
   bookings: { permission: "cab_enquiries:view" },
-  experiences: { permission: "experiences:view" },
   destinations: { permission: "destinations:view" },
   // Attractions share the destinations permission (decided 16 Dec 2026).
   attractions: { permission: "destinations:view" },

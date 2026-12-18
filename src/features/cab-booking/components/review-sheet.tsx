@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * "Review booking": opens when a cab is chosen. Trip summary (Edit goes back to
- * the search), the cab "or similar" with km and free-cancellation tiles, the
- * fare breakdown, notices, inclusions with a "View Policies" sheet (tabs),
- * traveller details, and a bar that stays at the bottom: Part Pay / Full Pay,
+ * "Review booking": opens when a cab is chosen. One card with the trip (Edit goes
+ * back to the search) and the cab "or similar" with km and free-cancellation tags,
+ * traveller details, notices and inclusions with a "View Policies" sheet (tabs),
+ * and a bar that stays at the bottom: Part Pay / Full Pay,
  * Pay Now. It opens as a drawer (bottom on phones, right on larger screens);
  * "View policies" turns the same drawer into the policies, with a back arrow.
  *
@@ -33,7 +33,7 @@ type Errors = Partial<Record<string, string>>;
 export type ReviewView = "review" | "policies";
 
 /** A problem from the booking API, shown above the Pay bar. */
-type Failure = { message: string; soldOut?: boolean; /** Only a missing field: no "call us" links. */ fieldsOnly?: boolean };
+type Failure = { message: string; soldOut?: boolean };
 
 /** Form field ← booking API field. */
 const FIELD_OF: Record<string, string> = {
@@ -58,6 +58,7 @@ export function ReviewSheet({ trip, quote, open, onOpenChange, onEdit }: { trip:
       open={open}
       onOpenChange={close}
       tall
+      extraWide
       title={view === "policies" ? "Policies" : "Review booking"}
       back={view === "policies" ? () => setView("review") : () => close(false)}
     >
@@ -102,7 +103,6 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
     setErrors(next);
     setFailure(null);
     if (Object.keys(next).length) {
-      setFailure({ message: "Please fill in the highlighted traveller details, then press Pay again.", fieldsOnly: true });
       revealFirstError(form);
       return;
     }
@@ -135,7 +135,8 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
     const mapped: Errors = {};
     for (const [k, v] of Object.entries(result.fields)) if (FIELD_OF[k]) mapped[FIELD_OF[k]] = v;
     setErrors(mapped);
-    setFailure({ message: result.message, soldOut: "vehicle" in result.fields });
+    const allInline = !result.needsLogin && Object.keys(mapped).length > 0 && Object.keys(mapped).length === Object.keys(result.fields).length;
+    setFailure(allInline ? null : { message: result.message, soldOut: "vehicle" in result.fields });
     setBusy(false);
     if (Object.keys(mapped).length) revealFirstError(form);
   };
@@ -174,81 +175,87 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
               </ul>
             </div>
           ) : null}
-          <div className={`${DRAWER_BODY} flex-col gap-3 px-3 py-4 md:px-6 md:py-6 ${view === "policies" ? "hidden" : "flex"}`}>
-            {/* Trip */}
-            <section className="flex flex-col gap-2 rounded-xl bg-fog p-5">
-              <p className="text-[0.82rem] font-medium text-moss">{trip.label}</p>
-              <p className="flex items-center gap-3 font-display text-[1.15rem] font-semibold tracking-[-0.01em]">
-                {trip.from}
-                <span aria-hidden="true" className="h-px min-w-8 flex-1 border-t border-dashed border-ink/30" />
-                {trip.to}
-              </p>
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.9rem] text-moss">
-                {trip.when}
-                <button type="button" onClick={onEdit} className="cursor-pointer font-medium text-ink underline decoration-mandarin decoration-2 underline-offset-4">
-                  Edit
-                </button>
-              </p>
-            </section>
-
-            {/* Cab */}
-            <section className="flex flex-col gap-4 rounded-xl bg-fog p-5">
-              <div className="flex items-center gap-4">
-                <span className="grid aspect-[4/3] w-24 shrink-0 place-items-center rounded-lg bg-cloud px-2">
-                  <CarArt shape={quote.vehicle.shape} className="w-full" />
-                </span>
-                <div className="flex flex-col gap-1">
-                  <p>
-                    <strong className="font-display text-[1.1rem] font-semibold">{quote.vehicle.name}</strong> <span className="text-[0.85rem] text-moss">or similar</span>
+          {/* Phones: one column, the traveller's details right after the summary. Desktop: summary
+              and inclusions on the left, the details beside them, so little or nothing scrolls. */}
+          <div className={`${DRAWER_BODY} ${view === "policies" ? "hidden" : ""}`}>
+            <div className="flex flex-col gap-2.5 px-3 py-2.5 md:grid md:grid-cols-2 md:grid-rows-[auto_1fr] md:items-start md:gap-x-4 md:px-5 md:py-4">
+              {/* Trip and cab */}
+              <section className="flex flex-col gap-2 rounded-xl bg-fog p-3 md:gap-2.5 md:p-3.5">
+                <div className="flex flex-col gap-0.5">
+                  <p className="flex items-center justify-between gap-3 text-[0.8rem] font-medium text-moss">
+                    {trip.label}
+                    <button type="button" onClick={onEdit} className="cursor-pointer font-medium text-ink underline decoration-mandarin decoration-2 underline-offset-4">
+                      Edit
+                    </button>
                   </p>
-                  <p className="text-[0.88rem] text-moss">{vehicleMeta(quote).join(" · ")}</p>
+                  <p className="flex items-center gap-3 font-display text-[1.05rem] font-semibold tracking-[-0.01em]">
+                    {trip.from}
+                    <span aria-hidden="true" className="h-px min-w-6 flex-1 border-t border-dashed border-ink/30" />
+                    {trip.to}
+                  </p>
+                  <p className="text-[0.85rem] text-moss">{trip.when}</p>
                 </div>
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <Tile icon={<RoadGlyph />} text={kmTile} />
-                {trip.cancelUntil ? <Tile icon={<ClockIcon />} text={trip.cancelUntil} /> : null}
-              </div>
-              {quote.note ? <p className="rounded-lg bg-cloud px-4 py-3 text-[0.88rem] tabular-nums">Fare: {quote.note} = {formatInr(quote.fare)}</p> : null}
-            </section>
+                <div className="flex items-center gap-3 border-t border-ink/10 pt-2">
+                  <span className="grid aspect-[4/3] w-16 shrink-0 place-items-center rounded-lg bg-cloud px-1.5">
+                    <CarArt shape={quote.vehicle.shape} className="w-full" />
+                  </span>
+                  <div className="flex min-w-0 flex-col">
+                    <p>
+                      <strong className="font-display text-[1rem] font-semibold">{quote.vehicle.name}</strong> <span className="text-[0.8rem] text-moss">or similar</span>
+                    </p>
+                    <p className="text-[0.82rem] text-moss">{vehicleMeta(quote).join(" · ")}</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <Tile icon={<RoadGlyph />} text={kmTile} />
+                  {trip.cancelUntil ? <Tile icon={<ClockIcon />} text={trip.cancelUntil} /> : null}
+                </div>
+                {quote.note ? <p className="rounded-lg bg-cloud px-3 py-2 text-[0.82rem] tabular-nums">Fare: {quote.note} = {formatInr(quote.fare)}</p> : null}
+              </section>
 
-            {trip.notices.map((n) => (
-              <p key={n} className="rounded-xl border border-mandarin/40 bg-mandarin/10 px-4 py-3 text-[0.9rem] leading-relaxed">
-                {n}
-              </p>
-            ))}
-            {trip.dropNote ? <p className="rounded-xl border border-ink/10 bg-fog px-4 py-3 text-[0.88rem] leading-relaxed text-moss">{trip.dropNote}</p> : null}
+              {/* Traveller */}
+              <section className="flex flex-col gap-2 rounded-xl bg-fog p-3 md:p-3.5 md:col-start-2 md:row-span-2 md:row-start-1">
+                <h3 className="font-display text-[1rem] font-semibold">Traveller details</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  <TravellerFields trip={trip} errors={errors} account={account} />
+                </div>
+              </section>
 
-            {/* Inclusions */}
-            <section className="flex flex-col gap-3 rounded-xl bg-fog p-5">
-              <h3 className="font-display text-[1.05rem] font-semibold">Inclusions</h3>
-              <ul className="flex flex-col gap-3">
-                <Item title={kmTile} text={kmLine} ok />
-                {trip.inclusions.slice(0, 3).map(([t, d]) => (
-                  <Item key={t} title={t} text={d} ok />
+              <div className="flex flex-col gap-2.5 md:col-start-1">
+                {trip.notices.map((n) => (
+                  <p key={n} className="rounded-xl border border-mandarin/40 bg-mandarin/10 px-3 py-2 text-[0.82rem] leading-relaxed">
+                    {n}
+                  </p>
                 ))}
-              </ul>
-              {trip.policies.length ? (
-                <button type="button" onClick={() => setView("policies")} className="cursor-pointer self-start font-display text-[0.92rem] font-semibold underline decoration-mandarin decoration-2 underline-offset-4">
-                  View policies ›
-                </button>
-              ) : null}
-            </section>
+                {trip.dropNote ? <p className="rounded-xl border border-ink/10 bg-fog px-3 py-2 text-[0.82rem] leading-relaxed text-moss">{trip.dropNote}</p> : null}
 
-            {/* Traveller */}
-            <section className="flex flex-col gap-4 rounded-xl bg-fog p-5">
-              <h3 className="font-display text-[1.05rem] font-semibold">Traveller details</h3>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <TravellerFields trip={trip} errors={errors} account={account} />
+                {/* Inclusions */}
+                <section className="flex flex-col gap-2 rounded-xl bg-fog p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-display text-[1rem] font-semibold">Inclusions</h3>
+                    {trip.policies.length ? (
+                      <button type="button" onClick={() => setView("policies")} className="cursor-pointer font-display text-[0.85rem] font-semibold underline decoration-mandarin decoration-2 underline-offset-4">
+                        View policies ›
+                      </button>
+                    ) : null}
+                  </div>
+                  <ul className="flex flex-col gap-2">
+                    <Item title={kmTile} text={kmLine} ok />
+                    {trip.inclusions.slice(0, 3).map(([t, d]) => (
+                      <Item key={t} title={t} text={d} ok />
+                    ))}
+                  </ul>
+                </section>
               </div>
-            </section>
+            </div>
           </div>
 
           {/* Pay bar */}
-          <footer className={`border-t border-ink/10 bg-fog px-3 pt-3 md:px-6 ${view === "policies" ? "hidden" : ""}`} style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }}>
+          <footer className={`border-t border-ink/10 bg-fog px-3 pt-2.5 md:px-5 ${view === "policies" ? "hidden" : ""}`} style={{ paddingBottom: "max(0.625rem, env(safe-area-inset-bottom, 0px))" }}>
             {failure ? (
               <div role="alert" className="mb-3 flex flex-col gap-2 rounded-xl border border-alert/30 bg-alert/5 px-4 py-2.5 text-[0.88rem] leading-relaxed">
                 <p>{failure.message}</p>
-                <p className={`flex flex-wrap gap-x-4 gap-y-1 font-semibold ${failure.fieldsOnly ? "hidden" : ""}`}>
+                <p className="flex flex-wrap gap-x-4 gap-y-1 font-semibold">
                   {failure.soldOut ? (
                     <button type="button" onClick={onEdit} className="cursor-pointer underline decoration-mandarin decoration-2 underline-offset-4">
                       Choose another cab or date
@@ -265,11 +272,11 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
                 </p>
               </div>
             ) : null}
-            <p className="pb-2 text-[0.8rem] text-moss">
-              {mode === "part" ? `Pay ${trip.partPercent}% now, ${formatInr(balance)} to the driver.` : "Pay the full fare now, nothing to pay the driver."}
-            </p>
-            <div className="flex flex-wrap items-stretch gap-2">
-              <div role="radiogroup" aria-label="Payment" className="grid flex-1 grid-cols-2 gap-2">
+            <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
+              <p className="text-[0.8rem] text-moss md:flex-1">
+                {mode === "part" ? `Pay ${trip.partPercent}% now, ${formatInr(balance)} to the driver.` : "Pay the full fare now, nothing to pay the driver."}
+              </p>
+              <div role="radiogroup" aria-label="Payment" className="grid grid-cols-2 gap-2 md:w-[22rem]">
                 {(["part", "full"] as const).map((m) => (
                   <button
                     key={m}
@@ -277,14 +284,14 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
                     role="radio"
                     aria-checked={mode === m}
                     onClick={() => setMode(m)}
-                    className="flex cursor-pointer flex-col items-start rounded-xl border border-ink/15 px-3 py-2 text-left transition-colors aria-checked:border-ink aria-checked:bg-ink aria-checked:text-fog"
+                    className="flex min-w-0 cursor-pointer flex-col items-start rounded-xl border border-ink/15 px-3 py-1.5 text-left md:flex-row md:items-baseline md:justify-between md:gap-2 md:py-2 transition-colors aria-checked:border-ink aria-checked:bg-ink aria-checked:text-fog"
                   >
-                    <span className="text-[0.78rem]">{m === "part" ? "Part pay" : "Full pay"}</span>
-                    <span className="font-mono font-semibold tabular-nums">{formatInr(m === "part" ? quote.part : quote.fare)}</span>
+                    <span className="text-[0.76rem] whitespace-nowrap">{m === "part" ? "Part pay" : "Full pay"}</span>
+                    <span className="font-mono text-[0.95rem] font-semibold tabular-nums">{formatInr(m === "part" ? quote.part : quote.fare)}</span>
                   </button>
                 ))}
               </div>
-              <PayButton busy={busy} className="min-w-36 px-6 py-0 max-sm:w-full max-sm:py-3.5">
+              <PayButton busy={busy} className="min-w-36 px-6 py-2.5 max-md:w-full">
                 {`Pay ${formatInr(pay)}`}
               </PayButton>
             </div>
@@ -307,10 +314,12 @@ function TravellerFields({ trip, errors, account }: { trip: ReviewTrip; errors: 
     <>
       <Field name="address" label={address} required wide error={errors.address} />
       {trip.kind === "outstation" ? <Field name="drop" label={`Drop address in ${trip.to}`} wide /> : null}
-      {trip.kind.startsWith("airport") ? <Field name="flight" label="Flight number" maxLength={12} /> : null}
+      {trip.kind.startsWith("airport") ? <Field name="flight" label="Flight number" wide maxLength={12} /> : null}
       <Field name="name" label="Full name" autoComplete="name" required error={errors.name} />
       <Field name="phone" label="Mobile number" type="tel" autoComplete="tel" required error={errors.phone} />
-      <BookingEmail account={account} error={errors.email} />
+      <div className="col-span-2">
+        <BookingEmail account={account} error={errors.email} wide={false} compact />
+      </div>
       <Field name="notes" label="Anything we should know?" wide textarea />
     </>
   );
@@ -340,14 +349,14 @@ function Field({
   const id = `rv-${name}`;
   const inside = `${label}${required ? " *" : ""}`;
   const cls =
-    "w-full rounded-lg border border-ink/15 bg-cloud px-3.5 py-3 text-[0.98rem] transition-colors placeholder:text-moss/50 focus:border-ink focus:outline-none aria-invalid:border-mandarin";
+    "w-full min-w-0 rounded-lg border border-ink/15 bg-cloud px-3 py-2 text-[1rem] md:text-[0.92rem] transition-colors placeholder:text-moss/50 focus:border-ink focus:outline-none aria-invalid:border-mandarin";
   return (
-    <p className={`flex flex-col gap-1.5 ${wide ? "sm:col-span-2" : ""}`}>
+    <p className={`flex min-w-0 flex-col gap-1 ${wide ? "col-span-2" : ""}`}>
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
       {textarea ? (
-        <textarea id={id} name={name} rows={2} placeholder={inside} className={cls} />
+        <textarea id={id} name={name} rows={1} placeholder={inside} className={cls} />
       ) : (
         <input id={id} name={name} type={type} placeholder={inside} autoComplete={autoComplete} maxLength={maxLength} aria-invalid={!!error || undefined} aria-describedby={error ? `${id}-err` : undefined} className={cls} />
       )}
@@ -362,7 +371,7 @@ function Field({
 
 function Tile({ icon, text }: { icon: React.ReactNode; text: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg bg-cloud px-4 py-3 text-[0.88rem] font-medium">
+    <div className="flex items-center gap-2 rounded-lg bg-cloud px-2.5 py-1.5 text-[0.8rem] font-medium">
       <span className="text-river">{icon}</span>
       {text}
     </div>
