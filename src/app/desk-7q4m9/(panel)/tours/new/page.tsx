@@ -59,7 +59,7 @@ async function NewTour({ searchParams }: { searchParams: Promise<Record<string, 
         hotels={await hotelChoices()}
         attractions={await attractionChoices()}
         linkPages={await linkablePages()}
-        reviews={{ counts: null, canOpen: false }}
+        reviews={{ items: [], canEdit: false, today: "" }}
       />
     </div>
   );

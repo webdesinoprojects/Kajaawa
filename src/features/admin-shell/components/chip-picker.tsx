@@ -37,6 +37,8 @@ export function ChipPicker({
   add,
   hint,
   wide = true,
+  searchFilter,
+  controls,
 }: {
   path: Path;
   /** The field's legend: "Hotels". */
@@ -59,6 +61,13 @@ export function ChipPicker({
   add: { href: string; label: string };
   hint: ReactNode;
   wide?: boolean;
+  /**
+   * Narrows only the search list (e.g. the hotel filters, 18 Dec 2026); picked ones always show
+   * as chips, whatever the filters.
+   */
+  searchFilter?: (c: ChipChoice) => boolean;
+  /** Shown above the search box (e.g. the filter dropdowns). */
+  controls?: ReactNode;
 }) {
   const { data, set, errors, disabled } = useEditor();
   const chosen = (getAt(data, path) as string[] | undefined) ?? [];
@@ -72,7 +81,7 @@ export function ChipPicker({
   const error = errors[pathKey(path)] ?? Object.entries(errors).find(([k]) => k.startsWith(`${pathKey(path)}.`))?.[1];
   const bySlug = new Map(choices.map((c) => [c.slug, c]));
 
-  const found = choices.filter((c) => matches(c, text));
+  const found = choices.filter((c) => (!searchFilter || searchFilter(c)) && matches(c, text));
   const top = first ? found.filter(first) : [];
   const rest = found.filter((c) => !top.includes(c));
   const options = [...top, ...rest].slice(0, 60);
@@ -119,6 +128,7 @@ export function ChipPicker({
       ) : (
         <p className="text-[0.85rem] text-moss">{emptyText}</p>
       )}
+      {controls}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative w-full max-w-md">
           <label htmlFor={inputId} className="sr-only">
@@ -200,7 +210,13 @@ export function ChipPicker({
                   );
                 })
               ) : (
-                <li className="px-3 py-2 text-[0.88rem] text-moss">{choices.length ? `No ${noun} matches “${text.trim()}”.` : `No ${noun}s yet. ${add.label}.`}</li>
+                <li className="px-3 py-2 text-[0.88rem] text-moss">
+                  {!choices.length
+                    ? `No ${noun}s yet. ${add.label}.`
+                    : text.trim()
+                      ? `No ${noun} matches “${text.trim()}”${searchFilter ? " with these filters" : ""}.`
+                      : `No ${noun} matches these filters.`}
+                </li>
               )}
             </ul>
           ) : null}

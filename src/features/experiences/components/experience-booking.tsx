@@ -17,8 +17,7 @@ import { PayButton } from "@/ui/pay-button";
 import { revealFirstError } from "@/ui/reveal-error";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { forgetCustomer } from "@/features/account/account-client";
-import { BookingEmail, useBookingAccount, VERIFY_FIRST } from "@/features/account/components/booking-email";
+import { BookingEmail, bookingEmailProblem, ConfirmationLine, useBookingAccount } from "@/features/account/components/booking-email";
 import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
 import { Drawer, DRAWER_BODY } from "@/features/cab-booking/components/drawer";
 import { bookableRange } from "@/ui/business-date";
@@ -113,7 +112,8 @@ function Form({
         Object.assign(next, checkGuests(guests));
         if (!next.adults && !next.children && problem) next[problem.field] = problem.message;
         if (!/^(\+?91)?[6-9]\d{9}$/.test(get("phone").replace(/[\s-]/g, ""))) next.phone = "Please enter a valid 10-digit mobile number.";
-        if (!account.customer) next.email = VERIFY_FIRST;
+        const emailProblem = bookingEmailProblem(account);
+        if (emailProblem) next.email = emailProblem;
         setErrors(next);
         setFailure(null);
         if (Object.keys(next).length) {
@@ -134,11 +134,10 @@ function Form({
         if (result.kind === "redirecting") return;
         if (result.kind === "paid") return void router.replace(`/booking/${result.ref}/`);
         if (result.newAttempt) submissionId.current = newSubmissionId();
-        if (result.needsLogin) forgetCustomer();
         const mapped: Record<string, string> = {};
         for (const [k, v] of Object.entries(result.fields)) if (FIELD_OF[k]) mapped[FIELD_OF[k]] = v;
         setErrors(mapped);
-        const allInline = !result.needsLogin && Object.keys(mapped).length > 0 && Object.keys(mapped).length === Object.keys(result.fields).length;
+        const allInline = Object.keys(mapped).length > 0 && Object.keys(mapped).length === Object.keys(result.fields).length;
         setFailure(allInline ? null : result.message);
         setBusy(false);
         if (Object.keys(mapped).length) revealFirstError(formRef.current);
@@ -189,7 +188,7 @@ function Form({
               <Field label="Your name" name="name" required autoComplete="name" error={errors.name} />
               <Field label="Phone" name="phone" type="tel" required autoComplete="tel" error={errors.phone} />
               <div className="col-span-2">
-                <BookingEmail account={account} error={errors.email} wide={false} compact />
+                <BookingEmail account={account} error={errors.email} wide={false} />
               </div>
               <p className="col-span-2 flex flex-col">
                 <label htmlFor="xb-notes" className="sr-only">
@@ -209,6 +208,7 @@ function Form({
             {failure}
           </p>
         ) : null}
+        <ConfirmationLine account={account} />
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
           <div className="flex flex-col gap-0.5 md:flex-1">
             {total != null ? (

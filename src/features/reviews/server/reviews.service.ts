@@ -61,6 +61,28 @@ export async function getPageReviews(subject: "tour" | "experience" | "cab" | "t
   }));
 }
 
+/** A page's star rating from its shown reviews: their average (1 decimal) and how many. */
+export type PageRating = { average: number; count: number };
+
+/**
+ * Every tour's, experience's, cab page's and taxi package's rating from its shown reviews
+ * (client decision, 18 Dec 2026: the one star number is the average of the reviews; none =
+ * no stars anywhere), keyed "<subject>:<slug>". One small query for the whole site, cached;
+ * every change in Admin → Reviews (or a tour's Reviews section) expires it.
+ */
+export async function getPageRatings(): Promise<Record<string, PageRating>> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(REVIEWS_TAG);
+  const groups = await getDb().review.groupBy({
+    by: ["subject", "subjectSlug"],
+    where: { status: "published", subjectSlug: { not: null } },
+    _avg: { rating: true },
+    _count: { _all: true },
+  });
+  return Object.fromEntries(groups.map((g) => [`${g.subject}:${g.subjectSlug}`, { average: Math.round((g._avg.rating ?? 0) * 10) / 10, count: g._count._all }]));
+}
+
 /**
  * A destination page's reviews (decided 15 Dec 2026): the shown reviews of the tours and
  * experiences `items` (the ones that page lists), plus the general reviews that tick the
@@ -135,6 +157,20 @@ export async function reviewCountsFor(subject: "tour" | "experience" | "cab" | "
   const groups = await getDb().review.groupBy({ by: ["status"], where: { subject, subjectSlug: slug }, _count: { _all: true } });
   const count = (status: ReviewStatus) => groups.find((g) => g.status === status)?._count._all ?? 0;
   return { shown: count("published"), hidden: count("hidden") };
+}
+
+/**
+ * Every review (shown and hidden) of one tour or experience, for the Reviews section in
+ * its editor (18 Dec 2026), in the order its page shows them.
+ */
+export async function reviewsForSubjectAdmin(user: SessionUser, subject: "tour" | "experience", slug: string): Promise<AdminReview[]> {
+  if (!hasPermission(user, "reviews:view")) throw ApiError.forbidden();
+  const rows = await getDb().review.findMany({
+    where: { subject, subjectSlug: slug },
+    orderBy: [{ date: { sort: "desc", nulls: "last" } }, { createdAt: "asc" }, { id: "asc" }],
+  });
+  const names = await namesFor(rows);
+  return rows.map((r) => toAdmin(r, names));
 }
 
 type StoredReview = {

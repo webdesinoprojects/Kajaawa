@@ -1,7 +1,7 @@
 import { ADMIN_PATHS } from "@/config/admin";
 import "server-only";
 import { revalidateTag } from "next/cache";
-import { hotelSlugFrom, type Hotel } from "@/content/hotels/schema";
+import { HOTEL_TYPES, hotelSlugFrom, type Hotel, type HotelType } from "@/content/hotels/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import type { Prisma } from "@/generated/prisma/client";
@@ -84,13 +84,19 @@ export async function listHotelsAdmin(user: SessionUser, query: ListQuery<AdminH
  */
 export async function hotelChoices(): Promise<HotelChoice[]> {
   const rows = await getDb().hotel.findMany({ select: { slug: true, name: true, place: true, status: true, content: true }, orderBy: [{ name: "asc" }, { place: "asc" }] });
-  return rows.map((r) => ({
-    slug: r.slug,
-    name: r.name || r.slug,
-    place: r.place,
-    draft: r.status !== "published",
-    photos: Boolean((r.content as { image?: { src?: unknown } } | null)?.image?.src),
-  }));
+  return rows.map((r) => {
+    const content = (r.content ?? {}) as { image?: { src?: unknown }; stars?: unknown; type?: unknown };
+    return {
+      slug: r.slug,
+      name: r.name || r.slug,
+      place: r.place,
+      draft: r.status !== "published",
+      photos: Boolean(content.image?.src),
+      // For the Stays filters (18 Dec 2026).
+      stars: typeof content.stars === "number" ? content.stars : null,
+      type: HOTEL_TYPES.some((t) => t.id === content.type) ? (content.type as HotelType) : "hotel",
+    };
+  });
 }
 
 /**

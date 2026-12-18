@@ -251,6 +251,68 @@ page's `cabType` (one of the six fixed types) and the six fixed types in `src/co
 remove `places` and `cabType`, and `CAB_TYPE_IDS`. The places matching code is already gone
 (`src/features/cab-booking/cab-places.ts` now only holds `cabsForDestination`).
 
+## Ratings from reviews: deploy, then remove the typed rating
+
+Added 18 Dec 2026. A tour's star rating is now the average of its shown reviews (on its page,
+its cards and for Google); a tour with no shown reviews shows no stars and no reviews section.
+Each destination page's rating is the average of the reviews shown on that page (Overview and
+Attractions: all; Tours and its theme pages: the Tours page's; Things to do: its own). Reviews
+are added, changed, hidden and deleted inside each tour's editor (Reviews card), as well as in
+Admin → Reviews. Cab pages, taxi packages and the Cabs page are unchanged (reviews, no stars).
+
+**When deploying:** no database change, no migration, no script. Restart the site. Until then
+the live site keeps showing the typed ratings (e.g. "4.8 · 126 ratings"); after it, most tours
+show no stars until they get reviews (the client knows).
+
+The typed rating is still stored but no longer shown or editable: the tour's `rating`
+(`average`, `count`, topic scores `breakdown`) in src/content/tours/unified-schema.ts, the tour
+JSON files and the database (and older `card.rating`). `getTour` replaces it with the review
+average on every read.
+
+**Why it waits.** The live site's older code reads the typed rating from the same database;
+removing it now would make the next tour save drop it and break those pages.
+
+**After deploy:** remove `rating` from the tour schema, the blanks (`one-tour-blanks.ts`), the
+JSON files and the stored records; `getTour` then sets the rating without overriding anything.
+Run the full import dry run.
+
+## Theme pages content: deploy steps
+
+Added 19 Dec 2026. Each destination theme page (/destinations/<slug>/tours/<theme>/) can have
+its own top photo, title, line under the title, intro, heading above the cards, FAQs and
+Google title/description/share photo: Admin → Destinations → a destination → Theme pages tab.
+Every box is optional; empty = the automatic or Tours page's version, as before. Stored in the
+destination's content as `themePages` (by theme id); no database change.
+
+**Until deployed, don't save destinations in the live site's admin once theme page content
+has been typed here.** The live site's older code doesn't know `themePages` and would drop it
+on save (its pages simply ignore it, so reading is safe). Deploying first avoids this.
+
+**When deploying:** nothing else to run. Restart the site. If the JSON content files are
+used to fill a new database (`content:import`), theme page content typed in the admin must be
+in meghalaya.json etc. first, like any other admin edit.
+
+## Booking without an email code: deploy steps
+
+Added 18 Dec 2026. Anyone can book (tour, cab, taxi package) without verifying their email
+with a code; the code is only for logging in to My bookings. Logged in, the email stays locked
+to the account. A guest's booking joins the account of its email at once if there is one, else
+when that email first logs in. The forms show "Did you mean …@gmail.com?" for common typos and
+"Confirmation goes to …" in the Pay bar; the confirmation email links to the booking in My
+bookings. New limits: at most 2 unpaid bookings per email and 3 per connection at once (besides
+2 per phone and 10 tries per 10 minutes).
+
+**When deploying:** no database change, no migration, no script. Restart the site. Until then
+the live site still asks for the code.
+
+**Check after deploy:** the per-connection limit needs the visitor's address from the
+`x-forwarded-for` header (`getClientIp`). If Hostinger doesn't send it, every visitor counts as
+"unknown" and that limit is skipped (the email and phone limits still apply). Check once that
+requests reaching the site carry `x-forwarded-for` (Hostinger's proxy normally adds it).
+
+**Docs:** CUSTOMER_ACCOUNTS.md (Phase 4) still says booking needs a login; update it when you
+next edit it.
+
 ## Cab and taxi reviews: deploy steps
 
 Added 17 Dec 2026. Admin → Reviews can now be about a cab page or a taxi package (`cab` and

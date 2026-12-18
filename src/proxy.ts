@@ -69,7 +69,8 @@ async function isKnown(request: NextRequest, pathname: string): Promise<boolean>
   if (cab) return isLiveSlug("cabs", cab[1]!, internalOrigin(request));
   const experience = pathname.match(/^\/experiences\/([^/]+)\/?$/);
   // Experiences live in the database; the proxy asks the app which are published.
-  if (experience) return isLiveSlug("experiences", experience[1], internalOrigin(request));
+  // An experience is a tour since 18 Dec 2026 (one tour list); one not moved yet is in its own list.
+  if (experience) return (await isLiveSlug("tours", experience[1], internalOrigin(request))) || isLiveSlug("experiences", experience[1], internalOrigin(request));
   const pkg = pathname.match(/^\/taxi-packages\/([^/]+)\/?$/);
   // Taxi packages live in the database; the proxy asks the app which are published.
   if (pkg) return isLiveSlug("packages", pkg[1]!, internalOrigin(request));

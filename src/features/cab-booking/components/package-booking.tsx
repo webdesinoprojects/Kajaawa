@@ -18,8 +18,7 @@ import { PayButton } from "@/ui/pay-button";
 import { revealFirstError } from "@/ui/reveal-error";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { forgetCustomer } from "@/features/account/account-client";
-import { BookingEmail, useBookingAccount, VERIFY_FIRST } from "@/features/account/components/booking-email";
+import { BookingEmail, bookingEmailProblem, ConfirmationLine, useBookingAccount } from "@/features/account/components/booking-email";
 import type { CabSettings, Vehicle } from "@/content/cab-booking/schema";
 import { NumberFieldBox } from "@/features/bookings/components/guest-fields";
 import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
@@ -228,7 +227,8 @@ function BookForm({ slug, title, badge, start, options, picked, onPick, settings
         const f = new FormData(e.currentTarget);
         const get = (k: string) => String(f.get(k) ?? "").trim();
         const next = validContact(f);
-        if (!account.customer) next.email = VERIFY_FIRST;
+        const emailProblem = bookingEmailProblem(account);
+        if (emailProblem) next.email = emailProblem;
         if (!get("pickup")) next.pickup = "Please enter your pickup point.";
         const problem = when ? pickupProblem(when, "sightseeing", s) : "Please choose a travel date.";
         if (problem) next.when = problem;
@@ -253,11 +253,10 @@ function BookForm({ slug, title, badge, start, options, picked, onPick, settings
         if (result.kind === "redirecting") return;
         if (result.kind === "paid") return void router.replace(`/booking/${result.ref}/`);
         if (result.newAttempt) submissionId.current = newSubmissionId();
-        if (result.needsLogin) forgetCustomer();
         const mapped: Record<string, string> = {};
         for (const [k, v] of Object.entries(result.fields)) if (FIELD_OF[k]) mapped[FIELD_OF[k]] = v;
         setErrors(mapped);
-        const allInline = !result.needsLogin && Object.keys(mapped).length > 0 && Object.keys(mapped).length === Object.keys(result.fields).length;
+        const allInline = Object.keys(mapped).length > 0 && Object.keys(mapped).length === Object.keys(result.fields).length;
         setFailure(allInline ? null : result.message);
         setBusy(false);
         if (Object.keys(mapped).length) revealFirstError(formRef.current);
@@ -313,7 +312,7 @@ function BookForm({ slug, title, badge, start, options, picked, onPick, settings
               <Input label="Your name" name="name" required autoComplete="name" error={errors.name} />
               <Input label="Phone" name="phone" type="tel" required autoComplete="tel" error={errors.phone} />
               <div className="col-span-2">
-                <BookingEmail account={account} error={errors.email} wide={false} compact />
+                <BookingEmail account={account} error={errors.email} wide={false} />
               </div>
               <Input label="Pickup point (hotel, airport, station…)" name="pickup" required wide error={errors.pickup} />
             </div>
@@ -331,6 +330,7 @@ function BookForm({ slug, title, badge, start, options, picked, onPick, settings
             </a>
           </p>
         ) : null}
+        <ConfirmationLine account={account} />
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
           <p className="text-[0.8rem] text-moss md:flex-1">
             {mode === "part" ? `Pay ${s.packagePartPercent}% now to confirm; the balance to the driver at pickup.` : "Pay the full fare now, nothing to pay the driver."}

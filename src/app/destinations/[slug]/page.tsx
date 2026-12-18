@@ -92,7 +92,8 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
   const toursHref = destinationSectionPath(destination.slug, "tours");
   // Home > Destinations > Delhi (15 Dec 2026).
   const crumbs = destinationTrail();
-  const stats = hubStats(destination);
+  const reviews = await destinationReviews(destination, "all");
+  const stats = hubStats(destination, reviews);
   // Section titles: the admin's own where written, else the standard ones.
   // A row not typed a title is named after its label (“New tours in Meghalaya”).
   const labels = await getLabels();
@@ -182,7 +183,7 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
         </section>
       ) : null}
 
-      <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={await destinationReviews(destination, "all")} title={titles.reviews} />
+      <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={reviews} title={titles.reviews} />
 
       <FaqWithCallback title={titles.faqs} faqs={destination.faqs} callback={destination.callback} />
 

@@ -54,7 +54,7 @@ export function ExperienceHero({ experience, crumbs, badge }: { experience: Expe
                 <RatingStars value={rating.average} className="text-[1rem]" />
                 <a href="#reviews" className="underline-offset-4 hover:underline">
                   <span className="font-semibold tabular-nums">{rating.average.toFixed(1)}</span>
-                  <span className="text-moss"> · {plural(rating.count, "rating", "ratings")}</span>
+                  <span className="text-moss"> · {plural(rating.count, "review", "reviews")}</span>
                 </a>
               </li>
             ) : null}

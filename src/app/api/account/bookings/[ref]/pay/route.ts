@@ -15,6 +15,6 @@ type Ctx = { params: Promise<{ ref: string }> };
 export const POST = withErrorHandler(async (request: Request, { params }: Ctx) => {
   assertSameOrigin(request);
   const customer = await getCustomer();
-  if (!customer) throw ApiError.unauthorized("Please verify your email with a code to pay.");
+  if (!customer) throw ApiError.unauthorized("Please log in again to pay for this booking.");
   return apiSuccess(await resumeBookingPayment((await params).ref, customer.id));
 });

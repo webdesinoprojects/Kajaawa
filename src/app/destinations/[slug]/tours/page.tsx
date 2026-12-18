@@ -100,7 +100,8 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
   const labels = await getLabels();
   const labelOf = (id: string) => labels.find((l) => l.id === id);
   const popularTitle = destination.toursPage.popularTitle || popularToursStandard(name, labelOf(destination.sectionLabels.toursPopular));
-  const stats = hubStats(destination);
+  const reviews = await destinationReviews(destination, "tours");
+  const stats = hubStats(destination, reviews);
   // "Top … experiences": the things to do carrying this page's own label for that row (Top
   // rated unless changed; apart from the Things to do page's, 15 Dec 2026), in that page's
   // order. Its title: the one typed on the Tours page tab, else named after the label.
@@ -182,7 +183,7 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
       {/* Same row as the main page's Places to visit: the attractions with the label chosen for this row on the Tours page tab (Popular unless changed). */}
       <PlacesToVisit name={name} slug={destination.slug} attractions={topAttractions} themes={[]} title={attractionsTitle} spacing="pt-0 pb-16 md:pb-20" action={seeAll(destinationSectionPath(destination.slug, "attractions"), "See all")} />
 
-      <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={await destinationReviews(destination, "tours")} title={page.titles.reviews} />
+      <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={reviews} title={page.titles.reviews} />
 
       {/* The page's own HTML design, else the travel information tabs (16 Dec 2026). */}
       {page.infoHtml || page.info ? (

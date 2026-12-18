@@ -6,14 +6,18 @@
  *  - Chips are multi-select. Picked chips move to the front; tap again (or Clear)
  *    to unpick. A result must carry at least one picked theme.
  *  - Nothing changes in the URL; results update in place, best-ranked first.
- *  - 8 at a time, then "See more" loads the next 8 in place.
+ *  - Like the Tours page (client request, 19 Dec 2026): 20 at a time, only complete rows while
+ *    more remain (18 on a 3-column screen), then "Show more" adds the next batch in place.
  */
 import { useMemo, useRef, useState } from "react";
 import type { Destination, DestinationListing } from "@/content/destinations/schema";
 import { CheckIcon, CrossIcon } from "@/ui/icons";
+import { fullRows, useGridColumns } from "./grid-columns";
 import { TourCard } from "./tour-card";
 
-const PAGE = 8;
+const PAGE = 20;
+/** Must match the grid below: 4 columns from lg (64rem), 3 from md (48rem), 2 from sm (40rem). */
+const GRID_QUERIES = ["(min-width: 64rem)", "(min-width: 48rem)", "(min-width: 40rem)"] as const;
 
 type Props = {
   name: string;
@@ -41,7 +45,8 @@ export function ThingsBrowser({ name, experiences, themes }: Props) {
       .map((x) => x.e);
   }, [experiences, picked]);
 
-  const shown = results.slice(0, limit);
+  const cols = useGridColumns(GRID_QUERIES);
+  const shown = results.slice(0, fullRows(limit, results.length, cols));
   const remaining = results.length - shown.length;
 
   const apply = (next: string[]) => {
@@ -120,7 +125,7 @@ export function ThingsBrowser({ name, experiences, themes }: Props) {
             onClick={() => setLimit((n) => n + PAGE)}
             className="mx-auto inline-flex cursor-pointer items-center rounded-full border border-ink/20 px-7 py-3 font-display font-semibold transition-colors hover:border-ink hover:bg-ink hover:text-fog"
           >
-            See more
+            Show more
           </button>
         ) : null}
       </div>

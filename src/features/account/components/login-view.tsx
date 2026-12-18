@@ -31,7 +31,7 @@ export function LoginView() {
   return (
     <div className="rounded-tl-[1.75rem] rounded-br-[1.75rem] bg-white p-6 shadow-[0_24px_60px_-30px_rgb(8_44_41/0.35)] sm:p-8">
       <h1 className="font-display text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">My bookings</h1>
-      <p className="mt-2 mb-6 text-[0.98rem] leading-relaxed text-moss">Log in with your email to see your bookings. New here? The same code makes your account.</p>
+      <p className="mt-2 mb-6 text-[0.98rem] leading-relaxed text-moss">Log in with the email you booked with to see your bookings. We’ll email you a one-time code; no password needed.</p>
       {checking ? (
         <div className="flex flex-col gap-4" aria-busy>
           <div className="h-[4.6rem] animate-pulse rounded-lg bg-fog" />

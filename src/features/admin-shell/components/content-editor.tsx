@@ -518,15 +518,27 @@ function useActiveSection(ids: string[]): string {
 
 /* ----------------------------------------------------------- Error summary */
 
-/** The section an error key ("hero.intro.2") belongs to: the one with the longest root it starts with. */
+/**
+ * Sent (bubbling) from a field the error list jumps to when it sits in a hidden panel, so a
+ * panel switcher (e.g. the tour editor's package buttons) can show the panel holding it.
+ */
+export const EDITOR_REVEAL = "editor-reveal";
+
+/**
+ * The section an error key ("hero.intro.2") belongs to: the one with the longest root it starts
+ * with. A root's "*" stands for any one part ("packages.*.itinerary": any package's day plan).
+ */
 function sectionOf(sections: readonly EditorSection[], key: string): EditorSection | undefined {
+  const parts = key.split(".");
   let best: EditorSection | undefined;
   let length = -1;
   for (const s of sections) {
     for (const root of s.roots) {
-      if ((key === root || key.startsWith(`${root}.`)) && root.length > length) {
+      const rootParts = root.split(".");
+      const matches = rootParts.length <= parts.length && rootParts.every((r, i) => r === "*" || r === parts[i]);
+      if (matches && rootParts.length > length) {
         best = s;
-        length = root.length;
+        length = rootParts.length;
       }
     }
   }
@@ -569,8 +581,16 @@ function ErrorSummary({ errors, sections, names, openTab }: { errors: Record<str
     el ??= document.getElementById(sectionOf(sections, segments.join("."))?.id ?? sections[0]?.id ?? "");
     if (!el) return;
     for (let d = el.closest("details"); d; d = d.parentElement?.closest("details") ?? null) d.open = true;
-    el.scrollIntoView({ block: "center", behavior: "smooth" });
-    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || el.tabIndex >= 0) el.focus({ preventScroll: true });
+    // A field in a hidden panel (a package switcher's other package) asks it to show itself.
+    const target = el;
+    const hidden = Boolean(target.closest("[hidden]"));
+    if (hidden) target.dispatchEvent(new CustomEvent(EDITOR_REVEAL, { bubbles: true }));
+    const go = () => {
+      target.scrollIntoView({ block: "center", behavior: "smooth" });
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target.tabIndex >= 0) target.focus({ preventScroll: true });
+    };
+    if (hidden) requestAnimationFrame(() => requestAnimationFrame(go));
+    else go();
   };
   return (
     <ul className="mt-2 flex max-h-40 flex-col gap-1 overflow-y-auto text-[0.88rem]">

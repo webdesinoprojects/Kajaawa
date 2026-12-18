@@ -68,7 +68,11 @@ const unifiedObject = z
     showOn: z.enum(["tours", "things", "both"]).default("tours"),
     /** "multi" (2 days or more), "day" (one day), "hourly" (a few hours); `label` as shown ("5 Days / 4 Nights"). */
     duration: z.object({ type: z.enum(["multi", "day", "hourly"]), label: z.string() }),
-    /** Typed by hand: the one star rating everywhere (client decision, 12 Dec 2026). */
+    /**
+     * The old typed rating. Since 18 Dec 2026 the website shows the average of its reviews
+     * instead (getTour fills this in); the typed values stay stored for the live site's older
+     * code and are no longer edited.
+     */
     rating: z.object({
       average: z.number().min(0).max(5),
       count: z.number().int().nonnegative(),

@@ -12,6 +12,7 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { blankReview, reviewSchema, SUBJECT_NOUN, type Review } from "@/content/reviews/schema";
 import { ConfirmProvider, useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { dangerButton, errorBox, inputClass, labelClass, primaryButton, secondaryButton, spinner, successBox } from "@/features/admin-shell/components/ui";
+import { RadioChoices, ReviewDetailsFields } from "./review-details-fields";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import type { ApiBody } from "@/server/utils/api-response";
 import { CheckIcon } from "@/ui/icons";
@@ -132,37 +133,8 @@ function Form({ initial, canEdit, options, today, start }: Props) {
       </p>
     ) : null;
 
-  const text = (name: "name" | "place" | "packageName", label: string, hint?: string, placeholder?: string) => (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={`rv-${name}`} className={labelClass}>
-        {label}
-      </label>
-      <input
-        id={`rv-${name}`}
-        value={value[name]}
-        placeholder={placeholder}
-        disabled={disabled}
-        onChange={(e) => change({ [name]: e.target.value })}
-        aria-invalid={Boolean(errors[name])}
-        aria-describedby={`rv-${name}-note`}
-        className={inputClass(Boolean(errors[name]))}
-      />
-      {note(name, hint)}
-    </div>
-  );
-
   const radio = <T extends string | number>(name: string, current: T, choices: readonly (readonly [T, string, string?])[], onPick: (v: T) => void) => (
-    <div className="flex flex-col gap-2">
-      {choices.map(([v, label, help]) => (
-        <label key={String(v)} className="flex cursor-pointer items-start gap-3 rounded-xl border border-ink/10 bg-fog/40 p-3 has-[:checked]:border-river/40 has-[:checked]:bg-river/5 has-[:disabled]:cursor-not-allowed">
-          <input type="radio" name={name} checked={current === v} disabled={disabled} onChange={() => onPick(v)} className="mt-1 size-4 accent-river" />
-          <span>
-            <span className="block font-medium">{label}</span>
-            {help ? <span className="block text-[0.85rem] text-moss">{help}</span> : null}
-          </span>
-        </label>
-      ))}
-    </div>
+    <RadioChoices name={name} current={current} choices={choices} disabled={disabled} onPick={onPick} />
   );
 
   const subjectChoices = value.subject === "general" ? [] : { tour: options.tours, experience: options.experiences, cab: options.cabs, taxi: options.taxis }[value.subject];
@@ -226,79 +198,7 @@ function Form({ initial, canEdit, options, today, start }: Props) {
         )}
       </fieldset>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        {text("name", "Reviewer's name", undefined, "Ananya R.")}
-        {text("place", "From (optional)", "Their city or country.", "Bengaluru")}
-      </div>
-
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="rv-date" className={labelClass}>
-            Date (optional)
-          </label>
-          <input id="rv-date" type="date" value={value.date ?? ""} max={today} disabled={disabled} onChange={(e) => change({ date: e.target.value || null })} aria-invalid={Boolean(errors.date)} aria-describedby="rv-date-note" className={inputClass(Boolean(errors.date))} />
-          {note("date", "When they wrote it (or took the trip). Newest show first; without a date, after the dated ones.")}
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="rv-rating" className={labelClass}>
-            Stars
-          </label>
-          <select id="rv-rating" value={value.rating} disabled={disabled} onChange={(e) => change({ rating: Number(e.target.value) })} aria-describedby="rv-rating-note" className={inputClass(Boolean(errors.rating))}>
-            {[5, 4, 3, 2, 1].map((n) => (
-              <option key={n} value={n}>
-                {"★".repeat(n)} {n}
-              </option>
-            ))}
-          </select>
-          {note("rating", "Shown on the review only. The rating on cards stays the one typed on the tour.")}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="rv-text" className={labelClass}>
-          Review
-        </label>
-        <textarea id="rv-text" rows={6} value={value.text} disabled={disabled} onChange={(e) => change({ text: e.target.value })} aria-invalid={Boolean(errors.text)} aria-describedby="rv-text-note" className={inputClass(Boolean(errors.text))} />
-        {note("text", `${value.text.length.toLocaleString("en-IN")}/5,000 characters.`)}
-      </div>
-
-      {value.subject !== "general" ? text("packageName", "Package they booked (optional)", "Shown under the name, e.g. “Private car”.") : null}
-
-      <div className="flex flex-col gap-3 rounded-xl border border-ink/10 p-4">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="rv-reply" className={labelClass}>
-            Kajaawa&apos;s reply (optional)
-          </label>
-          <textarea
-            id="rv-reply"
-            rows={3}
-            value={value.reply}
-            disabled={disabled}
-            onChange={(e) => change({ reply: e.target.value, replyDate: e.target.value && !value.replyDate ? today : value.replyDate })}
-            aria-invalid={Boolean(errors.reply)}
-            aria-describedby="rv-reply-note"
-            className={inputClass(Boolean(errors.reply))}
-          />
-          {note("reply", "Shown under the review.")}
-        </div>
-        {value.reply ? (
-          <div className="flex flex-col gap-1.5 sm:max-w-xs">
-            <label htmlFor="rv-replyDate" className={labelClass}>
-              Reply date
-            </label>
-            <input id="rv-replyDate" type="date" value={value.replyDate ?? ""} max={today} disabled={disabled} onChange={(e) => change({ replyDate: e.target.value || null })} aria-invalid={Boolean(errors.replyDate)} aria-describedby="rv-replyDate-note" className={inputClass(Boolean(errors.replyDate))} />
-            {note("replyDate")}
-          </div>
-        ) : null}
-      </div>
-
-      <fieldset className="flex flex-col gap-2">
-        <legend className={`${labelClass} mb-1`}>On the website</legend>
-        {radio("status", value.status, [
-          ["published", "Shown", "On every page it belongs to."],
-          ["hidden", "Hidden", "Kept here, shown nowhere. Choose Shown to bring it back."],
-        ] as const, (s) => change({ status: s }))}
-      </fieldset>
+      <ReviewDetailsFields value={value} change={change} errors={errors} disabled={disabled} today={today} />
 
       <div role="status" aria-live="polite" className="empty:hidden">
         {status.kind === "failed" ? (

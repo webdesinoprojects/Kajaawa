@@ -2,7 +2,8 @@ import "server-only";
 import { itemName, type CabBookingDetails } from "@/features/bookings/bookings.schema";
 import { siteConfig } from "@/config/site";
 import type { EmailMessage } from "../send-email";
-import { FOOTER, formatDay, formatReceived, linkRow, phoneLinks, renderEmail, row, type Row } from "./layout";
+import { ACCOUNT_PATHS, loginPath } from "@/config/account";
+import { FOOTER, formatDay, formatReceived, linkRow, phoneLinks, renderEmail, row, siteLink, type Row } from "./layout";
 
 /**
  * The booking emails (BOOKING_AND_PAYMENT.md 7c, phase 3), sent by the job worker once a
@@ -125,6 +126,9 @@ export function bookingConfirmedEmail(b: BookingEmailData, office: OfficeContact
     ...(d.experience || d.tour ? [] : [row("Free cancellation", `Up to ${d.freeCancelHours} hours before pickup. Call us to cancel.`)]),
     linkRow("Call us", office.phone, call.tel),
     linkRow("WhatsApp", office.whatsapp, chat.whatsapp),
+    // Booking needs no email code since 18 Dec 2026: this is where the customer learns how to
+    // see it again (logging in with this email; the login page then opens this booking).
+    linkRow("My bookings", `See this booking anytime: log in with ${b.email}`, siteLink(loginPath(`${ACCOUNT_PATHS.booking}${b.ref}/`))),
   ];
 
   const paid = b.balance > 0 ? `We received your advance of ${inr(b.payNow)}.` : `We received your payment of ${inr(b.payNow)}.`;

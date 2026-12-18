@@ -20,11 +20,12 @@
  *    available; elsewhere, or with reduced motion, they just update.
  */
 import Link from "next/link";
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Destination, DestinationListing } from "@/content/destinations/schema";
 import { ArrowRightIcon, CheckIcon, CrossIcon } from "@/ui/icons";
 import { EMPTY, FilterGroups, FilterSheet, type Duration, type Filters } from "./filter-sheet";
+import { fullRows, useGridColumns } from "./grid-columns";
 import { TourCard } from "./tour-card";
 import { destinationThemePath } from "@/content/destinations/slugs";
 import { DURATION_LABEL, durationOf, lengthParam, phraseOf } from "../tour-length";
@@ -33,21 +34,8 @@ const PAGE = 20;
 /** The content card sits after this many results ("content in between"). */
 const INTERLUDE_AFTER = 5;
 
+/** Must match the results grid: 4 columns from 85rem, 3 from 48rem, 2 from 40rem. */
 const GRID_QUERIES = ["(min-width: 85rem)", "(min-width: 48rem)", "(min-width: 40rem)"] as const;
-
-function getGridColumns() {
-  if (typeof window === "undefined") return 4;
-  if (window.matchMedia(GRID_QUERIES[0]).matches) return 4;
-  if (window.matchMedia(GRID_QUERIES[1]).matches) return 3;
-  if (window.matchMedia(GRID_QUERIES[2]).matches) return 2;
-  return 1;
-}
-
-function subscribeGridColumns(cb: () => void) {
-  const lists = GRID_QUERIES.map((q) => window.matchMedia(q));
-  lists.forEach((m) => m.addEventListener("change", cb));
-  return () => lists.forEach((m) => m.removeEventListener("change", cb));
-}
 
 type Props = Pick<Destination, "name" | "slug" | "categories" | "listings" | "interlude">;
 
@@ -118,13 +106,12 @@ export function HubBrowser({ name, slug, categories, listings, interlude }: Prop
   const quick = themeOptions.map((o) => ({ id: o.id, label: o.label, on: filters.themes.includes(o.id) }));
   const chips = [...quick.filter((c) => c.on).sort((a, b) => filters.themes.indexOf(a.id) - filters.themes.indexOf(b.id)), ...quick.filter((c) => !c.on)];
 
-  const cols = useSyncExternalStore(subscribeGridColumns, getGridColumns, () => 4);
+  const cols = useGridColumns(GRID_QUERIES);
   const active = filterCount(filters);
   const hasInterlude = Boolean(interlude) && results.length > INTERLUDE_AFTER;
   const totalCards = results.length + (hasInterlude ? 1 : 0);
-  const targetCards = Math.min(limit, totalCards);
   // Hold back 1–2 trailing cards behind "Show more" whenever they would leave an incomplete last row.
-  const visibleCards = targetCards < totalCards ? Math.floor(targetCards / cols) * cols : totalCards;
+  const visibleCards = fullRows(limit, totalCards, cols);
   const tourLimit = Math.max(0, visibleCards - (hasInterlude ? 1 : 0));
   const shown = results.slice(0, tourLimit);
   const remaining = results.length - shown.length;

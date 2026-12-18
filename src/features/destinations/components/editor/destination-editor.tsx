@@ -20,7 +20,9 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import type { BlogRowOption } from "@/features/blog/blog-admin.types";
 import { PostRowCards } from "./post-row-cards";
 import { headingsFor, type HeadingKey } from "@/content/destinations/headings";
-import { destinationPath, destinationSectionPath } from "@/content/destinations/slugs";
+import { destinationPath, destinationSectionPath, destinationThemePath } from "@/content/destinations/slugs";
+import { PanelSwitcher } from "@/features/admin-shell/components/panel-switcher";
+import type { ThemePageChoice } from "../../server/theme-pages";
 import { destinationSchema, TRAVEL_TAB_TITLES, type DestinationData as Destination } from "@/content/destinations/schema";
 import { ContentEditor, EditorSectionCard, EditorSubsection, useEditorTabs, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Select, SharePhotoField, Text, describedBy, getAt, pathKey, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
@@ -44,6 +46,11 @@ const TABS: readonly EditorTab[] = [
   { id: "things", label: "Things to do page", text: "The experiences and tours set to show here (their “Show on”), arranged here.", href: (slug) => destinationSectionPath(slug, "experiences") },
   { id: "attractions", label: "Attractions page", text: "The places to see, each with its own page.", href: (slug) => destinationSectionPath(slug, "attractions") },
   { id: "cabs", label: "Cabs page", text: "Cab routes in this destination.", href: (slug) => destinationSectionPath(slug, "cabs") },
+  {
+    id: "themes",
+    label: "Theme pages",
+    text: "The pages for one theme of the Tours page, such as …/tours/family/ (the Tours page's “See all” links open them). Their tour cards fill themselves; the words and photo can be their own.",
+  },
   { id: "settings", label: "Settings", text: "The page address and what Google shows." },
 ];
 
@@ -113,6 +120,7 @@ const SECTIONS: readonly EditorSection[] = [
     { id: "cp-transfers", title: "Airport transfers & hourly", roots: ["cabsPage.rows.transfers", "cabsPage.rows.hourly"] },
   ], []),
   // Settings.
+  { tab: "themes", id: "theme-pages", title: "Theme pages", roots: ["themePages"] },
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
@@ -147,6 +155,7 @@ export function DestinationEditor({
   blogPosts,
   attractionRecords,
   linkPages,
+  themePages,
 }: {
   /** null = adding a new destination. */
   initial: AdminDestination | null;
@@ -167,6 +176,8 @@ export function DestinationEditor({
   attractionRecords: AttractionRecord[];
   /** Every page a link can open (Explore links, Nearby cards), picked by search (17 Dec 2026). */
   linkPages: LinkablePage[];
+  /** The themes that have a page here (published Tours page tours carry them), for the Theme pages tab. */
+  themePages: ThemePageChoice[];
 }) {
   return (
     <LinkPagesProvider pages={linkPages}>
@@ -705,6 +716,10 @@ export function DestinationEditor({
 
             <SubPageCards kind="cabs" name={data.name} />
 
+            {/* ------------------------------------------------ Theme pages (19 Dec 2026) */}
+
+            <ThemePagesCard choices={themePages} slug={data.slug} tagline={data.toursPage?.tagline || data.hero.tagline} />
+
             {/* ------------------------------------------------ Settings */}
 
             <EditorSectionCard id="address" title="Page address">
@@ -1134,7 +1149,7 @@ function SubPageCards({ kind, name, postRows, children }: { kind: SubPageKind; n
   const heading = (key: keyof typeof standard) => <PageHeading path={[f, "headings", key]} standard={standard[key]} />;
   return (
     <>
-      <EditorSectionCard id={`${p}-reviews`} title="Reviews" text={`The review cards fill themselves from Admin → Reviews, newest first. ${kind === "cabs" ? "With no cab or taxi reviews yet, this section is not on the page, and it never has a rating number." : "The big rating number comes from the tours and experiences."}`}>
+      <EditorSectionCard id={`${p}-reviews`} title="Reviews" text={`The review cards fill themselves from Admin → Reviews, newest first. ${kind === "cabs" ? "With no cab or taxi reviews yet, this section is not on the page, and it never has a rating number." : "The big rating number is the average of the reviews shown on this page."}`}>
         {heading("reviews")}
         <HubReviewsNote
           shows={{ tours: "the tours and experiences on this Tours page", things: "the things to do on this page", attractions: "every tour and experience that ticks this destination", cabs: "the cab pages and taxi packages that tick this destination" }[kind]}
@@ -1282,4 +1297,58 @@ function cabItems(cabPages: CabPickOption[], slug: string): ArrangeItem[] {
 function draftCabs(cabPages: CabPickOption[], slug: string) {
   const drafts = cabPages.filter((o) => o.draft && o.destinations.includes(slug));
   return drafts.length ? <p className="text-[0.85rem] text-moss sm:col-span-2">Not shown yet (draft cab pages): {drafts.map((o) => o.label.replace(/ \(draft\)$/, "")).join(", ")}.</p> : null;
+}
+
+/**
+ * The Theme pages tab (client request, 19 Dec 2026): one theme page at a time, picked with the
+ * theme buttons. Every box is optional; empty = what the page shows today (automatic, or the
+ * Tours page's), shown greyed where it is a single line.
+ */
+function ThemePagesCard({ choices, slug, tagline }: { choices: ThemePageChoice[]; slug: string; tagline: string }) {
+  const items = choices.map((c) => ({ key: c.id, label: c.name, note: `${c.tours} ${c.tours === 1 ? "tour" : "tours"}` }));
+  return (
+    <EditorSectionCard
+      id="theme-pages"
+      title="Theme pages"
+      text="Pick a theme, then fill in only what should differ from the automatic page. The tour cards, filter, reviews and numbers fill themselves. A theme gets a page (and a button here) once a published tour on the Tours page has it."
+    >
+      <PanelSwitcher items={items} what="the page for" empty="No theme pages yet: no published tour on this destination's Tours page has a theme. Tick themes on the tours (Admin → Tours → Settings → Where it shows).">
+        {(item) => {
+          const choice = choices.find((c) => c.id === item.key)!;
+          const p = ["themePages", item.key];
+          return (
+            <>
+              <p className="text-[0.88rem] sm:col-span-2">
+                <a href={destinationThemePath(slug, item.key)} target="_blank" rel="noopener noreferrer" className="font-medium text-river underline underline-offset-4">
+                  View the {item.label} page ↗
+                </a>
+                <span className="text-moss"> (saved changes show there)</span>
+              </p>
+              <EditorSubsection title="Top of the page" text="The title over the photo, the line under it, and the text under the numbers. The line “57 family tours in …, from day trips to …” stays automatic, above this text.">
+                <Text path={[...p, "title"]} label="Title" optional wide maxLength={120} placeholder={choice.title} hint="Leave empty to show the title shown greyed." />
+                <Text path={[...p, "tagline"]} label="Line under the title" optional wide maxLength={300} placeholder={tagline || "The Tours page's tagline"} hint="Leave empty to show the Tours page's (shown greyed)." />
+                <Lines path={[...p, "intro"]} label="Text under the numbers" paragraphs rows={5} hint="The first paragraph shows in full; the rest sit behind “Read more”. Empty = the Tours page's text." />
+              </EditorSubsection>
+              <EditorSubsection title="Background photo" text="The one photo behind the title. Without its own, the page shows the Tours page's photo.">
+                <Optional path={[...p, "photo"]} label="Use its own photo" make={() => ({ src: "", alt: "" })}>
+                  <ImageFields path={[...p, "photo"]} label="Background photo" />
+                </Optional>
+              </EditorSubsection>
+              <EditorSubsection title="Tour cards" text="The tours with this theme fill themselves. Only the heading above them can be changed.">
+                <Text path={[...p, "listTitle"]} label="Heading above the cards" optional wide maxLength={120} placeholder={choice.title} hint="Leave empty to repeat the page title (shown greyed)." />
+              </EditorSubsection>
+              <EditorSubsection title="Questions (FAQs)" text="Empty = the Tours page's questions. Reviews and the callback box stay the Tours page's.">
+                <FaqList path={[...p, "faqs"]} />
+              </EditorSubsection>
+              <EditorSubsection title="Search engines" text="What Google shows for this page.">
+                <Text path={[...p, "seo", "title"]} label="Page title" optional wide maxLength={60} hint="Leave empty for the automatic one, e.g. “Meghalaya Family Tour Packages”." />
+                <LongText path={[...p, "seo", "description"]} label="Description" optional rows={3} maxLength={160} hint="Leave empty for the automatic one: “57 Meghalaya family tour packages. Compare prices…”." />
+                <SharePhotoField path={[...p, "seo", "image"]} fallback="it uses the Tours page's share photo" />
+              </EditorSubsection>
+            </>
+          );
+        }}
+      </PanelSwitcher>
+    </EditorSectionCard>
+  );
 }

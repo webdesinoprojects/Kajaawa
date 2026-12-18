@@ -5,20 +5,17 @@ import type { HubStats } from "./destination-hero";
  * The numbers under a destination page's photos: how many there are, the rating, the
  * day range and the lowest price.
  *
- * - The rating and its number of ratings (decided 14 Dec 2026, widened 15 Dec 2026) always
- *   cover the destination's tours AND its things to do together, each one's typed rating
- *   weighted by its number of ratings, a tour on both pages counted once. So the Overview,
- *   Tours, Things to do and Attractions pages show the same total.
+ * - The rating and its count (client decision, 18 Dec 2026) are the average of `reviews`,
+ *   the shown reviews that page lists (destinationReviews): so each page's number matches
+ *   the reviews under it, and a page with none shows no rating. Rounded to 1 decimal.
  * - "tours" (the destination's own pages): the other three numbers (count, days, price)
  *   come from its tours.
  * - "things" (its Things to do page, 14 Dec 2026): those three come from the things to
  *   do on that page (experiences and one-day tours) only.
  */
-export function hubStats({ listings, outings }: Destination, kind: "tours" | "things" = "tours"): HubStats {
+export function hubStats({ listings, outings }: Destination, reviews: readonly { rating: number }[], kind: "tours" | "things" = "tours"): HubStats {
   const items = kind === "things" ? outings : listings;
-  const rated = [...listings, ...outings].filter((l, i, all) => all.findIndex((m) => m.id === l.id) === i);
-  const reviews = rated.reduce((n, l) => n + l.rating.count, 0);
-  const weighted = reviews ? rated.reduce((n, l) => n + l.rating.average * l.rating.count, 0) / reviews : 0;
+  const average = reviews.length ? Math.round((reviews.reduce((n, r) => n + r.rating, 0) / reviews.length) * 10) / 10 : 0;
   // Items whose duration can't be read are left out of the day range.
   const days = items.flatMap((l) => (l.days === null ? [] : [l.days]));
   const priced = items.filter((l) => l.price.from > 0);
@@ -26,8 +23,8 @@ export function hubStats({ listings, outings }: Destination, kind: "tours" | "th
   return {
     kind,
     tours: items.length,
-    rating: weighted,
-    reviews,
+    rating: average,
+    reviews: reviews.length,
     minDays: days.length ? Math.min(...days) : 0,
     maxDays: days.length ? Math.max(...days) : 0,
     fromPrice: cheapest?.price.from ?? 0,

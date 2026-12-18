@@ -84,7 +84,8 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
   if (!destination) notFound();
 
   const { name, slug } = destination;
-  const stats = hubStats(destination);
+  // Its hero shows no numbers (summary off), so no rating is needed here.
+  const stats = hubStats(destination, []);
   const cabs = await getHubCabs(destination);
   // Its own texts from the Cabs page tab (16 Dec 2026); each empty one is the standard text
   // or the main page's, as on the other pages.

@@ -10,7 +10,8 @@ import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton"
 import { formatDateTime } from "@/features/admin-shell/format";
 import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { requirePermission } from "@/features/auth/server/guards";
-import { reviewCountsFor } from "@/features/reviews/server/reviews.service";
+import { reviewsForSubjectAdmin } from "@/features/reviews/server/reviews.service";
+import { businessToday } from "@/ui/business-date";
 import { TourEditor } from "@/features/tours/components/editor/tour-editor";
 import { getTourAdmin } from "@/features/tours/server/tours.service";
 import { relatedChoices } from "@/features/experiences/server/related-choices";
@@ -64,7 +65,11 @@ async function TourView({ params }: { params: Promise<{ id: string }> }) {
         key={record.id}
         initial={record}
         canEdit={hasPermission(user, "tours:edit")}
-        reviews={{ counts: await reviewCountsFor(reviewSubject, record.slug), canOpen: hasPermission(user, "reviews:view") }}
+        reviews={{
+          items: hasPermission(user, "reviews:view") ? await reviewsForSubjectAdmin(user, reviewSubject, record.slug) : null,
+          canEdit: hasPermission(user, "reviews:edit"),
+          today: businessToday(),
+        }}
         relatedChoices={await relatedChoices(record.slug)}
         labels={await getLabels()}
         destinations={await destinationChoices()}
