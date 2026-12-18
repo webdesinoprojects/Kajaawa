@@ -106,6 +106,11 @@ const pkg = z.object({
   notes: z.array(z.object({ heading: z.string(), text: z.string() })).default([]),
   /** Off: the page takes enquiries only (no "Book now"); for custom packages quoted by hand. */
   onlineBooking: z.boolean().default(true),
+  /**
+   * The order of "Choose your cab", by cab key (client request, 18 Dec 2026). Cabs not in it
+   * come after, cheapest first; empty = cheapest first, as before.
+   */
+  cabOrder: z.array(z.string()).default([]),
   /** Price per cab for the whole trip. */
   prices: z.array(z.object({ vehicle: z.string(), price: z.number().int().positive() })),
 });

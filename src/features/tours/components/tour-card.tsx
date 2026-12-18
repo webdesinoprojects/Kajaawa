@@ -23,19 +23,22 @@ type TourCardProps = {
   /** `rail`: fixed width inside a horizontal rail. `grid`: fills its grid cell. */
   layout: "rail" | "grid";
   tone?: "light" | "dark";
+  /** A smaller, shorter rail card: the card rows on content pages. */
+  compact?: boolean;
   /** Responsive image sizes hint. */
   sizes: string;
 };
 
-export function TourCard({ tour, layout, tone = "light", sizes }: TourCardProps) {
+export function TourCard({ tour, layout, tone = "light", compact = false, sizes }: TourCardProps) {
   const dark = tone === "dark";
   const muted = dark ? "text-cloud/70" : "text-moss";
 
-  const box = `group relative flex flex-col gap-3 ${layout === "rail" ? "w-[62vw] max-w-[17rem] shrink-0 snap-start sm:w-[16rem]" : "h-full w-full"}`;
+  const rail = compact ? "w-[46vw] max-w-[13rem] shrink-0 snap-start sm:w-[13rem]" : "w-[62vw] max-w-[17rem] shrink-0 snap-start sm:w-[16rem]";
+  const box = `group relative flex flex-col ${compact ? "gap-2" : "gap-3"} ${layout === "rail" ? rail : "h-full w-full"}`;
   const body = (
     <>
-      {/* Square photo, a little rounding on every corner (as the tour cards). */}
-      <div className="relative aspect-square overflow-clip rounded-xl bg-river">
+      {/* Square photo (4:3 on compact cards), a little rounding on every corner. */}
+      <div className={`relative overflow-clip rounded-xl bg-river ${compact ? "aspect-[4/3]" : "aspect-square"}`}>
         {tour.image ? (
           <Image
             src={tour.image}
@@ -51,8 +54,8 @@ export function TourCard({ tour, layout, tone = "light", sizes }: TourCardProps)
         {tour.badge ? <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-mandarin px-3 py-1 label text-ink">{tour.badge}</span> : null}
       </div>
 
-      <div className="flex flex-1 flex-col gap-1.5">
-        <h3 className="line-clamp-2 min-h-[2lh] font-display text-[1.05rem] leading-snug font-semibold tracking-[-0.01em]">{tour.title}</h3>
+      <div className={`flex flex-1 flex-col ${compact ? "gap-0.5" : "gap-1.5"}`}>
+        <h3 className={`line-clamp-2 min-h-[2lh] font-display leading-snug font-semibold tracking-[-0.01em] ${compact ? "text-[0.92rem]" : "text-[1.05rem]"}`}>{tour.title}</h3>
         {tour.duration ? (
           <span className={`inline-flex items-center gap-1.5 text-[0.85rem] ${muted}`}>
             <ClockIcon />
@@ -60,9 +63,9 @@ export function TourCard({ tour, layout, tone = "light", sizes }: TourCardProps)
           </span>
         ) : null}
         {tour.price ? (
-          <p className="mt-auto flex flex-col items-start pt-1">
-            {tour.priceLabel ? <span className={`text-[0.72rem] ${muted}`}>{tour.priceLabel}</span> : null}
-            <span className="font-mono text-[1.05rem] font-semibold tabular-nums">
+          <p className={`mt-auto flex pt-1 ${compact ? "flex-wrap items-baseline gap-x-1" : "flex-col items-start"}`}>
+            {tour.priceLabel ? <span className={`text-[0.72rem] ${compact ? "w-full " : ""}${muted}`}>{tour.priceLabel}</span> : null}
+            <span className={`font-mono font-semibold tabular-nums ${compact ? "text-[0.95rem]" : "text-[1.05rem]"}`}>
               <span aria-hidden="true">₹</span>
               <span className="sr-only">Rupees </span>
               {tour.price.replace(/^₹\s*/, "")}

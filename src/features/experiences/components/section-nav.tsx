@@ -13,29 +13,31 @@ export function SectionNav({ links }: { links: SectionLink[] }) {
   const listRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
-    const visible = new Map<string, number>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) visible.set(e.target.id, e.isIntersecting ? e.boundingClientRect.top : Infinity);
-        // The topmost section that is on screen wins.
-        let best = "";
-        let bestTop = Infinity;
-        for (const { id } of links) {
-          const top = visible.get(id) ?? Infinity;
-          if (top < bestTop) {
-            best = id;
-            bestTop = top;
-          }
-        }
-        if (best) setActive(best);
-      },
-      { rootMargin: "-30% 0px -55% 0px" },
-    );
-    for (const { id } of links) {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    }
-    return () => observer.disconnect();
+    // The active section is the last one whose top has passed a line 35% down the screen. Reading
+    // the tops on scroll (not "the topmost section on screen") also works for sections that sit
+    // inside another one: Itinerary and Stays are inside Packages, and win once reached.
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const line = window.innerHeight * 0.35;
+      let best = "";
+      for (const { id } of links) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= line) best = id;
+      }
+      setActive(best || (links[0]?.id ?? ""));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, [links]);
 
   useEffect(() => {

@@ -1,11 +1,12 @@
 import "server-only";
-import { linkStops } from "@/features/hotels/server/hotel-links";
+import { linkStops, stayName } from "@/features/hotels/server/hotel-links";
+import { toUnifiedTour, unifiedTourSchema, type TourType, type UnifiedTour } from "@/content/tours/unified-schema";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
-import { cardPhotosOf, formatAmount, tourSchema, type Tour, upgradeTour } from "@/content/tours/schema";
+import { formatAmount } from "@/content/tours/schema";
 import { tourPath } from "@/content/tours/slugs";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma as PrismaNamespace, type Prisma } from "@/generated/prisma/client";
 import { hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
 import { isUuid } from "@/server/db/ids";
@@ -61,6 +62,8 @@ export type TourListCard = {
   href: string;
   title: string;
   image: string | null;
+  /** Every page photo, the first one first, for cards that flip through them. */
+  images: string[];
   /** "5 Days / 4 Nights"; empty when the tour has no duration. */
   duration: string;
   /** The tour's first price, when it has one. */
@@ -80,8 +83,11 @@ const CARD_PRICE_LABEL = "Starting From:";
 
 // ─── Website ─────────────────────────────────────────────────────────────────
 
-/** One published tour, or null (unknown slug, draft, or data that fails the check). */
-export async function getTour(slug: string): Promise<Tour | null> {
+/**
+ * One published tour, or null (unknown slug, draft, or data that fails the check). In the
+ * one-tour shape (18 Dec 2026), whatever shape it was saved in.
+ */
+export async function getTour(slug: string): Promise<UnifiedTour | null> {
   "use cache";
   cacheLife("hours");
   cacheTag(TOURS_TAG);
@@ -129,27 +135,42 @@ export async function tourTitle(slug: string): Promise<string | null> {
   return (await getTourCards([slug]))[0]?.title ?? null;
 }
 
-function toCard(tour: Tour, labels: Label[]): TourListCard {
-  const first = tour.price.tiers.find((t) => t.amount != null);
+/**
+ * The lowest price above 0 of any package, with what it is for: "per person" (a per-person
+ * package's option, by its label) or "per group". Null when nothing is priced.
+ */
+export function cheapestPrice(tour: Pick<UnifiedTour, "packages">): { amount: number; unit: string } | null {
+  let best: { amount: number; unit: string } | null = null;
+  for (const p of tour.packages) {
+    for (const o of p.priceOptions) {
+      if (o.price > 0 && (!best || o.price < best.amount)) best = { amount: o.price, unit: p.pricingMode === "group" ? "per group" : `per ${o.label.trim().toLowerCase() || "person"}` };
+    }
+  }
+  return best;
+}
+
+function toCard(tour: UnifiedTour, labels: Label[]): TourListCard {
+  const first = cheapestPrice(tour);
   const badge = badgeOf(tour.labels, labels);
   return {
     slug: tour.slug,
     href: tourPath(tour.slug),
     title: tour.title,
     // Its first page photo (client decision, 16 Dec 2026).
-    image: cardPhotosOf(tour)[0]?.src ?? null,
-    duration: tour.duration?.value ?? "",
-    ...(first && { price: { label: CARD_PRICE_LABEL, amount: formatAmount(first.amount!), unit: first.unit } }),
+    image: tour.gallery[0]?.src ?? null,
+    images: tour.gallery.map((p) => p.src),
+    duration: tour.duration.label,
+    ...(first && { price: { label: CARD_PRICE_LABEL, amount: formatAmount(first.amount), unit: first.unit } }),
     includes: tour.card.includes,
     ...(tour.card.route && { route: tour.card.route }),
-    ...(tour.card.summary && { summary: tour.card.summary }),
+    ...((tour.card.summary || tour.summary) && { summary: tour.card.summary || tour.summary }),
     ...(badge && { badge }),
   };
 }
 
 /** The stored content checked against the schema; null (and logged) if it fails. */
-function parse(slug: string, content: unknown): Tour | null {
-  const parsed = tourSchema.safeParse({ ...(content as object), slug });
+function parse(slug: string, content: unknown): UnifiedTour | null {
+  const parsed = unifiedTourSchema.safeParse({ ...(content as object), slug });
   if (parsed.success) return parsed.data;
   // Saved data is checked on every save, so this means someone edited the database by hand.
   console.error(`[tours] "${slug}" fails the tour check and is hidden:`, issueFields(parsed.error));
@@ -177,7 +198,8 @@ type StoredTour = {
   updatedAt: Date;
 };
 
-type Content = Omit<Tour, "slug">;
+/** What `content` holds: the tour in the one-tour shape (18 Dec 2026), without its slug. */
+type Content = Omit<UnifiedTour, "slug">;
 
 /** `content` as Prisma's JSON input type (it is plain JSON: checked by zod). */
 const asJson = (content: Content) => content as unknown as Prisma.InputJsonValue;
@@ -188,26 +210,47 @@ const statusOf = (s: string): AdminTourStatus => ((TOUR_STATUS_LIST as readonly 
 const SORT_STEP = 10;
 
 /**
- * One page of tours for the admin list, in /tours/ order (drafts sit where they will
- * appear once published), with a count per status. Search: address or title.
+ * A tour of this type: stored as `content.type`; one saved before 18 Dec 2026 (no type) is a tour.
+ * (A NOT on a missing key would leave those out: SQL compares it as unknown.)
  */
-export async function listToursAdmin(user: SessionUser, query: ListQuery<AdminTourStatus>): Promise<Paged<AdminTourRow>> {
+const ofType = (type: TourType): Prisma.TourWhereInput =>
+  type === "experience"
+    ? { content: { path: ["type"], equals: "experience" } }
+    : { OR: [{ content: { path: ["type"], equals: "tour" } }, { content: { path: ["type"], equals: PrismaNamespace.AnyNull } }] };
+
+/**
+ * One page of tours for the admin list, in /tours/ order (drafts sit where they will
+ * appear once published), with a count per status and per type. Search: address or title.
+ * `type` narrows it to tours or experiences (client decision, 18 Dec 2026).
+ */
+export async function listToursAdmin(
+  user: SessionUser,
+  query: ListQuery<AdminTourStatus>,
+  type: TourType | null = null,
+): Promise<Paged<AdminTourRow> & { types: Record<TourType | "all", number> }> {
   if (!hasPermission(user, "tours:view")) throw ApiError.forbidden();
   const db = getDb();
-  const where = {
+  const where: Prisma.TourWhereInput = {
     ...(query.status !== "all" ? { status: query.status } : {}),
     ...containsAny(query.q, ["slug", "title"]),
+    ...(type ? ofType(type) : {}),
   };
-  // Declared on its own: Prisma's groupBy types can't be inferred from pagedList's parameter.
-  const countByStatus = () => db.tour.groupBy({ by: ["status"], _count: { _all: true } });
-  return pagedList({
-    query,
-    statuses: TOUR_STATUS_LIST,
-    page: ({ skip, take }) =>
-      Promise.all([db.tour.findMany({ where, orderBy: [{ sortOrder: "asc" }, { id: "asc" }], skip, take }), db.tour.count({ where })]),
-    countByStatus,
-    toItem: toRow,
-  });
+  // The status tabs count within the chosen type. Declared on its own: Prisma's groupBy types
+  // can't be inferred from pagedList's parameter.
+  const countByStatus = () => db.tour.groupBy({ by: ["status"], where: type ? ofType(type) : {}, _count: { _all: true } });
+  const [paged, all, experiences] = await Promise.all([
+    pagedList({
+      query,
+      statuses: TOUR_STATUS_LIST,
+      page: ({ skip, take }) =>
+        Promise.all([db.tour.findMany({ where, orderBy: [{ sortOrder: "asc" }, { id: "asc" }], skip, take }), db.tour.count({ where })]),
+      countByStatus,
+      toItem: toRow,
+    }),
+    db.tour.count(),
+    db.tour.count({ where: ofType("experience") }),
+  ]);
+  return { ...paged, types: { all, tour: all - experiences, experience: experiences } };
 }
 
 /** How many tours are published and how many are drafts, for the dashboard. */
@@ -218,7 +261,7 @@ export async function tourCounts(user: SessionUser): Promise<{ published: number
   return { published, draft };
 }
 
-/** Every tour (drafts too), A–Z by title: what the editor offers as suggested tours. */
+/** Every tour (drafts too), A–Z by title. */
 export async function tourOptions(user: SessionUser): Promise<TourOption[]> {
   if (!hasPermission(user, "tours:view")) throw ApiError.forbidden();
   const rows = await getDb().tour.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] });
@@ -335,33 +378,71 @@ export async function setTourStatus(user: SessionUser, id: string, raw: unknown)
 
 /**
  * The checks every save and publish runs: the tour's own data (zod), then that every
- * suggested tour exists (drafts allowed: the website skips unpublished ones). Throws
- * 422 with field errors.
+ * picked "You might also like" tour exists (drafts allowed: the website skips unpublished
+ * ones). Throws 422 with field errors.
  */
-async function checkForSave(raw: unknown, message?: string): Promise<Tour> {
+async function checkForSave(raw: unknown, message?: string): Promise<UnifiedTour> {
   const checked = checkTour(raw);
   if (!checked.ok) throw ApiError.validation(checked.fields, message);
-  const slugs = checked.tour.related?.slugs ?? [];
+  const slugs = checked.tour.related;
   if (slugs.length) {
-    const found = new Set((await getDb().tour.findMany({ where: { slug: { in: slugs } }, select: { slug: true } })).map((t) => t.slug));
+    const db = getDb();
+    // Experiences not moved into `tours` yet count too (scripts/switch-one-tour-list.ts).
+    const [tours, experiences] = await Promise.all([
+      db.tour.findMany({ where: { slug: { in: slugs } }, select: { slug: true } }),
+      db.experience.findMany({ where: { slug: { in: slugs } }, select: { slug: true } }),
+    ]);
+    const found = new Set([...tours, ...experiences].map((t) => t.slug));
     const broken: Record<string, string> = {};
     slugs.forEach((slug, i) => {
-      if (!found.has(slug)) broken[`related.slugs.${i}`] = `No tour with the address "${slug}".`;
+      if (!found.has(slug)) broken[`related.${i}`] = `No tour with the address "${slug}".`;
     });
-    if (Object.keys(broken).length) throw ApiError.validation(broken, message ?? "Some suggested tours don't exist.");
+    if (Object.keys(broken).length) throw ApiError.validation(broken, message ?? "Some picked tours don't exist.");
   }
-  // Each stop's picked hotels must exist; its typed line is rewritten from them (16 Dec 2026).
-  const linked = await linkStops(checked.tour.price.tiers.map((t, i) => ({ path: `price.tiers.${i}.stays`, stops: t.stays })));
-  if (!linked.ok) throw ApiError.validation(linked.fields, message ?? "A picked hotel no longer exists.");
-  const tour = { ...checked.tour, price: { ...checked.tour.price, tiers: checked.tour.price.tiers.map((t, i) => ({ ...t, stays: linked.lists[i]! })) } };
   // Ticks of deleted destinations and themes come off quietly; so do picks of deleted attractions.
-  return checkWhereItShows(await keepKnownAttractions(tour, (t) => t.itinerary, rebuildDays), "tour");
+  return checkWhereItShows(await linkDays(await linkStays(checked.tour, message)), "tour");
 }
 
-/** The tour with each day cleaned, and its list of every picked attraction rebuilt to match. */
-function rebuildDays(tour: Tour, clean: (day: Tour["itinerary"][number]) => Tour["itinerary"][number]): Tour {
-  const itinerary = tour.itinerary.map(clean);
-  return { ...tour, itinerary, attractions: [...new Set(itinerary.flatMap((d) => d.attractions))] };
+/**
+ * Each package's days (16 Dec 2026): picks of deleted attractions come off quietly, and the
+ * list of every picked attraction is rebuilt to match.
+ */
+function linkDays(tour: UnifiedTour): Promise<UnifiedTour> {
+  return keepKnownAttractions(
+    tour,
+    (t) => t.packages.flatMap((p) => p.itinerary),
+    (t, clean) => {
+      const packages = t.packages.map((p) => ({ ...p, itinerary: p.itinerary.map(clean) }));
+      return { ...t, packages, attractions: [...new Set(packages.flatMap((p) => p.itinerary.flatMap((d) => d.attractions)))] };
+    },
+  );
+}
+
+/**
+ * Each package's stays (16 Dec 2026): the picked hotels must exist on Admin → Hotels. A stay
+ * with hotels gets its older `name` and `stars` rewritten from them and its own photos dropped
+ * (the hotels have theirs), as an experience's were.
+ */
+async function linkStays(tour: UnifiedTour, message?: string): Promise<UnifiedTour> {
+  const linked = await linkStops(
+    tour.packages.map((p, i) => ({ path: `packages.${i}.hotels`, stops: p.hotels.map((h) => ({ ...h, names: h.name })) })),
+    stayName,
+  );
+  if (!linked.ok) throw ApiError.validation(linked.fields, message ?? "A picked hotel no longer exists.");
+  return {
+    ...tour,
+    packages: tour.packages.map((p, i) => ({
+      ...p,
+      hotels: linked.lists[i]!.map(({ names, ...h }) => {
+        if (!h.hotels.length) return { ...h, name: names };
+        const rest = { ...h, name: names, images: [] } as typeof h & { name: string };
+        delete rest.image;
+        delete rest.stars;
+        const stars = linked.stars.get(h.hotels[0]!);
+        return stars ? { ...rest, stars } : rest;
+      }),
+    })),
+  };
 }
 
 async function findById(id: string): Promise<StoredTour> {
@@ -373,21 +454,27 @@ async function findById(id: string): Promise<StoredTour> {
 
 const titleOf = (t: StoredTour) => String((t.content as { title?: unknown } | null)?.title ?? t.slug);
 
-/** The first priced tier, written as "38,750"; "" when none. */
-function firstPrice(tiers: { amount?: unknown }[]): string {
-  const first = tiers.find((p) => typeof p?.amount === "number");
-  return first ? formatAmount(first.amount as number) : "";
+/** The lowest price above 0 of any package, written as "38,750"; "" when none. Reads either shape. */
+function firstPrice(c: { price?: { tiers?: { amount?: unknown }[] }; packages?: { priceOptions?: { price?: unknown }[] }[] }): string {
+  const amounts = [
+    ...(c.price?.tiers ?? []).map((t) => t?.amount),
+    ...(c.packages ?? []).flatMap((p) => (p?.priceOptions ?? []).map((o) => o?.price)),
+  ].filter((a): a is number => typeof a === "number" && a > 0);
+  return amounts.length ? formatAmount(Math.min(...amounts)) : "";
 }
 
 function toRow(t: StoredTour): AdminTourRow {
-  const c = (t.content ?? {}) as Partial<Tour>;
+  const c = (t.content ?? {}) as { type?: unknown; duration?: { value?: unknown; label?: unknown } | null };
+  // One-tour shape: `label` is the text ("5 Days / 4 Nights"); the older shape keeps it in `value`.
+  const duration = c.type ? c.duration?.label : c.duration?.value;
   return {
     id: t.id,
     slug: t.slug,
     title: titleOf(t),
     status: statusOf(t.status),
-    duration: typeof c.duration?.value === "string" ? c.duration.value : "",
-    price: Array.isArray(c.price?.tiers) ? firstPrice(c.price.tiers) : "",
+    type: c.type === "experience" ? "experience" : "tour",
+    duration: typeof duration === "string" ? duration : "",
+    price: firstPrice(t.content as Parameters<typeof firstPrice>[0]),
     sortOrder: t.sortOrder,
     updatedAt: t.updatedAt.toISOString(),
     updatedBy: t.updatedByName,
@@ -397,14 +484,14 @@ function toRow(t: StoredTour): AdminTourRow {
 function toAdmin(t: StoredTour): AdminTour {
   // The editor gets the data even if it fails the check (e.g. hand-edited), so it can be fixed.
   const raw = { ...(t.content as object), slug: t.slug };
-  const parsed = tourSchema.safeParse(raw);
+  const parsed = unifiedTourSchema.safeParse(raw);
   return {
     id: t.id,
     slug: t.slug,
     status: statusOf(t.status),
     sortOrder: t.sortOrder,
     // Converted to today's shape even when it fails, so the form's fields line up.
-    tour: parsed.success ? parsed.data : (upgradeTour(raw) as Tour),
+    tour: parsed.success ? parsed.data : (toUnifiedTour(raw) as UnifiedTour),
     // The "someone else saved first" check sends this back with the next save.
     version: t.updatedAt.toISOString(),
     createdAt: t.createdAt.toISOString(),
@@ -414,8 +501,8 @@ function toAdmin(t: StoredTour): AdminTour {
 }
 
 /** What is stored in `content`: the tour without its slug (kept beside it). */
-function withoutSlug(tour: Tour): Content {
-  const content: Partial<Tour> = { ...tour };
+function withoutSlug(tour: UnifiedTour): Content {
+  const content: Partial<UnifiedTour> = { ...tour };
   delete content.slug;
   return content as Content;
 }

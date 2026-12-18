@@ -7,10 +7,12 @@
  */
 import { BlurImage as Image } from "@/ui/blur-image";
 import { useState } from "react";
-import type { Destination } from "@/content/destinations/schema";
 import { ArrowUpRightIcon } from "@/ui/icons";
 
-export function NearbyPanels({ nearby }: { nearby: Destination["nearby"] }) {
+/** A Related destinations card as shown: its photo is the destination's own (18 Dec 2026). */
+export type NearbyCard = { name: string; text: string; href: string; image: { src: string; alt: string } };
+
+export function NearbyPanels({ nearby }: { nearby: NearbyCard[] }) {
   const [open, setOpen] = useState(0);
   return (
     <ul className="hidden h-[26rem] gap-3 lg:flex xl:h-[28rem]">

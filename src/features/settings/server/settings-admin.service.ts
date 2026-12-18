@@ -138,7 +138,7 @@ export async function addTheme(user: SessionUser, raw: unknown): Promise<{ theme
       ? hasPermission(user, "destinations:edit")
       : kind === "cabs"
         ? hasPermission(user, "cab_pages:edit")
-        : hasPermission(user, "tours:edit") || hasPermission(user, "experiences:edit");
+        : hasPermission(user, "tours:edit");
   if (!user.active || !allowed) throw ApiError.forbidden();
   const name = body.data.name.trim();
   const db = getDb();

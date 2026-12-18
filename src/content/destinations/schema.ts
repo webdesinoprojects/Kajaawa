@@ -102,11 +102,20 @@ const travelInfo = z.object({
   }),
 });
 
-const link = z.object({ label: z.string().min(1), href: z.string().min(1) });
+/**
+ * An Explore link: the page it opens, picked by search. On the website it shows that page's current
+ * title (client decision, 18 Dec 2026); `label` is the text once typed by hand, kept but not shown.
+ */
+const link = z.object({ label: z.string().default(""), href: z.string().min(1, "Pick the page this link opens.") });
 
 const faq = z.object({ question: z.string().min(1), answer: z.string().min(1) });
 const callbackBox = z.object({ title: z.string(), text: z.string(), cta: z.string() });
-const nearbyPlace = z.object({ name: z.string().min(1), text: z.string(), image, href: z.string().min(1) });
+/**
+ * A "Related destinations" card: it shows the photo of the page it opens (client decision, 18 Dec
+ * 2026). On a destination's main page it opens another destination; on its other pages, any page.
+ * `image` is the photo once uploaded by hand: kept, not shown.
+ */
+const nearbyPlace = z.object({ name: z.string().min(1), text: z.string(), image: image.optional(), href: z.string().min(1, "Pick the page this card opens.") });
 const reason = z.object({ title: z.string().min(1), text: z.string().min(1) });
 const tagGroup = z.object({ title: z.string().min(1), links: z.array(link).min(1) });
 /**
@@ -154,9 +163,9 @@ const subPage = z.object({
   /** The line under the title; empty = the main page's tagline. */
   tagline: z.string().trim().max(300).optional(),
   /**
-   * Tours, Things to do and Cabs pages (client requests, 15 and 16 Dec 2026): its one
-   * background photo at the top, no film or slideshow. Empty = the Tours page shows the main
-   * page's first photo; the Things to do and Cabs pages show the main page's photos and film.
+   * Tours, Things to do, Attractions and Cabs pages (15–18 Dec 2026): its one background
+   * photo at the top, no film or slideshow. Empty = the Tours page shows the main page's
+   * first photo; the other pages show the main page's photos and film.
    */
   photo: image.optional(),
   /**
@@ -283,6 +292,9 @@ const withToursThings = (value: unknown) => {
     ...(!("toursThings" in labels) && typeof l.topThings === "string" && { toursThings: l.topThings }),
     // The Things to do page's Popular tours row used the main page's Top tours label.
     ...(!("thingsTours" in labels) && typeof l.tours === "string" && { thingsTours: l.tours }),
+    // The Attractions page's two rows under the photo borrowed the same two (18 Dec 2026).
+    ...(!("attractionsThings" in labels) && typeof l.topThings === "string" && { attractionsThings: l.topThings }),
+    ...(!("attractionsPopular" in labels) && typeof l.tours === "string" && { attractionsPopular: l.tours }),
   };
   return Object.keys(start).length ? { ...value, sectionLabels: { ...labels, ...start } } : value;
 };
@@ -366,7 +378,7 @@ export const destinationSchema = z.preprocess(
      * The Attractions page's own versions of the same parts as the Tours and Things to do
      * pages (Phase 1 of the attractions work, 14 Dec 2026). It used to hold only an intro,
      * FAQs, a callback box and a cover photo; those load into this shape as they are, and
-     * the cover photo (never shown on the page) is dropped.
+     * `photo` controls the background photo at the top of the Attractions page.
      */
     attractionsPage: attractionsSubPage.default(blankAttractionsPage),
     /** The Cabs page's own title, intro, section titles, reviews title, FAQs, nearby, reasons, links and SEO (16 Dec 2026). */
@@ -403,7 +415,7 @@ export const destinationSchema = z.preprocess(
     faqs: z.array(z.object({ question: z.string().min(1), answer: z.string().min(1) })).default([]),
     /** "Couldn't find what you're looking for?" card next to the FAQ. */
     callback: z.object({ title: z.string(), text: z.string(), cta: z.string() }).optional(),
-    nearby: z.array(z.object({ name: z.string().min(1), text: z.string(), image, href: z.string().min(1) })).default([]),
+    nearby: z.array(nearbyPlace).default([]),
     why: z.array(z.object({ title: z.string().min(1), text: z.string().min(1) })).default([]),
     /** SEO link blocks at the bottom; titles and links are written per hub. */
     tagGroups: z.array(z.object({ title: z.string().min(1), links: z.array(link).min(1) })).default([]),
@@ -449,6 +461,14 @@ export const destinationSchema = z.preprocess(
          * (`withToursThings`), so the row doesn't change.
          */
         thingsTours: z.string().default(POPULAR),
+        /**
+         * The Attractions page's "Top … experiences" and "Popular … tours" rows: their own
+         * labels (client request, 18 Dec 2026), apart from the Things to do page's and the main
+         * page's Top tours that they used. Records saved before start with those
+         * (`withToursThings`), so the rows don't change.
+         */
+        attractionsThings: z.string().default(TOP_RATED),
+        attractionsPopular: z.string().default(POPULAR),
       })
       .default({
         tours: POPULAR,
@@ -463,6 +483,8 @@ export const destinationSchema = z.preprocess(
         toursPopular: POPULAR,
         toursThings: TOP_RATED,
         thingsTours: POPULAR,
+        attractionsThings: TOP_RATED,
+        attractionsPopular: POPULAR,
       }),
     /** The main page's section titles, each optional: empty = the standard title (headings.ts). */
     headings: z.object(Object.fromEntries(HEADING_KEYS.map((k) => [k, z.string().trim().max(120, "At most 120 characters").optional()])) as Record<HeadingKey, z.ZodOptional<z.ZodString>>).default({}),

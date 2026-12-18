@@ -89,32 +89,11 @@ export const createExperienceBookingSchema = z.object({
 });
 export type CreateExperienceBooking = z.infer<typeof createExperienceBookingSchema>;
 
-/** The advance a tour takes online; the office collects the rest before the trip (decided 9 Dec 2026). */
-export const TOUR_PART_PERCENT = 30;
-
 /**
- * A tour (`kind: "tour"`): which tour and which price (its place in the tour's price list,
- * plus its name so a price list changed meanwhile is noticed), the start date and the
- * travellers. Children are charged like adults ("per person"). Advance online, no daily limit.
+ * Tours (and experiences) are booked by package since 18 Dec 2026 (`createExperienceBookingSchema`),
+ * paid as each tour's own setting says. Bookings made earlier the older way keep their details
+ * (`details.tour`), which the pages and emails still show.
  */
-export const createTourBookingSchema = z.object({
-  kind: z.literal("tour"),
-  submissionId: common.submissionId,
-  tour: z.string().trim().min(1).max(120),
-  tier: z.number().int().min(0).max(20),
-  /** The price's name as the page showed it ("" when it has none). */
-  tierName: z.string().trim().max(100),
-  date,
-  adults: z.number({ error: "Enter the number of adults." }).int().min(1, "At least 1 adult.").max(100),
-  children: z.number({ error: "Enter the number of children." }).int().min(0).max(100),
-  customer: z.object({
-    name: common.customer.shape.name,
-    phone,
-    email: common.customer.shape.email,
-    notes: optionalText(1000),
-  }),
-});
-export type CreateTourBooking = z.infer<typeof createTourBookingSchema>;
 
 /** Saved with each cab booking (`bookings.details`): the trip as it was sold. */
 export type CabBookingDetails = {

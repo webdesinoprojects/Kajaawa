@@ -7,8 +7,8 @@ import { knownThemes, type Theme } from "@/content/themes/schema";
 import { arrange } from "../arrange";
 import { experiencePath } from "@/content/experiences/slugs";
 import type { Experience } from "@/content/experiences/schema";
-import { cardPhotosOf, type Tour } from "@/content/tours/schema";
-import { tourPath } from "@/content/tours/slugs";
+import type { UnifiedTour } from "@/content/tours/unified-schema";
+import { tourAsExperience } from "@/features/tours/tour-as-experience";
 import { destinationCopy } from "@/features/attractions/server/attractions.copy";
 import { ATTRACTIONS_TAG, liveAttractionSlugs, publishedAttractionsOf } from "@/features/attractions/server/attractions.read";
 import { recordAudit } from "@/features/audit/server/audit.service";
@@ -108,6 +108,8 @@ export async function getDestination(slug: string): Promise<Destination | null> 
     toursPopular: sectionLabel(destination.sectionLabels.toursPopular, labels),
     toursThings: sectionLabel(destination.sectionLabels.toursThings, labels),
     thingsTours: sectionLabel(destination.sectionLabels.thingsTours, labels),
+    attractionsThings: sectionLabel(destination.sectionLabels.attractionsThings, labels),
+    attractionsPopular: sectionLabel(destination.sectionLabels.attractionsPopular, labels),
   };
   const [{ listings, outings, popular, attractionsOnly }, themeLists, cabPages, blogSlugs] = await Promise.all([
     tickedListings(destination, labels, sectionLabels.tours),
@@ -207,7 +209,8 @@ async function tickedListings(destination: DestinationData, labels: Label[], top
   // Tours page themes beside them.
   type Item = { kind: "tour" | "experience"; slug: string; pages: ListingPage[]; card: DestinationListing; onTours: string[]; onThings: string[] };
   const items: Item[] = [
-    ...tours.flatMap((t) => (t ? [{ kind: "tour" as const, slug: t.slug, pages: t.pages, card: fromTour(t, labels), onTours: t.themes, onThings: t.thingsThemes }] : [])),
+    // Its type keeps a former experience's "experience:<slug>" key, so arranged orders stay (18 Dec 2026).
+    ...tours.flatMap((t) => (t ? [{ kind: t.type, slug: t.slug, pages: t.pages, card: fromTour(t, labels), onTours: t.themes, onThings: t.thingsThemes }] : [])),
     ...experiences.flatMap((e) =>
       e ? [{ kind: "experience" as const, slug: e.slug, pages: e.pages, card: fromExperience(e, labels), onTours: e.toursThemes, onThings: e.themes }] : [],
     ),
@@ -251,38 +254,45 @@ export async function visitingListings(attractionSlug: string, order: readonly s
   ]);
   const [tours, experiences] = await Promise.all([Promise.all(tourRows.map((r) => getTour(r.slug))), Promise.all(experienceRows.map((r) => getExperience(r.slug)))]);
   const items = [
-    ...tours.flatMap((t, i) => (t ? [{ key: `tour:${t.slug}`, createdAt: tourRows[i]!.createdAt.toISOString(), card: fromTour(t, labels) }] : [])),
+    ...tours.flatMap((t, i) => (t ? [{ key: `${t.type}:${t.slug}`, createdAt: tourRows[i]!.createdAt.toISOString(), card: fromTour(t, labels) }] : [])),
     ...experiences.flatMap((e, i) => (e ? [{ key: `experience:${e.slug}`, createdAt: experienceRows[i]!.createdAt.toISOString(), card: fromExperience(e, labels) }] : [])),
   ];
   return arrange(items, order, "last").map((i) => i.card);
 }
 
-/** What a tour's card shows. The photos: its page photos, in their order (client decision, 16 Dec 2026). */
-function fromTour(tour: Tour, labels: Label[]): DestinationListing {
-  const badge = badgeOf(tour.labels, labels);
-  const first = tour.price.tiers.find((t) => t.amount != null);
-  // Empty descriptions stay empty: the photos' Gallery descriptions fill them on the page (cards fall back to the tour's name).
-  const images = cardPhotosOf(tour);
-  const duration = tour.duration?.value ?? "";
+/**
+ * "You might also like" on an experience's page (client decision, 18 Dec 2026): the tours and
+ * experiences the admin picked, in the picked order, as the same cards as the destination pages.
+ * A slug is a tour's or an experience's (both live at /tours/<slug>/, so they never clash); one
+ * that isn't published is left out.
+ */
+export async function relatedListings(slugs: readonly string[]): Promise<DestinationListing[]> {
+  if (!slugs.length) return [];
+  const [items, labels] = await Promise.all([
+    Promise.all(slugs.map(async (slug) => {
+      const tour = await getTour(slug);
+      if (tour) return { tour };
+      const experience = await getExperience(slug);
+      return experience ? { experience } : null;
+    })),
+    getLabels(),
+  ]);
+  return items.flatMap((i) => (i?.tour ? [fromTour(i.tour, labels)] : i?.experience ? [fromExperience(i.experience, labels)] : []));
+}
+
+/**
+ * What a tour's card shows (one shape for tours and experiences, 18 Dec 2026): as an experience's
+ * card, with its route and card summary, under its type's key ("tour:<slug>" or "experience:<slug>").
+ */
+function fromTour(tour: UnifiedTour, labels: Label[]): DestinationListing {
+  const card = fromExperience(tourAsExperience(tour), labels);
+  const route = placesFromRoute(tour.card.route);
   return {
-    id: `tour:${tour.slug}`,
-    kind: "tour",
-    slug: tour.slug,
-    href: tourPath(tour.slug),
-    title: tour.title,
-    summary: tour.card.summary ?? tour.seo.description,
-    images: images.length ? images : [{ src: PLACEHOLDER_PHOTO, alt: tour.title }],
-    days: daysFromDuration(duration),
-    durationLabel: duration,
-    route: placesFromRoute(tour.card.route),
-    rating: tour.card.rating ?? { average: 0, count: 0 },
-    price: { from: first?.amount ?? 0, unit: first?.unit ?? "" },
-    ...(badge && { badge }),
-    categories: [],
-    experienceThemes: [],
-    labels: knownLabels(tour.labels, labels),
-    popular: false,
-    pages: tour.pages,
+    ...card,
+    id: `${tour.type}:${tour.slug}`,
+    kind: tour.type,
+    summary: tour.card.summary || card.summary,
+    ...(route.length ? { route } : {}),
   };
 }
 
@@ -569,23 +579,34 @@ export async function destinationLinkOptions(
     getThemeLists(),
   ]);
   const label = (r: { slug: string; title: string; status: string }) => `${r.title || r.slug}${r.status === "draft" ? " (draft)" : ""}`;
+  // One tour list since 18 Dec 2026: a tour of type "experience" is listed as an experience (its
+  // order key stays "experience:<slug>"), and an experience already moved into the tour list isn't
+  // listed twice from its old table.
+  const typeOf = (content: unknown) => ((content as { type?: unknown } | null)?.type === "experience" ? "experience" : "tour");
+  const movedSlugs = new Set(tourRows.map((r) => r.slug));
+  const experienceRows = [
+    ...tourRows.filter((r) => typeOf(r.content) === "experience").map((r) => ({ ...r, content: { pages: ["tours"], ...(r.content as object) } })),
+    ...rows.filter((r) => !movedSlugs.has(r.slug)),
+  ];
   return {
-    tours: tourRows.map((r) => {
-      const duration = String((r.content as { duration?: { value?: unknown } | null } | null)?.duration?.value ?? "");
+    tours: tourRows.filter((r) => typeOf(r.content) === "tour").map((r) => {
+      // The one-tour shape has the text in `label`; the older one in `value`.
+      const d = (r.content as { type?: unknown; duration?: { type?: unknown; label?: unknown; value?: unknown } | null } | null) ?? {};
+      const duration = String((d.type ? d.duration?.label : d.duration?.value) ?? "");
       return {
         id: r.id,
         slug: r.slug,
         title: r.title || r.slug,
         draft: r.status === "draft",
         duration,
-        days: daysFromDuration(duration),
+        days: d.type && d.duration?.type !== "multi" ? 1 : daysFromDuration(duration),
         labels: labelsOf(r.content),
         destinations: idsOf(r.content, "destinations"),
         pages: pagesOf(r.content, "tours"),
         createdAt: r.createdAt.toISOString(),
       };
     }),
-    experiences: rows.map((r) => {
+    experiences: experienceRows.map((r) => {
       const c = (r.content ?? {}) as { title?: unknown; duration?: { type?: unknown; label?: unknown } };
       const duration = String(c.duration?.label ?? "");
       return {

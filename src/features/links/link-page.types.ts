@@ -15,6 +15,11 @@ export type LinkablePage = {
   type: LinkType;
   /** Extra words that should find it (places, slug words). */
   words: string;
+  /**
+   * The words a link to it shows on the website, when they differ from `title` (a destination's
+   * own list pages: "Meghalaya → Tours" in the admin, "Meghalaya tours" on the site).
+   */
+  text?: string;
 };
 
 /** The quick filters over the search: each one is a group of types. "All" shows everything. */

@@ -1,5 +1,39 @@
 # To do
 
+## One tour list: deploy steps, then remove the experiences table
+
+Added 18 Dec 2026. Admin → Tours and Admin → Experiences are one "Tours" section (client
+decisions): every item is a tour in one shape (`src/content/tours/unified-schema.ts`) with a
+Type (Tour / Experience), experience-style packages, and its own payment (in full, or an advance
+of a percentage). The new code reads tours in both the older and the new shape.
+
+**Why it waits.** The live site on Hostinger reads the same Neon database with older code, which
+can't read the new shape. The switch was run once on 18 Dec 2026 and broke the live tour pages;
+it was undone from its backup (`scripts/restore-one-tour-list.ts`). Until the deploy, don't save
+a tour in the local admin: a save writes the new shape.
+
+**Deploy, in this order:**
+1. Deploy the new code to Hostinger.
+2. Right away, run the switch (it saves a backup to `.switch-backups/` first, and can be run again):
+   `npx tsx --conditions=react-server --tsconfig tsconfig.json scripts/switch-one-tour-list.ts --dry-run`,
+   then without `--dry-run`. It rewrites every tour in the new shape (30% advance), copies each
+   experience into `tours` (type Experience, paid in full) and sets its own row to draft, and
+   gives staff with Experiences access Tours access at the same level.
+3. Restart the app (the website's cached tours refresh).
+4. After every `npm run content:import` (it still writes the older shapes), run the switch again.
+   To undo a switch: `scripts/restore-one-tour-list.ts <backup.json>`.
+
+**After the switch has run on the live database:**
+- remove the website's reads of the `experiences` table: `features/experiences/server/experiences.service.ts`
+  and its callers (the experience branch of `app/tours/[slug]/page.tsx`, `app/experiences/[slug]/page.tsx`,
+  the destination lists, attraction visitors, search index, linkable pages, card photos, sitemap,
+  live slugs), and the "not moved yet" fallbacks in bookings, reviews, hotels, labels, related
+  choices, gallery usage and the destination editor;
+- make the import write tours and experiences into `tours` in the new shape, then remove
+  `src/content/experiences/data`'s import and the `experiences` table;
+- the older tour shape's converters (`toUnifiedTour`, `upgradeTour`, `tourSchema`) can go once no
+  stored tour is in it.
+
 ## Photos: stop cutting them in cards (waiting for the client)
 
 Added 14 Dec 2026. Built once, then reverted until the client decides.

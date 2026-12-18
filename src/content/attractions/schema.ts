@@ -71,6 +71,11 @@ export type AttractionItem = z.infer<typeof attractionItemSchema>;
 export const attractionSchema = attractionItemSchema.extend({
   destination: z.string().regex(SLUG, "Choose the destination.").max(120),
   /**
+   * Custom title for the "Tours and experiences that visit …" section on its page; empty =
+   * automatic (`attractionVisitTitle`). Not part of the destination's copy.
+   */
+  visitTitle: z.string().trim().max(120, "At most 120 characters.").optional(),
+  /**
    * The order of "Tours and experiences that visit …" on its page (client decision, 16 Dec
    * 2026): "tour:<slug>" / "experience:<slug>", arranged in its editor. Which ones show is
    * decided by the tours' and experiences' itinerary days picking it, never here: one listed
@@ -91,6 +96,9 @@ export const attractionSchema = attractionItemSchema.extend({
     })
     .default({}),
 });
+
+/** The automatic heading for the visiting tours/experiences rail on an attraction's page. */
+export const attractionVisitTitle = (a: Pick<AttractionItem, "name">) => `Tours and experiences that visit ${a.name}`;
 
 /** The automatic Google title of an attraction's page, used while its own is empty. */
 export const attractionSeoTitle = (a: Pick<AttractionItem, "name" | "place">) => `${a.name}${a.place ? `, ${a.place}` : ""}: Timings, Entry Fee & Tours`;

@@ -189,6 +189,9 @@ export async function getReviewAdmin(user: SessionUser, id: string): Promise<Adm
   return toAdmin(row, await namesFor([row]));
 }
 
+/** Whether a stored tour is of type "experience" (18 Dec 2026). */
+const isExperienceType = (content: unknown) => (content as { type?: unknown } | null)?.type === "experience";
+
 /**
  * The form's pickers: every tour, experience and destination (drafts marked), A–Z. Read
  * here rather than through the tours and experiences services, so someone allowed only
@@ -198,7 +201,7 @@ export async function reviewFormOptions(user: SessionUser): Promise<ReviewFormOp
   if (!hasPermission(user, "reviews:view")) throw ApiError.forbidden();
   const db = getDb();
   const [tours, experiences, cabs, taxis, destinations] = await Promise.all([
-    db.tour.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
+    db.tour.findMany({ select: { slug: true, title: true, status: true, content: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
     db.experience.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
     db.cabPage.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
     db.taxiPackage.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
@@ -206,8 +209,13 @@ export async function reviewFormOptions(user: SessionUser): Promise<ReviewFormOp
   ]);
   const choice = (slug: string, name: string, status: string): ReviewChoice => ({ value: slug, label: `${name || slug}${status === "draft" ? " (draft)" : ""}` });
   return {
-    tours: tours.map((t) => choice(t.slug, t.title, t.status)),
-    experiences: experiences.map((e) => choice(e.slug, e.title, e.status)),
+    // One tour list since 18 Dec 2026: a tour of type "experience" keeps its reviews filed as an
+    // experience's; one not moved yet comes from its own table (never both).
+    tours: tours.filter((t) => !isExperienceType(t.content)).map((t) => choice(t.slug, t.title, t.status)),
+    experiences: [
+      ...tours.filter((t) => isExperienceType(t.content)).map((t) => choice(t.slug, t.title, t.status)),
+      ...experiences.filter((e) => !tours.some((t) => t.slug === e.slug)).map((e) => choice(e.slug, e.title, e.status)),
+    ].sort((a, b) => a.label.localeCompare(b.label)),
     cabs: cabs.map((c) => choice(c.slug, c.title, c.status)),
     taxis: taxis.map((t) => choice(t.slug, t.title, t.status)),
     destinations: destinations.map((d) => choice(d.slug, d.name, d.status)),
@@ -303,7 +311,8 @@ async function checkForSave(raw: unknown): Promise<Review> {
     const where = { where: { slug: review.subjectSlug }, select: { id: true } };
     const found =
       review.subject === "tour" ? await db.tour.findUnique(where)
-      : review.subject === "experience" ? await db.experience.findUnique(where)
+      // An experience lives in the tour list since 18 Dec 2026 (type "experience"); one not moved yet in its own table.
+      : review.subject === "experience" ? ((await db.tour.findUnique(where)) ?? (await db.experience.findUnique(where)))
       : review.subject === "cab" ? await db.cabPage.findUnique(where)
       : await db.taxiPackage.findUnique(where);
     if (!found) throw ApiError.validation({ subjectSlug: `This ${SUBJECT_NOUN[review.subject]} no longer exists. Pick another.` });
@@ -340,7 +349,13 @@ async function namesFor(rows: Pick<StoredReview, "subject" | "subjectSlug" | "de
   const db = getDb();
   const [tours, experiences, cabs, taxis, destinations] = await Promise.all([
     slugs("tour").length ? db.tour.findMany({ where: { slug: { in: slugs("tour") } }, select: { slug: true, title: true } }) : [],
-    slugs("experience").length ? db.experience.findMany({ where: { slug: { in: slugs("experience") } }, select: { slug: true, title: true } }) : [],
+    // Moved experiences are in `tours`; older ones in their own table (both looked up, tours win).
+    slugs("experience").length
+      ? Promise.all([
+          db.experience.findMany({ where: { slug: { in: slugs("experience") } }, select: { slug: true, title: true } }),
+          db.tour.findMany({ where: { slug: { in: slugs("experience") } }, select: { slug: true, title: true } }),
+        ]).then(([old, moved]) => [...old, ...moved])
+      : [],
     slugs("cab").length ? db.cabPage.findMany({ where: { slug: { in: slugs("cab") } }, select: { slug: true, title: true } }) : [],
     slugs("taxi").length ? db.taxiPackage.findMany({ where: { slug: { in: slugs("taxi") } }, select: { slug: true, title: true } }) : [],
     dests.length ? db.destination.findMany({ where: { slug: { in: dests } }, select: { slug: true, name: true } }) : [],

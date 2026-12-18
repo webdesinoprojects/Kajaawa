@@ -20,7 +20,6 @@ const ICONS: Record<NavId, (p: { className?: string }) => React.JSX.Element> = {
   enquiries: MailIcon,
   "cab-enquiries": CarIcon,
   bookings: RupeeCheckIcon,
-  experiences: FlagIcon,
   destinations: PinIcon,
   attractions: BinocularsIcon,
   hotels: BedIcon,

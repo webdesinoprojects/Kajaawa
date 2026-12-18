@@ -53,7 +53,7 @@ export function useBookingAccount(formRef: RefObject<HTMLFormElement | null>): B
 /** What the form shows when Pay is pressed before the email is verified. */
 export const VERIFY_FIRST = "Verify your email first: press “Verify email” and type the code we send.";
 
-export function BookingEmail({ account, error, wide = true }: { account: BookingAccount; error?: string; wide?: boolean }) {
+export function BookingEmail({ account, error, wide = true, compact = false }: { account: BookingAccount; error?: string; wide?: boolean; compact?: boolean }) {
   const { customer } = account;
   const [busy, setBusy] = useState(false);
   const span = wide ? "sm:col-span-2" : "";
@@ -64,17 +64,18 @@ export function BookingEmail({ account, error, wide = true }: { account: Booking
 
   if (!customer) {
     return (
-      <div className={`rounded-xl border border-ink/10 p-4 ${span}`}>
+      <div className={`${compact ? "" : "rounded-xl border border-ink/10 p-4"} ${span}`}>
         <CodeLogin
           onDone={() => {
             /* The account change reaches every form and the header through onAccountChange. */
           }}
-          emailLabel="Email (for your confirmation)"
+          emailLabel={compact ? "Your email *" : "Email (for your confirmation)"}
           emailHint="We’ll email you a code to check it’s yours. Your booking then shows in My bookings."
           sendLabel="Verify email"
           verifyLabel="Verify"
           outsideError={error}
           hideEmailLabel
+          compact={compact}
         />
       </div>
     );

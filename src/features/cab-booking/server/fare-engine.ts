@@ -129,12 +129,18 @@ export function makeCabFares(catalog: CabCatalog, taken: TakenCabs = noneTaken) 
   /** Locations that have at least one package, in catalogue order. */
   const packageLocations = () => catalog.locations.filter((l) => catalog.packages.some((p) => p.locations.includes(l.id)));
 
-  /** Cab options for a package, cheapest first, with the part-payment amount. */
-  const packageOptions = (p: TaxiPackage) =>
-    p.prices
+  /**
+   * Cab options for a package, with the part-payment amount: in the order set in its admin
+   * (18 Dec 2026), then any cab not arranged there, cheapest first.
+   */
+  const packageOptions = (p: TaxiPackage) => {
+    const place = new Map(p.cabOrder.map((key, i) => [key, i]));
+    const at = (key: string) => place.get(key) ?? Number.POSITIVE_INFINITY;
+    return p.prices
       .map((o) => ({ vehicle: vehicleById.get(o.vehicle)!, price: o.price, part: partAmount(o.price, catalog.settings.packagePartPercent) }))
       .filter((o) => o.vehicle)
-      .sort((a, b) => a.price - b.price);
+      .sort((a, b) => at(a.vehicle.id) - at(b.vehicle.id) || a.price - b.price);
+  };
 
   /* ------------------------------------------------------------ Cab pages */
 

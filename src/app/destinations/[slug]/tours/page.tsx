@@ -1,4 +1,4 @@
-import { liveTagGroups } from "@/features/links/server/live-links";
+import { liveTitledGroups } from "@/features/links/server/live-links";
 import { breadcrumbLd, destinationSectionTrail, SECTION_CRUMB_LABEL } from "@/features/breadcrumbs/breadcrumbs";
 import type { Metadata } from "next";
 import { destinationReviews } from "@/features/destinations/server/hub-reviews";
@@ -122,7 +122,7 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
   // in the page's order. None = no row (decided 14 Dec 2026).
   const recommended = listings.filter((l) => l.labels.includes(destination.sectionLabels.recommended));
   // Links to pages that aren't live are left out (17 Dec 2026).
-  const tagGroups = await liveTagGroups(page.tagGroups);
+  const tagGroups = await liveTitledGroups(page.tagGroups);
 
   return (
     <PhotoTextScope data={destination}>

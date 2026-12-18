@@ -1,7 +1,7 @@
 /**
  * Tours as the admin screens see them. Safe for the browser.
  */
-import type { Tour } from "@/content/tours/schema";
+import type { TourType, UnifiedTour } from "@/content/tours/unified-schema";
 import type { AdminTourStatus } from "./tours-admin.schema";
 
 /** One row of the admin list. */
@@ -10,6 +10,8 @@ export type AdminTourRow = {
   slug: string;
   title: string;
   status: AdminTourStatus;
+  /** Tour or experience (18 Dec 2026). */
+  type: TourType;
   /** "5 Days / 4 Nights", or empty. */
   duration: string;
   /** The first price as text ("38,750"), or empty. */
@@ -26,7 +28,7 @@ export type AdminTour = {
   slug: string;
   status: AdminTourStatus;
   sortOrder: number;
-  tour: Tour;
+  tour: UnifiedTour;
   /** Send back on save; a save is refused if the record changed since. */
   version: string;
   createdAt: string;

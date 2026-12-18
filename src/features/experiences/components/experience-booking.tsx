@@ -8,7 +8,10 @@
  * `POST /api/bookings/` (the server prices
  * it again from the database, never from here) and opens Cashfree's checkout. Paid in full;
  * no daily limit (decided 9 Dec 2026). After paying, Cashfree returns to `/booking/<ref>/`.
+ * Laid out like the cab forms (18 Dec 2026): two columns on desktop, and the total stays in
+ * the bar at the bottom with the Pay button.
  */
+import { partAmount } from "@/features/cab-booking/rules";
 import { DatePicker } from "@/ui/date-picker";
 import { PayButton } from "@/ui/pay-button";
 import { revealFirstError } from "@/ui/reveal-error";
@@ -25,12 +28,25 @@ import { formatInr } from "../format";
 import { guestProblem, guestSelection, guestsOf, quote } from "../pricing";
 import { EXPERIENCE_BOOK_EVENT, usePackageSelection } from "./selection-store";
 
-const INPUT = "w-full rounded-lg border border-ink/15 bg-fog px-3.5 py-3 text-[0.98rem] placeholder:text-moss/50 focus:border-ink focus:outline-none aria-invalid:border-alert";
+const INPUT = "w-full min-w-0 rounded-lg border border-ink/15 bg-cloud px-3 py-2 text-[1rem] md:text-[0.92rem] placeholder:text-moss/50 focus:border-ink focus:outline-none aria-invalid:border-alert";
 
 /** Form field ← booking API field. */
 const FIELD_OF: Record<string, string> = { "customer.name": "name", "customer.phone": "phone", "customer.email": "email", "customer.notes": "notes", date: "date", adults: "adults", children: "children" };
 
-export function ExperienceBooking({ experienceSlug, experienceTitle, packages }: { experienceSlug: string; experienceTitle: string; packages: ExperiencePackage[] }) {
+export function ExperienceBooking({
+  experienceSlug,
+  experienceTitle,
+  packages,
+  advancePercent = null,
+  noun = "experience",
+}: {
+  experienceSlug: string;
+  experienceTitle: string;
+  packages: ExperiencePackage[];
+  /** The tour's advance (18 Dec 2026): that percent is paid online, the rest before the trip; null = paid in full. */
+  advancePercent?: number | null;
+  noun?: "tour" | "experience";
+}) {
   const [open, setOpen] = useState(false);
   const pick = usePackageSelection();
   const pkg = pick ? packages.find((p) => p.id === pick.packageId) : undefined;
@@ -40,13 +56,27 @@ export function ExperienceBooking({ experienceSlug, experienceTitle, packages }:
     return () => window.removeEventListener(EXPERIENCE_BOOK_EVENT, onBook);
   }, []);
   return (
-    <Drawer open={open && !!pick && pick.bookable} onOpenChange={setOpen} tall title="Book this experience">
-      {pick && pkg && pick.bookable ? <Form key={`${pick.packageId}-${JSON.stringify(pick.selection)}`} experienceSlug={experienceSlug} experienceTitle={experienceTitle} pick={pick} pkg={pkg} /> : null}
+    <Drawer open={open && !!pick && pick.bookable} onOpenChange={setOpen} tall extraWide title={`Book this ${noun}`}>
+      {pick && pkg && pick.bookable ? (
+        <Form key={`${pick.packageId}-${JSON.stringify(pick.selection)}`} experienceSlug={experienceSlug} experienceTitle={experienceTitle} pick={pick} pkg={pkg} advancePercent={advancePercent} />
+      ) : null}
     </Drawer>
   );
 }
 
-function Form({ experienceSlug, experienceTitle, pick, pkg }: { experienceSlug: string; experienceTitle: string; pick: NonNullable<ReturnType<typeof usePackageSelection>>; pkg: ExperiencePackage }) {
+function Form({
+  experienceSlug,
+  experienceTitle,
+  pick,
+  pkg,
+  advancePercent,
+}: {
+  experienceSlug: string;
+  experienceTitle: string;
+  pick: NonNullable<ReturnType<typeof usePackageSelection>>;
+  pkg: ExperiencePackage;
+  advancePercent: number | null;
+}) {
   const router = useRouter();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -63,6 +93,8 @@ function Form({ experienceSlug, experienceTitle, pick, pkg }: { experienceSlug: 
   const q = quote(pkg, guestSelection(pkg, adults, children));
   const problem = adults > 0 ? guestProblem(pkg, adults, children) : null;
   const total = problem ? null : q.total;
+  // The advance paid now, worked out as the server does (`partAmount`); null when paid in full.
+  const advance = total != null && advancePercent ? partAmount(total, advancePercent) : null;
   const people = adults + children;
 
   return (
@@ -85,7 +117,6 @@ function Form({ experienceSlug, experienceTitle, pick, pkg }: { experienceSlug: 
         setErrors(next);
         setFailure(null);
         if (Object.keys(next).length) {
-          setFailure("Please fill in the highlighted details, then press Pay again.");
           revealFirstError(e.currentTarget);
           return;
         }
@@ -107,54 +138,94 @@ function Form({ experienceSlug, experienceTitle, pick, pkg }: { experienceSlug: 
         const mapped: Record<string, string> = {};
         for (const [k, v] of Object.entries(result.fields)) if (FIELD_OF[k]) mapped[FIELD_OF[k]] = v;
         setErrors(mapped);
-        setFailure(result.message);
+        const allInline = !result.needsLogin && Object.keys(mapped).length > 0 && Object.keys(mapped).length === Object.keys(result.fields).length;
+        setFailure(allInline ? null : result.message);
         setBusy(false);
         if (Object.keys(mapped).length) revealFirstError(formRef.current);
       }}
     >
-      <div className={`${DRAWER_BODY} grid content-start gap-3 p-5 sm:grid-cols-2`}>
-        <div className="flex flex-col gap-1 rounded-xl bg-fog p-4 sm:col-span-2">
-          <span className="text-[0.82rem] text-moss">{experienceTitle}</span>
-          <span className="font-display font-semibold">{pick.packageName}</span>
+      <div className={DRAWER_BODY}>
+        <div className="flex flex-col gap-2.5 px-3 py-2.5 md:grid md:grid-cols-2 md:items-start md:gap-x-4 md:px-5 md:py-4">
+          {/* The trip and its price */}
+          <section className="flex flex-col gap-2 rounded-xl bg-fog p-3 md:p-3.5">
+            <div className="flex flex-col">
+              <span className="text-[0.82rem] text-moss">{experienceTitle}</span>
+              <span className="font-display font-semibold">{pick.packageName}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 border-t border-ink/10 pt-2">
+              <Field label="Date" name="date" type="date" min={range.from} max={range.to} required wide error={errors.date} />
+              <GuestFields idPrefix="xb" guests={guests} errors={errors} />
+            </div>
+            <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 rounded-lg bg-cloud px-3 py-2.5 text-[0.88rem] tabular-nums">
+              {total != null ? (
+                <>
+                  {q.lines.map((l) => (
+                    <div key={l.label} className="contents">
+                      <dt className="text-moss">{pkg.pricingMode === "group" ? `${people} ${people === 1 ? "person" : "people"} · ${l.label.replace(/^Group rate · /, "")}` : `${l.qty} × ${l.label}`}</dt>
+                      <dd className="text-right">{formatInr(l.amount)}</dd>
+                    </div>
+                  ))}
+                  <dt className="font-semibold">Total</dt>
+                  <dd className="text-right font-semibold">{formatInr(total)}</dd>
+                  {advance != null ? (
+                    <>
+                      <dt className="text-moss">Pay now ({advancePercent}% advance)</dt>
+                      <dd className="text-right font-semibold">{formatInr(advance)}</dd>
+                      <dt className="text-moss">Balance, before the trip</dt>
+                      <dd className="text-right">{formatInr(total - advance)}</dd>
+                    </>
+                  ) : null}
+                </>
+              ) : (
+                <dt className="col-span-2 text-moss">{problem?.message ?? "Enter at least 1 adult to see the price."}</dt>
+              )}
+            </dl>
+          </section>
+
+          {/* Traveller */}
+          <section className="flex flex-col gap-2 rounded-xl bg-fog p-3 md:p-3.5">
+            <h3 className="font-display text-[1rem] font-semibold">Traveller details</h3>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Your name" name="name" required autoComplete="name" error={errors.name} />
+              <Field label="Phone" name="phone" type="tel" required autoComplete="tel" error={errors.phone} />
+              <div className="col-span-2">
+                <BookingEmail account={account} error={errors.email} wide={false} compact />
+              </div>
+              <p className="col-span-2 flex flex-col">
+                <label htmlFor="xb-notes" className="sr-only">
+                  Anything we should know?
+                </label>
+                <textarea id="xb-notes" name="notes" rows={2} maxLength={1000} placeholder="Anything we should know?" className={INPUT} />
+              </p>
+            </div>
+          </section>
         </div>
-        <Field label="Date" name="date" type="date" min={range.from} max={range.to} required wide error={errors.date} />
-        <GuestFields idPrefix="xb" guests={guests} errors={errors} />
-        <Field label="Your name" name="name" required autoComplete="name" error={errors.name} />
-        <Field label="Phone" name="phone" type="tel" required autoComplete="tel" error={errors.phone} />
-        <BookingEmail account={account} error={errors.email} />
-        <p className="flex flex-col gap-1.5 sm:col-span-2">
-          <label htmlFor="xb-notes" className="sr-only">
-            Anything we should know?
-          </label>
-          <textarea id="xb-notes" name="notes" rows={2} maxLength={1000} placeholder="Anything we should know?" className={INPUT} />
-        </p>
-        <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1.5 rounded-xl border border-ink/10 p-4 text-[0.92rem] tabular-nums sm:col-span-2">
-          {total != null ? (
-            <>
-              {q.lines.map((l) => (
-                <div key={l.label} className="contents">
-                  <dt className="text-moss">{pkg.pricingMode === "group" ? `${people} ${people === 1 ? "person" : "people"} · ${l.label.replace(/^Group rate · /, "")}` : `${l.qty} × ${l.label}`}</dt>
-                  <dd className="text-right">{formatInr(l.amount)}</dd>
-                </div>
-              ))}
-              <dt className="font-semibold">Total</dt>
-              <dd className="text-right font-semibold">{formatInr(total)}</dd>
-            </>
-          ) : (
-            <dt className="col-span-2 text-moss">{problem?.message ?? "Enter at least 1 adult to see the price."}</dt>
-          )}
-        </dl>
       </div>
-      <div className="border-t border-ink/10 p-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom, 0px))" }}>
+
+      {/* Pay bar: the total stays in view. */}
+      <div className="border-t border-ink/10 bg-fog px-3 pt-2.5 md:px-5" style={{ paddingBottom: "max(0.625rem, env(safe-area-inset-bottom, 0px))" }}>
         {failure ? (
-          <p role="alert" className="mb-3 rounded-xl border border-alert/30 bg-alert/5 px-4 py-3 text-[0.9rem] leading-relaxed">
+          <p role="alert" className="mb-2 rounded-xl border border-alert/30 bg-alert/5 px-4 py-2.5 text-[0.88rem] leading-relaxed">
             {failure}
           </p>
         ) : null}
-        <p className="pb-2 text-[0.8rem] text-moss">Paid in full online. You get the confirmation by email.</p>
-        <PayButton busy={busy} className="w-full">
-          {total != null ? `Pay ${formatInr(total)}` : "Pay"}
-        </PayButton>
+        <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
+          <div className="flex flex-col gap-0.5 md:flex-1">
+            {total != null ? (
+              <p className="flex items-baseline justify-between gap-3 md:justify-start">
+                <span className="text-[0.85rem] font-semibold">Total</span>
+                <span className="font-mono text-[1.15rem] font-semibold tabular-nums">{formatInr(total)}</span>
+                {advance != null ? <span className="text-[0.8rem] text-moss tabular-nums">Balance {formatInr(total - advance)} later</span> : null}
+              </p>
+            ) : null}
+            <p className="text-[0.76rem] text-moss">
+              {advancePercent ? "Pay the advance online; our team contacts you about the balance and the trip details." : "Paid in full online. You get the confirmation by email."}
+            </p>
+          </div>
+          <PayButton busy={busy} className="min-w-44 px-6 py-2.5 max-md:w-full">
+            {total == null ? "Pay" : advance != null ? `Pay ${formatInr(advance)} advance` : `Pay ${formatInr(total)}`}
+          </PayButton>
+        </div>
       </div>
     </form>
   );
@@ -163,7 +234,7 @@ function Form({ experienceSlug, experienceTitle, pick, pkg }: { experienceSlug: 
 function Field({ label, name, required, wide, error, placeholder, ...rest }: { label: string; name: string; required?: boolean; wide?: boolean; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   const inside = placeholder ?? `${label}${required ? " *" : ""}`;
   return (
-    <p className={`flex flex-col gap-1.5 ${wide ? "sm:col-span-2" : ""}`}>
+    <p className={`flex min-w-0 flex-col gap-1 ${wide ? "col-span-2" : ""}`}>
       <label htmlFor={`xb-${name}`} className="sr-only">
         {label}
       </label>

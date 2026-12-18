@@ -4,8 +4,9 @@
  * Where a link goes, picked by search instead of typed (client decisions, 17 Dec 2026): in a
  * destination's Explore links and Nearby cards and an experience's link blocks. Type a few
  * letters to find any page of the site; the filters above the results (All, Tours, Experiences,
- * Destinations, Attractions, Cabs, Guides, Blog, Lists) narrow it to one kind. The link's text
- * is always typed by hand beside it. Stores the page's address at `path`.
+ * Destinations, Attractions, Cabs, Guides, Blog, Lists) narrow it to one kind. Stores the page's
+ * address at `path`. Explore links and experience link blocks show the picked page's title as
+ * their text; Nearby cards keep their own typed name.
  *
  * A saved address that isn't a live page any more shows in red: the website hides that link
  * until a live page is picked (or the page is live again).
@@ -13,13 +14,18 @@
 import { createContext, use, useEffect, useRef, useState } from "react";
 import { fieldId, getAt, pathKey, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass, labelClass } from "@/features/admin-shell/components/ui";
-import { LINK_FILTERS, type LinkablePage } from "../link-page.types";
+import { LINK_FILTERS, type LinkablePage, type LinkType } from "../link-page.types";
 
 const LinkPages = createContext<readonly LinkablePage[]>([]);
 
 /** Gives the page pickers inside it every linkable page (the editor's page loads them). */
 export function LinkPagesProvider({ pages, children }: { pages: readonly LinkablePage[]; children: React.ReactNode }) {
   return <LinkPages value={pages}>{children}</LinkPages>;
+}
+
+/** Every linkable page, for showing a saved link by its page's title. */
+export function useLinkPages(): readonly LinkablePage[] {
+  return use(LinkPages);
 }
 
 const norm = (s: string) => s.trim().toLowerCase();
@@ -42,11 +48,23 @@ function rank(pages: readonly LinkablePage[], typed: string): LinkablePage[] {
   return [...found.filter(inTitle), ...found.filter((p) => !inTitle(p))];
 }
 
-export function PageLinkPicker({ path, label = "Page" }: { path: Path; label?: string }) {
-  const pages = use(LinkPages);
+export function PageLinkPicker({
+  path,
+  label = "Page",
+  only,
+}: {
+  path: Path;
+  label?: string;
+  /** Offer only these kinds of page, without the filters (Related destinations: destinations only, 18 Dec 2026). */
+  only?: readonly LinkType[];
+}) {
+  const allPages = use(LinkPages);
+  const pages = only ? allPages.filter((p) => only.includes(p.type)) : allPages;
   const { data, set, errors, disabled } = useEditor();
   const value = (getAt(data, path) as string | undefined) ?? "";
   const picked = pages.find((p) => p.href === value);
+  // A saved page that is live but not of an allowed kind (a Related destinations card that opens /tours/).
+  const wrongKind = !picked && only ? allPages.find((p) => p.href === value) : undefined;
   const [changing, setChanging] = useState(false);
   const [text, setText] = useState("");
   const [filter, setFilter] = useState("All");
@@ -58,7 +76,7 @@ export function PageLinkPicker({ path, label = "Page" }: { path: Path; label?: s
   const listId = `${id}-list`;
   const error = errors[pathKey(path)];
 
-  const types = LINK_FILTERS.find((f) => f.label === filter)?.types;
+  const types = only ? undefined : LINK_FILTERS.find((f) => f.label === filter)?.types;
   const options = rank(types ? pages.filter((p) => types.includes(p.type)) : pages, text).slice(0, 50);
   const searching = !value || changing;
   const show = open && !disabled;
@@ -96,6 +114,14 @@ export function PageLinkPicker({ path, label = "Page" }: { path: Path; label?: s
                 </span>
                 <span className="truncate font-mono text-[0.8rem] text-moss">{value}</span>
               </>
+            ) : wrongKind ? (
+              <>
+                <span className="text-[0.92rem] font-medium text-alert">
+                  This opens {wrongKind.title}, which isn&apos;t {only?.length === 1 ? `a ${only[0]!.toLowerCase()}` : "allowed here"}, so the website hides it.
+                </span>
+                <span className="truncate font-mono text-[0.8rem] text-moss">{value}</span>
+                <span className="text-[0.82rem] text-moss">Pick a {only?.length === 1 ? only[0]!.toLowerCase() : "page"}, or remove it.</span>
+              </>
             ) : (
               <>
                 <span className="text-[0.92rem] font-medium text-alert">This page isn&apos;t on the site any more, so the website hides this link.</span>
@@ -112,6 +138,7 @@ export function PageLinkPicker({ path, label = "Page" }: { path: Path; label?: s
         </div>
       ) : (
         <div className="flex flex-col gap-2">
+          {only ? null : (
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Show only">
             {["All", ...LINK_FILTERS.map((f) => f.label)].map((f) => (
               <button
@@ -133,13 +160,14 @@ export function PageLinkPicker({ path, label = "Page" }: { path: Path; label?: s
               </button>
             ))}
           </div>
+          )}
           <div className="relative w-full max-w-xl">
             <input
               id={`${id}-search`}
               ref={input}
               value={text}
               disabled={disabled}
-              placeholder={filter === "All" ? "Find a page, e.g. things to do in Shillong" : `Find in ${filter.toLowerCase()}…`}
+              placeholder={only?.length === 1 ? `Find a ${only[0]!.toLowerCase()}…` : filter === "All" ? "Find a page, e.g. things to do in Shillong" : `Find in ${filter.toLowerCase()}…`}
               autoComplete="off"
               role="combobox"
               aria-expanded={show}

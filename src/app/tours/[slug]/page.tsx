@@ -1,4 +1,4 @@
-import { liveTagGroups } from "@/features/links/server/live-links";
+import { liveTitledGroups } from "@/features/links/server/live-links";
 import type { Metadata } from "next";
 import { hotelSlugsOf, stayHotels } from "@/features/hotels/server/hotels.read";
 import { dayAttractionLinks } from "@/features/attractions/server/day-attractions.read";
@@ -6,15 +6,16 @@ import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { experiencePath } from "@/content/experiences/slugs";
 import { getShareImage } from "@/features/settings/server/settings.service";
-import { cardPhotosOf, type Tour } from "@/content/tours/schema";
+import type { UnifiedTour } from "@/content/tours/unified-schema";
 import { tourPath } from "@/content/tours/slugs";
 import { breadcrumbLd, listingTrail } from "@/features/breadcrumbs/breadcrumbs";
-import { ExperienceCard } from "@/features/experiences/components/experience-card";
+import { relatedListings } from "@/features/destinations/server/destinations.service";
+import { RAIL_ITEM, RAIL_SIZES } from "@/features/destinations/components/hub-stats";
+import { TourCard } from "@/features/destinations/components/tour-card";
 import { ExperiencePageView } from "@/features/experiences/components/experience-page-view";
-import { getExperience, getExperienceCards, listLiveExperienceSlugs } from "@/features/experiences/server/experiences.service";
-import { RelatedTours } from "@/features/tours/components/tour-details";
+import { getExperience, listLiveExperienceSlugs } from "@/features/experiences/server/experiences.service";
 import { tourAsExperience } from "@/features/tours/tour-as-experience";
-import { getTour, getTourCards, listLiveTourSlugs } from "@/features/tours/server/tours.service";
+import { getTour, listLiveTourSlugs } from "@/features/tours/server/tours.service";
 import { getPageReviews } from "@/features/reviews/server/reviews.service";
 import type { Review } from "@/content/experiences/schema";
 import { Rail } from "@/ui/rail";
@@ -75,7 +76,7 @@ export async function generateMetadata({ params }: PageProps<"/tours/[slug]">): 
   }
   // Link previews: the tour's share photo, else its first photo, else the site's
   // default (this openGraph replaces the layout's, so it must always name one).
-  const share = tour.seo.ogImage ? { src: tour.seo.ogImage, alt: null } : tour.gallery[0];
+  const share = tour.seo.image ?? tour.gallery[0];
   // Title and description are the live page's own (Yoast), word for word.
   return {
     title: tour.seo.title,
@@ -103,17 +104,20 @@ export default async function TourPage({ params }: PageProps<"/tours/[slug]">) {
   const tour = await getTour(slug);
   if (!tour) return <ExperienceVariant slug={slug} />;
 
-  const related = tour.related ? await getTourCards(tour.related.slugs.filter((s) => s !== tour.slug)) : [];
   // Home > Destinations > <main destination> > Tours (15 Dec 2026).
   const crumbs = await listingTrail(tour);
-  // Reviews come from Admin → Reviews (15 Dec 2026), not from the tour itself.
-  const reviews = await getPageReviews("tour", tour.slug);
+  // Reviews come from Admin → Reviews (15 Dec 2026); a former experience's are still filed as an experience's.
+  const reviews = await getPageReviews(tour.type, tour.slug);
   const experience = { ...tourAsExperience(tour), reviews };
-  const enquiryTitle = tour.enquiry.formTitle || "Send Enquiry";
+  const enquiryTitle = tour.enquiry.formTitle || (tour.type === "experience" ? "Request to book" : "Send Enquiry");
   // The hotels its stays pick (Admin → Hotels, 16 Dec 2026), for their cards and pop-ups.
   const hotels = await stayHotels(experience.packages.flatMap((p) => hotelSlugsOf(p.hotels)));
   // "Attractions on this day" (16 Dec 2026): the picked ones with a live page.
   const attractions = await dayAttractionLinks(tour.attractions);
+  // "You might also like": the picked tours (any type), as destination-page cards (18 Dec 2026).
+  const related = await relatedListings(tour.related.filter((s) => s !== tour.slug));
+  // Links to pages that aren't live are left out (17 Dec 2026).
+  const tagGroups = await liveTitledGroups(tour.tagGroups);
 
   return (
     <PhotoTextScope data={[tour, related, hotels]}>
@@ -123,8 +127,8 @@ export default async function TourPage({ params }: PageProps<"/tours/[slug]">) {
       attractions={attractions}
       crumbs={crumbs}
       badge={badgeOf(tour.labels, await getLabels())}
-      tagGroups={[]}
-      tour={{ slug: tour.slug, title: tour.title, tiers: tour.price.tiers, adultsMax: tour.enquiry.adultsMax, childrenMax: tour.enquiry.childrenMax }}
+      tagGroups={tagGroups}
+      booking={{ advancePercent: tour.payment.mode === "advance" ? (tour.payment.percent ?? null) : null, noun: tour.type }}
       enquiry={{
         title: enquiryTitle,
         context: {
@@ -133,16 +137,25 @@ export default async function TourPage({ params }: PageProps<"/tours/[slug]">) {
           ...(tour.enquiry.childrenMax && { childrenMax: tour.enquiry.childrenMax }),
         },
       }}
-      related={
-        tour.related && related.length ? (
-          <div className="bg-cloud py-14 md:py-18">
-            <RelatedTours title={tour.related.title} cards={related} />
-          </div>
-        ) : null
-      }
+      related={related.length ? <RelatedRow title={tour.relatedTitle || "You might also like"} cards={related} /> : null}
       jsonLd={await structuredData(tour, crumbs, reviews)}
     />
     </PhotoTextScope>
+  );
+}
+
+/** "You might also like": a small heading and the destination pages' cards (18 Dec 2026). */
+function RelatedRow({ title, cards }: { title: string; cards: Awaited<ReturnType<typeof relatedListings>> }) {
+  return (
+    <section aria-labelledby="related-title" className="flex flex-col gap-10 bg-cloud py-12 md:py-16">
+      <Rail label="Related tours and experiences" heading={{ id: "related-title", title }}>
+        {cards.map((listing) => (
+          <div key={listing.id} className={RAIL_ITEM}>
+            <TourCard listing={listing} sizes={RAIL_SIZES} />
+          </div>
+        ))}
+      </Rail>
+    </section>
   );
 }
 
@@ -156,11 +169,12 @@ async function ExperienceVariant({ slug }: { slug: string }) {
   // "Attractions on this day" (16 Dec 2026): the picked ones with a live page.
   const attractions = await dayAttractionLinks(experience.attractions);
 
-  const related = await getExperienceCards(experience.related.filter((s) => s !== experience.slug));
+  // "You might also like": the tours and experiences picked for it, as destination-page cards (18 Dec 2026).
+  const related = await relatedListings(experience.related.filter((s) => s !== experience.slug));
   // Home > Destinations > <main destination> > Things to Do (15 Dec 2026).
   const crumbs = await listingTrail(experience);
   // Links to pages that aren't live are left out (17 Dec 2026).
-  const tagGroups = await liveTagGroups(experience.tagGroups);
+  const tagGroups = await liveTitledGroups(experience.tagGroups);
   const url = `${siteConfig.url}${experiencePath(experience.slug)}`;
   const graph: object[] = [
     breadcrumbLd(crumbs, { label: experience.title, url }),
@@ -181,19 +195,7 @@ async function ExperienceVariant({ slug }: { slug: string }) {
       badge={badgeOf(experience.labels, await getLabels())}
       tagGroups={tagGroups}
       enquiry={{ title: "Request to book" }}
-      related={
-        related.length ? (
-          <section aria-labelledby="related-title" className="flex flex-col gap-10 bg-cloud py-12 md:py-16">
-            <Rail label="Related experiences" heading={{ id: "related-title", title: "You might also like" }}>
-              {related.map((card) => (
-                <div key={card.slug} className="w-[58vw] max-w-[16rem] shrink-0 snap-start sm:w-[16rem]">
-                  <ExperienceCard card={card} sizes="(min-width: 640px) 256px, 58vw" />
-                </div>
-              ))}
-            </Rail>
-          </section>
-        ) : null
-      }
+      related={related.length ? <RelatedRow title={experience.relatedTitle || "You might also like"} cards={related} /> : null}
       jsonLd={{ "@context": "https://schema.org", "@graph": graph }}
     />
     </PhotoTextScope>
@@ -201,23 +203,19 @@ async function ExperienceVariant({ slug }: { slug: string }) {
 }
 
 /** Breadcrumb + FAQ data, as the live pages publish (Yoast), the trip, and the page's photos. */
-async function structuredData(tour: Tour, crumbs: { label: string; href: string }[], reviews: Review[]) {
+async function structuredData(tour: UnifiedTour, crumbs: { label: string; href: string }[], reviews: Review[]) {
   const url = `${siteConfig.url}${tourPath(tour.slug)}`;
   const graph: object[] = [
     breadcrumbLd(crumbs, { label: tour.title, url }),
   ];
   graph.push(tripLd(tour, url, reviews));
-  const photos = await pagePhotosLd({ url, name: tour.seo.title, photos: cardPhotosOf(tour), about: `${url}#trip` });
+  const photos = await pagePhotosLd({ url, name: tour.seo.title, photos: tour.gallery, about: `${url}#trip` });
   if (photos) graph.push(photos);
-  if (tour.faq) {
+  if (tour.faqs.length) {
     graph.push({
       "@type": "FAQPage",
       url,
-      mainEntity: tour.faq.items.map((q) => ({
-        "@type": "Question",
-        name: q.question,
-        acceptedAnswer: { "@type": "Answer", text: q.answer.map((r) => r.text).join("") },
-      })),
+      mainEntity: tour.faqs.map((q) => ({ "@type": "Question", name: q.question, acceptedAnswer: { "@type": "Answer", text: q.answer } })),
     });
   }
   return { "@context": "https://schema.org", "@graph": graph };
@@ -228,18 +226,18 @@ async function structuredData(tour: Tour, crumbs: { label: string; href: string 
  * search results. The rating is the typed one shown at the top of the page (one rating
  * everywhere, client decision 14 Dec 2026); the reviews listed on the page go with it.
  */
-function tripLd(tour: Tour, url: string, reviews: Review[]) {
-  const prices = tour.price.tiers.flatMap((t) => (t.amount != null ? [t.amount] : []));
-  const rating = tour.card.rating;
+function tripLd(tour: UnifiedTour, url: string, reviews: Review[]) {
+  const prices = tour.packages.flatMap((p) => p.priceOptions.flatMap((o) => (o.price > 0 ? [o.price] : [])));
+  const rating = tour.rating;
   return {
     "@type": ["Product", "TouristTrip"],
     "@id": `${url}#trip`,
     name: tour.title,
     description: tour.seo.description,
     url,
-    image: cardPhotosOf(tour).slice(0, 6).map((p) => new URL(p.src, siteConfig.url).href),
+    image: tour.gallery.slice(0, 6).map((p) => new URL(p.src, siteConfig.url).href),
     brand: { "@type": "Brand", name: siteConfig.name },
-    ...(tour.duration && { additionalProperty: { "@type": "PropertyValue", name: tour.duration.label, value: tour.duration.value } }),
+    ...(tour.duration.label && { additionalProperty: { "@type": "PropertyValue", name: "Duration", value: tour.duration.label } }),
     ...(prices.length && {
       offers: {
         "@type": "AggregateOffer",
@@ -252,7 +250,7 @@ function tripLd(tour: Tour, url: string, reviews: Review[]) {
       },
     }),
     // Same rule as the page: no stars until the tour has a typed rating with a count.
-    ...(rating && rating.count > 0 && {
+    ...(rating.count > 0 && {
       aggregateRating: {
         "@type": "AggregateRating",
         ratingValue: rating.average,

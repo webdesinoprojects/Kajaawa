@@ -11,6 +11,7 @@
  *   retry after a lost response can't send two emails;
  * - says "sent" only when the server confirms it.
  */
+import { NO_SPIN } from "@/ui/no-spin";
 import { useEffect, useId, useRef, useState } from "react";
 import { DatePicker } from "@/ui/date-picker";
 import { ArrowRightIcon } from "@/ui/icons";
@@ -282,7 +283,7 @@ export function EnquiryForm({ copy, context = {}, compact = false }: { copy: Enq
               required
               aria-label={copy.placeholders.adults}
               placeholder={copy.placeholders.adults}
-              className={inputClass}
+              className={`${NO_SPIN} ${inputClass}`}
               {...fieldProps("adults")}
             />
             <input
@@ -292,7 +293,7 @@ export function EnquiryForm({ copy, context = {}, compact = false }: { copy: Enq
               max={context.childrenMax ?? ENQUIRY_LIMITS.travellers}
               aria-label={copy.placeholders.children}
               placeholder={copy.placeholders.children}
-              className={inputClass}
+              className={`${NO_SPIN} ${inputClass}`}
               {...fieldProps("children")}
             />
           </div>

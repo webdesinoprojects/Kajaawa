@@ -17,6 +17,8 @@ import { ReadMore } from "@/features/experiences/components/read-more";
 import { listHiddenPagePaths } from "@/features/pages/server/pages.service";
 import { liveTourCardsBySlug } from "@/features/tours/server/tours.service";
 import { RippleTile, TourCard } from "@/features/tours/components/tour-card";
+import { CardPhotos } from "./card-photos";
+import { LinkChips, linksOfList, splitHead, TABLE_HEAD, TABLE_HEAD_CELL } from "./page-look";
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon, ClockIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
 import { Breadcrumbs, type TrailStep } from "@/ui/breadcrumbs";
@@ -167,6 +169,8 @@ export function isHiddenLinkItem(item: { href?: string; text: string }[], hidden
 
 export const PROSE = "mx-auto w-full max-w-[46rem]";
 export const WIDE = "mx-auto w-full max-w-[72rem]";
+/** The package list cards: wider than the text so their photos keep a landscape shape (18 Dec 2026). */
+export const PACKAGE_LIST = "mx-auto w-full max-w-[60rem]";
 
 /**
  * Splits off leading intro blocks (headings, paragraphs, lists) before the first card
@@ -246,6 +250,8 @@ export function BlockView({ block, index }: { block: PageBlock; index: number })
         </p>
       );
     case "list": {
+      const links = linksOfList(block.items);
+      if (links) return <LinkChips links={links} className={PROSE} />;
       const List = block.ordered ? "ol" : "ul";
       return (
         <List className={`${PROSE} flex flex-col gap-2.5`}>
@@ -331,7 +337,8 @@ export function CardRail({ items, title, level = 2, id }: { items: PageCard[]; t
           <TourCard
             key={`${item.href}-${i}`}
             layout="rail"
-            sizes="(min-width: 640px) 272px, 62vw"
+            compact
+            sizes="(min-width: 640px) 208px, 46vw"
             tour={{
               title: item.title,
               href: href(item.href),
@@ -352,7 +359,7 @@ export function CardRail({ items, title, level = 2, id }: { items: PageCard[]; t
 export function PackageCardItem({
   title,
   href: link,
-  image,
+  images,
   duration,
   place,
   route,
@@ -364,7 +371,7 @@ export function PackageCardItem({
 }: {
   title: string;
   href: string;
-  image: string | null;
+  images: string[];
   duration?: string | null;
   place?: string | null;
   route?: string | null;
@@ -375,17 +382,17 @@ export function PackageCardItem({
   cta?: string | null;
 }) {
   return (
-    <li className="group relative grid overflow-clip rounded-xl border border-ink/10 bg-cloud sm:grid-cols-[15rem_minmax(0,1fr)] md:grid-cols-[17rem_minmax(0,1fr)]">
-      <div className="relative aspect-[16/10] bg-river sm:aspect-auto sm:min-h-[12rem] sm:h-full">
-        {image ? (
-          <Image src={image} alt="" fill sizes="(min-width: 768px) 272px, (min-width: 640px) 240px, 100vw" className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.02]" />
+    <li className="group relative grid overflow-clip rounded-xl border border-ink/10 bg-cloud sm:grid-cols-[18rem_minmax(0,1fr)] md:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="relative aspect-[16/10] overflow-clip bg-river sm:aspect-auto sm:h-full sm:min-h-[15rem]">
+        {images.length ? (
+          <CardPhotos photos={images.map((src) => ({ src }))} href={link} sizes="(min-width: 768px) 352px, (min-width: 640px) 288px, 100vw" />
         ) : (
           <RippleTile />
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-2 p-4 md:p-5">
         <h3 className="font-display text-[1.12rem] leading-snug font-semibold tracking-[-0.01em] md:text-[1.18rem]">
-          <a href={link} className="after:absolute after:inset-0">
+          <a href={link} className="after:absolute after:inset-0 after:z-[5]">
             {title}
           </a>
         </h3>
@@ -414,7 +421,7 @@ export function PackageCardItem({
         ) : null}
         <div className="mt-auto flex items-end justify-between gap-4 pt-1.5">
           {price ? (
-            <p className="flex flex-col">
+            <p className="flex flex-wrap items-baseline gap-x-1.5">
               {price.label ? <span className="text-[0.74rem] text-moss">{price.label}</span> : null}
               <span className="font-mono text-[1.15rem] font-semibold tabular-nums">₹{price.amount}</span>
               {price.unit ? <span className="text-[0.72rem] text-moss">{price.unit}</span> : null}
@@ -425,7 +432,7 @@ export function PackageCardItem({
             <span />
           )}
           {cta ? (
-            <span className="relative z-10 inline-flex shrink-0 items-center gap-2 rounded-lg bg-ink px-3.5 py-2 font-display text-[0.86rem] font-semibold text-fog">
+            <span className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-ink px-3.5 py-2 font-display text-[0.86rem] font-semibold text-fog">
               {cta}
               <ArrowRightIcon />
             </span>
@@ -439,7 +446,7 @@ export function PackageCardItem({
 /** Tour-package list (the old "package-card"): photo, title, duration, place, route, write-up, inclusions, price. */
 function PackageList({ items }: { items: PageCard[] }) {
   return (
-    <ul className={`${WIDE} grid gap-4 py-2`}>
+    <ul className={`${PACKAGE_LIST} grid gap-4 py-2`}>
       {items.map((item, i) => {
         const p = item.price ? priceParts(item.price) : null;
         const [place, route, text, ...tags] = item.lines;
@@ -448,7 +455,7 @@ function PackageList({ items }: { items: PageCard[] }) {
             key={`${item.href}-${i}`}
             title={item.title}
             href={href(item.href)}
-            image={item.images[0] ?? null}
+            images={item.images}
             duration={item.duration}
             place={place}
             route={route}
@@ -466,10 +473,10 @@ function PackageList({ items }: { items: PageCard[] }) {
 /** Cab cards on the taxi pages ("Hatchback", price, extras, "Book Now" → enquiry). */
 export function CarCards({ items }: { items: PageCard[] }) {
   return (
-    <ul className={`${WIDE} grid gap-4 sm:grid-cols-2 lg:grid-cols-4`}>
+    <ul className={`${PACKAGE_LIST} grid gap-3 sm:grid-cols-2 lg:grid-cols-4`}>
       {items.map((item, i) => (
-        <li key={`${item.title}-${i}`} className="flex flex-col gap-3 rounded-xl border border-ink/10 bg-cloud p-4">
-          <div className="relative aspect-[4/3] overflow-clip rounded-lg bg-fog">
+        <li key={`${item.title}-${i}`} className="flex flex-col gap-2 rounded-xl border border-ink/10 bg-cloud p-3">
+          <div className="relative aspect-[16/9] overflow-clip rounded-lg bg-fog">
             {item.images[0] ? <Image src={item.images[0]} alt="" fill sizes="(min-width: 1024px) 260px, (min-width: 640px) 45vw, 90vw" className="object-contain" /> : null}
           </div>
           <h3 className="font-display text-[1.2rem] font-semibold">{item.title}</h3>
@@ -492,19 +499,28 @@ export function CarCards({ items }: { items: PageCard[] }) {
 
 /* ----------------------------------------------------------------- Table */
 
-/** `width`: the table's box (WIDE by default; the reworked package pages use PROSE, 17 Dec 2026). */
-export function Table({ caption, head, rows, width = WIDE }: { caption?: string; head: PageTableCell[][]; rows: PageTableCell[][]; width?: string }) {
+/** Every content and cab page's table: the text's width (18 Dec 2026). */
+export function Table({
+  caption,
+  head: givenHead,
+  rows: givenRows,
+}: {
+  caption?: string;
+  head: PageTableCell[][];
+  rows: PageTableCell[][];
+}) {
+  const { head, rows } = splitHead(givenHead, givenRows);
   const content = (c: PageTableCell) => (c.href ? <a href={resolveSitePath(c.href)} className="text-river underline decoration-mandarin underline-offset-4">{c.text}</a> : c.text);
   return (
-    <div className={`${width} scrollbar-none overflow-x-auto rounded-xl border border-ink/10`}>
+    <div className={`${PROSE} scrollbar-none overflow-x-auto rounded-xl border border-ink/10`}>
       <table className={`w-full border-collapse ${Math.max(...[...head, ...rows].map((r) => r.length)) > 2 ? "min-w-[30rem]" : ""}`}>
         {caption ? <caption className="bg-ink px-4 py-3 text-left font-display font-semibold text-fog">{caption}</caption> : null}
         {head.length ? (
-          <thead className="bg-cloud">
+          <thead className={TABLE_HEAD}>
             {head.map((row, r) => (
               <tr key={r}>
                 {row.map((c, i) => (
-                  <th key={i} scope="col" colSpan={c.colSpan} rowSpan={c.rowSpan} className="px-4 py-3 text-left align-bottom text-[0.85rem] font-semibold text-moss">
+                  <th key={i} scope="col" colSpan={c.colSpan} rowSpan={c.rowSpan} className={`px-4 py-3 text-left align-bottom text-[0.85rem] font-semibold ${TABLE_HEAD_CELL}`}>
                     {content(c)}
                   </th>
                 ))}

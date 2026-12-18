@@ -12,16 +12,17 @@ import { PhotoCaption } from "@/ui/photo-text";
  * the site's own design. Server component. As on the other pages, a line that is only a link to something
  * unpublished is left out (decision 10.3), and so is the card of an unpublished tour.
  */
-export async function PostBody({ doc }: { doc: BlogDoc }) {
+/** `tableWidth`: wider than the text on the blog; Admin → Pages bodies pass the text's width. */
+export async function PostBody({ doc, tableWidth = WIDE }: { doc: BlogDoc; tableWidth?: string }) {
   const [tours, hidden] = await Promise.all([liveTourCardsBySlug(), hiddenPagePaths()]);
   const gone = (href: string) => {
     const slug = tourSlugFromHref(href);
     return slug ? !tours.has(slug) : hidden.has(href);
   };
-  return <Nodes nodes={doc.content} context={{ tours, gone }} />;
+  return <Nodes nodes={doc.content} context={{ tours, gone, tableWidth }} />;
 }
 
-type Context = { tours: Map<string, TourListCard>; gone: (href: string) => boolean };
+type Context = { tours: Map<string, TourListCard>; gone: (href: string) => boolean; tableWidth: string };
 
 function Nodes({ nodes, context, nested }: { nodes: BlogNode[]; context: Context; nested?: boolean }) {
   return nodes.map((node, i) => <Node key={i} node={node} context={context} nested={nested} />);
@@ -129,14 +130,14 @@ function Node({ node, context, nested }: { node: BlogNode; context: Context; nes
             key={i}
             colSpan={c.attrs?.colspan}
             rowSpan={c.attrs?.rowspan}
-            className={`px-4 py-3 text-left align-top text-[0.95rem] ${c.type === "tableHeader" ? "bg-cloud font-semibold text-moss" : ""}`}
+            className={`px-4 py-3 text-left align-top text-[0.95rem] ${c.type === "tableHeader" ? "bg-mandarin/15 font-semibold text-river-deep" : ""}`}
           >
             <Nodes nodes={c.content} context={context} nested />
           </Tag>
         );
       };
       return (
-        <div className={`${nested ? "" : WIDE} scrollbar-none overflow-x-auto rounded-xl border border-ink/10`}>
+        <div className={`${nested ? "" : context.tableWidth} scrollbar-none overflow-x-auto rounded-xl border border-ink/10`}>
           <table className="w-full border-collapse [&_p]:text-[0.95rem]">
             <tbody>
               {node.content.map((row, r) => (

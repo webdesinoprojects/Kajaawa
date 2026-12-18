@@ -14,6 +14,9 @@ import { NearbyPanels } from "./nearby-panels";
 import { ReviewList } from "./review-list";
 import { RatingStars } from "@/features/experiences/components/rating-stars";
 import { liveLinkTest } from "@/features/links/server/live-links";
+import { liveAddressOf } from "@/features/links/live-address";
+import { pagePhotos } from "@/features/links/server/page-photos";
+import type { NearbyCard } from "./nearby-panels";
 import { ArrowRightIcon, ArrowUpRightIcon, CarIcon, ChevronDownIcon, HeadsetIcon, ShieldCheckIcon, WalletIcon } from "@/ui/icons";
 
 /** Section title, with an optional action on the right. */
@@ -258,15 +261,25 @@ export async function Nearby({
   nearby: all,
   title = "Explore tours nearby",
   variant = "panels",
+  destinationsOnly = false,
 }: {
   nearby: Destination["nearby"];
   title?: string;
   /** "arches": the tour page's original cards. */
   variant?: "panels" | "arches";
+  /** A destination's main page: only cards that open a destination show (client decision, 18 Dec 2026). */
+  destinationsOnly?: boolean;
 }) {
-  // A card whose page isn't live is left out; with none left the whole band goes (17 Dec 2026).
-  const isLive = await liveLinkTest();
-  const nearby = all.filter((n) => isLive(n.href));
+  // Each card shows the photo of the page it opens (client decision, 18 Dec 2026): a
+  // destination's first big photo, a tour's card photo… A card whose page isn't live or has no
+  // photo is left out; with none left the whole band goes.
+  const [isLive, photos] = await Promise.all([liveLinkTest(), pagePhotos()]);
+  const nearby: NearbyCard[] = all.flatMap((n) => {
+    const address = liveAddressOf(n.href) ?? "";
+    if (destinationsOnly && !/^\/destinations\/[a-z0-9-]+\/$/.test(address)) return [];
+    const image = photos.get(address);
+    return image && isLive(n.href) ? [{ name: n.name, text: n.text, href: n.href, image }] : [];
+  });
   if (!nearby.length) return null;
   if (variant === "arches") return <NearbyArches nearby={nearby} title={title} />;
   return (
@@ -301,7 +314,7 @@ export async function Nearby({
 }
 
 /** The tour page's nearby band: arch-topped photo cards. */
-function NearbyArches({ nearby, title }: { nearby: Destination["nearby"]; title: string }) {
+function NearbyArches({ nearby, title }: { nearby: NearbyCard[]; title: string }) {
   if (!nearby.length) return null;
   return (
     <section aria-labelledby="nearby-title" className="flex flex-col gap-10 py-12 md:py-16">

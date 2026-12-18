@@ -61,7 +61,7 @@ async function HotelView({ params }: { params: Promise<{ id: string }> }) {
 }
 
 /** "Used in N tours": the tours and experiences whose packages pick this hotel, each opening its editor (read-only here). */
-function UsedIn({ tours }: { tours: { id: string; kind: "tour" | "experience"; title: string; draft: boolean; where: string[] }[] }) {
+function UsedIn({ tours }: { tours: { id: string; kind: "tour" | "experience"; title: string; draft: boolean; where: string[]; href: string }[] }) {
   return (
     <section aria-labelledby="used-in-title" className="rounded-2xl border border-ink/10 bg-white p-5 md:p-6">
       <h2 id="used-in-title" className="font-display text-[1.15rem] font-semibold">
@@ -76,7 +76,7 @@ function UsedIn({ tours }: { tours: { id: string; kind: "tour" | "experience"; t
         <ul className="mt-4 divide-y divide-ink/10">
           {tours.map((t) => (
             <li key={t.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 text-[0.92rem]">
-              <Link href={`${t.kind === "tour" ? ADMIN_PATHS.tours : ADMIN_PATHS.experiences}${t.id}/`} className="font-medium text-river underline underline-offset-4">
+              <Link href={t.href} className="font-medium text-river underline underline-offset-4">
                 {t.title}
                 {t.kind === "experience" ? <span className="ml-1.5 text-[0.8rem] font-normal text-moss no-underline">(experience)</span> : null}
               </Link>

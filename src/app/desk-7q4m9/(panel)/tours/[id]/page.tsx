@@ -12,7 +12,9 @@ import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { requirePermission } from "@/features/auth/server/guards";
 import { reviewCountsFor } from "@/features/reviews/server/reviews.service";
 import { TourEditor } from "@/features/tours/components/editor/tour-editor";
-import { getTourAdmin, tourOptions } from "@/features/tours/server/tours.service";
+import { getTourAdmin } from "@/features/tours/server/tours.service";
+import { relatedChoices } from "@/features/experiences/server/related-choices";
+import { linkablePages } from "@/features/links/server/linkable-pages";
 import { hasPermission } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
@@ -33,13 +35,12 @@ export default function TourPage({ params }: { params: Promise<{ id: string }> }
 async function TourView({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePermission("tours:view");
   const { id } = await params;
-  const [record, options] = await Promise.all([
-    getTourAdmin(user, id).catch((error: unknown) => {
-      if (error instanceof ApiError && error.statusCode === 404) notFound();
-      throw error;
-    }),
-    tourOptions(user),
-  ]);
+  const record = await getTourAdmin(user, id).catch((error: unknown) => {
+    if (error instanceof ApiError && error.statusCode === 404) notFound();
+    throw error;
+  });
+  // Its reviews in Admin → Reviews are still filed as a tour's or an experience's (until step 4).
+  const reviewSubject = record.tour.type === "experience" ? "experience" : "tour";
 
   return (
     <div>
@@ -50,7 +51,7 @@ async function TourView({ params }: { params: Promise<{ id: string }> }) {
         </Link>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <h1 className="font-display text-[clamp(1.6rem,3vw,2.3rem)] leading-tight font-bold tracking-[-0.03em]">{record.tour.title || record.slug}</h1>
-          <ContentTypeTag kind="tour" />
+          <ContentTypeTag kind={record.tour.type} />
         </div>
         <p className="mt-1 mb-6 text-[0.9rem] text-moss">
           Last saved {formatDateTime(record.updatedAt)}
@@ -59,7 +60,19 @@ async function TourView({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       {/* The editor keeps its own state after a save (it gets the saved record back), so it isn't remounted. */}
-      <TourEditor key={record.id} initial={record} canEdit={hasPermission(user, "tours:edit")} reviews={{ counts: await reviewCountsFor("tour", record.slug), canOpen: hasPermission(user, "reviews:view") }} tours={options} labels={await getLabels()} destinations={await destinationChoices()} themes={await getThemeLists()} hotels={await hotelChoices()} attractions={await attractionChoices()} />
+      <TourEditor
+        key={record.id}
+        initial={record}
+        canEdit={hasPermission(user, "tours:edit")}
+        reviews={{ counts: await reviewCountsFor(reviewSubject, record.slug), canOpen: hasPermission(user, "reviews:view") }}
+        relatedChoices={await relatedChoices(record.slug)}
+        labels={await getLabels()}
+        destinations={await destinationChoices()}
+        themes={await getThemeLists()}
+        hotels={await hotelChoices()}
+        attractions={await attractionChoices()}
+        linkPages={await linkablePages()}
+      />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <HistoryPanel user={user} type="tour" id={record.id} />

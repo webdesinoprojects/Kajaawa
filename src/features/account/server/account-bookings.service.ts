@@ -130,7 +130,7 @@ export async function getCustomerBooking(customer: { id: string; email: string }
     lines.push(["Price", `${inr(d.tour.unitPrice)} per person`]);
   }
   if (d.experience) lines.push(["Package", d.experience.packageName]);
-  if (d.package) lines.push(["Package", `${d.package.title} (${d.package.days} days, ${d.package.nights} nights)`]);
+  if (d.package) lines.push(["Package", `${d.package.title} (${d.package.days} day${d.package.days > 1 ? "s" : ""})`]);
   if (isCab && !d.package) lines.push(["Trip", d.label]);
   if (isCab) lines.push(["Route", `${b.fromPlace} → ${b.toPlace}`]);
   if (d.vehicle) lines.push(["Cab", `${d.vehicle.name} (${d.vehicle.seats} seats)`]);

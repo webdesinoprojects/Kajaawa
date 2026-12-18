@@ -3,7 +3,7 @@ import { ADMIN_PATHS } from "@/config/admin";
 import { BookingsDashboard } from "@/features/bookings/components/bookings-dashboard";
 import type { BookingsSummary } from "@/features/bookings/server/bookings-admin.service";
 import { BUSINESS_TIME_ZONE } from "@/ui/business-date";
-import { ArrowRightIcon, CarIcon, DepartIcon, FlagIcon, MailIcon, PageIcon, PinIcon, SteeringIcon } from "@/ui/icons";
+import { ArrowRightIcon, CarIcon, DepartIcon, MailIcon, PageIcon, PinIcon, SteeringIcon } from "@/ui/icons";
 
 type Counts = { new: number; total: number } | null;
 type ContentCounts = { published: number; draft: number } | null;
@@ -23,7 +23,7 @@ export function Dashboard({
   /** Today's and tomorrow's pickups etc.; null without the cab enquiries & bookings permission. */
   bookings: BookingsSummary | null;
   /** Published / draft counts per content section, null where the user has no access. */
-  content: { tours: ContentCounts; experiences: ContentCounts; destinations: ContentCounts; cabPages: ContentCounts; pages: ContentCounts };
+  content: { tours: ContentCounts; destinations: ContentCounts; cabPages: ContentCounts; pages: ContentCounts };
   now: Date;
 }) {
   const firstName = name.split(/\s+/)[0] || name;
@@ -33,7 +33,6 @@ export function Dashboard({
   ].filter((c) => c !== null);
   const contentCards = [
     content.tours ? { key: "tours", label: "Tours", icon: DepartIcon, counts: content.tours, href: ADMIN_PATHS.tours } : null,
-    content.experiences ? { key: "experiences", label: "Experiences", icon: FlagIcon, counts: content.experiences, href: ADMIN_PATHS.experiences } : null,
     content.destinations ? { key: "destinations", label: "Destinations", icon: PinIcon, counts: content.destinations, href: ADMIN_PATHS.destinations } : null,
     content.cabPages ? { key: "cab-pages", label: "Cab pages", icon: SteeringIcon, counts: content.cabPages, href: ADMIN_PATHS.cabPages } : null,
     content.pages ? { key: "pages", label: "Pages", icon: PageIcon, counts: content.pages, href: ADMIN_PATHS.pages } : null,

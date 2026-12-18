@@ -16,9 +16,12 @@ const nextConfig: NextConfig = {
   // Optional cap on build workers for low-memory machines: NEXT_BUILD_CPUS=2 npm run build.
   ...(process.env.NEXT_BUILD_CPUS ? { experimental: { cpus: Number(process.env.NEXT_BUILD_CPUS) } } : {}),
   images: {
-    // AVIF first (smallest), WebP fallback. Source photos are max 975px wide,
-    // so there is no point generating anything above 1920.
-    formats: ["image/avif", "image/webp"],
+    // WebP only (client request, 18 Dec 2026; was AVIF first). Source photos are max 975px
+    // wide, so there is no point generating anything above 1920.
+    formats: ["image/webp"],
+    // "Open image in new tab" shows the photo instead of downloading it (Next.js's default is
+    // `attachment`). Safe here: SVGs are not allowed through the resizer (dangerouslyAllowSVG off).
+    contentDispositionType: "inline",
     deviceSizes: [400, 640, 828, 1080, 1280, 1920],
     imageSizes: [96, 160, 256, 384],
     qualities: [70],
