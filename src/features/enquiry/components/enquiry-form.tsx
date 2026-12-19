@@ -348,7 +348,7 @@ export function EnquiryForm({ copy, context = {}, compact = false }: { copy: Enq
 
         <p className="text-[0.95rem] text-moss">
           {copy.fallback.label}{" "}
-          <a href={copy.fallback.href} target="_blank" rel="noreferrer noopener" className="font-mono text-[0.85rem] text-ink underline underline-offset-4">
+          <a href={copy.fallback.href} data-wa-page="" target="_blank" rel="noreferrer noopener" className="font-mono text-[0.85rem] text-ink underline underline-offset-4">
             {copy.fallback.value}
           </a>
         </p>

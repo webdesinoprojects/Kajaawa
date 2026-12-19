@@ -5,6 +5,7 @@ import { ContactDock } from "./contact-dock";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 import { TaxiLinks } from "./taxi-links";
+import { WhatsAppPageMessage } from "./whatsapp-page-message";
 
 /**
  * Shared page frame: skip link, header, main, footer, contact dock and the motion island.
@@ -43,6 +44,7 @@ export function SiteShell({
       {taxiLinks ? <TaxiLinks /> : null}
       <SiteFooter />
       <ContactDock primary={dockAction} />
+      <WhatsAppPageMessage />
       {enquiry ? (
         <EnquiryDialog title="Send Enquiry">
           <EnquirySection inDialog />

@@ -86,11 +86,12 @@ const preload = () => void loadIndex().catch(() => {});
  * not picked one, typing jumps to the first group that has matches.
  */
 const GROUPS: { id: string; label: string; kinds: SearchKind[]; empty: string }[] = [
-  { id: "destinations", label: "Destinations", kinds: ["Destination", "Attraction", "Place"], empty: "destinations and places" },
+  { id: "destinations", label: "Destinations", kinds: ["Destination", "Place"], empty: "destinations and places" },
   { id: "tours", label: "Tours", kinds: ["Tour"], empty: "tours" },
   { id: "cabs", label: "Cabs", kinds: ["Cab", "Taxi package"], empty: "cabs and taxi packages" },
   { id: "experiences", label: "Experiences", kinds: ["Experience"], empty: "experiences" },
-  { id: "guides", label: "Guides & blog", kinds: ["Guide", "Blog"], empty: "guides and articles" },
+  // Attractions have their own filter; "Guides & blog" was removed (client request, 19 Dec 2026).
+  { id: "attractions", label: "Attractions", kinds: ["Attraction"], empty: "attractions" },
 ];
 const PREVIEW = 8; // how many to show before the visitor types
 const SEARCH_HINTS = [

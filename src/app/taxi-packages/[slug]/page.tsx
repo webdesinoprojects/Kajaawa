@@ -32,13 +32,17 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/taxi-packages/[slug]">): Promise<Metadata> {
   const p = (await getCabFares()).packageBySlug((await params).slug);
   if (!p) return {};
+  // Its "Search engines" section (19 Dec 2026); empty parts stay automatic. `seo` can be missing
+  // in fare data cached before that change, so read it carefully.
+  const seo = p.seo as typeof p.seo | undefined;
+  const title = seo?.title?.trim() || `${p.title} Taxi Package`;
   return {
-    title: `${p.title} Taxi Package`,
+    title,
     description: p.excerpt,
     alternates: { canonical: packagePath(p.slug) },
     // Design preview until the booking backend is live.
     robots: { index: false, follow: true },
-    openGraph: { type: "website", url: packagePath(p.slug), title: p.title, description: p.excerpt, images: [await sharePhoto(p.cover)] },
+    openGraph: { type: "website", url: packagePath(p.slug), title, description: p.excerpt, images: [await sharePhoto(seo?.image || p.cover)] },
   };
 }
 

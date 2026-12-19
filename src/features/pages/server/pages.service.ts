@@ -102,7 +102,7 @@ export async function listHiddenPagePaths(): Promise<string[]> {
 }
 
 /** A published page on the home page's photo-card rows: its card, the rows it ticks, and when it was added. */
-export type HomeRowPage = { path: string; title: string; image: string | null; rows: string[]; createdAt: string };
+export type HomeRowPage = { path: string; title: string; image: string | null; rows: string[]; createdAt: string; ownTitle: string | null; ownImage: string | null };
 
 /**
  * Every published page that ticks a home photo-card row (`home.rows`, decided 15 Dec 2026),
@@ -120,7 +120,7 @@ export async function listHomeRowPages(): Promise<HomeRowPage[]> {
   return rows.flatMap((r) => {
     const home = pageSchema.shape.home.safeParse(r.home);
     if (!home.success || !home.data || !r.title) return [];
-    return [{ path: r.path, title: home.data.title ?? r.title, image: home.data.image ?? r.hero ?? null, rows: home.data.rows, createdAt: r.created_at.toISOString() }];
+    return [{ path: r.path, title: home.data.title ?? r.title, image: home.data.image ?? r.hero ?? null, rows: home.data.rows, createdAt: r.created_at.toISOString(), ownTitle: home.data.title ?? null, ownImage: home.data.image ?? null }];
   });
 }
 

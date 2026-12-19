@@ -189,8 +189,15 @@ export async function cabPageCounts(user: SessionUser): Promise<{ published: num
  */
 export async function cabPageLinkOptions(user: SessionUser): Promise<CabPageLinkOptions> {
   if (!hasPermission(user, "cab_pages:view")) throw ApiError.forbidden();
-  const rows = await getDb().tour.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] });
-  return { tours: rows.map((r) => ({ value: r.slug, label: `${r.title || r.slug}${r.status === "draft" ? " (draft)" : ""}` })) };
+  const [rows, index] = await Promise.all([
+    getDb().tour.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
+    getDb().contentSetting.findUnique({ where: { key: CAB_SETTING_KEYS.index }, select: { content: true } }),
+  ]);
+  const parsed = cabIndexSchema.safeParse(index?.content);
+  return {
+    tours: rows.map((r) => ({ value: r.slug, label: `${r.title || r.slug}${r.status === "draft" ? " (draft)" : ""}` })),
+    locations: parsed.success ? parsed.data.cabLocations.map((l) => ({ value: l.id, label: l.name })) : [],
+  };
 }
 
 /** One cab page for the edit screen (drafts too), or 404. */
@@ -428,8 +435,17 @@ async function checkPageForSave(raw: unknown, message?: string): Promise<CabPage
   const checked = checkCabPage(raw);
   if (!checked.ok) throw ApiError.validation(checked.fields, message);
   await checkTourRails(checked.value.blocks, message);
-  // Ticks of deleted destinations and trip types come off quietly (17 Dec 2026).
-  return checkCabShows(checked.value);
+  // Ticks of deleted destinations and trip types come off quietly (17 Dec 2026), and of
+  // removed cab locations (19 Dec 2026).
+  const [page, known] = await Promise.all([checkCabShows(checked.value), cabLocationIds()]);
+  return { ...page, locations: [...new Set(page.locations)].filter((id) => known.has(id)) };
+}
+
+/** The ids of the /cars/ page's cab locations, as saved (19 Dec 2026). */
+async function cabLocationIds(): Promise<Set<string>> {
+  const row = await getDb().contentSetting.findUnique({ where: { key: CAB_SETTING_KEYS.index }, select: { content: true } });
+  const parsed = cabIndexSchema.safeParse(row?.content);
+  return new Set(parsed.success ? parsed.data.cabLocations.map((l) => l.id) : []);
 }
 
 /** Every tour in a rail must exist (drafts allowed: the website skips unpublished ones). */

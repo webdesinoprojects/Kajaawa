@@ -346,10 +346,10 @@ function NearbyArches({ nearby, title }: { nearby: NearbyCard[]; title: string }
 
 const WHY_ICONS = [HeadsetIcon, CarIcon, WalletIcon, ShieldCheckIcon];
 
-export function WhyChoose({ why, title = "Planned by people who live here" }: { why: Destination["why"]; title?: string }) {
+export function WhyChoose({ why, title = "Planned by people who live here", id }: { why: Destination["why"]; title?: string; id?: string }) {
   if (!why.length) return null;
   return (
-    <section aria-labelledby="why-title" className="bg-cloud py-12 md:py-16">
+    <section id={id} aria-labelledby="why-title" className="scroll-mt-24 bg-cloud py-12 md:py-16">
       <div className="flex flex-col gap-12">
         <SectionHead id="why-title" title={title} />
         <div className="sm:wrap">

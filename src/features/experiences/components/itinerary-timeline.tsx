@@ -5,10 +5,9 @@
  * vertical trail of stops — time, a glyph per stop type, details and a small photo.
  * Kept compact (client: itinerary was too big): the photo is a thumbnail beside the text.
  * Under a day's stops, "Attractions on this day": the attractions it picks (Admin, 16 Dec 2026)
- * as links to their pages; those without a live page are left out.
+ * as plain labels (not links, client request 19 Dec 2026); those without a live page are left out.
  */
 import * as Tabs from "@radix-ui/react-tabs";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BlurImage as Image } from "@/ui/blur-image";
 import type { DayAttraction } from "@/features/attractions/day-attraction.types";
@@ -129,13 +128,10 @@ function DayTrail({ day, attractions }: { day: ItineraryDay; attractions: Record
           <ul className="flex flex-wrap gap-2">
             {visits.map((a) => (
               <li key={a.slug}>
-                <Link
-                  href={a.href}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-river/25 bg-river/6 py-1.5 pr-3.5 pl-3 text-[0.875rem] font-medium text-river-deep transition-colors hover:border-river hover:bg-river hover:text-fog focus-visible:outline-offset-2"
-                >
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-river/25 bg-river/6 py-1.5 pr-3.5 pl-3 text-[0.875rem] font-medium text-river-deep">
                   <PinIcon className="text-[0.85rem]" />
                   {a.name}
-                </Link>
+                </span>
               </li>
             ))}
           </ul>

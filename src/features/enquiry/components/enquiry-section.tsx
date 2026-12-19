@@ -26,9 +26,10 @@ export async function EnquirySection({ title, context, inDialog = false, summary
   };
 
   const lines = [
-    { ...contact.call, Icon: PhoneIcon },
-    { ...contact.whatsapp, Icon: WhatsAppIcon },
-    { ...contact.email, Icon: MailIcon },
+    { ...contact.call, Icon: PhoneIcon, wa: false },
+    // WhatsApp names the page in its message when tapped (whatsapp-page-message.tsx).
+    { ...contact.whatsapp, href: contact.whatsappQueryHref, Icon: WhatsAppIcon, wa: true },
+    { ...contact.email, Icon: MailIcon, wa: false },
   ];
 
   return (
@@ -49,9 +50,14 @@ export async function EnquirySection({ title, context, inDialog = false, summary
           {summary}
           {/* In the popup on phones the contact lines shrink to a row of icon buttons, or give way to the summary. */}
           <ul className={inDialog ? `${summary ? "hidden md:flex" : "flex"} gap-3 md:flex-col md:gap-4` : "flex flex-col gap-4"}>
-            {lines.map(({ label, value, href, Icon }) => (
+            {lines.map(({ label, value, href, Icon, wa }) => (
               <li key={label} data-motion={inDialog ? undefined : "rise"}>
-                <a href={href} aria-label={inDialog ? `${label} ${value}` : undefined} className="group flex items-center gap-4">
+                <a
+                  href={href}
+                  {...(wa ? { "data-wa-page": "", target: "_blank", rel: "noreferrer noopener" } : {})}
+                  aria-label={inDialog ? `${label} ${value}` : undefined}
+                  className="group flex items-center gap-4"
+                >
                   <span className="grid size-11 shrink-0 place-items-center rounded-full bg-cloud text-xl transition-colors group-hover:bg-ink group-hover:text-fog">
                     <Icon />
                   </span>

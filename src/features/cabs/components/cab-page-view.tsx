@@ -2,7 +2,8 @@ import { BlurImage as Image } from "@/ui/blur-image";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
-import type { CabIndexPage } from "@/content/cabs/schema";
+import { CARS_LOCATIONS_TITLE, CARS_SECTION_TITLES, type CabIndexPage } from "@/content/cabs/schema";
+import { CabLocationsSection } from "./cab-locations";
 import { cabPath } from "@/content/cabs/slugs";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
@@ -21,7 +22,21 @@ import { getPageReviews } from "@/features/reviews/server/reviews.service";
  * /cars/ (`slug` null) and /cars/<slug>/: hero with the page's title (h1) and the
  * booking form, then the page's own article.
  */
-export async function CabPageView({ page, slug, destinations = [] }: { page: CabIndexPage; slug: string | null; destinations?: readonly string[] }) {
+/** What the view reads of either page: the /cars/ page's own parts (section titles, locations) are optional. */
+type ViewPage = Omit<CabIndexPage, "cabLocations"> & Partial<Pick<CabIndexPage, "cabLocations">>;
+
+export async function CabPageView({
+  page,
+  slug,
+  destinations = [],
+  locations = [],
+}: {
+  page: ViewPage;
+  slug: string | null;
+  destinations?: readonly string[];
+  /** A cab page's location ticks, for "More cabs in …" (19 Dec 2026). */
+  locations?: readonly string[];
+}) {
   const { title, blocks: body } = page;
 
   // Home > Cars, and Home > Cars > <title> on a route page (client's list, 15 Dec 2026).
@@ -89,7 +104,19 @@ export async function CabPageView({ page, slug, destinations = [] }: { page: Cab
           <RouteCabOptions from={booking.route.from} to={booking.route.to} quotes={fares.routeCard(booking.route)} />
         </section>
       ) : slug ? null : (
-        <CabsOverview />
+        <>
+        {/* The cab locations and their cab pages (client request, 19 Dec 2026); hidden when no cab page ticks one. */}
+        <CabLocationsSection locations={page.cabLocations ?? []} title={page.locationsTitle || CARS_LOCATIONS_TITLE} />
+        {/* /cars/: its own section titles where typed (Cars page editor, 19 Dec 2026), else the standard ones. */}
+        <CabsOverview
+          titles={{
+            outstation: page.sectionTitles?.outstation || CARS_SECTION_TITLES.outstation,
+            packages: page.sectionTitles?.packages || CARS_SECTION_TITLES.packages,
+            transfers: page.sectionTitles?.transfers || CARS_SECTION_TITLES.transfers,
+            hourly: page.sectionTitles?.hourly || CARS_SECTION_TITLES.hourly,
+          }}
+        />
+        </>
       )}
 
       <article className="wrap py-10 md:py-14">
@@ -104,7 +131,7 @@ export async function CabPageView({ page, slug, destinations = [] }: { page: Cab
       ) : null}
 
       {/* The other cab pages of the destination(s) this one ticks (17 Dec 2026). */}
-      {slug ? <OtherCabs slug={slug} destinations={destinations} /> : null}
+      {slug ? <OtherCabs slug={slug} destinations={destinations} locations={locations} /> : null}
 
       <JsonLd data={structuredData(page, slug ? cabPath(slug) : "/cars/", crumbs, current)} />
     </SiteShell>
@@ -112,7 +139,7 @@ export async function CabPageView({ page, slug, destinations = [] }: { page: Cab
   );
 }
 
-function structuredData(page: CabIndexPage, path: string, crumbs: Crumb[], current: string) {
+function structuredData(page: ViewPage, path: string, crumbs: Crumb[], current: string) {
   const url = `${siteConfig.url}${path}`;
   const graph: object[] = [breadcrumbLd(crumbs, { label: current, url })];
   const faqs = page.blocks.flatMap((b) => (b.type === "faq" ? b.items : []));

@@ -51,5 +51,5 @@ export async function generateMetadata({ params }: PageProps<"/cars/[slug]">): P
 export default async function CabPageRoute({ params }: PageProps<"/cars/[slug]">) {
   const page = await getCabPage((await params).slug);
   if (!page) notFound();
-  return <CabPageView page={page} slug={page.slug} destinations={page.destinations} />;
+  return <CabPageView page={page} slug={page.slug} destinations={page.destinations} locations={page.locations} />;
 }

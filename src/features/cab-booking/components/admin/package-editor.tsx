@@ -15,8 +15,8 @@ type Data = Record<string, unknown>;
 
 /**
  * Sections in the order of the package's page (/taxi-packages/<slug>/), top to bottom,
- * then what isn't on the page itself: where the package is listed, and its address and
- * link-preview text.
+ * then what isn't on the page itself: where the package is listed, its address, and its
+ * search-engine text (title, description, share photo).
  */
 const SECTIONS: readonly EditorSection[] = [
   { id: "top", title: "Top of the page", roots: ["title", "days", "start", "end"] },
@@ -28,16 +28,17 @@ const SECTIONS: readonly EditorSection[] = [
   { id: "note", title: "Please note", roots: ["notes"] },
   { id: "reviews", title: "Reviews", roots: [] },
   { id: "lists", title: "Where it's listed", roots: ["destinations", "locations", "destination", "sortOrder"] },
-  { id: "settings", title: "Address and link previews", roots: ["slug", "excerpt"] },
+  { id: "address", title: "Page address", roots: ["slug"] },
+  { id: "seo", title: "Search engines", roots: ["seo", "excerpt"] },
 ];
 
 const NAMES: Record<string, string> = {
-  excerpt: "Short description", days: "Days", nights: "Nights", start: "Pickup", end: "Drop", locations: "Location", destinations: "Destination", destination: "Breadcrumb destination", prices: "Price",
+  excerpt: "Description", seo: "Search engines", image: "Share photo", days: "Days", nights: "Nights", start: "Pickup", end: "Drop", locations: "Location", destinations: "Destination", destination: "Breadcrumb destination", prices: "Price",
   cover: "Cover photo", gallery: "Photo", about: "About", places: "Places", itinerary: "Day", inclusions: "Included", exclusions: "Not included", notes: "Please note", heading: "Subheading", text: "Note", onlineBooking: "Book online", sortOrder: "Position",
 };
 
 const blank = (): Data => ({
-  slug: "", title: "", excerpt: "", about: [], days: 1, nights: 0, start: "", end: "", places: [], locations: [], destinations: [], cover: "", gallery: [],
+  slug: "", title: "", excerpt: "", seo: {}, about: [], days: 1, nights: 0, start: "", end: "", places: [], locations: [], destinations: [], cover: "", gallery: [],
   itinerary: [], inclusions: [], exclusions: [], notes: [], onlineBooking: true, prices: [], cabOrder: [],
 });
 
@@ -165,7 +166,7 @@ export function PackageEditor({
             <NumberField path={["sortOrder"]} label="Position in lists" optional hint="Smaller comes first. Empty keeps the current place." />
           </EditorSectionCard>
 
-          <EditorSectionCard id="settings" title="Address and link previews" text="Not shown on the page.">
+          <EditorSectionCard id="address" title="Page address" text="Not shown on the page.">
             {isNew ? (
               <Text path={["slug"]} label="Address" wide placeholder="shillong-one-day-sightseeing" hint="The page becomes /taxi-packages/<this>/. It can't be changed later." />
             ) : (
@@ -173,7 +174,12 @@ export function PackageEditor({
                 Address: <span className="font-mono text-ink">{packagePath(initial?.slug ?? "")}</span> (fixed)
               </p>
             )}
-            <LongText path={["excerpt"]} label="Short description" rows={2} hint="What Google and link previews show under the title. About 160 characters." />
+          </EditorSectionCard>
+
+          <EditorSectionCard id="seo" title="Search engines" text="What Google and link previews (WhatsApp, Facebook…) show for this page. Not shown on the page itself.">
+            <Text path={["seo", "title"]} label="Page title" optional wide maxLength={70} placeholder={`${String(data.title || "…")} Taxi Package`} hint="About 60 characters show in Google. Leave empty to use the title shown greyed." />
+            <LongText path={["excerpt"]} label="Description" rows={3} maxLength={160} hint="About 160 characters at most." />
+            <PhotoField path={["seo", "image"]} label="Share photo" nullable hint="Shown when the link is shared. Empty uses the cover photo." />
           </EditorSectionCard>
         </>
       )}

@@ -65,6 +65,8 @@ export const defaultHome: HomeSettings = {
   heroTexts: HOME_TEXT_DEFAULTS.hero,
   readMore: HOME_TEXT_DEFAULTS.readMore,
   findBanner: HOME_TEXT_DEFAULTS.findBanner,
+  why: HOME_TEXT_DEFAULTS.why,
+  showHeroFilm: true,
 };
 
 export const defaultToursIndex: ToursIndexSettings = {

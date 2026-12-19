@@ -72,15 +72,12 @@ export function PageEditor({
   canEdit,
   tours,
   boxLocations = [],
-  homeRows = [],
 }: {
   initial: AdminPage | null;
   canEdit: boolean;
   tours: readonly Option[];
   /** Taxi pages: the sightseeing locations in Cab fares. */
   boxLocations?: readonly Option[];
-  /** The home page's photo-card rows (Admin → Home page), which this page can tick. */
-  homeRows?: readonly HomeRowOption[];
 }) {
   // Fixed (locked) pages stay published and keep their address: no publish buttons, no address change.
   // Company and legal pages also have their own screen and no kind; the 4 taxi pages stay in Pages.
@@ -157,9 +154,15 @@ export function PageEditor({
             <EditorSectionCard
               id="home"
               title="On the home page"
-              text="Tick the home page rows this page has a card in. The card opens this page. It only shows while the page is published."
+              text="The home page's photo-card rows are now filled in Admin → Home page, by searching for the page each card opens (19 Dec 2026)."
             >
-              <HomeFields rows={homeRows} />
+              <p className="text-[0.9rem] text-moss sm:col-span-2">
+                To put this page on the home page, open{" "}
+                <a href={ADMIN_PATHS.homePage} className="font-medium text-river underline underline-offset-4">
+                  Admin → Home page
+                </a>
+                , add a card to a row and search for this page.
+              </p>
             </EditorSectionCard>
           )}
 
@@ -174,85 +177,6 @@ export function PageEditor({
   );
 }
 
-type HomeRowOption = { id: string; title: string };
-type PageHome = NonNullable<Page["home"]>;
-
-/** The `home` value without empty parts; undefined when nothing is left (on no row, no card text). */
-function tidyHome(home: PageHome): PageHome | undefined {
-  const next: PageHome = { rows: home.rows };
-  if (home.title?.trim()) next.title = home.title;
-  if (home.image?.trim()) next.image = home.image;
-  return next.rows.length || next.title || next.image ? next : undefined;
-}
-
-/**
- * The home page rows this page ticks, and its card there (decided 15 Dec 2026): its own
- * title and hero photo unless a shorter title or another photo is typed here. A ticked row
- * that was removed from the home page still shows, so it can be unticked.
- */
-function HomeFields({ rows }: { rows: readonly HomeRowOption[] }) {
-  const { data, set, errors, disabled } = useEditor();
-  const home = getAt(data, ["home"]) as PageHome | undefined;
-  const ticked = home?.rows ?? [];
-  const pageTitle = (getAt(data, ["title"]) as string | undefined) ?? "";
-  const heroSrc = (getAt(data, ["hero", "src"]) as string | undefined) ?? "";
-  const update = (patch: Partial<PageHome>) => set(["home"], (current: PageHome | undefined) => tidyHome({ rows: [], ...current, ...patch }));
-  const toggle = (id: string) => update({ rows: ticked.includes(id) ? ticked.filter((r) => r !== id) : [...ticked, id] });
-  const all = [...rows, ...ticked.filter((id) => !rows.some((r) => r.id === id)).map((id) => ({ id, title: `Removed row (${id})` }))];
-  const rowsError = errors["home.rows"] ?? errors.home;
-  const titleId = fieldId(["home", "title"]);
-  const imageId = fieldId(["home", "image"]);
-
-  return (
-    <>
-      <fieldset className="flex flex-col gap-2 sm:col-span-2">
-        <legend className={`${labelClass} mb-2`}>Show on the home page in</legend>
-        {all.length ? (
-          <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
-            {all.map((row) => (
-              <label key={row.id} className="flex cursor-pointer items-center gap-3 text-[0.95rem]">
-                <input type="checkbox" checked={ticked.includes(row.id)} disabled={disabled} onChange={() => toggle(row.id)} className="size-4 accent-river" />
-                {row.title}
-              </label>
-            ))}
-          </div>
-        ) : (
-          <p className="text-[0.9rem] text-moss">The home page has no photo-card rows. Add them on Admin → Home page.</p>
-        )}
-        <p className="text-[0.85rem] text-moss">The rows and their order are on Admin → Home page. A newly ticked page shows first in its row until it is arranged there.</p>
-        {rowsError ? <p className="text-[0.85rem] text-alert">{rowsError}</p> : null}
-      </fieldset>
-
-      <FieldShell id={titleId} label="Home card title (optional)" hint="Leave empty to use the page's title. Type a shorter one if the title is too long for a card." error={errors["home.title"]} wide>
-        <input
-          id={titleId}
-          value={home?.title ?? ""}
-          placeholder={pageTitle}
-          maxLength={80}
-          disabled={disabled}
-          onChange={(e) => update({ title: e.target.value })}
-          aria-invalid={Boolean(errors["home.title"])}
-          className={inputClass(Boolean(errors["home.title"]))}
-        />
-      </FieldShell>
-
-      <div className="sm:col-span-2">
-        <PhotoButtons disabled={disabled} onPick={(photo) => update({ image: photo.url })} />
-      </div>
-      <FieldShell id={imageId} label="Home card photo address (optional)" hint="Leave empty to use the hero photo (on the Page content tab). Choose or upload a photo only if the card should show a different one." error={errors["home.image"]} wide>
-        <input
-          id={imageId}
-          value={home?.image ?? ""}
-          placeholder={heroSrc}
-          disabled={disabled}
-          onChange={(e) => update({ image: e.target.value })}
-          aria-invalid={Boolean(errors["home.image"])}
-          className={inputClass(Boolean(errors["home.image"]))}
-        />
-      </FieldShell>
-    </>
-  );
-}
 
 /** Legal pages: the date shown under the title. Set by hand; empty shows no date. */
 function LastUpdatedField() {

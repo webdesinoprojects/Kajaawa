@@ -132,7 +132,10 @@ export const termsEditSchema = z.object({
 
 export const taxiPackageSchema = z.object({
   title: text(150),
-  excerpt: optionalText(500),
+  /** The page's description for Google and link previews. */
+  excerpt: optionalText(160),
+  /** The page title Google shows, and the share photo; empty = automatic (title + "Taxi Package", the cover photo). */
+  seo: z.object({ title: optionalText(70).optional(), image: photo.nullish() }).default({}),
   about: z.array(text(3000)).max(20),
   days: whole(1, 60),
   nights: whole(0, 60),

@@ -6,10 +6,12 @@ import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { requireRole } from "@/features/auth/server/guards";
 import { SiteEditor } from "@/features/settings/components/site-editor";
 import { getSiteAdmin } from "@/features/settings/server/settings-admin.service";
+import { linkablePages } from "@/features/links/server/linkable-pages";
+import { home } from "@/content/home";
 
 export const metadata: Metadata = { title: "Site settings" };
 
-/** <ADMIN_BASE>/site-settings/: contact details, social links, copyright and share photo. Admins only. */
+/** <ADMIN_BASE>/site-settings/: contact details, social links, copyright, the "Our Taxi Service" links and share photo. Admins only. */
 export default function SiteSettingsPage() {
   return (
     <Suspense fallback={<PanelSkeleton />}>
@@ -20,7 +22,9 @@ export default function SiteSettingsPage() {
 
 async function SiteSettingsView() {
   const user = await requireRole("admin");
-  const record = await getSiteAdmin(user);
+  const saved = await getSiteAdmin(user);
+  // "Our Taxi Service" is a setting since 19 Dec 2026; until it is saved, start from the old site's list.
+  const record = { ...saved, content: { ...saved.content, taxiLinks: saved.content.taxiLinks ?? home.footer.taxiService } };
   return (
     <div>
       <div className="mx-auto max-w-6xl">
@@ -30,7 +34,7 @@ async function SiteSettingsView() {
           {record.updatedBy ? ` by ${record.updatedBy}` : " (imported from the files)"}
         </p>
       </div>
-      <SiteEditor key={record.id} initial={record} />
+      <SiteEditor key={record.id} initial={record} linkPages={await linkablePages()} />
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <HistoryPanel user={user} type="content_setting" id={record.id} />
       </div>

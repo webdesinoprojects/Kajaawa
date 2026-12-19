@@ -12,7 +12,7 @@ const BOXES: Record<string, BoxInitial> = {
   "/shillong-taxi/": { tab: "outstation", trip: "oneway", from: "Shillong" },
   "/shillong-airport-taxi/": { tab: "airport", dir: "from", from: "Shillong Airport (Umroi)", to: "Shillong" },
   "/shillong-sightseeing-taxi/": { tab: "sightseeing", loc: "shillong" },
-  "/guwahati-to-shillong-cabs/": { tab: "outstation", trip: "oneway", from: "Guwahati", to: "Shillong" },
+  // Guwahati to Shillong is the cab page /cars/guwahati-to-shillong-cabs/ since 19 Dec 2026: its route fills the box.
 };
 
 export const taxiPageBox = (path: string): BoxInitial | undefined => BOXES[path];

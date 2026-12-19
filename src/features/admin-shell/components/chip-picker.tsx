@@ -57,8 +57,8 @@ export function ChipPicker({
   emptyText: string;
   /** Note on a picked slug that is no longer in the list. */
   missingNote: string;
-  /** The link to add a new one to the list. */
-  add: { href: string; label: string };
+  /** The link to add a new one to the list. Left out: no link (search only). */
+  add?: { href: string; label: string };
   hint: ReactNode;
   wide?: boolean;
   /**
@@ -212,7 +212,7 @@ export function ChipPicker({
               ) : (
                 <li className="px-3 py-2 text-[0.88rem] text-moss">
                   {!choices.length
-                    ? `No ${noun}s yet. ${add.label}.`
+                    ? `No ${noun}s yet.${add ? ` ${add.label}.` : ""}`
                     : text.trim()
                       ? `No ${noun} matches “${text.trim()}”${searchFilter ? " with these filters" : ""}.`
                       : `No ${noun} matches these filters.`}
@@ -221,9 +221,11 @@ export function ChipPicker({
             </ul>
           ) : null}
         </div>
-        <a href={add.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[0.88rem] font-medium text-river underline underline-offset-4">
-          {add.label} <ArrowUpRightIcon className="text-[0.8rem]" />
-        </a>
+        {add ? (
+          <a href={add.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[0.88rem] font-medium text-river underline underline-offset-4">
+            {add.label} <ArrowUpRightIcon className="text-[0.8rem]" />
+          </a>
+        ) : null}
       </div>
       {error ? <p className="text-[0.85rem] text-alert">{error}</p> : <p className="text-[0.82rem] text-moss">{hint}</p>}
     </fieldset>

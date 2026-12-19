@@ -5,18 +5,22 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { siteSchema, SOCIAL_NETWORKS, type SiteSettings } from "@/content/settings/schema";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
 import { ImageFields, List, Row, Select, Text } from "@/features/admin-shell/components/form-kit";
+import { LinkPagesProvider, PageLinkPicker } from "@/features/links/components/page-link-picker";
+import type { LinkablePage } from "@/features/links/link-page.types";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import type { AdminSetting } from "../settings-admin.types";
 
 const SECTIONS: readonly EditorSection[] = [
   { id: "contact", title: "Contact details", roots: ["contact"] },
   { id: "footer", title: "Footer", roots: ["social", "copyright"] },
+  { id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks"] },
   { id: "share", title: "Share photo", roots: ["shareImage"] },
 ];
 
 const NAMES: Record<string, string> = {
   contact: "Contact details", street: "Street", city: "City", region: "State", postalCode: "PIN code", country: "Country",
   phone: "Phone", whatsapp: "WhatsApp", email: "Email", social: "Social link", network: "Network", copyright: "Copyright line", shareImage: "Share photo",
+  taxiLinks: "Our Taxi Service", links: "Link", label: "Link text", href: "Page", title: "Title",
 };
 
 const NETWORK_LABELS: Record<(typeof SOCIAL_NETWORKS)[number], string> = { facebook: "Facebook", twitter: "X (Twitter)", instagram: "Instagram", youtube: "YouTube" };
@@ -26,8 +30,9 @@ const check = (data: SiteSettings) => {
   return parsed.success ? null : issueFields(parsed.error);
 };
 
-export function SiteEditor({ initial }: { initial: AdminSetting<SiteSettings> }) {
+export function SiteEditor({ initial, linkPages }: { initial: AdminSetting<SiteSettings>; /** Every page a link can open, picked by search. */ linkPages: LinkablePage[] }) {
   return (
+    <LinkPagesProvider pages={linkPages}>
     <ContentEditor<SiteSettings>
       bodyKey="content"
       api={`${ADMIN_API}/settings/site/`}
@@ -82,11 +87,35 @@ export function SiteEditor({ initial }: { initial: AdminSetting<SiteSettings> })
             <Text path={["copyright"]} label="Copyright line" wide />
           </EditorSectionCard>
 
+          <EditorSectionCard
+            id="taxi-links"
+            title="Our Taxi Service"
+            text="The row of links just above the footer on the home page, /cars/ and every cab page, the Destinations list, tour pages and the old site's pages. Without any link, the row is hidden."
+          >
+            <Text path={["taxiLinks", "title"]} label="Title" wide maxLength={80} hint="e.g. “Our Taxi Service”." />
+            <List
+              path={["taxiLinks", "links"]}
+              label="Links"
+              make={() => ({ label: "", href: "" })}
+              max={20}
+              addLabel="Add link"
+              title={(l: { label: string; href: string }) => l.label || l.href || "New link"}
+            >
+              {(p) => (
+                <>
+                  <Text path={[...p, "label"]} label="Link text" maxLength={80} hint="e.g. “Shillong Airport Taxi”." />
+                  <PageLinkPicker path={[...p, "href"]} label="Opens" />
+                </>
+              )}
+            </List>
+          </EditorSectionCard>
+
           <EditorSectionCard id="share" title="Share photo" text="Shown when a page with no photo of its own is shared (WhatsApp, Facebook…).">
             <ImageFields path={["shareImage"]} label="Share photo" />
           </EditorSectionCard>
         </>
       )}
     </ContentEditor>
+    </LinkPagesProvider>
   );
 }

@@ -6,6 +6,7 @@
  * everything.
  */
 import Link from "next/link";
+import { CARS_SECTION_TITLES, type CarsSectionKey } from "@/content/cabs/schema";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import {
   packageFrom,
@@ -23,8 +24,8 @@ import {
   routeSearchHref,
 } from "../search";
 
-/** The four section titles; a destination's Cabs page can type its own (16 Dec 2026). */
-const STANDARD_TITLES = { outstation: "Popular outstation routes", packages: "Sightseeing taxi packages", transfers: "Airport transfers", hourly: "Hourly rentals" };
+/** The four section titles; a destination's Cabs page (16 Dec 2026) and /cars/ (19 Dec 2026) can type their own. */
+const STANDARD_TITLES: Record<CarsSectionKey, string> = CARS_SECTION_TITLES;
 
 export async function CabsOverview({
   afterPackages,

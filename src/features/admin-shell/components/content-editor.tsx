@@ -293,7 +293,8 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
           {!canEdit ? <span className="text-[0.88rem] text-moss">View only. Ask an admin for edit access.</span> : null}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {!isNew && publicPath && (single || pubStatus === "published") ? (
-              <a href={publicPath(initial.slug)} target="_blank" rel="noopener noreferrer" className={`${secondaryButton} h-10 px-4 text-[0.9rem]`}>
+              // The open tab's own page when it has one (Tours tab → the Tours page), else the record's page.
+              <a href={(currentTab?.href ?? publicPath)(initial.slug)} target="_blank" rel="noopener noreferrer" className={`${secondaryButton} h-10 px-4 text-[0.9rem]`}>
                 View on site <ArrowUpRightIcon />
               </a>
             ) : null}
