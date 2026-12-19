@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import { packageFrom } from "@/features/cab-booking/server/fare-engine";
 import { PackageCard } from "@/features/cab-booking/components/package-card";
+import { PackageFilters } from "@/features/cab-booking/components/package-filters";
 import { PackageSearchBar } from "@/features/cab-booking/components/package-search-bar";
 import { packagesHref } from "@/features/cab-booking/search";
 import { RippleTile } from "@/features/tours/components/tour-card";
@@ -122,13 +123,16 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
               {current.name} taxi packages
             </h2>
             {list.length ? (
-              <ul className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
-                {list.map((p) => (
-                  <li key={p.slug}>
-                    <PackageCard pkg={p} from={packageFrom(p)} sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 46vw" />
-                  </li>
-                ))}
-              </ul>
+              // Filter chips: All, Duration and Price (client request, 19 Dec 2026).
+              <PackageFilters
+                emptyName={current.name}
+                items={list.map((p) => ({
+                  slug: p.slug,
+                  days: p.days,
+                  price: packageFrom(p),
+                  card: <PackageCard pkg={p} from={packageFrom(p)} sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 46vw" />,
+                }))}
+              />
             ) : (
               <p className="text-moss">No {current.name} packages for that duration yet.</p>
             )}

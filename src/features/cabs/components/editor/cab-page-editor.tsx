@@ -6,11 +6,11 @@
  * order of the live page, and "Settings" for the page address and search-engine metadata).
  */
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
-import { cabIndexSchema, cabPageSchema, type CabIndexPage } from "@/content/cabs/schema";
+import { CARS_LOCATIONS_TITLE, CARS_SECTION_TITLES, cabIndexSchema, cabPageSchema, type CabIndexPage, type CabLocation, type CarsSectionKey } from "@/content/cabs/schema";
 import { cabPath } from "@/content/cabs/slugs";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { ReviewsNote, type ReviewsNoteInfo } from "@/features/reviews/components/reviews-note";
-import { LongText, NumberField, PhotoField, SearchChoices, Select, Text, useEditor } from "@/features/admin-shell/components/form-kit";
+import { Choices, List, LongText, NumberField, PhotoField, SearchChoices, Select, Text, useEditor } from "@/features/admin-shell/components/form-kit";
 import type { Theme } from "@/content/themes/schema";
 import { ThemePicker } from "@/features/settings/components/theme-picker";
 import { inputClass, labelClass } from "@/features/admin-shell/components/ui";
@@ -52,7 +52,8 @@ const INDEX_TABS: readonly EditorTab[] = [
 
 const INDEX_SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "hero", title: "Top of the page", roots: ["title", "heroImage"] },
-  { tab: "page", id: "fares", title: "Cab types and fares", roots: [] },
+  { tab: "page", id: "locations", title: "Cab locations", roots: ["cabLocations", "locationsTitle"] },
+  { tab: "page", id: "fares", title: "Booking sections", roots: ["sectionTitles"] },
   { tab: "page", id: "article", title: "Article", roots: ["blocks"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
@@ -64,7 +65,7 @@ const PAGE_SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "article", title: "Article", roots: ["blocks"] },
   { tab: "page", id: "reviews", title: "Reviews", roots: [] },
   { tab: "page", id: "card", title: "Destination card", roots: ["cardFare"] },
-  { tab: "settings", id: "where", title: "Where this cab shows", roots: ["destinations", "cabTypes"] },
+  { tab: "settings", id: "where", title: "Where this cab shows", roots: ["destinations", "cabTypes", "locations"] },
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
@@ -73,12 +74,13 @@ const PAGE_SECTIONS: readonly EditorSection[] = [
 export type CabCardPrice = { fare: number; what: string } | null;
 
 const NAMES: Record<string, string> = {
-  heroImage: "Hero photo", ogImage: "Share photo", bookingBox: "Cabs search form", tab: "Opens on", dir: "Direction", from: "Pickup filled in", to: "Drop filled in", city: "City filled in", cardFare: "Starting price on cards", destinations: "Destination", cabTypes: "Trip type", description: "Description", blocks: "Block", content: "Text", items: "Item", head: "Header row",
+  heroImage: "Hero photo", ogImage: "Share photo", bookingBox: "Cabs search form", tab: "Opens on", dir: "Direction", from: "Pickup filled in", to: "Drop filled in", city: "City filled in", cardFare: "Starting price on cards", destinations: "Destination", cabTypes: "Trip type", locations: "Cab location", cabLocations: "Cab location", locationsTitle: "Locations title", name: "Name", image: "Photo", description: "Description", blocks: "Block", content: "Text", items: "Item", head: "Header row",
   rows: "Row", caption: "Caption", slugs: "Tour", columns: "Column", stops: "Stops", days: "Day", marker: "Marker",
   duration: "Duration", number: "Number", route: "Route", level: "Size",
+  sectionTitles: "Section title", outstation: "Popular outstation routes", packages: "Sightseeing taxi packages", transfers: "Airport transfers", hourly: "Hourly rentals",
 };
 
-const blankPage = (): CabPageForm => ({ slug: "", seo: { title: "", description: "", ogImage: null }, title: "", heroImage: null, blocks: [], destinations: [], cabTypes: [], bookingBox: null });
+const blankPage = (): CabPageForm => ({ slug: "", seo: { title: "", description: "", ogImage: null }, title: "", heroImage: null, blocks: [], destinations: [], cabTypes: [], locations: [], bookingBox: null });
 
 function SeoSection() {
   return (
@@ -107,6 +109,7 @@ export function CabPageEditor({
   cardPrice,
   destinations,
   cabTypes,
+  locations,
   route,
   reviews,
 }: {
@@ -119,6 +122,8 @@ export function CabPageEditor({
   destinations: Option[];
   /** The Trip types list (Admin → Themes), to tick its types. */
   cabTypes: Theme[];
+  /** The /cars/ page's cab locations, to tick where it is listed (19 Dec 2026). */
+  locations: readonly { value: string; label: string }[];
   /** The Cab fares route this page belongs to ("Shillong → Dawki"); its search form then opens on it. */
   route: string | null;
   /** How many reviews this page has (Admin → Reviews). */
@@ -170,7 +175,7 @@ export function CabPageEditor({
           <EditorSectionCard
             id="where"
             title="Where this cab shows"
-            text="Tick the destinations this cab page belongs to and its trip types. Each ticked destination lists it as a card on its Cabs page by itself, with these types as its filter chips; the destination only arranges the order."
+            text="Tick the destinations this cab page belongs to, its trip types and its cab locations. Each ticked destination lists it as a card on its Cabs page by itself, with these types as its filter chips; the destination only arranges the order."
           >
             <SearchChoices path={["destinations"]} label="Destinations" options={destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="The destinations whose Cabs page lists this cab. Type the first letters to find one; draft destinations are marked. With none ticked it shows on no destination." />
             <ThemePicker
@@ -180,6 +185,19 @@ export function CabPageEditor({
               themes={cabTypes}
               hint="The filter chips this cab shows under on a destination's Cabs page (Outstation, Airport transfers…); tick more than one if it fits. With none ticked it shows only under “All”. From the Trip types on Admin → Themes."
             />
+            {locations.length ? (
+              <Choices
+                path={["locations"]}
+                label="Show under these cab locations"
+                options={locations}
+                hint="On /cars/ under each ticked location's tile, and in “More cabs in …” at the bottom of the other cab pages of that location. Add or rename locations on Cab pages → the /cars/ page."
+              />
+            ) : (
+              <p className="text-[0.9rem] text-moss sm:col-span-2">
+                Cab locations: none yet. Add them on{" "}
+                <a href={`${ADMIN_PATHS.cabPages}`} className="font-medium text-river underline underline-offset-4">Cab pages</a> → the /cars/ page, under “Cab locations”, then tick them here.
+              </p>
+            )}
           </EditorSectionCard>
 
           <EditorSectionCard id="address" title="Page address" text="Where this cab page lives on the website.">
@@ -227,6 +245,14 @@ function CardSection({ cardPrice, hasPhoto }: { cardPrice: CabCardPrice; hasPhot
   );
 }
 
+/** Where each /cars/ section's cards come from, for the title boxes' hints. */
+const SECTION_SOURCE: Record<CarsSectionKey, string> = {
+  outstation: "Cards: Cab fares → Routes.",
+  packages: "Cards: published Taxi packages.",
+  transfers: "Cards: Cab fares → Airport transfers.",
+  hourly: "Cards: Cab fares → Hourly; cities from Cab fares → Settings.",
+};
+
 const checkIndex = (data: CabIndexPage) => {
   const parsed = cabIndexSchema.safeParse(data);
   return parsed.success ? null : issueFields(parsed.error);
@@ -259,7 +285,48 @@ export function CabIndexEditor({ initial, canEdit, tours }: { initial: AdminCabI
             </p>
           </EditorSectionCard>
 
-          <EditorSectionCard id="fares" title="Cab types and fares" text="Filled in automatically: the cab types and fares overview from Cab fares. Change them in Cab fares." />
+          <EditorSectionCard
+            id="locations"
+            title="Cab locations"
+            text="Tiles under the search form, like on the taxi packages page: one per location, and a tap shows its cab pages with their Trip type chips. Cab pages tick their locations on their own Settings tab; a location no published cab page ticks shows no tile, and with none the section isn't on the page."
+          >
+            <Text path={["locationsTitle"]} label="Section title" optional wide maxLength={120} placeholder={CARS_LOCATIONS_TITLE} hint="Leave empty to show the title shown greyed." />
+            <List<CabLocation>
+              path={["cabLocations"]}
+              label="Locations, in tile order"
+              hint="Removing a location takes it off every cab page that ticks it (when that page is next saved; the website stops showing it at once)."
+              make={() => ({ id: "", name: "", image: null })}
+              addLabel="Add location"
+              max={40}
+              title={(l) => l.name || "New location"}
+            >
+              {(p) => (
+                <>
+                  <Text path={[...p, "name"]} label="Name" wide maxLength={60} hint="On the tile and in “More cabs in …”, e.g. “Shillong”." />
+                  <PhotoField path={[...p, "image"]} label="Tile photo" nullable hint="Empty shows the photo of its first cab page." />
+                </>
+              )}
+            </List>
+          </EditorSectionCard>
+
+          <EditorSectionCard
+            id="fares"
+            title="Booking sections"
+            text="The four sections under the search form. Their cards fill themselves: routes, airport transfers and hourly slabs from Cab fares, packages from Taxi packages. Only the titles are set here; a section with nothing to show isn't on the page."
+          >
+            {(Object.keys(CARS_SECTION_TITLES) as CarsSectionKey[]).map((key) => (
+              <Text
+                key={key}
+                path={["sectionTitles", key]}
+                label={`“${CARS_SECTION_TITLES[key]}” title`}
+                optional
+                wide
+                maxLength={120}
+                placeholder={CARS_SECTION_TITLES[key]}
+                hint={`${SECTION_SOURCE[key]} Leave empty to show the title shown greyed.`}
+              />
+            ))}
+          </EditorSectionCard>
 
           <EditorSectionCard id="article" title="Article" text="Everything under the fares overview, top to bottom. Fares come from Cab fares, not from here.">
             <CabBlocks path={["blocks"]} tours={tours} />

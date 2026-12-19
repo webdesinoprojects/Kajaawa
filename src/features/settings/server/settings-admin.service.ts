@@ -7,6 +7,7 @@ import { defaultLabels, labelsSchema, type LabelsSettings } from "@/content/labe
 import { defaultThemeLists, themeListsSchema, type Theme, type ThemeLists } from "@/content/themes/schema";
 import { blogCategoriesSchema, defaultBlogCategories, type BlogCategoriesSettings } from "@/content/blog/categories";
 import { homeSchema, SETTING_KEYS, siteSchema, toursIndexSchema, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "@/content/settings/schema";
+import { linkablePages as searchablePages } from "@/features/links/server/linkable-pages";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
@@ -185,18 +186,19 @@ const addThemeSchema = z.object({
 export async function homeOptions(user: SessionUser): Promise<HomeOptions> {
   requireHome(user, "view");
   const db = getDb();
-  const [tours, pages, rowPages] = await Promise.all([
+  const [tours, pages, rowPages, linkPages] = await Promise.all([
     db.tour.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
     linkablePages(),
     homeRowTicks(),
+    searchablePages(),
   ]);
-  return { tours: tours.map((t) => ({ value: t.slug, label: `${t.title || t.slug}${t.status === "draft" ? " (draft)" : ""}` })), pages, rowPages };
+  return { tours: tours.map((t) => ({ value: t.slug, label: `${t.title || t.slug}${t.status === "draft" ? " (draft)" : ""}` })), pages, rowPages, linkPages };
 }
 
 /** Every page that ticks a home row, drafts too, with its card title. Reads only these fields. */
 async function homeRowTicks(): Promise<HomeRowTick[]> {
-  const rows = await getDb().$queryRaw<{ id: string; path: string; title: string; card_title: string | null; status: string; rows: unknown; created_at: Date }[]>`
-    select id, path, title, content->'home'->>'title' as card_title, status, content->'home'->'rows' as rows, created_at
+  const rows = await getDb().$queryRaw<{ id: string; path: string; title: string; card_title: string | null; card_image: string | null; status: string; rows: unknown; created_at: Date }[]>`
+    select id, path, title, content->'home'->>'title' as card_title, content->'home'->>'image' as card_image, status, content->'home'->'rows' as rows, created_at
     from pages
     where jsonb_typeof(content->'home'->'rows') = 'array' and jsonb_array_length(content->'home'->'rows') > 0`;
   return rows.map((r) => ({
@@ -206,6 +208,8 @@ async function homeRowTicks(): Promise<HomeRowTick[]> {
     draft: r.status !== "published",
     rows: Array.isArray(r.rows) ? r.rows.filter((x): x is string => typeof x === "string") : [],
     createdAt: r.created_at.toISOString(),
+    ownTitle: r.card_title || null,
+    ownImage: r.card_image || null,
   }));
 }
 
@@ -240,8 +244,8 @@ async function checkHomeLinks(home: HomeSettings): Promise<void> {
     });
   home.tourRows.forEach((row, i) => checkTours(row.tours, `tourRows.${i}.tours`));
   checkTours(home.dayTours.tours, "dayTours.tours");
-  // The photo-card rows hold no links: pages tick them (decided 15 Dec 2026). An address in a
-  // row's order whose page is gone is simply skipped.
+  // The photo-card rows' picked pages may be saved even if not live: the website hides those
+  // cards and the editor shows them in red (client decision, 19 Dec 2026).
   home.cabServices.links.forEach((link, i) => {
     if (!paths.has(link.href)) broken[`cabServices.links.${i}.href`] = "Choose a page that exists.";
   });

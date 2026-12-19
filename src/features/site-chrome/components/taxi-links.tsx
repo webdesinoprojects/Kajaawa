@@ -1,14 +1,18 @@
 import { home } from "@/content/home";
 import { resolveSitePath } from "@/content/routes";
+import { getSiteSettings } from "@/features/settings/server/settings.service";
 import { ArrowUpRightIcon } from "@/ui/icons";
 
 /**
  * "Our Taxi Service": the old site's footer links (Shillong Taxi Service, Shillong
  * Airport Taxi, …), kept just above the footer on the pages carried over from the
  * old site so their internal links are not lost. New pages leave it out.
+ * Edited in Admin → Site settings since 19 Dec 2026; until saved there, the old site's list.
  */
-export function TaxiLinks() {
-  const { title, links } = home.footer.taxiService;
+export async function TaxiLinks() {
+  const { taxiLinks } = await getSiteSettings();
+  const { title, links } = taxiLinks ?? home.footer.taxiService;
+  if (!links.length) return null;
   return (
     <nav aria-labelledby="taxi-links-title" className="border-t border-ink/10 bg-cloud py-10 md:py-12">
       <div className="wrap flex flex-col gap-5 md:flex-row md:items-center md:gap-10">

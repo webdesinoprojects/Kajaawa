@@ -77,7 +77,10 @@ export type HourlySlab = z.infer<typeof hourly>;
 const pkg = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/),
   title: z.string().min(1),
+  /** The page's description for Google and link previews (its "Search engines" section; 19 Dec 2026). */
   excerpt: z.string(),
+  /** The rest of its "Search engines" section: the page title and the share photo. Empty = automatic. */
+  seo: z.object({ title: z.string().optional(), image: z.string().nullish() }).default({}),
   about: z.array(z.string()),
   days: z.number().int().positive(),
   nights: z.number().int().nonnegative(),

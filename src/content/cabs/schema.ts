@@ -147,12 +147,80 @@ export const cabPageSchema = z
      */
     destinations: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(50).default([]),
     cabTypes: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(30).default([]),
+    /**
+     * The cab locations this page shows under (client request, 19 Dec 2026): ids from the
+     * /cars/ page's own list (`cabIndexSchema.cabLocations`), like a taxi package's locations. On
+     * /cars/ each location lists its cab pages, and a cab page's "More cabs in …" shows the
+     * others of its locations. A location that no longer exists comes off quietly on save.
+     */
+    locations: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(20).default([]),
   })
   .superRefine((page, ctx) => checkBlocks(page.blocks, ctx));
 export type CabPage = z.infer<typeof cabPageSchema>;
 
+/** The standard titles of the four booking sections under the /cars/ fares (cabs-overview.tsx). */
+export const CARS_SECTION_TITLES = { outstation: "Popular outstation routes", packages: "Sightseeing taxi packages", transfers: "Airport transfers", hourly: "Hourly rentals" } as const;
+export type CarsSectionKey = keyof typeof CARS_SECTION_TITLES;
+
+const sectionTitle = z.string().trim().max(120, "At most 120 characters.").optional();
+
+/** The standard title of the /cars/ locations section. */
+export const CARS_LOCATIONS_TITLE = "Cabs by location";
+
+/** A cab location id ("shillong"): what cab pages store when they tick it. Never changes once saved. */
+export const CAB_LOCATION_ID = /^[a-z0-9-]+$/;
+
+/** One cab location on /cars/ (19 Dec 2026): its tile's name and photo. A new one gets its id from its name on save. */
+const cabLocation = z.object({
+  id: z.string().regex(CAB_LOCATION_ID).max(60).or(z.literal("")),
+  name: z.string().trim().min(1, "Type the location's name.").max(60, "At most 60 characters."),
+  image: z.string().max(500).nullable().optional(),
+});
+export type CabLocation = z.infer<typeof cabLocation>;
+
+/** Locations typed in the admin without an id get one from their name, unique in the list. */
+function withLocationIds(value: unknown) {
+  if (!value || typeof value !== "object" || !Array.isArray((value as { cabLocations?: unknown }).cabLocations)) return value;
+  const list = (value as { cabLocations: unknown[] }).cabLocations;
+  const taken = new Set(list.flatMap((l) => (l && typeof l === "object" && typeof (l as { id?: unknown }).id === "string" && (l as { id: string }).id ? [(l as { id: string }).id] : [])));
+  return {
+    ...value,
+    cabLocations: list.map((l) => {
+      if (!l || typeof l !== "object" || ((l as { id?: unknown }).id && typeof (l as { id?: unknown }).id === "string")) return l;
+      const base =
+        String((l as { name?: unknown }).name ?? "")
+          .toLowerCase()
+          .normalize("NFKD")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 50) || "location";
+      let id = base;
+      for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+      taken.add(id);
+      return { ...l, id };
+    }),
+  };
+}
+
 /** The /cars/ page. */
-export const cabIndexSchema = z.object(pageFields).superRefine((page, ctx) => checkBlocks(page.blocks, ctx));
+export const cabIndexSchema = z.preprocess(withLocationIds, z
+  .object({
+    ...pageFields,
+    /**
+     * The cab locations (client request, 19 Dec 2026), in the order of their tiles on /cars/.
+     * Cab pages tick them; a location no cab page ticks shows no tile.
+     */
+    cabLocations: z
+      .array(cabLocation)
+      .max(40)
+      .default([])
+      .refine((list) => new Set(list.map((l) => l.name.toLowerCase())).size === list.length, "Two locations have the same name."),
+    /** The locations section's own title; empty = the standard one. */
+    locationsTitle: sectionTitle,
+    /** Its own titles for the four booking sections (client request, 19 Dec 2026); empty = the standard one. */
+    sectionTitles: z.object({ outstation: sectionTitle, packages: sectionTitle, transfers: sectionTitle, hourly: sectionTitle }).optional(),
+  })
+  .superRefine((page, ctx) => checkBlocks(page.blocks, ctx)));
 export type CabIndexPage = z.infer<typeof cabIndexSchema>;
 
 /**

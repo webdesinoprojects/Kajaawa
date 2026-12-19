@@ -76,17 +76,17 @@ export function CardPhotos({ photos, href, sizes, onIndex }: { photos: Photo[]; 
   );
 }
 
-/** A place's photos in their own frame, with the shown photo's caption under it. */
+/** A place's photos in their own frame, on the left under the place's title (client request, 19 Dec 2026), with the shown photo's caption under it. */
 export function PlacePhotos({ photos }: { photos: Photo[] }) {
   const [index, setIndex] = useState(0);
   const shown = photos[index] ?? photos[0];
   if (!shown) return null;
   return (
-    <figure className="mx-auto flex w-full max-w-[30rem] flex-col gap-1.5">
+    <figure className="flex w-full max-w-[30rem] flex-col gap-1.5">
       <div className="group relative aspect-[16/10] overflow-clip rounded-xl bg-river">
         <CardPhotos photos={photos} sizes="(min-width: 560px) 480px, 100vw" onIndex={setIndex} />
       </div>
-      <PhotoCaption src={shown.src} caption={shown.caption} className="text-center text-[0.82rem] text-moss" />
+      <PhotoCaption src={shown.src} caption={shown.caption} className="text-[0.82rem] text-moss" />
     </figure>
   );
 }

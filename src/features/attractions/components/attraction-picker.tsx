@@ -6,7 +6,6 @@
  * them under "Attractions on this day", linked to their pages, in the order picked; a draft
  * stays off the page until it is published. Stores the attractions' slugs at `path`.
  */
-import { ADMIN_PATHS } from "@/config/admin";
 import { ChipPicker } from "@/features/admin-shell/components/chip-picker";
 import type { Path } from "@/features/admin-shell/components/form-kit";
 
@@ -24,8 +23,8 @@ export function AttractionPicker({ path, attractions, kind }: { path: Path; attr
       placeholder="Find an attraction, e.g. Nohkalikai Falls"
       emptyText="No attraction picked for this day."
       missingNote="deleted: comes off when you save"
-      add={{ href: `${ADMIN_PATHS.attractions}new/`, label: "Add an attraction" }}
-      hint={`Linked on the page under “Attractions on this day”, in this order, and this ${kind} shows on each one's page. Not in the list? Add it, then reload this page.`}
+      // Search only: attractions are added on Admin → Attractions, never here (client request, 19 Dec 2026).
+      hint={`Search and pick from Admin → Attractions. Shown on the page under “Attractions on this day”, in this order, and this ${kind} shows on each one's page. A new attraction is added on Admin → Attractions.`}
     />
   );
 }

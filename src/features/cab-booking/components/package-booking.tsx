@@ -20,7 +20,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { BookingEmail, bookingEmailProblem, ConfirmationLine, useBookingAccount } from "@/features/account/components/booking-email";
 import type { CabSettings, Vehicle } from "@/content/cab-booking/schema";
-import { NumberFieldBox } from "@/features/bookings/components/guest-fields";
+import { checkGuests, guestCount, GuestFields, useGuests } from "@/features/bookings/components/guest-fields";
 import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
 import { formatInr } from "@/features/experiences/format";
 import { PhoneIcon, WhatsAppIcon } from "@/ui/icons";
@@ -196,14 +196,18 @@ const validContact = (f: FormData) => {
 };
 
 /** Form field ← booking API field. */
-const FIELD_OF: Record<string, string> = { "customer.name": "name", "customer.phone": "phone", "customer.email": "email", "customer.pickupAddress": "pickup", pickup: "when", adults: "adults" };
+const FIELD_OF: Record<string, string> = { "customer.name": "name", "customer.phone": "phone", "customer.email": "email", "customer.pickupAddress": "pickup", pickup: "when", adults: "adults", children: "children" };
 
 function BookForm({ slug, title, badge, start, options, picked, onPick, settings: s, onCustomize }: { slug: string; title: string; badge: string; start: string; options: PackageOption[]; picked: PackageOption; onPick: (id: string) => void; settings: CabSettings; onCustomize: () => void }) {
   const now = useNow();
   const [whenPick, setWhen] = useState<When | null>(null);
   const when = whenPick ?? (now ? defaultPickup(s, now) : null);
   const [mode, setMode] = useState<"part" | "full">("part");
-  const [adults, setAdults] = useState(2);
+  // The same Adults and Children boxes as the tour form: they can be emptied and typed over;
+  // an empty Adults box is caught when Pay is pressed (client request, 19 Dec 2026).
+  const guests = useGuests({ adults: 2, children: 0 });
+  const adults = guestCount(guests.adults);
+  const children = guestCount(guests.children);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -230,6 +234,7 @@ function BookForm({ slug, title, badge, start, options, picked, onPick, settings
         const emailProblem = bookingEmailProblem(account);
         if (emailProblem) next.email = emailProblem;
         if (!get("pickup")) next.pickup = "Please enter your pickup point.";
+        Object.assign(next, checkGuests(guests));
         const problem = when ? pickupProblem(when, "sightseeing", s) : "Please choose a travel date.";
         if (problem) next.when = problem;
         setErrors(next);
@@ -247,7 +252,7 @@ function BookForm({ slug, title, badge, start, options, picked, onPick, settings
           payMode: mode,
           pickup: when,
           adults,
-          children: Number(get("children")) || 0,
+          children,
           customer: { name: get("name"), phone: get("phone"), email: get("email"), pickupAddress: get("pickup") },
         });
         if (result.kind === "redirecting") return;
@@ -266,11 +271,19 @@ function BookForm({ slug, title, badge, start, options, picked, onPick, settings
         <div className="flex flex-col gap-2.5 px-3 py-2.5 md:grid md:grid-cols-2 md:items-start md:gap-x-4 md:px-5 md:py-4">
           {/* The trip */}
           <section className="flex flex-col gap-2 rounded-xl bg-fog p-3 md:p-3.5">
-            <div className="flex flex-col gap-0.5">
-              <p className="font-display text-[1.05rem] font-semibold tracking-[-0.01em]">{title}</p>
-              <p className="text-[0.85rem] text-moss">
-                {badge} · Pickup: {start}
-              </p>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <p className="font-display text-[1.05rem] font-semibold tracking-[-0.01em]">{title}</p>
+                <p className="text-[0.85rem] text-moss">
+                  {badge} · Pickup: {start}
+                </p>
+              </div>
+              {/* The package's starting price, as the tour form shows its own (client request, 19 Dec 2026). */}
+              <div className="flex shrink-0 flex-col items-end text-right">
+                <span className="text-[0.72rem] text-moss">From</span>
+                <span className="font-mono text-[1.05rem] leading-tight font-semibold tabular-nums">{formatInr(Math.min(...options.map((o) => o.price)))}</span>
+                <span className="text-[0.72rem] text-moss">per cab, full trip</span>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-2 border-t border-ink/10 pt-2">
               <div className="col-span-2">
@@ -285,8 +298,7 @@ function BookForm({ slug, title, badge, start, options, picked, onPick, settings
                 <WhenField label="Travel date & pickup time" value={when} onChange={setWhen} service="sightseeing" settings={s} onOutOfHours={() => setHoursMsg(true)} />
                 {errors.when || hoursMsg ? <span className="text-[0.82rem] text-mandarin">{errors.when ?? serviceHoursMessage(s)}</span> : null}
               </div>
-              <NumberFieldBox id="pk-adults" label="Adults" name="adults" min={1} max={40} value={adults} onChange={(e) => setAdults(Math.max(1, Number(e.target.value) || 1))} />
-              <NumberFieldBox id="pk-children" label="Children" name="children" min={0} max={20} defaultValue={0} />
+              <GuestFields idPrefix="pk" guests={guests} max={{ adults: 40, children: 20 }} errors={errors} />
               {tooMany ? (
                 <p className="col-span-2 rounded-lg bg-mandarin/15 px-3 py-2 text-[0.85rem]">
                   {picked.vehicle.name} seats {picked.vehicle.seats}.{" "}

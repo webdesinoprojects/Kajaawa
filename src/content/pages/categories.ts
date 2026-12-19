@@ -58,7 +58,7 @@ export const LOCKED_TAXI_PATHS: ReadonlySet<string> = new Set([
   "/shillong-taxi/",
   "/shillong-airport-taxi/",
   "/shillong-sightseeing-taxi/",
-  "/guwahati-to-shillong-cabs/",
+  // "/guwahati-to-shillong-cabs/" moved to the cab page /cars/guwahati-to-shillong-cabs/ (19 Dec 2026).
 ]);
 
 /**

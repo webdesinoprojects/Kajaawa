@@ -95,6 +95,16 @@ function Form({
   // The advance paid now, worked out as the server does (`partAmount`); null when paid in full.
   const advance = total != null && advancePercent ? partAmount(total, advancePercent) : null;
   const people = adults + children;
+  // The package's starting price, worked out as its card on the page does.
+  const priced = pkg.priceOptions.filter((o) => o.price > 0);
+  const cheapest = priced.length ? priced.reduce((a, b) => (b.price < a.price ? b : a)) : null;
+  const base = cheapest
+    ? {
+        price: cheapest.price,
+        compareAt: cheapest.compareAt && cheapest.compareAt > cheapest.price ? cheapest.compareAt : null,
+        unit: pkg.pricingMode === "per-unit" ? "per person" : `for ${cheapest.label}`,
+      }
+    : null;
 
   return (
     <form
@@ -147,9 +157,22 @@ function Form({
         <div className="flex flex-col gap-2.5 px-3 py-2.5 md:grid md:grid-cols-2 md:items-start md:gap-x-4 md:px-5 md:py-4">
           {/* The trip and its price */}
           <section className="flex flex-col gap-2 rounded-xl bg-fog p-3 md:p-3.5">
-            <div className="flex flex-col">
-              <span className="text-[0.82rem] text-moss">{experienceTitle}</span>
-              <span className="font-display font-semibold">{pick.packageName}</span>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-col">
+                <span className="text-[0.82rem] text-moss">{experienceTitle}</span>
+                <span className="font-display font-semibold">{pick.packageName}</span>
+              </div>
+              {/* The package's own price, as on its card, so the visitor sees what one costs (client request, 19 Dec 2026). */}
+              {base ? (
+                <div className="flex shrink-0 flex-col items-end text-right">
+                  <span className="text-[0.72rem] text-moss">From</span>
+                  <span className="flex items-baseline gap-1.5">
+                    {base.compareAt ? <span className="font-mono text-[0.8rem] text-moss line-through tabular-nums">{formatInr(base.compareAt)}</span> : null}
+                    <span className="font-mono text-[1.05rem] leading-tight font-semibold tabular-nums">{formatInr(base.price)}</span>
+                  </span>
+                  <span className="text-[0.72rem] text-moss">{base.unit}</span>
+                </div>
+              ) : null}
             </div>
             <div className="grid grid-cols-2 gap-2 border-t border-ink/10 pt-2">
               <Field label="Date" name="date" type="date" min={range.from} max={range.to} required wide error={errors.date} />

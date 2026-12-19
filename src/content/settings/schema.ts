@@ -48,6 +48,24 @@ export const siteSchema = z.object({
   copyright: z.string().trim().min(1).max(100),
   /** The photo shown when a page with none of its own is shared. */
   shareImage: photo,
+  /**
+   * "Our Taxi Service": the links just above the footer on the old site's pages, the home page,
+   * /cars/ and tour pages (made editable 19 Dec 2026). Missing (saved before then) = the old
+   * site's fixed list (home.snapshot.json); no links = the strip is hidden.
+   */
+  taxiLinks: z
+    .object({
+      title: z.string().trim().min(1, "Type the title.").max(80, "At most 80 characters."),
+      links: z
+        .array(
+          z.object({
+            label: z.string().trim().min(1, "Type the link text.").max(80, "At most 80 characters."),
+            href: z.string().trim().min(1, "Pick a page.").max(300).regex(/^\//, "Pick a page of this site."),
+          }),
+        )
+        .max(20, "At most 20 links."),
+    })
+    .optional(),
 });
 export type SiteSettings = z.infer<typeof siteSchema>;
 
@@ -71,7 +89,17 @@ export const HOME_TEXT_DEFAULTS = {
     filmDescription: "Snow-capped mountains above the valleys",
   },
   readMore: { more: "Read more", less: "Read less" },
-  findBanner: { title: "Couldn't find what you're looking for?", text: "Tell us your plan and we'll call you back." },
+  findBanner: { title: "Couldn't find what you're looking for?", text: "Tell us your plan and we'll call you back.", button: "Talk to us" },
+  /** "Why choose us" above Our Cab Services (client request, 19 Dec 2026), from the About us page's list. */
+  why: {
+    title: "Why travel with Kajaawa",
+    reasons: [
+      { title: "24/7 support", text: "Someone from our local team is a call away before and throughout your trip." },
+      { title: "Comfortable cabs", text: "Clean, well-kept cabs and taxi packages for every kind of trip, one way or round trip." },
+      { title: "Transparent pricing", text: "Fair fares agreed up front, with no hidden charges added later." },
+      { title: "Local expertise", text: "Drivers and guides who live in Meghalaya and know every road, viewpoint and village." },
+    ],
+  },
 };
 
 const shortText = (max: number) => z.string().trim().min(1, "Type the text.").max(max, `At most ${max} characters.`);
@@ -84,10 +112,28 @@ export const HOME_ROW_ID = /^[a-z0-9-]+$/;
  * on each page (Admin → Pages, `home.rows`); `order` is the order arranged here, page
  * addresses, unarranged ones first (decided 15 Dec 2026).
  */
+/**
+ * A card picked into a home row by page search (client request, 19 Dec 2026): the page it
+ * opens; its own title and photo are optional, otherwise the page's own are shown. A page that
+ * isn't live hides its card.
+ */
+const rowPick = z.object({
+  href: sitePath,
+  title: z.string().trim().min(1, "Type the title, or untick it.").max(80).optional(),
+  image: photo.optional(),
+});
+export type HomeRowPick = z.infer<typeof rowPick>;
+
 const pageRow = z.object({
   id: z.string().regex(HOME_ROW_ID).max(60),
   title,
+  /**
+   * Before 19 Dec 2026: the order of the pages that tick the row. Kept equal to `picks`' pages
+   * so the live site (older code, same database) keeps its order until the switch.
+   */
   order: z.array(sitePath).max(200),
+  /** The row's cards, picked in Admin → Home (19 Dec 2026). Absent = not switched yet: filled from the pages' ticks. */
+  picks: z.array(rowPick).max(40).optional(),
 });
 export type HomePageRow = z.infer<typeof pageRow>;
 
@@ -99,8 +145,14 @@ export type HomePageRow = z.infer<typeof pageRow>;
  */
 function withRowIds(value: unknown) {
   if (!value || typeof value !== "object") return value;
-  const home = value as Record<string, unknown> & { pageRows?: unknown; guideTitles?: unknown };
+  const home = { ...(value as Record<string, unknown>) } as Record<string, unknown> & { pageRows?: unknown; guideTitles?: unknown };
   if (!Array.isArray(home.pageRows)) return value;
+  // A row with picked cards keeps `order` in step with them (see pageRow).
+  home.pageRows = (home.pageRows as unknown[]).map((r) =>
+    r && typeof r === "object" && Array.isArray((r as { picks?: unknown }).picks)
+      ? { ...r, order: ((r as { picks: { href?: unknown }[] }).picks).map((p) => p?.href) }
+      : r,
+  );
   const rows = home.pageRows as { id?: unknown; title?: unknown; order?: unknown; cards?: { href?: unknown }[] }[];
   const guides = home.guideTitles as Record<string, unknown> | undefined;
   const old = guides
@@ -159,7 +211,16 @@ export const homeSchema = z.preprocess(withRowIds, z.object({
   /** Phones: the intro's "Read more" / "Read less" button. */
   readMore: z.object({ more: shortText(30), less: shortText(30) }).default(HOME_TEXT_DEFAULTS.readMore),
   /** The "Couldn't find what you're looking for?" banner that opens the enquiry form. */
-  findBanner: z.object({ title: shortText(80), text: shortText(160) }).default(HOME_TEXT_DEFAULTS.findBanner),
+  findBanner: z.object({ title: shortText(80), text: shortText(160), button: shortText(30).default(HOME_TEXT_DEFAULTS.findBanner.button) }).default(HOME_TEXT_DEFAULTS.findBanner),
+  /** "Why choose us" above Our Cab Services, like the destination pages'. No reasons = hidden. Settings saved before 19 Dec 2026 get the defaults. */
+  why: z
+    .object({
+      title,
+      reasons: z.array(z.object({ title: shortText(80), text: shortText(400) })).max(8),
+    })
+    .default(HOME_TEXT_DEFAULTS.why),
+  /** The looping film under the top of the page (client request, 19 Dec 2026). Off: the page goes straight on without it. Settings saved before then keep it. */
+  showHeroFilm: z.boolean().default(true),
 }));
 export type HomeSettings = z.infer<typeof homeSchema>;
 

@@ -7,6 +7,7 @@ import { FindBanner } from "@/features/home/components/find-banner";
 import { HeroSection } from "@/features/home/components/hero-section";
 import { IntroSection } from "@/features/home/components/intro-section";
 import { DayToursSection, ToursSection } from "@/features/home/components/tours-section";
+import { WhyChooseSection } from "@/features/home/components/why-choose-section";
 import { getContact, getHomeSettings, getSiteSettings } from "@/features/settings/server/settings.service";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
@@ -54,6 +55,7 @@ export default async function HomePage() {
       <DayToursSection />
       <FindBanner />
       <DestinationsSection />
+      <WhyChooseSection />
       <CabServicesSection />
       <JsonLd data={await structuredData()} />
     </SiteShell>

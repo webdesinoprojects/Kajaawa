@@ -36,6 +36,8 @@ export async function ContactDock({ primary }: { primary?: React.ReactNode } = {
         )}
         <a
           href={contact.whatsappQueryHref}
+          // The message names this page when tapped (whatsapp-page-message.tsx).
+          data-wa-page=""
           target="_blank"
           rel="noreferrer noopener"
           className={icon}

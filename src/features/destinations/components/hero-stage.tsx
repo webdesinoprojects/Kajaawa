@@ -7,22 +7,19 @@
  *    If the file is missing or fails, it falls back to the photo sequence.
  *  - Without one, the photos play as a slow cinematic sequence: each slide
  *    zooms out gently, then crossfades to the next. Story-style bars along the
- *    top show the timing and jump to any slide; a caption names the place.
+ *    top show the timing and jump to any slide.
  *  - It is time-driven, never scroll-driven. It pauses on hover, on keyboard
- *    focus, when the tab is hidden, and with the pause button (WCAG 2.2.2).
+ *    focus and when the tab is hidden.
  *    With reduced motion: no autoplay and no zoom.
  *
  * The title, tagline and buttons are passed in as children (server-rendered).
  */
 import { BlurImage as Image } from "@/ui/blur-image";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeftIcon, ArrowRightIcon } from "@/ui/icons";
 
 export type StageSlide = { src: string; alt: string; place?: string };
 
-const SLIDE_MS = 6500;
-const CONTROL =
-  "grid size-9 cursor-pointer place-items-center rounded-full border border-fog/35 text-fog backdrop-blur-sm transition-colors hover:bg-fog hover:text-ink md:size-11 md:text-lg";
+const SLIDE_MS = 3500;
 
 /** `short`: a cinematic band (destination guide) instead of the near full-screen stage. */
 export function HeroStage({
@@ -40,7 +37,6 @@ export function HeroStage({
   contentClassName?: string;
 }) {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false); // by the button
   const [held, setHeld] = useState(false); // by hover / focus / hidden tab
   const [reduced, setReduced] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
@@ -48,7 +44,7 @@ export function HeroStage({
   const filmRef = useRef<HTMLVideoElement>(null);
   const count = slides.length;
   const film = video && !videoFailed ? video : null;
-  const running = !film && count > 1 && !paused && !held && !reduced;
+  const running = !film && count > 1 && !held && !reduced;
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -85,8 +81,6 @@ export function HeroStage({
     return () => window.clearTimeout(t);
   }, [running, index, count]);
 
-  const go = (step: number) => setIndex((i) => (i + step + count) % count);
-  const current = slides[index];
 
   return (
     <div
@@ -167,34 +161,7 @@ export function HeroStage({
               </button>
             ))}
           </div>
-          {/* Caption on the left, controls on the right: kept up here so the title below gets the full width. */}
-          <div className="flex items-center justify-between gap-4">
-            <p aria-live="polite" className="flex min-w-0 items-center gap-3 font-mono text-[0.75rem] text-fog/85">
-              <span className="shrink-0 tabular-nums">
-                {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
-              </span>
-              {current?.place ? <span className="truncate">{current.place}</span> : null}
-            </p>
-            <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
-              <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play slideshow" : "Pause slideshow"} className={CONTROL}>
-                {paused ? (
-                  <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3 fill-current md:size-3.5">
-                    <path d="M4 2.5v11l9-5.5z" />
-                  </svg>
-                ) : (
-                  <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3 fill-current md:size-3.5">
-                    <path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" />
-                  </svg>
-                )}
-              </button>
-              <button type="button" onClick={() => go(-1)} aria-label="Previous photo" className={CONTROL}>
-                <ArrowLeftIcon />
-              </button>
-              <button type="button" onClick={() => go(1)} aria-label="Next photo" className={CONTROL}>
-                <ArrowRightIcon />
-              </button>
-            </div>
-          </div>
+          {/* No arrows, caption or pause button, by request. */}
         </div>
       ) : null}
 

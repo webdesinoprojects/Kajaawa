@@ -1,3 +1,5 @@
+import type { LinkablePage as SearchablePage } from "@/features/links/link-page.types";
+
 /** The home page, /tours/ and site settings as the admin screens see them. Safe for the browser. */
 
 export type AdminSetting<T> = {
@@ -20,7 +22,9 @@ export type HomeOptions = {
   pages: LinkablePage[];
   /** Every page that ticks a home photo-card row, drafts too: for arranging each row. */
   rowPages: HomeRowTick[];
+  /** Every live page a photo-card row can pick, for the page search (19 Dec 2026). */
+  linkPages: SearchablePage[];
 };
 
 /** A page ticked into home rows (`home.rows`), as the Home page screen lists it. */
-export type HomeRowTick = { id: string; path: string; title: string; draft: boolean; rows: string[]; createdAt: string };
+export type HomeRowTick = { id: string; path: string; title: string; draft: boolean; rows: string[]; createdAt: string; ownTitle: string | null; ownImage: string | null };

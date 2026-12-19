@@ -102,11 +102,6 @@
       "template": "tour-page-template"
     },
     {
-      "url": "/guwahati-to-shillong-cabs/",
-      "key": "guwahati-to-shillong-cabs",
-      "template": "cab-template"
-    },
-    {
       "url": "/guwahati-to-shillong/",
       "key": "guwahati-to-shillong",
       "template": "default"

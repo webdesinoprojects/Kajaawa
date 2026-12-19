@@ -52,4 +52,8 @@ export type AdminCabIndex = AdminCabSetting<CabIndexPage>;
 export type AdminCabForm = AdminCabSetting<CabForm>;
 
 /** What the editor's pickers offer: tours for the tour rails (drafts too, marked). */
-export type CabPageLinkOptions = { tours: { value: string; label: string }[] };
+export type CabPageLinkOptions = {
+  tours: { value: string; label: string }[];
+  /** The /cars/ page's cab locations, for a cab page to tick (19 Dec 2026). */
+  locations: { value: string; label: string }[];
+};

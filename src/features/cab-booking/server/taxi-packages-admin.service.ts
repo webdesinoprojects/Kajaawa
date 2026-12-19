@@ -42,7 +42,7 @@ function toAdmin(row: Row, keyOf: Map<string, string>): AdminTaxiPackage {
     id: row.id,
     slug: row.slug,
     status: row.status,
-    package: { onlineBooking: true, notes: [] as TaxiPackageInput["notes"], ...(row.content as object), prices: pricesOf(row, keyOf), sortOrder: row.sortOrder } as TaxiPackageInput,
+    package: { onlineBooking: true, notes: [] as TaxiPackageInput["notes"], seo: {}, ...(row.content as object), prices: pricesOf(row, keyOf), sortOrder: row.sortOrder } as TaxiPackageInput,
     version: row.updatedAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     updatedBy: row.updatedByName,

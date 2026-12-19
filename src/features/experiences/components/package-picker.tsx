@@ -10,7 +10,7 @@
  */
 import * as Tabs from "@radix-ui/react-tabs";
 import { useEffect, useId, useMemo, useState } from "react";
-import type { ExperiencePackage } from "@/content/experiences/schema";
+import type { ExperiencePackage, PriceOption } from "@/content/experiences/schema";
 import { StayList } from "@/features/hotels/components/stay-list";
 import type { PublicHotel } from "@/features/hotels/hotel-card.types";
 import type { DayAttraction } from "@/features/attractions/day-attraction.types";
@@ -122,24 +122,20 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, booki
               </div>
             </Step>
 
-            {selection.mode === "group" && !pkg.askGroupSize ? null : (
-            <Step n="02" title={selection.mode === "group" ? "Group size" : "Tickets"}>
+            {/* No old "Tickets" counters anywhere (client request, 19 Dec 2026): a per-person package
+                with several prices (adult / child…) has no step 02; its booking form asks the numbers. */}
+            {(selection.mode === "group" && !pkg.askGroupSize) || (selection.mode === "per-unit" && pkg.priceOptions.length !== 1) ? null : (
+            <Step n="02" title="Group size">
               {selection.mode === "group" ? (
                 <GroupStepper pkg={pkg} travellers={selection.travellers} onChange={(n) => changeTravellers({ mode: "group", travellers: n })} />
               ) : (
-                <div className="flex flex-col divide-y divide-ink/10 rounded-2xl bg-fog px-5">
-                  {pkg.priceOptions.map((o) => (
-                    <Counter
-                      key={o.id}
-                      label={o.label}
-                      hint={formatInr(o.price)}
-                      value={selection.counts[o.id] ?? 0}
-                      min={0}
-                      max={PER_UNIT_MAX}
-                      onChange={(n) => changeTravellers({ mode: "per-unit", counts: { ...selection.counts, [o.id]: n } })}
-                    />
-                  ))}
-                </div>
+                // A flat price per person (the former tours): the experience's Group size look,
+                // each tile showing the person price × people (client request, 19 Dec 2026).
+                <PerPersonStepper
+                  option={pkg.priceOptions[0]!}
+                  travellers={selection.counts[pkg.priceOptions[0]!.id] ?? 0}
+                  onChange={(n) => changeTravellers({ mode: "per-unit", counts: { [pkg.priceOptions[0]!.id]: n } })}
+                />
               )}
             </Step>
             )}
@@ -270,6 +266,36 @@ function GroupStepper({ pkg, travellers, onChange }: { pkg: ExperiencePackage; t
               </li>
             );
           })}
+        </ol>
+      ) : null}
+    </div>
+  );
+}
+
+const PER_PERSON_TILES = [1, 2, 3, 4];
+
+/** Group size for a flat per-person price: a Travellers counter and tiles showing price × people. */
+function PerPersonStepper({ option, travellers, onChange }: { option: PriceOption; travellers: number; onChange: (n: number) => void }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="rounded-2xl bg-fog px-5">
+        <Counter label="Travellers" hint={`1 – ${PER_UNIT_MAX} people`} value={travellers} min={1} max={PER_UNIT_MAX} onChange={onChange} />
+      </div>
+      {option.price > 0 ? (
+        <ol aria-label="Price by group size" className="grid gap-2" style={{ gridTemplateColumns: `repeat(${PER_PERSON_TILES.length}, minmax(0, 1fr))` }}>
+          {PER_PERSON_TILES.map((n) => (
+            <li key={n}>
+              <button
+                type="button"
+                onClick={() => onChange(n)}
+                aria-pressed={n === travellers}
+                className="flex w-full flex-col gap-1 rounded-xl border border-ink/12 px-2 py-2.5 text-left transition-colors hover:border-ink/40 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-fog"
+              >
+                <span className="truncate font-mono text-[0.7rem] tabular-nums opacity-70">{plural(n, "person", "people")}</span>
+                <span className="truncate font-mono text-[0.85rem] font-semibold tabular-nums">{formatInr(option.price * n)}</span>
+              </button>
+            </li>
+          ))}
         </ol>
       ) : null}
     </div>

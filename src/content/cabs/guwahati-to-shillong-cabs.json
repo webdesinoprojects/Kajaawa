@@ -1,50 +1,19 @@
 {
-  "url": "/guwahati-to-shillong-cabs/",
-  "key": "guwahati-to-shillong-cabs",
-  "template": "cab-template",
+  "slug": "guwahati-to-shillong-cabs",
+  "url": "/cars/guwahati-to-shillong-cabs/",
   "seo": {
     "title": "Book Guwahati to Shillong Cabs just @ Rs.2180 | Kajaawa",
     "description": "Book Guwahati to Shillong taxi at Rs.2,180/- only. Get cheapest fares for one-way and round trips with no hidden charges.",
-    "canonical": "/guwahati-to-shillong-cabs/",
-    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    "canonical": "/cars/guwahati-to-shillong-cabs/"
   },
-  "hero": {
-    "src": "/media/pages/Guwahati-to-Shillong-Cabs-Featured-Image.jpg",
-    "alt": ""
-  },
+  "heroImage": "/media/pages/Guwahati-to-Shillong-Cabs-Featured-Image.jpg",
+  "destinations": [
+    "meghalaya"
+  ],
+  "cabTypes": [
+    "outstation"
+  ],
   "blocks": [
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Clean & Maintained Cars"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "No Hidden Charges"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Experienced Drivers"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Backend Assistance"
-        }
-      ]
-    },
     {
       "type": "heading",
       "level": 1,
@@ -59,9 +28,9 @@
       ]
     },
     {
-      "type": "image",
+      "alt": "Guwahati to Shillong Road",
       "src": "/media/tours/Guwahati-to-Shillong-Road-kaga-scaled.jpg",
-      "alt": "Guwahati to Shillong Road"
+      "type": "image"
     },
     {
       "type": "p",
@@ -72,12 +41,11 @@
       ]
     },
     {
+      "text": "Guwahati to Shillong Taxi Fare Chart",
       "type": "heading",
-      "level": 2,
-      "text": "Guwahati to Shillong Taxi Fare Chart"
+      "level": 2
     },
     {
-      "type": "table",
       "head": [
         [
           {
@@ -173,12 +141,13 @@
             "text": "₹4,480"
           }
         ]
-      ]
+      ],
+      "type": "table"
     },
     {
+      "text": "Route & Journey Guide for Guwahati to Shillong",
       "type": "heading",
-      "level": 2,
-      "text": "Route & Journey Guide for Guwahati to Shillong"
+      "level": 2
     },
     {
       "type": "p",
@@ -187,8 +156,8 @@
           "text": "From the beginning of your journey in Guwahati till reaching your destination in Shillong, there is a lot to explore while on this route, and being the local experts, our team can guide you through the best and scenic routes from Guwahati to Shillong. For detailed information about routes, fares and travel tips, you can read our "
         },
         {
-          "text": "detailed travel guide on Guwahati to Shillong",
-          "href": "/guwahati-to-shillong/"
+          "href": "/guwahati-to-shillong/",
+          "text": "detailed travel guide on Guwahati to Shillong"
         },
         {
           "text": " before planning your journey.. Our Guwahati to Shillong cabs aim to provide a personalised experience to all our customers, making the 99.8 kilometre journey feel effortless. The guwahati shillong route from is filled with greenery all around with smooth and well-maintained roads. Travellers can stop at spots like Jiva Veg Restaurant and Umiam Lake or for a refreshing break and thereafter continue with their splendid journey."
@@ -196,7 +165,6 @@
       ]
     },
     {
-      "type": "table",
       "head": [],
       "rows": [
         [
@@ -263,12 +231,13 @@
             "text": "Alto 800, Swift Dzire, Ertiga, Innova Crysta"
           }
         ]
-      ]
+      ],
+      "type": "table"
     },
     {
+      "text": "Shared Cab Fare from Guwahati to Shillong",
       "type": "heading",
-      "level": 2,
-      "text": "Shared Cab Fare from Guwahati to Shillong"
+      "level": 2
     },
     {
       "type": "p",
@@ -279,9 +248,9 @@
       ]
     },
     {
+      "text": "Top Reasons to Book your Guwahati to Shillong Taxi with Kajaawa",
       "type": "heading",
-      "level": 2,
-      "text": "Top Reasons to Book your Guwahati to Shillong Taxi with Kajaawa"
+      "level": 2
     },
     {
       "type": "p",
@@ -364,9 +333,9 @@
       ]
     },
     {
+      "text": "Reserving Guwahati to Shillong Cabs Made Super Simple",
       "type": "heading",
-      "level": 2,
-      "text": "Reserving Guwahati to Shillong Cabs Made Super Simple"
+      "level": 2
     },
     {
       "type": "p",
@@ -385,81 +354,9 @@
       ]
     },
     {
-      "type": "p",
-      "content": [
-        {
-          "text": "Book your Guwahati to Shillong distance taxi following the steps below 👇🏻"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Read More"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "📞 Call / Email Us"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "➜"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "📋 Get Fare Details"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "➜"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "💰 Pay Booking Amount"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "➜"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "✅ Booking Confirmed"
-        }
-      ]
-    },
-    {
+      "text": "Places to Explore with Car Rental from Kajaawa",
       "type": "heading",
-      "level": 2,
-      "text": "Places to Explore with Car Rental from Kajaawa"
+      "level": 2
     },
     {
       "type": "p",
@@ -478,9 +375,9 @@
       ]
     },
     {
+      "text": "Things to do with Guwahati to Shillong Taxi Packages",
       "type": "heading",
-      "level": 2,
-      "text": "Things to do with Guwahati to Shillong Taxi Packages"
+      "level": 2
     },
     {
       "type": "p",
@@ -492,22 +389,21 @@
     },
     {
       "type": "list",
-      "ordered": false,
       "items": [
         [
           {
             "text": "➡️"
           },
           {
-            "text": "Shillong tour:",
-            "bold": true
+            "bold": true,
+            "text": "Shillong tour:"
           },
           {
             "text": " With our "
           },
           {
-            "text": "Shillong tour package",
-            "href": "/shillong-tour-packages/"
+            "href": "/shillong-tour-packages/",
+            "text": "Shillong tour package"
           },
           {
             "text": ", visitors can explore the major sightseeing spots like Shillong Peak, Ward’s Lake, Don Bosco Museum, and the lively local markets."
@@ -518,15 +414,15 @@
             "text": "➡️"
           },
           {
-            "text": "Cherrapunji tour:",
-            "bold": true
+            "bold": true,
+            "text": "Cherrapunji tour:"
           },
           {
             "text": " Our "
           },
           {
-            "text": "Cherrapunji tour package",
-            "href": "/cherrapunji-tour-packages/"
+            "href": "/cherrapunji-tour-packages/",
+            "text": "Cherrapunji tour package"
           },
           {
             "text": " offers breathtaking views of waterfalls, lush green valleys, and best spots like Nohkalikai Falls, Seven Sisters Falls, and Mawsmai Cave."
@@ -537,8 +433,8 @@
             "text": "➡️"
           },
           {
-            "text": "Adventure Activities:",
-            "bold": true
+            "bold": true,
+            "text": "Adventure Activities:"
           },
           {
             "text": " For adventure lovers, the region offers thrilling activities like trekking, nature walks, cave exploration, and zip-lining with scenic landscapes all around."
@@ -549,8 +445,8 @@
             "text": "➡️"
           },
           {
-            "text": "Dawki Tour:",
-            "bold": true
+            "bold": true,
+            "text": "Dawki Tour:"
           },
           {
             "text": " A visit to Dawki is a major highlight of your Meghalaya tour as tourist can witness the transparent Dawki river and have a great and unique boating experience."
@@ -561,129 +457,36 @@
             "text": "➡️"
           },
           {
-            "text": "Discover Local Markets:",
-            "bold": true
+            "bold": true,
+            "text": "Discover Local Markets:"
           },
           {
             "text": " Explore the lively Police Bazar by engaging in shopping, visting the best cafes and street food."
           }
         ]
-      ]
+      ],
+      "ordered": false
     },
     {
+      "type": "tours",
+      "slugs": [
+        "shillong-tour-package-from-guwahati",
+        "shillong-cherrapunji-honeymoon-tour",
+        "splendid-meghalaya-day-trip-from-guwahati",
+        "camping-in-cafe-cherrapunji",
+        "camping-at-100-waterfalls-cherrapunji",
+        "9-days-meghalaya-assam-arunachal-tour-package",
+        "8-days-tour-of-meghalaya-and-arunachal-pradesh",
+        "8-days-meghalaya-holiday-tour",
+        "guwahati-shillong-cherrapunji-tour-package",
+        "awesome-shillong-tour"
+      ],
+      "title": "Guwahati to Shillong Packages"
+    },
+    {
+      "text": "Best Selfie Spots on the Way from Guwahati to Shillong",
       "type": "heading",
-      "level": 2,
-      "text": "Guwahati to Shillong Packages"
-    },
-    {
-      "type": "cards",
-      "items": [
-        {
-          "title": "Shillong Tour Package with Guwahati",
-          "href": "/tours/shillong-tour-package-from-guwahati/",
-          "images": [
-            "/media/tours/meghalaya-mountains-3-kaga.jpg"
-          ],
-          "duration": "4 Days/3 Nights",
-          "price": "₹13,450",
-          "lines": []
-        },
-        {
-          "title": "Shillong Cherrapunji Honeymoon Tour",
-          "href": "/tours/shillong-cherrapunji-honeymoon-tour/",
-          "images": [
-            "/media/home/Wei-Sawdong-Falls-4-kaga.jpg"
-          ],
-          "duration": "5 Days/4 Nights",
-          "price": "₹17,600",
-          "lines": []
-        },
-        {
-          "title": "Splendid Meghalaya Day Trip from Guwahati",
-          "href": "/tours/splendid-meghalaya-day-trip-from-guwahati/",
-          "images": [
-            "/media/tours/mawphlang-sacred-forest-3-kaga.jpg"
-          ],
-          "duration": "1 Day",
-          "price": "₹1,000",
-          "lines": []
-        },
-        {
-          "title": "Deluxe Camping in Cafe Cherrapunji",
-          "href": "/tours/camping-in-cafe-cherrapunji/",
-          "images": [
-            "/media/home/Cafe-Cherrapunji-1-kaga.jpg"
-          ],
-          "duration": "2 Days/1 Night",
-          "price": "₹2,000",
-          "lines": []
-        },
-        {
-          "title": "Camping at 100 Waterfalls, Cherrapunji",
-          "href": "/tours/camping-at-100-waterfalls-cherrapunji/",
-          "images": [
-            "/media/home/Camping-at-100-Waterfalls-Cherrapunji-6-kaga.jpg"
-          ],
-          "duration": "2 Days/1 Night",
-          "price": "₹2,250",
-          "lines": []
-        },
-        {
-          "title": "9 Days Meghalaya Assam Arunachal Tour Package",
-          "href": "/tours/9-days-meghalaya-assam-arunachal-tour-package/",
-          "images": [
-            "/media/home/Seven-Sisters-Falls-3-kaga.jpg"
-          ],
-          "duration": "9 Days/8 Nights",
-          "price": "₹29,100",
-          "lines": []
-        },
-        {
-          "title": "8 Days Tour of Meghalaya and Arunachal Pradesh",
-          "href": "/tours/8-days-tour-of-meghalaya-and-arunachal-pradesh/",
-          "images": [
-            "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
-          ],
-          "duration": "8 Days/7 Nights",
-          "price": "₹25,700",
-          "lines": []
-        },
-        {
-          "title": "8 Days Meghalaya Holiday Tour",
-          "href": "/tours/8-days-meghalaya-holiday-tour/",
-          "images": [
-            "/media/home/Umiam-lake-1-kaga.jpg"
-          ],
-          "duration": "8 Days/7 Nights",
-          "price": "₹29,250",
-          "lines": []
-        },
-        {
-          "title": "Guwahati Shillong Cherrapunji Tour Package",
-          "href": "/tours/guwahati-shillong-cherrapunji-tour-package/",
-          "images": [
-            "/media/home/umiam-lake-26-kaga.jpg"
-          ],
-          "duration": "7 Days/6 Nights",
-          "price": "₹25,420",
-          "lines": []
-        },
-        {
-          "title": "Awesome Shillong Tour",
-          "href": "/tours/awesome-shillong-tour/",
-          "images": [
-            "/media/home/Shnongpdeng-1-kaga.jpg"
-          ],
-          "duration": "7 Days/6 Nights",
-          "price": "₹25,300",
-          "lines": []
-        }
-      ]
-    },
-    {
-      "type": "heading",
-      "level": 2,
-      "text": "Best Selfie Spots on the Way from Guwahati to Shillong"
+      "level": 2
     },
     {
       "type": "p",
@@ -695,12 +498,11 @@
     },
     {
       "type": "list",
-      "ordered": false,
       "items": [
         [
           {
-            "text": "Umiam Lake Viewpoint-",
-            "bold": true
+            "bold": true,
+            "text": "Umiam Lake Viewpoint-"
           },
           {
             "text": " Visitors can see the amazing sunrise and sunset and even take the best pictures here."
@@ -708,14 +510,15 @@
         ],
         [
           {
-            "text": "Roadside Viewpoints near Nongpoh-",
-            "bold": true
+            "bold": true,
+            "text": "Roadside Viewpoints near Nongpoh-"
           },
           {
             "text": " This spot also serves as a beautiful photography spot especially during monsoons."
           }
         ]
-      ]
+      ],
+      "ordered": false
     },
     {
       "type": "p",
@@ -726,9 +529,9 @@
       ]
     },
     {
+      "text": "Local Things to Buy Enroute",
       "type": "heading",
-      "level": 2,
-      "text": "Local Things to Buy Enroute"
+      "level": 2
     },
     {
       "type": "p",
@@ -739,9 +542,9 @@
       ]
     },
     {
+      "text": "Distance covered by Guwahati to Shillong Cabs",
       "type": "heading",
-      "level": 2,
-      "text": "Distance covered by Guwahati to Shillong Cabs"
+      "level": 2
     },
     {
       "type": "p",
@@ -752,12 +555,11 @@
       ]
     },
     {
+      "text": "Pickup Coverage & Popular Drop Points from Guwahati to Shillong",
       "type": "heading",
-      "level": 2,
-      "text": "Pickup Coverage & Popular Drop Points from Guwahati to Shillong"
+      "level": 2
     },
     {
-      "type": "table",
       "head": [
         [
           {
@@ -849,12 +651,13 @@
             "text": "Nearby tourist areas (on request)"
           }
         ]
-      ]
+      ],
+      "type": "table"
     },
     {
+      "text": "Cab Fare and Trip Timings",
       "type": "heading",
-      "level": 2,
-      "text": "Cab Fare and Trip Timings"
+      "level": 2
     },
     {
       "type": "p",
@@ -873,7 +676,6 @@
       ]
     },
     {
-      "type": "table",
       "head": [
         [
           {
@@ -947,21 +749,21 @@
             "text": "5–6 Bags"
           }
         ]
-      ]
+      ],
+      "type": "table"
     },
     {
+      "text": "Important Things to Know about Guwahati and Shillong as a Traveller:",
       "type": "heading",
-      "level": 2,
-      "text": "Important Things to Know about Guwahati and Shillong as a Traveller:"
+      "level": 2
     },
     {
       "type": "list",
-      "ordered": false,
       "items": [
         [
           {
-            "text": "➜Best Time to Visit:",
-            "bold": true
+            "bold": true,
+            "text": "➜Best Time to Visit:"
           },
           {
             "text": " October to April is considered to be the ideal time for travelling from Guwahti to Shillong as the weather is pleasant during these months."
@@ -969,8 +771,8 @@
         ],
         [
           {
-            "text": "➜Rapid Changes in the Weather:",
-            "bold": true
+            "bold": true,
+            "text": "➜Rapid Changes in the Weather:"
           },
           {
             "text": " Shillong’s weather can turn cool and foggy in no time within hours, so, it is advised to carry essentials accordingly."
@@ -978,8 +780,8 @@
         ],
         [
           {
-            "text": "➜Safety and Driving:",
-            "bold": true
+            "bold": true,
+            "text": "➜Safety and Driving:"
           },
           {
             "text": " Although, the route and road is smooth and scenic, yet hilly. So, it is important to be alert if travelling during night time or monsoons."
@@ -987,8 +789,8 @@
         ],
         [
           {
-            "text": "➜",
-            "bold": true
+            "bold": true,
+            "text": "➜"
           },
           {
             "text": "Early start is recommended as it will help in avoiding delays or traffic."
@@ -996,19 +798,20 @@
         ],
         [
           {
-            "text": "➜",
-            "bold": true
+            "bold": true,
+            "text": "➜"
           },
           {
             "text": "Keeping cash handy is still useful as in some roadside stops or small towns digital payments may not work."
           }
         ]
-      ]
+      ],
+      "ordered": false
     },
     {
+      "text": "Outstation Guwahati to Shillong Cabs",
       "type": "heading",
-      "level": 2,
-      "text": "Outstation Guwahati to Shillong Cabs"
+      "level": 2
     },
     {
       "type": "p",
@@ -1019,9 +822,9 @@
       ]
     },
     {
+      "text": "One-way Guwahati to Shillong Cabs",
       "type": "heading",
-      "level": 2,
-      "text": "One-way Guwahati to Shillong Cabs"
+      "level": 2
     },
     {
       "type": "p",
@@ -1032,9 +835,9 @@
       ]
     },
     {
+      "text": "Round Trip Adventures & Sightseeing Packages With Kajaawa",
       "type": "heading",
-      "level": 2,
-      "text": "Round Trip Adventures & Sightseeing Packages With Kajaawa"
+      "level": 2
     },
     {
       "type": "p",
@@ -1045,18 +848,17 @@
       ]
     },
     {
+      "text": "Guwahati-Shillong Package Options by Kajaawa",
       "type": "heading",
-      "level": 2,
-      "text": "Guwahati-Shillong Package Options by Kajaawa"
+      "level": 2
     },
     {
       "type": "list",
-      "ordered": false,
       "items": [
         [
           {
-            "text": "Cab Only-",
-            "bold": true
+            "bold": true,
+            "text": "Cab Only-"
           },
           {
             "text": " In cab only packages, we will provide a comfortable vehicle with expert driver, using which you can travel places of your choice. Parking is not generally included and extra charges may apply accordingly. Therefore, we strive to provide the best experience with our best vehicles and drivers."
@@ -1064,15 +866,15 @@
         ],
         [
           {
-            "text": "Tour Package-",
-            "bold": true
+            "bold": true,
+            "text": "Tour Package-"
           },
           {
             "text": " In tour packages, our team takes care of every aspect of your trip. We provide a vehicle along with hotel options as per your preference and guide you through sightseeing throughout the journey. Our team assists you with the entire tour experience and also helps plan the trip according to your comfort and requirements by offering the best options for hotels, vehicles, and sightseeing spots to make your trip memorable. "
           },
           {
-            "text": "➜Why should you take Guwahati to Shillong taxi package with Kajaawa instead of One Way taxi?",
-            "bold": true
+            "bold": true,
+            "text": "➜Why should you take Guwahati to Shillong taxi package with Kajaawa instead of One Way taxi?"
           },
           {
             "text": " Travellers are advised to choose taxi packages as this may offer them plethora of benefits and help make their journey much easier. With the package, travellers get one driver who can take them everywhere they want ensuring a personalized experience. Our drivers are very polite and courteous, have excellent knowledge of the routes, and strive to provide the best customer experience. Travellers also get one vehicle that can be used to visit the desired destinations, therefore, solving the problem of booking repeatedly. With Kajaawa packages, travellers can even plan their travel according to their preferences and halt wherever they wish to. This is why Kajaawa packages are often a better choice than one-way cabs. However, it still depends on the travel duration and the requirements of the customer as to what suits them. We offer our customers with both one-way and travel packages with the aim of providing them with the best of what they need."
@@ -1080,23 +882,23 @@
         ],
         [
           {
-            "text": "Even if you Book Only Cab-",
-            "bold": true
+            "bold": true,
+            "text": "Even if you Book Only Cab-"
           },
           {
             "text": "With this option if you only want to book a cab with us, our team still helps you choose a nice hotel by offering you preferences and providing you with the best accomodation options."
           }
         ]
-      ]
+      ],
+      "ordered": false
     },
     {
+      "text": "Important Travel Tips",
       "type": "heading",
-      "level": 2,
-      "text": "Important Travel Tips"
+      "level": 2
     },
     {
       "type": "list",
-      "ordered": false,
       "items": [
         [
           {
@@ -1138,16 +940,16 @@
             "text": "Travellers must carry a mobile charger."
           }
         ]
-      ]
+      ],
+      "ordered": false
     },
     {
+      "text": "Points to Remember",
       "type": "heading",
-      "level": 2,
-      "text": "Points to Remember"
+      "level": 2
     },
     {
       "type": "list",
-      "ordered": false,
       "items": [
         [
           {
@@ -1169,16 +971,16 @@
             "text": "⚠️If the driver is required to drive between 10:00 PM and 6:00 AM, a night allowance will be charged additionally: ₹500 per night for Sedan and ₹700 per night for SUV."
           }
         ]
-      ]
+      ],
+      "ordered": false
     },
     {
+      "text": "Inclusions",
       "type": "heading",
-      "level": 2,
-      "text": "Inclusions"
+      "level": 2
     },
     {
       "type": "list",
-      "ordered": false,
       "items": [
         [
           {
@@ -1200,16 +1002,16 @@
             "text": "️The driver’s food expenses during the trip are covered as part of the package."
           }
         ]
-      ]
+      ],
+      "ordered": false
     },
     {
+      "text": "Exclusions",
       "type": "heading",
-      "level": 2,
-      "text": "Exclusions"
+      "level": 2
     },
     {
       "type": "list",
-      "ordered": false,
       "items": [
         [
           {
@@ -1231,772 +1033,387 @@
             "text": "❌Goods and Services Tax (GST) will be charged additionally as applicable."
           }
         ]
-      ]
+      ],
+      "ordered": false
     },
     {
+      "text": "Frequently Asked Questions About Guwahati to Shillong Cabs",
       "type": "heading",
-      "level": 2,
-      "text": "Refund Policy"
-    },
-    {
-      "type": "heading",
-      "level": 2,
-      "text": "Cancellation Policy"
-    },
-    {
-      "type": "heading",
-      "level": 2,
-      "text": "Frequently Asked Questions About Guwahati to Shillong Cabs"
+      "level": 2
     },
     {
       "type": "faq",
       "items": [
         {
-          "question": "1. What is the procedure to book a taxi from Guwahati to Shillong?",
           "answer": [
             {
               "text": "You can easily book a Guwahati to Shillong taxi by filling the form on top of the page, by calling us or emailing us. You’ll be getting your fare details, after paying the booking amount, you’ll receive your confirmation and can enjoy a comfortable ride."
             }
-          ]
+          ],
+          "question": "1. What is the procedure to book a taxi from Guwahati to Shillong?"
         },
         {
-          "question": "2. Are one-way and round-trip taxi services available?",
           "answer": [
             {
               "text": "Yes, Both one-way and round-trip services are available."
             }
-          ]
+          ],
+          "question": "2. Are one-way and round-trip taxi services available?"
         },
         {
-          "question": "3. What types of cabs are available for the Guwahati to Shillong route?",
           "answer": [
             {
               "text": "We provide Alto 800, Swift Dzire, Ertiga, Innova Crysta for a smooth and convenient ride."
             }
-          ]
+          ],
+          "question": "3. What types of cabs are available for the Guwahati to Shillong route?"
         },
         {
-          "question": "4. Is air conditioning available throughout the journey?",
           "answer": [
             {
               "text": "Yes, air conditioning services would be available except in the hilly regions for safety and efficiency of the cars."
             }
-          ]
+          ],
+          "question": "4. Is air conditioning available throughout the journey?"
         },
         {
-          "question": "5. Can one take breaks during the journey?",
           "answer": [
             {
               "text": "Yes, short breaks for snacks or meals can be taken during the Guwahati to Shillong journey. Visitors can even explore some sightseeing spots on their way. There are various scenic spots to stop and relax."
             }
-          ]
+          ],
+          "question": "5. Can one take breaks during the journey?"
         },
         {
-          "question": "6. How far is Shillong from Guwahati by road?",
           "answer": [
             {
               "text": "Shillong is approximately 100 kilometres from Guwahati. The drive usually takes around 3 to 4 hours, depending on traffic, road conditions and weather."
             }
-          ]
+          ],
+          "question": "6. How far is Shillong from Guwahati by road?"
         },
         {
-          "question": "7. Is it better to book a one-way cab or an outstation cab?",
           "answer": [
             {
               "text": "The choice of a one-way cab or an outstation cab depends on the duration of your trip. If you are travelling only to Shillong, a one-way cab is suitable. However, if you plan to stay for a few days and visit nearby places like Cherrapunji or Dawki, an outstation cab is more convenient as the same vehicle stays with you throughout the trip."
             }
-          ]
+          ],
+          "question": "7. Is it better to book a one-way cab or an outstation cab?"
         },
         {
-          "question": "8. Is night travel allowed on the Guwahati to Shillong route?",
           "answer": [
             {
               "text": "Night travel is generally allowed, but availability may depend on the road conditions. Many travellers prefer daytime travel due to better visibility and beautiiful views."
             }
-          ]
+          ],
+          "question": "8. Is night travel allowed on the Guwahati to Shillong route?"
         },
         {
-          "question": "9. What happens if plans change or the trip gets extended?",
           "answer": [
             {
               "text": "It’s best to inform as early as possible in case of an extension or change of plan during your travel so arrangements can be made smoothly without any inconvenience."
             }
-          ]
+          ],
+          "question": "9. What happens if plans change or the trip gets extended?"
         },
         {
-          "question": "10. Is it safe to travel from Guwahati to Shillong cab?",
           "answer": [
             {
               "text": "Yes, Guwahati to Shillong route is safe and well-connected. Our cab services provide experienced drivers who are familiar with the roads and travel conditions locally."
             }
-          ]
+          ],
+          "question": "10. Is it safe to travel from Guwahati to Shillong cab?"
         }
       ]
     },
     {
-      "type": "p",
-      "content": [
-        {
-          "text": "The Joy Our Customers Feel"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "❮"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "❯"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "The cab services are really good, the pricing is really affordable and we had a very good experience"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "View Full Review"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Debanjana Chowdhury"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "★★★★★"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Good travel experience with Kajaawa Tours for 4 days. Driver was very good and disciplined driver. Recommended cab agency in shillong."
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "View Full Review"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "siddharth gundecha"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "★★★★★"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Really professional driver and excellent service . They made a point to keep checking on us throughout the trip . Rahman was excellent in his services acting as a Sudo guide and a driver . End to end services from and to Guwahati airports makes the whole trip a breeze."
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "View Full Review"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Ashish chauhan"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "★★★★★"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Really happy with the seamless booking experience, fast response and responsible and safe drivers."
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "View Full Review"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Priya Pradeep"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "★★★★★"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "I had requested a one-way transfer from Kamakhya Railway Station to Shillong, as my wife and kids were returning home. I approached Kajaawa, and they provided an excellent cab service with a safe and highly skilled driver…"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "View Full Review"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Asgar Ali"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "★★★★★"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "I hired Kajaawa Tours and Cabs for a full day sightseeing in Shillong and outskirts of Shillong. We had with us cab driver Moris and he was very professional, polite and made our trip comfortable…"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "View Full Review"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Daisy Das"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "★★★★★"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "We booked a full day Shillong trip which covered 4 spots. Our driver was very punctual, polite and well informed…"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "View Full Review"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Vaidehi Chaudhari"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "★★★★★"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "I had to attend an important conference in Delhi, flying from Shillong Airport via Kolkata. I needed a very reliable source of transport from Shillong, that wouldn’t get caught in traffic and provide friendly company for the hour long journey…"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "View Full Review"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Adam Greenwell"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "★★★★★"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "They have provided the cab within an hour from Guwahati to Shillong. Driver and cab both are good. Moreover, their charges are genuine."
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "View Full Review"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Nitesh Chaturvedi"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "★★★★★"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "We had a great experience with them, they provide very good drivers also they are budget friendly as compared to other travel agents. We were safely taken to our desired destinations and all the confirmations regarding bookings were shared beforehand, they tailor your tour…"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "View Full Review"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Sunity Shaw"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "★★★★★"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Excellent service – prompt responses and attentive service. All the drivers were excellent, spot on time. Booking experience was superb – esp. would like to call out Sonia who was so helpful, on phone, on email, helped me book three tours – cherapunji, shillong, and dawki…."
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "View Full Review"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Krish Nagarajan"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "★★★★★"
-        }
-      ]
-    },
-    {
+      "text": "Our Tour Packages",
       "type": "heading",
-      "level": 2,
-      "text": "Our Tour Packages"
+      "level": 2
     },
     {
       "type": "list",
-      "ordered": true,
       "items": [
         [
           {
-            "text": "Shillong Tour Packages",
-            "href": "/shillong-tour-packages/"
+            "href": "/shillong-tour-packages/",
+            "text": "Shillong Tour Packages"
           }
         ],
         [
           {
-            "text": "Meghalaya Tour Packages",
-            "href": "/meghalaya-tour-packages/"
+            "href": "/meghalaya-tour-packages/",
+            "text": "Meghalaya Tour Packages"
           }
         ],
         [
           {
-            "text": "Cherrapunjee Tour Packages",
-            "href": "/cherrapunji-tour-packages/"
+            "href": "/cherrapunji-tour-packages/",
+            "text": "Cherrapunjee Tour Packages"
           }
         ],
         [
           {
-            "text": "Dawki Tour Packages",
-            "href": "/dawki-tour-packages/"
+            "href": "/dawki-tour-packages/",
+            "text": "Dawki Tour Packages"
           }
         ],
         [
           {
-            "text": "Jowai Tour Packages",
-            "href": "/jowai-tour-packages/"
+            "href": "/jowai-tour-packages/",
+            "text": "Jowai Tour Packages"
           }
         ],
         [
           {
-            "text": "Mawsynram Tour Packages",
-            "href": "/mawsynram-tour-packages/"
+            "href": "/mawsynram-tour-packages/",
+            "text": "Mawsynram Tour Packages"
           }
         ]
-      ]
+      ],
+      "ordered": true
     },
     {
       "type": "list",
-      "ordered": true,
       "items": [
         [
           {
-            "text": "Assam Tour Packages",
-            "href": "/assam-tour-packages/"
+            "href": "/assam-tour-packages/",
+            "text": "Assam Tour Packages"
           }
         ],
         [
           {
-            "text": "Guwahati Tour Packages",
-            "href": "/guwahati-tour-packages/"
+            "href": "/guwahati-tour-packages/",
+            "text": "Guwahati Tour Packages"
           }
         ],
         [
           {
-            "text": "Kaziranga Tour Packages",
-            "href": "/kaziranga-tour-packages/"
+            "href": "/kaziranga-tour-packages/",
+            "text": "Kaziranga Tour Packages"
           }
         ],
         [
           {
-            "text": "Majuli Tour Packages",
-            "href": "/majuli-tour-packages/"
+            "href": "/majuli-tour-packages/",
+            "text": "Majuli Tour Packages"
           }
         ],
         [
           {
-            "text": "Arunachal Pradesh Tour Packages",
-            "href": "/arunachal-pradesh-tour-packages/"
+            "href": "/arunachal-pradesh-tour-packages/",
+            "text": "Arunachal Pradesh Tour Packages"
           }
         ],
         [
           {
-            "text": "Tawang Tour Packages",
-            "href": "/tawang-tour-packages/"
+            "href": "/tawang-tour-packages/",
+            "text": "Tawang Tour Packages"
           }
         ]
-      ]
+      ],
+      "ordered": true
     },
     {
+      "text": "Our Honeymoon Tour Packages",
       "type": "heading",
-      "level": 2,
-      "text": "Our Honeymoon Tour Packages"
+      "level": 2
     },
     {
       "type": "list",
-      "ordered": true,
       "items": [
         [
           {
-            "text": "Shillong Honeymoon Tour Packages",
-            "href": "/shillong-honeymoon-packages/"
+            "href": "/shillong-honeymoon-packages/",
+            "text": "Shillong Honeymoon Tour Packages"
           }
         ],
         [
           {
-            "text": "Meghalaya Honeymoon Tour Packages",
-            "href": "/meghalaya-honeymoon-packages/"
+            "href": "/meghalaya-honeymoon-packages/",
+            "text": "Meghalaya Honeymoon Tour Packages"
           }
         ],
         [
           {
-            "text": "Cherrapunjee Honeymoon Tour Packages",
-            "href": "/cherrapunji-honeymoon-packages/"
+            "href": "/cherrapunji-honeymoon-packages/",
+            "text": "Cherrapunjee Honeymoon Tour Packages"
           }
         ],
         [
           {
-            "text": "Dawki Honeymoon Tour Packages",
-            "href": "/dawki-honeymoon-packages/"
+            "href": "/dawki-honeymoon-packages/",
+            "text": "Dawki Honeymoon Tour Packages"
           }
         ],
         [
           {
-            "text": "Assam Honeymoon Tour Packages",
-            "href": "/assam-honeymoon-packages/"
+            "href": "/assam-honeymoon-packages/",
+            "text": "Assam Honeymoon Tour Packages"
           }
         ],
         [
           {
-            "text": "Guwahati Honeymoon Tour Packages",
-            "href": "/guwahati-honeymoon-packages/"
+            "href": "/guwahati-honeymoon-packages/",
+            "text": "Guwahati Honeymoon Tour Packages"
           }
         ]
-      ]
+      ],
+      "ordered": true
     },
     {
       "type": "list",
-      "ordered": true,
       "items": [
         [
           {
-            "text": "Kaziranga Honeymoon Tour Packages",
-            "href": "/kaziranga-honeymoon-packages/"
+            "href": "/kaziranga-honeymoon-packages/",
+            "text": "Kaziranga Honeymoon Tour Packages"
           }
         ],
         [
           {
-            "text": "Majuli Honeymoon Tour Packages",
-            "href": "/majuli-honeymoon-packages/"
+            "href": "/majuli-honeymoon-packages/",
+            "text": "Majuli Honeymoon Tour Packages"
           }
         ],
         [
           {
-            "text": "Tawang Honeymoon Tour Packages",
-            "href": "/tawang-honeymoon-tour-packages/"
+            "href": "/tawang-honeymoon-tour-packages/",
+            "text": "Tawang Honeymoon Tour Packages"
           }
         ]
-      ]
+      ],
+      "ordered": true
     },
     {
+      "text": "Our Cab Services",
       "type": "heading",
-      "level": 2,
-      "text": "Our Cab Services"
+      "level": 2
     },
     {
       "type": "list",
-      "ordered": true,
       "items": [
         [
           {
-            "text": "Guwahati to Cherrapunji Cabs",
-            "href": "/cars/guwahati-to-cherrapunji-cabs/"
+            "href": "/cars/guwahati-to-cherrapunji-cabs/",
+            "text": "Guwahati to Cherrapunji Cabs"
           }
         ],
         [
           {
-            "text": "Guwahati to Kaziranga Cabs",
-            "href": "/cars/guwahati-to-kaziranga-cabs/"
+            "href": "/cars/guwahati-to-kaziranga-cabs/",
+            "text": "Guwahati to Kaziranga Cabs"
           }
         ],
         [
           {
-            "text": "Shillong to Guwahati Cabs",
-            "href": "/cars/shillong-to-guwahati-cabs/"
+            "href": "/cars/shillong-to-guwahati-cabs/",
+            "text": "Shillong to Guwahati Cabs"
           }
         ],
         [
           {
-            "text": "Shillong to Guwahati Airport Cabs",
-            "href": "/cars/shillong-to-guwahati-airport-cabs/"
+            "href": "/cars/shillong-to-guwahati-airport-cabs/",
+            "text": "Shillong to Guwahati Airport Cabs"
           }
         ],
         [
           {
-            "text": "Shillong to Guwahati Shared Cabs",
-            "href": "/cars/shillong-to-guwahati-shared-cabs/"
+            "href": "/cars/shillong-to-guwahati-shared-cabs/",
+            "text": "Shillong to Guwahati Shared Cabs"
           }
         ]
-      ]
+      ],
+      "ordered": true
     },
     {
       "type": "list",
-      "ordered": true,
       "items": [
         [
           {
-            "text": "Shillong to Cherrapunjee Cabs",
-            "href": "/cars/shillong-to-cherrapunji-cabs/"
+            "href": "/cars/shillong-to-cherrapunji-cabs/",
+            "text": "Shillong to Cherrapunjee Cabs"
           }
         ],
         [
           {
-            "text": "Shillong to Dawki Cabs",
-            "href": "/cars/shillong-to-dawki-cabs/"
+            "href": "/cars/shillong-to-dawki-cabs/",
+            "text": "Shillong to Dawki Cabs"
           }
         ],
         [
           {
-            "text": "Shillong to Kaziranga Cabs",
-            "href": "/cars/shillong-to-kaziranga-cabs/"
+            "href": "/cars/shillong-to-kaziranga-cabs/",
+            "text": "Shillong to Kaziranga Cabs"
           }
         ],
         [
           {
-            "text": "Shillong Taxi",
-            "href": "/shillong-taxi/"
+            "href": "/shillong-taxi/",
+            "text": "Shillong Taxi"
           }
         ],
         [
           {
-            "text": "Shillong Sightseeing Taxi",
-            "href": "/shillong-sightseeing-taxi/"
+            "href": "/shillong-sightseeing-taxi/",
+            "text": "Shillong Sightseeing Taxi"
           }
         ],
         [
           {
-            "text": "Shillong Airport Taxi",
-            "href": "/shillong-airport-taxi/"
+            "href": "/shillong-airport-taxi/",
+            "text": "Shillong Airport Taxi"
           }
         ]
-      ]
+      ],
+      "ordered": true
     },
     {
+      "text": "Our Tempo Travellers Services",
       "type": "heading",
-      "level": 2,
-      "text": "Our Tempo Travellers Services"
+      "level": 2
     },
     {
       "type": "list",
-      "ordered": true,
       "items": [
         [
           {
-            "text": "Tempo Traveller in Guwahati",
-            "href": "/cars/tempo-traveller-in-guwahati/"
+            "href": "/cars/tempo-traveller-in-guwahati/",
+            "text": "Tempo Traveller in Guwahati"
           }
         ]
-      ]
+      ],
+      "ordered": true
     },
     {
       "type": "list",
-      "ordered": true,
       "items": [
         [
           {
-            "text": "Tempo Traveller in Shillong",
-            "href": "/cars/tempo-traveller-in-shillong/"
+            "href": "/cars/tempo-traveller-in-shillong/",
+            "text": "Tempo Traveller in Shillong"
           }
         ]
-      ]
+      ],
+      "ordered": true
     },
     {
+      "text": "Our Travel Guides",
       "type": "heading",
-      "level": 2,
-      "text": "Our Travel Guides"
+      "level": 2
     },
     {
       "type": "list",
-      "ordered": true,
       "items": [
         [
           {
-            "text": "Guwahati to Shillong Travel Guide",
-            "href": "/guwahati-to-shillong/"
+            "href": "/guwahati-to-shillong/",
+            "text": "Guwahati to Shillong Travel Guide"
           }
         ]
-      ]
+      ],
+      "ordered": true
     }
   ]
 }

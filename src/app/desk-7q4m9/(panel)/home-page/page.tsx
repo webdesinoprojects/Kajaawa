@@ -4,6 +4,7 @@ import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton"
 import { formatDateTime } from "@/features/admin-shell/format";
 import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { requirePermission } from "@/features/auth/server/guards";
+import { picksFromTicks } from "@/features/home/home-row-picks";
 import { HomeEditor } from "@/features/settings/components/home-editor";
 import { getHomeAdmin, homeOptions } from "@/features/settings/server/settings-admin.service";
 import { hasPermission } from "@/server/auth/permissions";
@@ -21,7 +22,12 @@ export default function HomeSettingsPage() {
 
 async function HomeSettingsView() {
   const user = await requirePermission("home:view");
-  const [record, options] = await Promise.all([getHomeAdmin(user), homeOptions(user)]);
+  const [stored, options] = await Promise.all([getHomeAdmin(user), homeOptions(user)]);
+  // Rows not switched to picked cards yet start with the cards they show today (19 Dec 2026).
+  const record = {
+    ...stored,
+    content: { ...stored.content, pageRows: (stored.content.pageRows ?? []).map((row) => (row.picks ? row : { ...row, picks: picksFromTicks(row, options.rowPages) })) },
+  };
   return (
     <div>
       <div className="mx-auto max-w-6xl">

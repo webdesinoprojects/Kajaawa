@@ -11,26 +11,27 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
-import { homeSchema, type HomeSettings } from "@/content/settings/schema";
+import { homeSchema, type HomeRowPick, type HomeSettings } from "@/content/settings/schema";
+import { LinkPagesProvider, PageLinkPicker, useLinkPages } from "@/features/links/components/page-link-picker";
 import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { FieldShell, fieldId, getAt, ImageFields, List, LongText, Row, SharePhotoField, Text, textareaClass, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { FieldShell, fieldId, getAt, ImageFields, List, LongText, Optional, Row, SharePhotoField, Text, textareaClass, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass, secondaryButton } from "@/features/admin-shell/components/ui";
-import { ArrangeList, type ArrangeItem } from "@/features/destinations/components/editor/arrange-list";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import { TourPicker } from "@/features/pages/components/editor/tour-picker";
 import { ArrowUpRightIcon } from "@/ui/icons";
-import type { AdminSetting, HomeOptions, HomeRowTick, LinkablePage } from "../settings-admin.types";
+import type { AdminSetting, HomeOptions, LinkablePage } from "../settings-admin.types";
 
 /** The menu and the error list, from the form as it is: the boxes take their headings as typed. */
 function sectionsOf(data: HomeSettings): readonly EditorSection[] {
   return [
-    { id: "top", title: "Top of the page", roots: ["headline", "heroPhotos", "intro.0", "heroTexts"] },
+    { id: "top", title: "Top of the page", roots: ["headline", "heroPhotos", "intro.0", "heroTexts", "showHeroFilm"] },
     { id: "about", title: "About (the large statement)", roots: ["intro", "introPhotos", "readMore"] },
     { id: "tours", title: "Tour packages (tabs)", roots: ["tourRows"] },
     { id: "day", title: data.dayTours?.title || "Day tours", roots: ["dayTours"] },
     { id: "find", title: data.findBanner?.title || "“Couldn't find” banner", roots: ["findBanner"] },
     ...(data.pageRows ?? []).map((row, i) => ({ id: `row-${i}`, title: row.title || "New row", roots: i === 0 ? ["pageRows", `pageRows.${i}`] : [`pageRows.${i}`] })),
+    { id: "why", title: data.why?.title || "Why choose us", roots: ["why"] },
     { id: "cabs", title: data.cabServices?.title || "Cab services", roots: ["cabServices"] },
     { id: "seo", title: "Search engines", roots: ["seo"] },
   ];
@@ -39,8 +40,9 @@ function sectionsOf(data: HomeSettings): readonly EditorSection[] {
 const NAMES: Record<string, string> = {
   headline: "Headline", heroPhotos: "Top photo", intro: "Intro", introPhotos: "Intro photo", tourRows: "Tour tab", tours: "Tour",
   dayTours: "Day tours", pageRows: "Photo-card row", order: "Card order", cabServices: "Cab services", links: "Link", description: "Description", src: "Photo address", alt: "Description",
-  heroTexts: "Top of the page", enquiryButton: "Enquiry button", whatsappLabel: "WhatsApp text", searchHints: "Search hint", searchButton: "Search button", filmDescription: "Film description",
-  readMore: "Read more button", more: "Read more", less: "Read less", findBanner: "“Couldn't find” banner", text: "Second line",
+  showHeroFilm: "Looping film", heroTexts: "Top of the page", enquiryButton: "Enquiry button", whatsappLabel: "WhatsApp text", searchHints: "Search hint", searchButton: "Search button", filmDescription: "Film description",
+  readMore: "Read more button", more: "Read more", less: "Read less", findBanner: "“Couldn't find” banner", text: "Second line", button: "Button text",
+  picks: "Card", href: "Opens", image: "Card photo", why: "Why choose us", reasons: "Reason",
 };
 
 const check = (data: HomeSettings) => {
@@ -96,6 +98,7 @@ function PagePicker({ path, pages, fill }: { path: Path; pages: LinkablePage[]; 
 
 export function HomeEditor({ initial, canEdit, options }: { initial: AdminSetting<HomeSettings>; canEdit: boolean; options: HomeOptions }) {
   return (
+    <LinkPagesProvider pages={options.linkPages}>
     <ContentEditor<HomeSettings>
       bodyKey="content"
       api={`${ADMIN_API}/settings/home/`}
@@ -119,7 +122,7 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
             .
           </p>
 
-          <EditorSectionCard id="top" title="Top of the page" text={<OnPage hash="top">The big heading, the paragraph under it, the three photos, the search bar and the two buttons. The background film itself is fixed.</OnPage>}>
+          <EditorSectionCard id="top" title="Top of the page" text={<OnPage hash="top">The big heading, the paragraph under it, the three photos, the search bar, the two buttons, and the looping film under them (it can be switched off here; the film file itself is fixed).</OnPage>}>
             <Row>
               {["Line 1", "Line 2 (indented)", "Line 3 (narrow)", "Line 4 (green)"].map((label, i) => (
                 <Text key={label} path={["headline", i]} label={label} maxLength={18} />
@@ -140,6 +143,11 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
             {["Large photo", "Small photo, left", "Small photo, right"].map((label, i) => (
               <ImageFields key={label} path={["heroPhotos", i]} label={label} />
             ))}
+            <Toggle
+              path={["showHeroFilm"]}
+              label="Show the looping film"
+              hint="The mountain film that plays under the top of the page on tablets and computers (phones never show it). Off: the page goes straight on without it."
+            />
           </EditorSectionCard>
 
           <EditorSectionCard id="about" title="About (the large statement)" text={<OnPage hash="about">The part under the top of the page: the large statement, the text after it, and two side photos.</OnPage>}>
@@ -169,15 +177,28 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
             <TourPicker path={["dayTours", "tours"]} tours={options.tours} />
           </EditorSectionCard>
 
-          <EditorSectionCard id="find" title={data.findBanner?.title || "“Couldn't find” banner"} text={<OnPage hash="find">The dark banner under the day tours. Clicking it opens the enquiry form.</OnPage>}>
+          <EditorSectionCard id="find" title={data.findBanner?.title || "“Couldn't find” banner"} text={<OnPage hash="find">The dark banner under the day tours. Its button opens the enquiry form.</OnPage>}>
             <Text path={["findBanner", "title"]} label="First line (big)" wide maxLength={80} />
             <Text path={["findBanner", "text"]} label="Second line" wide maxLength={160} />
+            <Text path={["findBanner", "button"]} label="Button text" maxLength={30} hint="e.g. “Talk to us”. The button opens the enquiry form." />
           </EditorSectionCard>
 
           {(data.pageRows ?? []).map((row, i) => (
-            <PageRowCard key={row.id || `new-${i}`} index={i} count={data.pageRows.length} ticks={options.rowPages} />
+            <PageRowCard key={row.id || `new-${i}`} index={i} count={data.pageRows.length} />
           ))}
           <AddRow />
+
+          <EditorSectionCard id="why" title={data.why?.title || "Why choose us"} text={<OnPage hash="why">The reasons just above Our Cab Services, the same section the destination pages have. With no reasons, it is hidden.</OnPage>}>
+            <Text path={["why", "title"]} label="Section title" wide maxLength={80} />
+            <List path={["why", "reasons"]} label="Reasons" make={() => ({ title: "", text: "" })} addLabel="Add reason" max={8} title={(w: { title: string }) => w.title || "New reason"}>
+              {(p) => (
+                <>
+                  <Text path={[...p, "title"]} label="Heading" wide maxLength={80} />
+                  <LongText path={[...p, "text"]} label="Text" rows={2} />
+                </>
+              )}
+            </List>
+          </EditorSectionCard>
 
           <EditorSectionCard id="cabs" title={data.cabServices?.title || "Cab services"} text={<OnPage hash="cabs">The list of routes at the bottom of the page. A link to an unpublished page is hidden.</OnPage>}>
             <Text path={["cabServices", "title"]} label="Section title" wide />
@@ -199,24 +220,23 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
         </>
       )}
     </ContentEditor>
+    </LinkPagesProvider>
   );
 }
 
 type PageRow = HomeSettings["pageRows"][number];
 
 /**
- * One photo-card row ("Our Camping Tours"): its title, moving and removing it, and the
- * pages that tick it in the order they show. Pages are ticked on their own screen.
+ * One photo-card row ("Our Camping Tours"): its title, moving and removing it, and its cards,
+ * each picked by page search with the filters (client request, 19 Dec 2026). A card shows
+ * the page's own title and photo unless it is given its own.
  */
-function PageRowCard({ index, count, ticks }: { index: number; count: number; ticks: HomeRowTick[] }) {
+function PageRowCard({ index, count }: { index: number; count: number }) {
   const { data, set, disabled } = useEditor();
   const confirm = useConfirm();
+  const pages = useLinkPages();
   const row = (getAt(data, ["pageRows", index]) as PageRow | undefined) ?? { id: "", title: "", order: [] };
-  const items: ArrangeItem[] = row.id
-    ? ticks
-        .filter((t) => t.rows.includes(row.id))
-        .map((t) => ({ key: t.path, title: t.title, note: t.draft ? "draft, not shown" : undefined, href: `${ADMIN_PATHS.pages}${t.id}/`, createdAt: t.createdAt }))
-    : [];
+  const cardTitle = (pick: HomeRowPick) => pick.title || pages.find((p) => p.href === pick.href)?.title || pick.href || "New card";
   const moveTo = (to: number) =>
     set(["pageRows"], (rows: PageRow[]) => {
       const next = rows.slice();
@@ -227,9 +247,7 @@ function PageRowCard({ index, count, ticks }: { index: number; count: number; ti
   const remove = async () => {
     const ok = await confirm({
       title: `Remove “${row.title || "this row"}”?`,
-      text: items.length
-        ? `It leaves the home page when you save. The ${items.length} ${items.length === 1 ? "page" : "pages"} ticked into it stay as they are; their tick shows as “Removed row” on their own screen, to clear there.`
-        : "It leaves the home page when you save.",
+      text: "It and its cards leave the home page when you save.",
       confirmLabel: "Remove row",
       cancelLabel: "Keep it",
       danger: true,
@@ -243,9 +261,9 @@ function PageRowCard({ index, count, ticks }: { index: number; count: number; ti
       title={row.title || "New row"}
       text={
         row.id ? (
-          <OnPage hash={`row-${row.id}`}>A row of photo cards that open pages. Which pages it shows is ticked on each page, in Admin → Pages.</OnPage>
+          <OnPage hash={`row-${row.id}`}>A row of photo cards. Pick the page each card opens: a tour, a destination, a guide, anything on the site. A card whose page isn&apos;t live is hidden.</OnPage>
         ) : (
-          "A new row of photo cards. Save, then tick pages into it on their own screens in Admin → Pages."
+          "A new row of photo cards. Pick the page each card opens: a tour, a destination, a guide, anything on the site."
         )
       }
     >
@@ -261,33 +279,27 @@ function PageRowCard({ index, count, ticks }: { index: number; count: number; ti
           Remove row
         </button>
       </div>
-      <ArrangeList
-        path={["pageRows", index, "order"]}
-        label="Pages in this row"
-        items={items}
-        empty={
-          row.id ? (
-            <>
-              No page ticks this row yet. Open a page in{" "}
-              <Link href={ADMIN_PATHS.pages} className="font-medium text-river underline underline-offset-4">
-                Admin → Pages
-              </Link>{" "}
-              and tick “{row.title}” on its Settings tab. A row with no published pages stays hidden.
-            </>
-          ) : (
-            "Save first; then pages can tick this row."
-          )
-        }
-      />
-      {row.id && items.length ? (
-        <p className="text-[0.85rem] text-moss sm:col-span-2">
-          To add or take away a page, tick or untick this row on that page&apos;s Settings tab in{" "}
-          <Link href={ADMIN_PATHS.pages} className="font-medium text-river underline underline-offset-4">
-            Admin → Pages
-          </Link>
-          . Drafts stay hidden on the home page.
-        </p>
-      ) : null}
+      <List
+        path={["pageRows", index, "picks"]}
+        label="Cards, in order"
+        hint="With no cards, the row stays hidden."
+        make={(): HomeRowPick => ({ href: "" as HomeRowPick["href"] })}
+        max={40}
+        addLabel="Add card"
+        title={cardTitle}
+      >
+        {(p) => (
+          <>
+            <PageLinkPicker path={[...p, "href"]} label="Opens" />
+            <Optional path={[...p, "title"]} label="Use its own title on the card" make={() => ""}>
+              <Text path={[...p, "title"]} label="Card title" wide maxLength={80} hint="Instead of the page's title, e.g. a shorter one." />
+            </Optional>
+            <Optional path={[...p, "image"]} label="Use its own photo on the card" make={() => ({ src: "", alt: "" })}>
+              <ImageFields path={[...p, "image"]} label="Card photo" />
+            </Optional>
+          </>
+        )}
+      </List>
     </EditorSectionCard>
   );
 }
@@ -301,7 +313,7 @@ function AddRow() {
         type="button"
         className={`${secondaryButton} h-10 px-5 text-[0.9rem]`}
         disabled={disabled}
-        onClick={() => set(["pageRows"], (rows: PageRow[] = []) => [...rows, { id: "", title: "", order: [] }])}
+        onClick={() => set(["pageRows"], (rows: PageRow[] = []) => [...rows, { id: "", title: "", order: [], picks: [] }])}
       >
         + Add photo-card row
       </button>

@@ -331,3 +331,23 @@ website pages don't read them, so they stay fine). There are none now.
 
 **Nothing to remove afterwards.** Before this, the Cabs page showed every tour and experience
 review of its destination; that is gone, with nothing stored for the older code.
+
+## Home photo-card rows picked in Admin → Home (19 Dec 2026)
+
+The rows' cards are now picked by page search in Admin → Home page (`pageRows[].picks`), not
+ticked on each page. Rows not saved since then still read the pages' ticks, so nothing changes
+on the website until the home page is saved once.
+
+**Until deploy:** a save stores `picks` and keeps `order` equal to them, so the live site (older
+code) keeps its cards and order. A card added for a page that isn't ticked won't show on the
+live site until the new code is deployed.
+
+**After deploy, once the home page has been saved:** the old ticks (`content.home` on pages:
+`rows`, `title`, `image`) are no longer read and can be cleared from the pages table.
+
+## Cab locations (19 Dec 2026)
+
+Cab pages tick cab locations (`locations`), listed on the /cars/ page (`cabLocations`, edited on
+Cab pages → the /cars/ page). **Until deploy:** the live site's older admin doesn't know these
+values, so saving the /cars/ page or a cab page from the live admin drops them. Add and tick
+locations from the new code's admin only, after deploy (or re-tick them then).

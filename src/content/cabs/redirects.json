@@ -1,12 +1,12 @@
 [
   {
     "from": "/cars/guwahati-to-shillong-shared-cabs/",
-    "to": "/guwahati-to-shillong-cabs/",
+    "to": "/cars/guwahati-to-shillong-cabs/",
     "status": 301
   },
   {
-    "from": "/cars/guwahati-to-shillong-cabs/",
-    "to": "/guwahati-to-shillong-cabs/",
+    "from": "/guwahati-to-shillong-cabs/",
+    "to": "/cars/guwahati-to-shillong-cabs/",
     "status": 301
   }
 ]

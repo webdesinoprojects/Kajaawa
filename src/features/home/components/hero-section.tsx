@@ -21,7 +21,7 @@ const LINE_STYLES = [
 ] as const;
 
 export async function HeroSection() {
-  const [{ headline, intro, heroPhotos, heroTexts }, contact] = await Promise.all([
+  const [{ headline, intro, heroPhotos, heroTexts, showHeroFilm }, contact] = await Promise.all([
     getHomeSettings(),
     getContact(),
   ]);
@@ -83,7 +83,8 @@ export async function HeroSection() {
                 </span>
               </a>
               <a
-                href={contact.whatsapp.href}
+                href={contact.whatsappQueryHref}
+                data-wa-page=""
                 target="_blank"
                 rel="noreferrer noopener"
                 className="inline-flex items-center gap-2.5 rounded-full border border-ink/20 px-5 py-3.5 text-[0.95rem] transition-colors hover:border-ink"
@@ -103,7 +104,9 @@ export async function HeroSection() {
         </div>
       </div>
 
-      {/* Panorama video (tablet up): opens from a slit on load (CSS), then widens to full bleed on scroll (GSAP). */}
+      {/* Panorama video (tablet up): opens from a slit on load (CSS), then widens to full bleed on scroll (GSAP).
+          Admin → Home page can switch it off. */}
+      {showHeroFilm ? (
       <div className="relative mt-10 hidden md:mt-12 md:block">
         <div
           data-motion="panorama"
@@ -129,6 +132,7 @@ export async function HeroSection() {
           ↓
         </div>
       </div>
+      ) : null}
     </section>
     </PhotoTextScope>
   );

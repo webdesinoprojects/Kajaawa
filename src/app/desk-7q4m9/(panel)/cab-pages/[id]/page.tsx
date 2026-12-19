@@ -57,7 +57,7 @@ async function CabPageView({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       {/* The editor keeps its own state after a save (it gets the saved record back), so it isn't remounted. */}
-      <CabPageEditor key={record.id} initial={record} canEdit={hasPermission(user, "cab_pages:edit")} tours={options.tours} cardPrice={fares.cardFare(record.slug)} destinations={destinations} cabTypes={themes.cabs} route={route} reviews={{ counts: await reviewCountsFor("cab", record.slug), canOpen: hasPermission(user, "reviews:view") }} />
+      <CabPageEditor key={record.id} initial={record} canEdit={hasPermission(user, "cab_pages:edit")} tours={options.tours} cardPrice={fares.cardFare(record.slug)} destinations={destinations} cabTypes={themes.cabs} locations={options.locations} route={route} reviews={{ counts: await reviewCountsFor("cab", record.slug), canOpen: hasPermission(user, "reviews:view") }} />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <HistoryPanel user={user} type="cab_page" id={record.id} />
