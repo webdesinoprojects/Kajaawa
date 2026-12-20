@@ -1,4 +1,5 @@
 import "server-only";
+import { GALLERY_PHOTO_ADDRESS } from "@/ui/upload-photos";
 import { ADMIN_PATHS } from "@/config/admin";
 import { FIXED_PAGE_CATEGORIES } from "@/content/pages/categories";
 import { getDb } from "@/server/db/prisma";
@@ -15,7 +16,7 @@ import type { MediaUse } from "../media-admin.types";
  * files, which can't be deleted anyway.
  */
 
-const PHOTO_ADDRESS = /^(\/media\/|https:\/\/res\.cloudinary\.com\/)/;
+const PHOTO_ADDRESS = GALLERY_PHOTO_ADDRESS;
 
 /** What the top-level key holding a photo is called on screen. */
 const PLACES: Record<string, string> = {

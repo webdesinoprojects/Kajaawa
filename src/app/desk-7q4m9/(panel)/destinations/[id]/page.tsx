@@ -12,7 +12,7 @@ import { attractionsOfDestination } from "@/features/attractions/server/attracti
 import { blogRowOptions } from "@/features/blog/server/blog-admin.service";
 import { DestinationEditor } from "@/features/destinations/components/editor/destination-editor";
 import { destinationLinkOptions, getDestinationAdmin } from "@/features/destinations/server/destinations.service";
-import { themePageChoices } from "@/features/destinations/server/theme-pages";
+import { experienceThemePageChoices, themePageChoices } from "@/features/destinations/server/theme-pages";
 import { hasPermission } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
@@ -54,7 +54,7 @@ async function DestinationView({ params }: { params: Promise<{ id: string }> }) 
       </div>
 
       {/* The editor keeps its own state after a save (it gets the saved record back), so it isn't remounted. */}
-      <DestinationEditor key={record.id} initial={record} canEdit={hasPermission(user, "destinations:edit")} tours={options.tours} experiences={options.experiences} cabPages={options.cabPages} labels={options.labels} blogPosts={await blogRowOptions(user)} attractionRecords={await attractionsOfDestination(user, record.slug)} linkPages={await linkablePages()} themePages={await themePageChoices(record.slug, record.destination.name)} />
+      <DestinationEditor key={record.id} initial={record} canEdit={hasPermission(user, "destinations:edit")} tours={options.tours} experiences={options.experiences} cabPages={options.cabPages} labels={options.labels} blogPosts={await blogRowOptions(user)} attractionRecords={await attractionsOfDestination(user, record.slug)} linkPages={await linkablePages()} themePages={await themePageChoices(record.slug, record.destination.name)} experienceThemePages={await experienceThemePageChoices(record.slug, record.destination.name)} />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <HistoryPanel user={user} type="destination" id={record.id} />

@@ -9,9 +9,9 @@ import tourArchive from "../tour-archive.json";
 import { labelIdFrom } from "../labels/schema";
 import { legacyPagesInOrder } from "../pages/categories";
 import { GUIDE_ROWS, type TypedCardRow } from "./home-rows";
-import { HOME_TEXT_DEFAULTS, TOURS_DESTINATIONS_DEFAULTS, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "./schema";
+import { HOME_FILM_DEFAULTS, HOME_TEXT_DEFAULTS, TOURS_DESTINATIONS_DEFAULTS, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "./schema";
 
-const PLACEHOLDER_IMAGE = "/media/home/placeholder-image.png";
+const PLACEHOLDER_IMAGE = "/wp-content/uploads/2022/04/placeholder-image.png";
 const DAY_TOURS_TITLE = "Adventure Day Tours";
 
 type Card = { title: string; href: string; image: string | null };
@@ -44,13 +44,13 @@ export const defaultHome: HomeSettings = {
   headline: ["Local Cabs", "and Hotel", "Service Provider", "in Meghalaya"],
   intro: snapshot.intro,
   heroPhotos: [
-    { src: "/media/home/Laitlum-Canyons-1-kaga.jpeg", alt: "Clouds over the hills at Laitlum Canyons" },
-    { src: "/media/home/Dawki-River-5.jpg", alt: "A boat on the emerald water of the Dawki river" },
-    { src: "/media/home/wei-sawdong-falls-2-kaga.jpg", alt: "Wei Sawdong Falls, Cherrapunji" },
+    { src: "/wp-content/uploads/2026/02/Laitlum-Canyons-1-kaga.jpeg", alt: "Clouds over the hills at Laitlum Canyons" },
+    { src: "/wp-content/uploads/2022/01/Dawki-River-5.jpg", alt: "A boat on the emerald water of the Dawki river" },
+    { src: "/wp-content/uploads/2022/06/wei-sawdong-falls-2-kaga.jpg", alt: "Wei Sawdong Falls, Cherrapunji" },
   ],
   introPhotos: [
-    { src: "/media/home/Umiam-Lake-7-kaga.jpg", alt: "" },
-    { src: "/media/home/Laitlum-Canyons-1-kaga.jpeg", alt: "" },
+    { src: "/wp-content/uploads/2022/05/Umiam-Lake-7-kaga.jpg", alt: "" },
+    { src: "/wp-content/uploads/2026/02/Laitlum-Canyons-1-kaga.jpeg", alt: "" },
   ],
   tourRows: rowsOf("cards")
     .filter((s) => s.title !== DAY_TOURS_TITLE)
@@ -67,6 +67,8 @@ export const defaultHome: HomeSettings = {
   findBanner: HOME_TEXT_DEFAULTS.findBanner,
   why: HOME_TEXT_DEFAULTS.why,
   showHeroFilm: true,
+  heroMedia: { kind: "film", film: HOME_FILM_DEFAULTS.film, poster: HOME_FILM_DEFAULTS.poster },
+  reviews: HOME_TEXT_DEFAULTS.reviews,
 };
 
 export const defaultToursIndex: ToursIndexSettings = {

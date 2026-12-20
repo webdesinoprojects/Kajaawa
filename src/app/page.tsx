@@ -1,3 +1,4 @@
+import { ReviewsSection } from "@/features/home/components/reviews-section";
 import { siteConfig } from "@/config/site";
 import { businessLd } from "@/content/business";
 import { home } from "@/content/home";
@@ -55,6 +56,7 @@ export default async function HomePage() {
       <DayToursSection />
       <FindBanner />
       <DestinationsSection />
+      <ReviewsSection />
       <WhyChooseSection />
       <CabServicesSection />
       <JsonLd data={await structuredData()} />

@@ -9,7 +9,7 @@
     "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
   },
   "hero": {
-    "src": "/media/pages/Nongjrong-Shillong-1-cvimg.jpg",
+    "src": "/wp-content/uploads/2022/08/Nongjrong-Shillong-1-cvimg.jpg",
     "alt": "Nongjrong Shillong"
   },
   "blocks": [
@@ -136,7 +136,7 @@
           "title": "8 Days Meghalaya Holiday Tour",
           "href": "/tours/8-days-meghalaya-holiday-tour/",
           "images": [
-            "/media/home/Umiam-lake-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umiam-lake-1-kaga.jpg"
           ],
           "duration": "8D/7N",
           "price": "29,250",
@@ -146,7 +146,7 @@
           "title": "Mesmerising 7 Days Assam Meghalaya Tour",
           "href": "/tours/mesmerising-7-days-assam-meghalaya-tour/",
           "images": [
-            "/media/home/scenic-mountains-meghalaya-1-kaga.jpg"
+            "/wp-content/uploads/2022/03/scenic-mountains-meghalaya-1-kaga.jpg"
           ],
           "duration": "7D/6N",
           "price": "25,380",
@@ -156,7 +156,7 @@
           "title": "Shillong Cherrapunji Honeymoon Tour",
           "href": "/tours/shillong-cherrapunji-honeymoon-tour/",
           "images": [
-            "/media/home/Wei-Sawdong-Falls-4-kaga.jpg"
+            "/wp-content/uploads/2022/06/Wei-Sawdong-Falls-4-kaga.jpg"
           ],
           "duration": "5D/4N",
           "price": "17,600",
@@ -174,7 +174,7 @@
           "title": "Deluxe Camping in Cafe Cherrapunji",
           "href": "/tours/camping-in-cafe-cherrapunji/",
           "images": [
-            "/media/home/Cafe-Cherrapunji-1-kaga.jpg"
+            "/wp-content/uploads/2022/06/Cafe-Cherrapunji-1-kaga.jpg"
           ],
           "duration": "2D/1N",
           "price": "2,000",
@@ -184,7 +184,7 @@
           "title": "Camping at 100 Waterfalls, Cherrapunji",
           "href": "/tours/camping-at-100-waterfalls-cherrapunji/",
           "images": [
-            "/media/home/Camping-at-100-Waterfalls-Cherrapunji-6-kaga.jpg"
+            "/wp-content/uploads/2022/06/Camping-at-100-Waterfalls-Cherrapunji-6-kaga.jpg"
           ],
           "duration": "2D/1N",
           "price": "2,250",

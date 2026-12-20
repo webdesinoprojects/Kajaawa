@@ -11,7 +11,8 @@ import {
 } from "@/content/cab-booking/schema";
 import { getContact } from "@/features/settings/server/settings.service";
 import { getDb } from "@/server/db/prisma";
-import { makeCabFares, type CabFares, type TakenCabs } from "./fare-engine";
+import type { LiveStock } from "../stock-pools";
+import { makeCabFares, type CabFares } from "./fare-engine";
 
 /**
  * Cab fares, taxi packages and cab stock: what the website reads. Stored in PostgreSQL
@@ -28,11 +29,12 @@ export const CAB_FARES_TAG = "cab-fares";
 
 /**
  * The catalogue with its maths. The phone and WhatsApp numbers are the site settings'.
- * `taken`: today's bookings, for pages that show "sold out" on a date.
+ * `live`: each trip's stock and its bookings (read fresh, never cached: liveStock in
+ * cab-stock.service.ts), for pages that show "Sold out" / "Only N left" on a date.
  */
-export async function getCabFares(taken?: TakenCabs): Promise<CabFares> {
+export async function getCabFares(live?: LiveStock): Promise<CabFares> {
   const [catalog, { booking }] = await Promise.all([readCatalog(), getContact()]);
-  return makeCabFares({ ...catalog, settings: { ...catalog.settings, ...booking } }, taken);
+  return makeCabFares({ ...catalog, settings: { ...catalog.settings, ...booking } }, live);
 }
 
 /** Slugs of every package the website shows. */

@@ -18,6 +18,9 @@ import { PhotoCaption } from "@/ui/photo-text";
 import { PlacePhotos } from "./card-photos";
 import { LinkChips } from "./page-look";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
+import type { TaxiCabCard } from "@/features/cab-booking/server/fare-engine";
+import { TaxiCabCards } from "@/features/cab-booking/components/taxi-cab-cards";
 
 /** A block as shown: a tour block carries its published tours' cards. */
 type ShownBlock =
@@ -26,15 +29,33 @@ type ShownBlock =
   /** A place to visit: its heading, its text and optional photos (reworked pages). */
   | { type: "place"; heading: Extract<PageBlock, { type: "heading" }>; paragraphs: Extract<PageBlock, { type: "p" }>[]; images: Extract<PageBlock, { type: "image" }>[] }
   /** A paragraph made only of links, shown as tags (reworked pages). */
-  | { type: "chips"; links: { text: string; href: string }[] };
+  | { type: "chips"; links: { text: string; href: string }[] }
+  /** Taxi pages: the cab cards from Admin → Cab fares, in place of the old vehicle cards (20 Dec 2026). */
+  | { type: "cabOptions"; title: string; cards: TaxiCabCard[]; heading: boolean };
+
+/**
+ * Puts a taxi page's live cab cards where its first old vehicle cards were (at the top when it
+ * has none), and leaves every old vehicle-cards block out (client request, 20 Dec 2026).
+ */
+function withCabCards(blocks: ShownBlock[], cab: { title: string; cards: TaxiCabCard[] } | null): ShownBlock[] {
+  if (!cab) return blocks;
+  const at = blocks.findIndex((b) => b.type === "vehicles");
+  const rest = blocks.filter((b) => b.type !== "vehicles");
+  const before = at < 0 ? 0 : blocks.slice(0, at).filter((b) => b.type !== "vehicles").length;
+  // Old cards without a heading of their own sat under the page's heading and intro: none added there.
+  const old = at < 0 ? null : blocks[at];
+  const block: ShownBlock = { type: "cabOptions", ...cab, heading: !old || (old.type === "vehicles" && Boolean(old.title)) };
+  return [...rest.slice(0, before), block, ...rest.slice(before)];
+}
 
 /**
  * The reworked look (17 Dec 2026): places with their photo beside the text, smaller photos,
  * tables at the text's width, and link lists as tags. Tried on
  * /meghalaya-tour-packages/ first, then given to every package list page and every guide
- * (tourism, places to visit, things to do, and the Guwahati to Shillong route guide).
+ * (tourism, places to visit, things to do, and the Guwahati to Shillong route guide), and
+ * the taxi pages (client request, 20 Dec 2026).
  */
-const REWORKED_CATEGORIES: readonly Page["category"][] = ["package_list", "tourism", "places_to_visit", "things_to_do", "route_guide"];
+const REWORKED_CATEGORIES: readonly Page["category"][] = ["package_list", "tourism", "places_to_visit", "things_to_do", "route_guide", "taxi"];
 const isReworked = (page: Page) => REWORKED_CATEGORIES.includes(page.category);
 
 /**
@@ -51,8 +72,12 @@ export async function PageView({ page }: { page: Page }) {
   const reworked = isReworked(page);
   // "Places to visit" pages show each place as on the old site: name, photos, then the text (18 Dec 2026).
   const stacked = page.category === "places_to_visit";
-  const blocks = reworked ? reworkBlocks(shownBlocks(page.blocks, live, hidden), stacked) : shownBlocks(page.blocks, live, hidden);
   const taxi = page.layout === "taxi";
+  const box = taxi ? (page.bookingBox ?? taxiPageBox(page.path)) : undefined;
+  // Taxi pages: the cab cards for what the Cabs search form opens on, unless switched off in Admin → Pages.
+  const found = box && page.cabCards?.show !== false ? (await getCabFares()).taxiPageCards(box) : null;
+  const cab = found ? { title: page.cabCards?.title || found.title, cards: found.cards } : null;
+  const blocks = withCabCards(reworked ? reworkBlocks(shownBlocks(page.blocks, live, hidden), stacked) : shownBlocks(page.blocks, live, hidden), cab);
   // Company and legal pages belong to no part of the menu, so nothing is highlighted.
   const section = taxi ? "/cars/" : FIXED_PAGE_CATEGORIES.includes(page.category) ? "" : "/tours/";
   const faqs = page.blocks.flatMap((b) => (b.type === "faq" ? b.items : []));
@@ -65,7 +90,7 @@ export async function PageView({ page }: { page: Page }) {
         crumb={page.title}
         heroImage={page.hero?.src ?? null}
         bookingBox={taxi}
-        bookingInitial={taxi ? (page.bookingBox ?? taxiPageBox(page.path)) : undefined}
+        bookingInitial={box}
         note={page.lastUpdated && `Last updated ${longDate(page.lastUpdated)}`}
       />
 
@@ -243,6 +268,13 @@ function Block({ block, index, reworked = false, stacked = false }: { block: Sho
           title={block.title}
           items={block.items.map((item) => ({ title: item.title, href: item.href, images: item.image ? [item.image] : [], duration: "", price: "", lines: [] }))}
         />
+      );
+    case "cabOptions":
+      return (
+        <section className="flex flex-col gap-6 py-4">
+          {block.heading ? <Heading level={2} text={block.title} /> : null}
+          <TaxiCabCards cards={block.cards} />
+        </section>
       );
     case "vehicles":
       return (

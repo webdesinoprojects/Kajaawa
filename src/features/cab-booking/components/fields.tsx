@@ -582,8 +582,19 @@ export function ChoiceField({ label, value, onChange, options }: { label: string
   // Radix needs non-empty values; "" (e.g. "All locations") travels as a stand-in.
   const EMPTY = "__any";
   const id = useId();
+  // Phones: Radix opens the list on a tap's click. Tapping the box while the list is open
+  // first closes it (finger down, "outside" the list), then that same tap's click lands on
+  // the box and reopened it at once, so the list never closed (client report, 20 Dec 2026).
+  // A reopen within a moment of closing is that same tap, and is ignored.
+  const [open, setOpen] = useState(false);
+  const closedAt = useRef(0);
+  const onOpenChange = (next: boolean) => {
+    if (!next) closedAt.current = Date.now();
+    else if (Date.now() - closedAt.current < 400) return;
+    setOpen(next);
+  };
   return (
-    <Select.Root value={value || EMPTY} onValueChange={(v) => onChange(v === EMPTY ? "" : v)}>
+    <Select.Root open={open} onOpenChange={onOpenChange} value={value || EMPTY} onValueChange={(v) => onChange(v === EMPTY ? "" : v)}>
       <Select.Trigger id={id} aria-label={label} className={`${BOX} cursor-pointer pr-10`}>
         <span className={LABEL}>{label}</span>
         <span className={VALUE}>
@@ -598,7 +609,7 @@ export function ChoiceField({ label, value, onChange, options }: { label: string
           position="popper"
           sideOffset={8}
           collisionPadding={12}
-          className="z-[70] max-h-[min(22rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-2xl bg-ink p-1.5 text-fog shadow-[0_24px_60px_-20px_rgb(8_44_41/0.6)] motion-safe:animate-[fade-in_0.2s_var(--ease-out-expo)]"
+          className="z-[70] max-h-[min(22rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] max-w-[var(--radix-select-content-available-width)] overflow-hidden rounded-2xl bg-ink p-1.5 text-fog shadow-[0_24px_60px_-20px_rgb(8_44_41/0.6)] motion-safe:animate-[fade-in_0.2s_var(--ease-out-expo)]"
         >
           <Select.Viewport>
             {options.map((o) => (

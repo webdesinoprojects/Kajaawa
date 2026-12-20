@@ -9,6 +9,7 @@
  * Checked on every save, in the import script, and again on every read.
  */
 import { z } from "zod";
+import { GALLERY_PHOTO_ADDRESS, GALLERY_PHOTO_MESSAGE } from "@/ui/upload-photos";
 import { RESERVED_BLOG_SLUGS } from "./slugs";
 
 export const BLOG_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -33,7 +34,7 @@ const href = z
 const photoSrc = z
   .string()
   .max(500)
-  .regex(/^(\/media\/|https:\/\/res\.cloudinary\.com\/)/, "Choose a photo from the gallery, or use an address starting /media/.");
+  .regex(GALLERY_PHOTO_ADDRESS, GALLERY_PHOTO_MESSAGE);
 
 const mark = z.discriminatedUnion("type", [
   z.object({ type: z.literal("bold") }),

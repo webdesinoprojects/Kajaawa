@@ -49,7 +49,7 @@ const LISTS: { [K in FareKind]: { add: string; empty: string; summary: (item: Fa
   areas: {
     add: "Add area",
     empty: "No service areas yet.",
-    summary: (a) => ({ title: a.name, detail: a.cities.join(", "), price: `${a.stock.reduce((n, s) => n + s.count, 0)} cabs` }),
+    summary: (a) => ({ title: a.name, detail: a.cities.join(", "), price: `${a.cities.length} place${a.cities.length === 1 ? "" : "s"}` }),
   },
 };
 

@@ -4,13 +4,13 @@
   "seo": {
     "title": "Book Meghalaya Adventure Honeymoon Tour - Kajaawa",
     "description": "Have a romantic time along with adventure by booking our Meghalaya Adventure Honeymoon Tour where you will have lots of fun-filled memories.",
-    "ogImage": "/media/home/Double-Decker-5-kaga.jpg"
+    "ogImage": "/wp-content/uploads/2022/05/Double-Decker-5-kaga.jpg"
   },
   "title": "Meghalaya Adventure Honeymoon Tour",
   "destinations": ["meghalaya"],
   "themes": ["honeymoon", "adventure"],
   "card": {
-    "image": "/media/home/Double-Decker-5-kaga.jpg",
+    "image": "/wp-content/uploads/2022/05/Double-Decker-5-kaga.jpg",
     "route": "Shillong(1N) Cherrapunji(1N) Shnongpdeng(1N) +1 More",
     "rating": {
       "count": 18,
@@ -25,47 +25,47 @@
   },
   "gallery": [
     {
-      "src": "/media/tours/Meghalaya-2-kaga.jpg",
+      "src": "/wp-content/uploads/2025/07/Meghalaya-2-kaga.jpg",
       "alt": "Meghalaya Adventure Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Double-Decker-Root-Bridge.jpg",
+      "src": "/wp-content/uploads/2022/01/Double-Decker-Root-Bridge.jpg",
       "alt": "Meghalaya Adventure Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Rainbow-Falls-4-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Rainbow-Falls-4-kaga.jpg",
       "alt": "Meghalaya Adventure Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Living-Root-Bridge-1-Mawlynnong-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Living-Root-Bridge-1-Mawlynnong-kaga.jpg",
       "alt": "Meghalaya Adventure Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Umngot-River-4-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Umngot-River-4-kaga.jpg",
       "alt": "Meghalaya Adventure Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Shnongpdeng-Camping-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Shnongpdeng-Camping-1-kaga.jpg",
       "alt": "Meghalaya Adventure Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Umiam-Lake-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Umiam-Lake-3-kaga.jpg",
       "alt": "Meghalaya Adventure Honeymoon Tour"
     },
     {
-      "src": "/media/tours/mawlynnong-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/02/mawlynnong-1-kaga.jpg",
       "alt": "Meghalaya Adventure Honeymoon Tour"
     },
     {
-      "src": "/media/tours/umngot-river-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/umngot-river-2-kaga.jpg",
       "alt": "Meghalaya Adventure Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Meghalaya-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Meghalaya-1-kaga.jpg",
       "alt": "Meghalaya Adventure Honeymoon Tour"
     },
     {
-      "src": "/media/home/Double-Decker-5-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Double-Decker-5-kaga.jpg",
       "alt": ""
     }
   ],
@@ -556,7 +556,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/camping-in-dawki-shnongpdeng/",
@@ -567,13 +567,13 @@
           "amount": "400",
           "unit": "per person"
         },
-        "image": "/media/home/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/03/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
       },
       {
         "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
         "title": "Mesmerizing Assam and Meghalaya Tour",
         "duration": "7 Days / 6 Nights",
-        "image": "/media/home/dawki-river-6-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
       },
       {
         "href": "/tours/fascinating-assam-meghalaya-tour-package/",
@@ -584,7 +584,7 @@
           "amount": "23,950",
           "unit": "per person"
         },
-        "image": "/media/home/dawki-river-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
       },
       {
         "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
@@ -595,7 +595,7 @@
           "amount": "18,100",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
@@ -606,7 +606,7 @@
           "amount": "25,330",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       },
       {
         "href": "/tours/captivating-meghalaya-tour/",
@@ -617,7 +617,7 @@
           "amount": "21,450",
           "unit": "per person"
         },
-        "image": "/media/tours/Shillong-Peak-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Shillong-Peak-1-kaga.jpg"
       },
       {
         "href": "/tours/amazing-meghalaya-kaziranga-tour/",
@@ -628,19 +628,19 @@
           "amount": "25,400",
           "unit": "per person"
         },
-        "image": "/media/home/Umiam-Lake-7-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Umiam-Lake-7-kaga.jpg"
       },
       {
         "href": "/tours/meghalaya-tour-with-cherrapunji/",
         "title": "6 Days Meghalaya Tour with Cherrapunji",
         "duration": "6 Days / 5 Nights",
-        "image": "/media/tours/Shillong-Golf-Course-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Shillong-Golf-Course-1-kaga.jpg"
       },
       {
         "href": "/tours/assam-meghalaya-tour-with-kaziranga/",
         "title": "6 Days Assam Meghalaya Tour with Kaziranga",
         "duration": "6 Days / 5 Nights",
-        "image": "/media/tours/umiam-lake-20-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-20-kaga.jpg"
       }
     ]
   },

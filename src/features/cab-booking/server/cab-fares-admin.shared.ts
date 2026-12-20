@@ -59,7 +59,7 @@ export async function checkPickups(places: Record<string, string>): Promise<void
   const areas = await getDb().cabServiceArea.findMany({ select: { cities: true } });
   const fields: Record<string, string> = {};
   for (const [field, place] of Object.entries(places)) {
-    if (!areaOfPlace(areas, place)) fields[field] = `${place} is in no service area. Add it to one first, with its cab count.`;
+    if (!areaOfPlace(areas, place)) fields[field] = `${place} is in no service area. Add it to one first (Cab fares → Service areas).`;
   }
   if (Object.keys(fields).length) throw ApiError.validation(fields);
 }

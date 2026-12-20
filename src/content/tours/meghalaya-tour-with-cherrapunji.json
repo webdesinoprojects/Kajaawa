@@ -4,13 +4,13 @@
   "seo": {
     "title": "6 Days Meghalaya Tour with Cherrapunji- Kajaawa",
     "description": "Our 6 Days Meghalaya Tour with Cherrapunji is specially crafted for giving a wonderful holiday travelling experience of Meghalaya.",
-    "ogImage": "/media/tours/Shillong-Golf-Course-1-kaga.jpg"
+    "ogImage": "/wp-content/uploads/2022/05/Shillong-Golf-Course-1-kaga.jpg"
   },
   "title": "6 Days Meghalaya Tour with Cherrapunji",
   "destinations": ["meghalaya"],
   "themes": ["waterfalls", "family"],
   "card": {
-    "image": "/media/tours/Shillong-Golf-Course-1-kaga.jpg",
+    "image": "/wp-content/uploads/2022/05/Shillong-Golf-Course-1-kaga.jpg",
     "route": "Shillong (3N) Cherrapunjee (2N)",
     "rating": {
       "count": 20,
@@ -25,23 +25,23 @@
   },
   "gallery": [
     {
-      "src": "/media/tours/Shillong-Golf-Course-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Shillong-Golf-Course-1-kaga.jpg",
       "alt": "6 Days Meghalaya Tour with Cherrapunji"
     },
     {
-      "src": "/media/home/Wei-Sawdong-Falls-4-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Wei-Sawdong-Falls-4-kaga.jpg",
       "alt": "6 Days Meghalaya Tour with Cherrapunji"
     },
     {
-      "src": "/media/tours/Shillong-Peak-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Shillong-Peak-1-kaga.jpg",
       "alt": "6 Days Meghalaya Tour with Cherrapunji"
     },
     {
-      "src": "/media/tours/Living-Root-Bridge-1-Mawlynnong-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Living-Root-Bridge-1-Mawlynnong-kaga.jpg",
       "alt": "6 Days Meghalaya Tour with Cherrapunji"
     },
     {
-      "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-4-kaga.jpg",
       "alt": "6 Days Meghalaya Tour with Cherrapunji"
     }
   ],
@@ -486,7 +486,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/camping-in-dawki-shnongpdeng/",
@@ -497,7 +497,7 @@
           "amount": "400",
           "unit": "per person"
         },
-        "image": "/media/home/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/03/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
       },
       {
         "href": "/tours/fascinating-assam-meghalaya-tour-package/",
@@ -508,7 +508,7 @@
           "amount": "23,950",
           "unit": "per person"
         },
-        "image": "/media/home/dawki-river-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
@@ -519,7 +519,7 @@
           "amount": "25,330",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       },
       {
         "href": "/tours/awesome-meghalaya-trip/",
@@ -530,7 +530,7 @@
           "amount": "17,600",
           "unit": "per person"
         },
-        "image": "/media/home/police-bazar-8-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/police-bazar-8-kaga.jpg"
       },
       {
         "href": "/tours/kaziranga-meghalaya-wildlife-trip/",
@@ -541,7 +541,7 @@
           "amount": "25,300",
           "unit": "per person"
         },
-        "image": "/media/tours/Shillong-Peak-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Shillong-Peak-1-kaga.jpg"
       },
       {
         "href": "/tours/meghalaya-assam-tour/",
@@ -552,7 +552,7 @@
           "amount": "21,400",
           "unit": "per person"
         },
-        "image": "/media/tours/Umiam-Lake-13-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Umiam-Lake-13-kaga.jpg"
       },
       {
         "href": "/tours/enthralling-assam-meghalaya-tour/",
@@ -563,7 +563,7 @@
           "amount": "13,650",
           "unit": "per person"
         },
-        "image": "/media/home/Seven-Sisters-Falls-5-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-5-kaga.jpg"
       },
       {
         "href": "/tours/splendid-assam-meghalaya-tour/",
@@ -574,7 +574,7 @@
           "amount": "13,650",
           "unit": "per person"
         },
-        "image": "/media/tours/Mawlynnong-Village-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Mawlynnong-Village-3-kaga.jpg"
       },
       {
         "href": "/tours/5-days-4-nights-assam-meghalaya-tour/",
@@ -585,7 +585,7 @@
           "amount": "18,530",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-5-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-5-kaga.jpg"
       }
     ]
   },

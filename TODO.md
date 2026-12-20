@@ -351,3 +351,60 @@ Cab pages tick cab locations (`locations`), listed on the /cars/ page (`cabLocat
 Cab pages → the /cars/ page). **Until deploy:** the live site's older admin doesn't know these
 values, so saving the /cars/ page or a cab page from the live admin drops them. Add and tick
 locations from the new code's admin only, after deploy (or re-tick them then).
+
+## Old photo addresses (19 Dec 2026, dev/HANDOFF-images.md)
+
+The repo's files already use the old site's photo addresses (`/wp-content/uploads/YYYY/MM/…`);
+the database still has `/media/…` until the switch. **Right after deploying this code** (not
+before: the running site's older code can't show photos at the old addresses), run:
+
+    npx tsx --conditions=react-server --tsconfig tsconfig.json scripts/switch-old-photo-addresses.ts
+    npx tsx --conditions=react-server --tsconfig tsconfig.json scripts/switch-old-photo-addresses.ts --db
+
+The first only reports (expect about 1,746 addresses in 214 rows and 309 Gallery photos); the
+second changes the database, after writing a backup to `.switch-backups/`. Then restart the app.
+Needs the server's nginx to serve `/wp-content/uploads/` (done on tripnova.tech).
+
+## Admin uploads on our own server (19 Dec 2026)
+
+Gallery uploads are saved in `UPLOADS_DIR/YYYY/MM/<name>` and shown at
+`/wp-content/uploads/YYYY/MM/<name>` (src/server/media/uploads.ts); Cloudinary is gone.
+**On the server, before deploying:**
+- `.env.local`: `UPLOADS_DIR=/var/www/kajaawa-uploads` (the folder nginx serves at `/wp-content/uploads/`).
+- The app's user (pm2) must be able to write there; new year/month folders are made by the app.
+- Put that folder in the server backup: it is the only copy of uploaded photos.
+- nginx `client_max_body_size` at least `11m` (10 MB photos).
+- The `CLOUDINARY_*` values can be removed from `.env.local` (server and laptop); nothing reads them.
+The `media.public_id` column is no longer used; drop it in a later migration, after deploy.
+
+## Remove the /media copies of old photos (after the photo switch)
+
+Only once the new code is deployed **and** `switch-old-photo-addresses.ts --db` has run, and
+the site is checked: nothing points to `/media/<cabs|home|pages|tours>/…` any more except our
+video poster. Then `public/media/{cabs,home,pages,tours}` can go (keep `public/media/video/`
+and `public/media/home/hero-mountains*`). Before deleting, decide how local work shows the old
+photos: today `npm run dev` sends old addresses to those /media files (src/proxy.ts,
+src/content/old-photo-files.json); without them, copy the server's uploads folder into
+`public/wp-content/uploads/` on the laptop (git-ignored) and the proxy rule can be removed.
+
+## Cab inventory: deploy steps (20 Dec 2026, in progress)
+
+Stock is moving from areas to trips: each route one way and round trip, each airport direction,
+each taxi package and each hourly city has its own cab counts (client decisions 20 Dec 2026:
+route stock only, starting numbers copied from the areas, hourly per city, own "Cab inventory"
+menu and permission, "Only N left" at 3 or fewer, Service areas keep only the town lists).
+
+**Phase 1 done:** the shared database already has the new `cab_stock` table and the empty
+`cab_holds.pool` column (migration `20261220090000_cab_stock`, adds only, so the live site is
+unaffected). On a new database: `npx prisma migrate deploy`.
+
+**Right after deploying (not before),** run the switch, first as a dry run:
+`npx tsx --conditions=react-server --tsconfig tsconfig.json scripts/switch-cab-stock.ts --dry-run`,
+then without `--dry-run`. It copies the area counts into every trip, links bookings already made
+to their trip, and gives staff with "Cab fares & packages" the same "Cab inventory" access. It
+only adds, so running it again changes nothing. Take a backup first (`scripts/backup-db.ps1`).
+
+**Afterwards:** remove the area cab counts (`cab_area_stock`, the `stock` of areas in
+src/content/cab-booking/data.json) and `cab_holds.area_id` once nothing reads them; the
+database also still has three unused `cab_order` columns (cab_routes, cab_transfers,
+cab_hourly_slabs) that the schema no longer lists.

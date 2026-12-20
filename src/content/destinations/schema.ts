@@ -413,6 +413,12 @@ export const destinationSchema = z.preprocess(
     /** Each theme page's own content, by theme id ("family"); none = all automatic (19 Dec 2026). */
     themePages: z.record(z.string().regex(SLUG), themePage).default({}),
     /**
+     * Each experience theme page's own content (/destinations/<slug>/experiences/<theme>/), by
+     * experience theme id; apart from `themePages` because the two theme lists can share an id
+     * (client request 19 Dec 2026). Empty boxes fall back to the Things to do page's.
+     */
+    experienceThemePages: z.record(z.string().regex(SLUG), themePage).default({}),
+    /**
      * The Things to do page's own versions of the same parts (14 Dec 2026). Its intro, FAQs
      * and callback box moved here from the old `thingsToDo`, whose cover photo was never
      * shown and was removed (user's decision).

@@ -175,6 +175,8 @@ export async function removeTaxiPackage(user: SessionUser, id: string): Promise<
   // The status is part of the delete, so one published a moment ago isn't removed.
   const { count } = await getDb().taxiPackage.deleteMany({ where: { id: before.id, status: "draft" } });
   if (!count) throw ApiError.conflict("Only drafts can be deleted. Unpublish this package first.");
+  // Its Cab inventory numbers go with it (the address is never reused by another package).
+  await getDb().cabStock.deleteMany({ where: { pool: `package:${before.slug}` } });
   await recordAudit(user, { action: "taxi_package.delete", target: { type: "taxi_package", id, label: before.title } });
   refreshFares();
 }

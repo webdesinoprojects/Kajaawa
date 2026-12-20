@@ -4,13 +4,13 @@
   "seo": {
     "title": "Best of Shillong Tour - Kajaawa",
     "description": "Get a chance to walk on the beautiful pathways of Meghalaya with this Meghalaya Trekking Trip and save big on our tour packages.",
-    "ogImage": "/media/tours/Rainbow-Falls-2-kaga.jpg"
+    "ogImage": "/wp-content/uploads/2022/05/Rainbow-Falls-2-kaga.jpg"
   },
   "title": "Best of Shillong Tour",
   "destinations": ["meghalaya"],
   "themes": ["family"],
   "card": {
-    "image": "/media/tours/Rainbow-Falls-2-kaga.jpg",
+    "image": "/wp-content/uploads/2022/05/Rainbow-Falls-2-kaga.jpg",
     "route": "Shillong(2N) Cherrapunji(2N)",
     "rating": {
       "count": 209,
@@ -25,39 +25,39 @@
   },
   "gallery": [
     {
-      "src": "/media/tours/david-scott-trail-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/david-scott-trail-2-kaga.jpg",
       "alt": "Best of Shillong Tour"
     },
     {
-      "src": "/media/home/Seven-Sisters-Falls-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-3-kaga.jpg",
       "alt": "Best of Shillong Tour"
     },
     {
-      "src": "/media/tours/Rainbow-Falls-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Rainbow-Falls-2-kaga.jpg",
       "alt": "Best of Shillong Tour"
     },
     {
-      "src": "/media/tours/Double-Decker-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Double-Decker-3-kaga.jpg",
       "alt": "Best of Shillong Tour"
     },
     {
-      "src": "/media/tours/Elephant-Falls-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Elephant-Falls-2-kaga.jpg",
       "alt": "Best of Shillong Tour"
     },
     {
-      "src": "/media/tours/Umiam-Lake-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Umiam-Lake-3-kaga.jpg",
       "alt": "Best of Shillong Tour"
     },
     {
-      "src": "/media/tours/Dainthlen-Falls-4-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Dainthlen-Falls-4-kaga.jpg",
       "alt": "Best of Shillong Tour"
     },
     {
-      "src": "/media/tours/david-scott-trail-4-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/david-scott-trail-4-kaga.jpg",
       "alt": "Best of Shillong Tour"
     },
     {
-      "src": "/media/tours/Police-Bazar-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Police-Bazar-2-kaga.jpg",
       "alt": "Best of Shillong Tour"
     }
   ],
@@ -511,7 +511,7 @@
           "amount": "10,000",
           "unit": "per person"
         },
-        "image": "/media/tours/Dawki-River-6.jpg"
+        "image": "/wp-content/uploads/2022/01/Dawki-River-6.jpg"
       },
       {
         "href": "/tours/shillong-tour-package-from-guwahati/",
@@ -522,7 +522,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/5-days-shillong-cherrapunji-tour-package/",
@@ -533,13 +533,13 @@
           "amount": "34,000",
           "unit": "per person"
         },
-        "image": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+        "image": "/wp-content/uploads/2026/02/Laitlum-Canyons-1-kaga.jpeg"
       },
       {
         "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
         "title": "Mesmerizing Assam and Meghalaya Tour",
         "duration": "7 Days / 6 Nights",
-        "image": "/media/home/dawki-river-6-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
       },
       {
         "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
@@ -550,7 +550,7 @@
           "amount": "18,100",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
@@ -561,7 +561,7 @@
           "amount": "25,330",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-shillong-cherrapunji-tour-package/",
@@ -572,7 +572,7 @@
           "amount": "25,420",
           "unit": "per person"
         },
-        "image": "/media/home/umiam-lake-26-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-26-kaga.jpg"
       },
       {
         "href": "/tours/awesome-meghalaya-trip/",
@@ -583,7 +583,7 @@
           "amount": "17,600",
           "unit": "per person"
         },
-        "image": "/media/home/police-bazar-8-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/police-bazar-8-kaga.jpg"
       },
       {
         "href": "/tours/kaziranga-meghalaya-wildlife-trip/",
@@ -594,7 +594,7 @@
           "amount": "25,300",
           "unit": "per person"
         },
-        "image": "/media/tours/Shillong-Peak-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Shillong-Peak-1-kaga.jpg"
       },
       {
         "href": "/tours/meghalaya-assam-tour/",
@@ -605,7 +605,7 @@
           "amount": "21,400",
           "unit": "per person"
         },
-        "image": "/media/tours/Umiam-Lake-13-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Umiam-Lake-13-kaga.jpg"
       }
     ]
   },

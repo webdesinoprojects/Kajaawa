@@ -7,7 +7,8 @@
  */
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { Lines, NumberField, PhotoField, SearchChoices, Select, Text, Toggle } from "@/features/admin-shell/components/form-kit";
+import { useState } from "react";
+import { getAt, Lines, NumberField, PhotoField, SearchChoices, SearchPick, Select, Text, Toggle, useEditor } from "@/features/admin-shell/components/form-kit";
 import { errorBox } from "@/features/admin-shell/components/ui";
 import { FARE_SCHEMAS, issueFields, type FareItems, type FareKind } from "../../cab-fares-admin.schema";
 import type { AdminFare } from "../../cab-fares-admin.types";
@@ -21,7 +22,7 @@ const BLANK: { [K in FareKind]: () => FareItems[K] } = {
   routes: () => ({ from: "", to: "", distanceKm: 0, duration: "", page: null, destinations: [], fares: [] }),
   transfers: () => ({ airport: "", area: "", distanceKm: 0, duration: "", destinations: [], fares: [] }),
   hourly: () => ({ hours: 4, km: 40, fares: [] }),
-  areas: () => ({ name: "", cities: [], stock: [] }),
+  areas: () => ({ name: "", cities: [] }),
 };
 
 const NAMES: Record<string, string> = {
@@ -50,10 +51,7 @@ const SECTIONS: Record<FareKind, readonly EditorSection[]> = {
     { id: "basics", title: "Package", roots: ["hours", "km", "sortOrder"] },
     { id: "fares", title: "Fares", roots: ["fares"] },
   ],
-  areas: [
-    { id: "basics", title: "Area", roots: ["name", "cities", "sortOrder"] },
-    { id: "stock", title: "Cabs available", roots: ["stock"] },
-  ],
+  areas: [{ id: "basics", title: "Area", roots: ["name", "cities", "sortOrder"] }],
 };
 
 const Position = () => <NumberField path={["sortOrder"]} label="Position in lists" optional hint="Smaller comes first. Empty keeps the current place." />;
@@ -125,19 +123,20 @@ export function FareEditor({ kind, initial, canEdit, options }: { kind: FareKind
                 {before ? <RenameWarning before={[before.from as string, before.to as string]} after={[now.from ?? "", now.to ?? ""]} /> : null}
                 <NumberField path={["distanceKm"]} label="Distance (km)" />
                 <Text path={["duration"]} label="Duration" placeholder="3 hrs" />
-                <Select
+                <Position />
+                <SearchPick
                   path={["page"]}
                   label="Cab page for this route"
-                  optional
                   options={options.cabPages}
-                  hint="Its article shows under the search results. It is also the card destinations show for this route: which destinations is ticked on the cab page itself (Cab pages → Where this cab shows)."
+                  placeholder="Search cab pages, e.g. “guw shi” for Guwahati to Shillong"
+                  emptyText="No cab page picked."
+                  hint="Gives this route its article (shown under the search results) and its photo card on destination Cabs pages. Pages are made in Admin → Cab pages."
                 />
                 {!now.page ? (
                   <p className="text-[0.85rem] text-alert sm:col-span-2">
-                    No cab page: this route still shows in the routes list on destination Cabs pages, but gets no card there, because a card needs a page to open. Add a cab page in Cab pages, then pick it here.
+                    Without a cab page this route is only a line in the routes list, with no photo card. Make one in Cab pages, then pick it here.
                   </p>
                 ) : null}
-                <Position />
               </EditorSectionCard>
               <EditorSectionCard
                 id="where"
@@ -146,14 +145,8 @@ export function FareEditor({ kind, initial, canEdit, options }: { kind: FareKind
               >
                 <SearchChoices path={["destinations"]} label="Destinations" options={options.destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="Type the first letters to find one; draft destinations are marked. With none ticked it shows on no destination's Cabs page." />
               </EditorSectionCard>
-              <EditorSectionCard id="fares" title="Fares">
-                <CabGrid
-                  path={["fares"]}
-                  cabs={options.cabs}
-                  label="Price per cab"
-                  hint="Leave a row empty if that cab doesn't run this route. Round trip and extra day can be left empty."
-                  columns={[{ name: "oneWay", label: "One way", money: true }, { name: "round", label: "Same-day round trip", money: true }, { name: "perExtraDay", label: "Extra day", money: true }]}
-                />
+              <EditorSectionCard id="fares" title="Fares" text="Tick the trips this route offers. Each has its own prices.">
+                <RouteFares cabs={options.cabs} />
               </EditorSectionCard>
             </>
           );
@@ -172,14 +165,8 @@ export function FareEditor({ kind, initial, canEdit, options }: { kind: FareKind
               <EditorSectionCard id="where" title="Where this transfer shows" text="The destinations whose Cabs page lists this transfer in its “Airport transfers” (with its fares). Each ticked destination lists it by itself.">
                 <SearchChoices path={["destinations"]} label="Destinations" options={options.destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="Type the first letters to find one; draft destinations are marked. With none ticked it shows on no destination's Cabs page." />
               </EditorSectionCard>
-              <EditorSectionCard id="fares" title="Fares">
-                <CabGrid
-                  path={["fares"]}
-                  cabs={options.cabs}
-                  label="Price per cab"
-                  hint="Leave a box empty if that direction isn't offered."
-                  columns={[{ name: "pickup", label: "From the airport", money: true }, { name: "drop", label: "To the airport", money: true }]}
-                />
+              <EditorSectionCard id="fares" title="Fares" text="Tick the directions this transfer offers. Each has its own prices.">
+                <TransferFares cabs={options.cabs} />
               </EditorSectionCard>
             </>
           );
@@ -200,17 +187,160 @@ export function FareEditor({ kind, initial, canEdit, options }: { kind: FareKind
         }
         return (
           <>
-            <EditorSectionCard id="basics" title="Service area" text="Every city a cab picks up from must be in one area.">
+            <EditorSectionCard
+              id="basics"
+              title="Service area"
+              text="The places we have cabs in. Every route, airport transfer, package and hourly city must start in one area; the website says we have no cabs anywhere else. How many cabs each trip has is set in Cab inventory."
+            >
               <Text path={["name"]} label="Area name" placeholder="Meghalaya" />
               <Position />
               <Lines path={["cities"]} label="Cities and airports" rows={7} />
-            </EditorSectionCard>
-            <EditorSectionCard id="stock" title="Cabs available">
-              <CabGrid path={["stock"]} cabs={options.cabs} label="How many of each cab" hint="Empty or 0 shows that cab as sold out in this area." columns={[{ name: "count", label: "Cabs" }]} />
             </EditorSectionCard>
           </>
         );
       }}
     </ContentEditor>
+  );
+}
+
+type FareRow = { vehicle: string } & Record<string, unknown>;
+const has = (v: unknown) => v !== undefined && v !== null;
+
+/** A tick for one kind of trip ("One way", "Round trip"). */
+function TripTick({ label, text, checked, locked, onChange }: { label: string; text: string; checked: boolean; locked?: boolean; onChange?: (on: boolean) => void }) {
+  const { disabled } = useEditor();
+  return (
+    <label
+      className={`flex items-start gap-3 rounded-xl border p-4 ${checked ? "border-river bg-river/6" : "border-ink/10 bg-fog/40"} ${locked || disabled ? "cursor-default" : "cursor-pointer"}`}
+    >
+      <input type="checkbox" checked={checked} disabled={locked || disabled} onChange={(e) => onChange?.(e.target.checked)} className="mt-1 size-4 accent-river" />
+      <span>
+        <span className="block font-medium">{label}</span>
+        <span className="block text-[0.85rem] text-moss">{text}</span>
+      </span>
+    </label>
+  );
+}
+
+/** Clears these boxes in every row of the fares list (a row left with nothing is dropped). */
+function useClearColumns() {
+  const { set } = useEditor();
+  return (names: string[]) =>
+    set(["fares"], (current: unknown) =>
+      ((current as FareRow[] | undefined) ?? [])
+        .map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !names.includes(k))) as FareRow)
+        .filter((r) => Object.entries(r).some(([k, v]) => k !== "vehicle" && has(v))),
+    );
+}
+
+/**
+ * A route's fares as one block per trip (20 Dec 2026). One way is always offered (every cab on
+ * a route has a one-way price); Round trip is ticked when any cab has a round-trip price, and
+ * unticking it clears those prices.
+ */
+function RouteFares({ cabs }: { cabs: readonly CabOption[] }) {
+  const { data } = useEditor();
+  const rows = (getAt(data, ["fares"]) as FareRow[] | undefined) ?? [];
+  const [round, setRound] = useState(() => rows.some((r) => has(r.round)));
+  const clear = useClearColumns();
+  const roundCabs = cabs.filter((c) => rows.some((r) => r.vehicle === c.key && (has(r.oneWay) || has(r.round) || has(r.perExtraDay))));
+
+  return (
+    <div className="flex flex-col gap-6 sm:col-span-2">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TripTick label="One way" text="Drop at the destination. Always offered." checked locked />
+        <TripTick
+          label="Round trip"
+          text="Go and come back, on the same day or over several days."
+          checked={round}
+          onChange={(on) => {
+            setRound(on);
+            if (!on) clear(["round", "perExtraDay"]);
+          }}
+        />
+      </div>
+      <CabGrid
+        path={["fares"]}
+        cabs={cabs}
+        label="One way"
+        hint="Price for each cab that runs this route. Leave a cab empty if it doesn't."
+        columns={[{ name: "oneWay", label: "Price", money: true }]}
+        elsewhere={["round", "perExtraDay"]}
+      />
+      {round ? (
+        roundCabs.length ? (
+          <CabGrid
+            path={["fares"]}
+            cabs={roundCabs}
+            label="Round trip"
+            hint="Same-day price, and what each extra day adds when the trip lasts longer. Leave a cab empty if it doesn't do round trips; an empty extra day uses the cab type's own (Cab types). Only cabs with a one-way price are listed."
+            columns={[
+              { name: "round", label: "Same day", money: true },
+              { name: "perExtraDay", label: "Each extra day", money: true },
+            ]}
+            rowErrors={false}
+          />
+        ) : (
+          <p className="rounded-xl border border-dashed border-ink/20 p-4 text-[0.88rem] text-moss">Fill in a one-way price first; each cab with one can then get a round-trip price here.</p>
+        )
+      ) : null}
+    </div>
+  );
+}
+
+/** An airport transfer's fares as one block per direction (20 Dec 2026); unticking one clears its prices. */
+function TransferFares({ cabs }: { cabs: readonly CabOption[] }) {
+  const { data } = useEditor();
+  const rows = (getAt(data, ["fares"]) as FareRow[] | undefined) ?? [];
+  const isNew = rows.length === 0;
+  const [from, setFrom] = useState(() => isNew || rows.some((r) => has(r.pickup)));
+  const [to, setTo] = useState(() => isNew || rows.some((r) => has(r.drop)));
+  const clear = useClearColumns();
+
+  return (
+    <div className="flex flex-col gap-6 sm:col-span-2">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TripTick
+          label="From the airport"
+          text="Pick up at the airport, drop in town."
+          checked={from}
+          onChange={(on) => {
+            setFrom(on);
+            if (!on) clear(["pickup"]);
+          }}
+        />
+        <TripTick
+          label="To the airport"
+          text="Pick up in town, drop at the airport."
+          checked={to}
+          onChange={(on) => {
+            setTo(on);
+            if (!on) clear(["drop"]);
+          }}
+        />
+      </div>
+      {from ? (
+        <CabGrid
+          path={["fares"]}
+          cabs={cabs}
+          label="From the airport"
+          hint="Leave a cab empty if it doesn't do this trip."
+          columns={[{ name: "pickup", label: "Price", money: true }]}
+          elsewhere={["drop"]}
+        />
+      ) : null}
+      {to ? (
+        <CabGrid
+          path={["fares"]}
+          cabs={cabs}
+          label="To the airport"
+          hint="Leave a cab empty if it doesn't do this trip."
+          columns={[{ name: "drop", label: "Price", money: true }]}
+          elsewhere={["pickup"]}
+          rowErrors={!from}
+        />
+      ) : null}
+      {!from && !to ? <p className="text-[0.88rem] text-alert">Tick at least one direction, or this transfer has no fares.</p> : null}
+    </div>
   );
 }

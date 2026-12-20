@@ -33,6 +33,8 @@ export const ADMIN_PATHS = {
   tours: `${ADMIN_BASE}/tours/`,
   cabPages: `${ADMIN_BASE}/cab-pages/`,
   cabFares: `${ADMIN_BASE}/cab-fares/`,
+  /** How many cabs each trip has (Set stock), and booked / free by date (20 Dec 2026). */
+  cabInventory: `${ADMIN_BASE}/cab-inventory/`,
   taxiPackages: `${ADMIN_BASE}/taxi-packages/`,
   pages: `${ADMIN_BASE}/pages/`,
   companyPages: `${ADMIN_BASE}/company-pages/`,

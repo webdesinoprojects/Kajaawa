@@ -1,11 +1,12 @@
 import "server-only";
+import { GALLERY_PHOTO_ADDRESS } from "@/ui/upload-photos";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { getDb } from "@/server/db/prisma";
 import type { PhotoTextMap } from "@/ui/photo-text";
 
 /**
  * The Gallery's descriptions and titles as the website reads them (image SEO): every
- * photo that has either, by its address. Cached and tagged `media`; any change to a
+ * photo that has either, by its address; and each admin upload's size. Cached and tagged `media`; any change to a
  * photo's text (upload, edit, delete) expires it, so pages show the new text on their
  * next visit.
  */
@@ -15,8 +16,14 @@ async function galleryPhotoText(): Promise<PhotoTextMap> {
   "use cache";
   cacheLife("hours");
   cacheTag(MEDIA_TAG);
-  const rows = await getDb().media.findMany({ where: { OR: [{ alt: { not: "" } }, { title: { not: "" } }] }, select: { url: true, alt: true, title: true } });
-  return Object.fromEntries(rows.map((r) => [r.url, { alt: r.alt, title: r.title }]));
+  const rows = await getDb().media.findMany({
+    where: { OR: [{ alt: { not: "" } }, { title: { not: "" } }, { kind: "upload" }] },
+    select: { url: true, alt: true, title: true, kind: true, width: true, height: true },
+  });
+  // Admin uploads also carry their width and height: the pages work out their smaller copies from them (upload-photos.ts).
+  return Object.fromEntries(
+    rows.map((r) => [r.url, { alt: r.alt, title: r.title, ...(r.kind === "upload" && r.width && r.height ? { size: { width: r.width, height: r.height } } : {}) }]),
+  );
 }
 
 /** After a photo's text changes: pages pick it up on their next visit. */
@@ -24,8 +31,8 @@ export function refreshPhotoText(): void {
   revalidateTag(MEDIA_TAG, { expire: 0 });
 }
 
-/** A photo address as content stores it: an old-site file or a Cloudinary upload. */
-const PHOTO = /^(\/media\/|https:\/\/res\.cloudinary\.com\/)/;
+/** A photo address as content stores it: an upload at /wp-content/uploads/… (or a /media/ file). */
+const PHOTO = GALLERY_PHOTO_ADDRESS;
 
 /**
  * Every photo address found anywhere in `data` (any mix of objects, lists, maps and

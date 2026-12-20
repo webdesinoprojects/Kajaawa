@@ -4,6 +4,7 @@
  * on every read. Safe for the browser.
  */
 import { z } from "zod";
+import { GALLERY_PHOTO_ADDRESS, GALLERY_PHOTO_MESSAGE } from "@/ui/upload-photos";
 import { labelIdFrom } from "@/content/labels/schema";
 
 export const SETTING_KEYS = { home: "home", toursIndex: "tours.index", site: "site", labels: "labels", themes: "themes", themeLists: "themes.lists", blogCategories: "blog.categories" } as const;
@@ -11,7 +12,7 @@ export const SETTING_KEYS = { home: "home", toursIndex: "tours.index", site: "si
 const photoSrc = z
   .string()
   .max(500)
-  .regex(/^(\/media\/|https:\/\/res\.cloudinary\.com\/)/, "Choose a photo from the gallery, or use an address starting /media/.");
+  .regex(GALLERY_PHOTO_ADDRESS, GALLERY_PHOTO_MESSAGE);
 const photo = z.object({ src: photoSrc, alt: z.string().max(300) });
 export type SettingPhoto = z.infer<typeof photo>;
 
@@ -100,7 +101,24 @@ export const HOME_TEXT_DEFAULTS = {
       { title: "Local expertise", text: "Drivers and guides who live in Meghalaya and know every road, viewpoint and village." },
     ],
   },
+  /** The reviews band (client request, 19 Dec 2026): every published review in Admin → Reviews. */
+  reviews: { show: true, title: "What travellers say about Kajaawa" },
 };
+
+/** The film that has always played under the home page's top (its files are in public/media/home). */
+export const HOME_FILM_DEFAULTS = {
+  film: "/media/home/hero-mountains.mp4",
+  /** The same film, smaller, offered first while the address is still the standard one. */
+  webm: "/media/home/hero-mountains.webm",
+  poster: "/media/home/hero-mountains-poster.webp",
+};
+
+/** A film's address: a file on this site ("/media/…") or a direct https link to an .mp4 or .webm. */
+const filmAddress = z
+  .string()
+  .trim()
+  .max(500)
+  .regex(/^(\/(?!\/)\S+|https:\/\/\S+)\.(mp4|webm)(\?\S*)?$/i, "A film address ending in .mp4 or .webm: a file on this site (starting with /) or a link starting with https://.");
 
 const shortText = (max: number) => z.string().trim().min(1, "Type the text.").max(max, `At most ${max} characters.`);
 
@@ -221,6 +239,33 @@ export const homeSchema = z.preprocess(withRowIds, z.object({
     .default(HOME_TEXT_DEFAULTS.why),
   /** The looping film under the top of the page (client request, 19 Dec 2026). Off: the page goes straight on without it. Settings saved before then keep it. */
   showHeroFilm: z.boolean().default(true),
+  /**
+   * What plays there (client request, 19 Dec 2026): a film (its address and the photo shown
+   * while it loads) or one photo. Settings saved before then keep the mountain film.
+   */
+  heroMedia: z
+    .preprocess(
+      // A photo left over from "One photo" (or an empty photo box) isn't kept while a film is chosen.
+      (raw) => {
+        if (!raw || typeof raw !== "object") return raw;
+        const m = raw as { kind?: unknown; photo?: { src?: unknown } };
+        return m.kind === "photo" && m.photo?.src ? m : { ...m, photo: undefined };
+      },
+      z.object({
+      kind: z.enum(["film", "photo"]),
+      film: filmAddress,
+      /** Shown while the film loads, and when it can't play. */
+      poster: photoSrc,
+      /** The photo shown instead of a film; an empty description = the Gallery's. */
+      photo: z.object({ src: photoSrc, alt: z.string().max(300).default("") }).optional(),
+    })
+    .superRefine((m, ctx) => {
+      if (m.kind === "photo" && !m.photo?.src) ctx.addIssue({ code: "custom", path: ["photo", "src"], message: "Pick the photo." });
+    }),
+    )
+    .default({ kind: "film", film: HOME_FILM_DEFAULTS.film, poster: HOME_FILM_DEFAULTS.poster }),
+  /** The reviews band before "Why choose us" (client request, 19 Dec 2026). Settings saved before then show it. */
+  reviews: z.object({ show: z.boolean(), title }).default(HOME_TEXT_DEFAULTS.reviews),
 }));
 export type HomeSettings = z.infer<typeof homeSchema>;
 

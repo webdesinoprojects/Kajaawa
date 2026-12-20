@@ -77,7 +77,7 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
 
   async function remove() {
     if (busy) return;
-    const yes = await confirm({ title: "Delete this photo for good?", text: `“${initial.fileName}” is removed from the gallery and from Cloudinary. This can't be undone.`, confirmLabel: "Delete", danger: true });
+    const yes = await confirm({ title: "Delete this photo for good?", text: `“${initial.fileName}” is removed from the gallery and from the server. This can't be undone.`, confirmLabel: "Delete", danger: true });
     if (!yes) return;
     setStatus({ kind: "busy" });
     const reply = await send("DELETE");

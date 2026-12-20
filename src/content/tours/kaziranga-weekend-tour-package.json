@@ -4,11 +4,11 @@
   "seo": {
     "title": "Book our Kaziranga Weekend Tour Package- Kajaawa",
     "description": "Visit Kaziranga and explore nature and wildlife with our Kaziranga Weekend Package and enjoy your wildlife trip at the fullest.",
-    "ogImage": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+    "ogImage": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
   },
   "title": "Kaziranga Weekend Tour Package",
   "card": {
-    "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg",
+    "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg",
     "route": "Kaziranga(1N)",
     "summary": "The northeast region of India also referred to as the country's seven sisters are considered among the most gorgeous, endearing, and wondrous places across the globe. In addition to being the only floating national park in the world, Northeast India is also known for having the cleanest hamlet in Asia and the wettest spot on the planet. This weekend, plan a trip around the beautiful and astounding park of Kaziranga and get a glimpse of the beautiful flora and fauna that belong to this native.",
     "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
@@ -19,19 +19,19 @@
   },
   "gallery": [
     {
-      "src": "/media/home/Kaziranga-national-park-4-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg",
       "alt": "Kaziranga Weekend Tour Package"
     },
     {
-      "src": "/media/home/Kaziranga-national-park-5-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Kaziranga-national-park-5-kaga.jpg",
       "alt": "Kaziranga Weekend Tour Package"
     },
     {
-      "src": "/media/home/Kaziranga-National-Park-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg",
       "alt": "Kaziranga Weekend Tour Package"
     },
     {
-      "src": "/media/tours/Kaziranga-National-Park-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Kaziranga-National-Park-3-kaga.jpg",
       "alt": "Kaziranga Weekend Tour Package"
     }
   ],
@@ -363,13 +363,13 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
         "title": "Mesmerizing Assam and Meghalaya Tour",
         "duration": "7 Days / 6 Nights",
-        "image": "/media/home/dawki-river-6-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
       },
       {
         "href": "/tours/amazing-majuli-tour/",
@@ -380,7 +380,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/home/assam-unsplash-2-kaga.jpg"
+        "image": "/wp-content/uploads/2022/08/assam-unsplash-2-kaga.jpg"
       },
       {
         "href": "/tours/fascinating-assam-meghalaya-tour-package/",
@@ -391,7 +391,7 @@
           "amount": "23,950",
           "unit": "per person"
         },
-        "image": "/media/home/dawki-river-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
       },
       {
         "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
@@ -402,7 +402,7 @@
           "amount": "18,100",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
@@ -413,7 +413,7 @@
           "amount": "25,330",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       },
       {
         "href": "/tours/10-days-mesmerizing-assam-tour/",
@@ -424,7 +424,7 @@
           "amount": "38,750",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-shillong-cherrapunji-tour-package/",
@@ -435,7 +435,7 @@
           "amount": "25,420",
           "unit": "per person"
         },
-        "image": "/media/home/umiam-lake-26-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-26-kaga.jpg"
       },
       {
         "href": "/tours/kaziranga-meghalaya-wildlife-trip/",
@@ -446,7 +446,7 @@
           "amount": "25,300",
           "unit": "per person"
         },
-        "image": "/media/tours/Shillong-Peak-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Shillong-Peak-1-kaga.jpg"
       },
       {
         "href": "/tours/meghalaya-assam-tour/",
@@ -457,7 +457,7 @@
           "amount": "21,400",
           "unit": "per person"
         },
-        "image": "/media/tours/Umiam-Lake-13-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Umiam-Lake-13-kaga.jpg"
       }
     ]
   },

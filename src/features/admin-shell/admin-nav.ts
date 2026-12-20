@@ -16,6 +16,7 @@ export type NavId =
   | "tours"
   | "cab-pages"
   | "cab-fares"
+  | "cab-inventory"
   | "taxi-packages"
   | "pages"
   | "company-pages"
@@ -53,6 +54,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "tours", label: "Tours", href: ADMIN_PATHS.tours, ready: true },
   { id: "cab-pages", label: "Cab pages", href: ADMIN_PATHS.cabPages, ready: true },
   { id: "cab-fares", label: "Cab fares", href: ADMIN_PATHS.cabFares, ready: true },
+  { id: "cab-inventory", label: "Cab inventory", href: ADMIN_PATHS.cabInventory, ready: true },
   { id: "taxi-packages", label: "Taxi packages", href: ADMIN_PATHS.taxiPackages, ready: true },
   { id: "pages", label: "Pages", href: ADMIN_PATHS.pages, ready: true },
   { id: "company-pages", label: "Company & legal", href: ADMIN_PATHS.companyPages, ready: true },

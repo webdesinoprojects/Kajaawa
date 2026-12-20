@@ -4,6 +4,7 @@
  * exist, is the city in a service area…) are in the services.
  */
 import { z } from "zod";
+import { GALLERY_PHOTO_ADDRESS, GALLERY_PHOTO_MESSAGE } from "@/ui/upload-photos";
 import { rowDestinationsSchema, SERVICES } from "@/content/cab-booking/schema";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 
@@ -25,7 +26,7 @@ const slug = z.string().trim().max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use l
 const photo = z
   .string()
   .max(500)
-  .regex(/^(\/media\/|https:\/\/res\.cloudinary\.com\/)/, "Choose a photo from the gallery, or use an address starting /media/.");
+  .regex(GALLERY_PHOTO_ADDRESS, GALLERY_PHOTO_MESSAGE);
 const sortOrder = whole(0, 10_000).optional();
 
 /** Refuses the same cab (or value) twice in one list; the error lands on the second one. */
@@ -94,7 +95,7 @@ export const hourlySchema = z.object({
 export const areaSchema = z.object({
   name: text(100),
   cities: z.array(text(100)).min(1, "Add at least one city.").max(100).superRefine(noRepeat<string>((c) => c, "This city is listed twice.")),
-  stock: onePerCab(z.object({ vehicle: cabKey, count: whole(0, 999) })),
+  // No cab counts since 20 Dec 2026: stock is per trip (Admin → Cab inventory).
   sortOrder,
 });
 

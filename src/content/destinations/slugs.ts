@@ -25,10 +25,15 @@ export const destinationSectionPath = (slug: string, section: DestinationSection
  * on its Tours page that has that theme. One exists for each theme its tours use (15 Dec 2026).
  */
 export const destinationThemePath = (slug: string, theme: string) => `/destinations/${slug}/tours/${theme}/`;
+/**
+ * One experience theme's things to do in a destination ("/destinations/meghalaya/experiences/adventure/"):
+ * every thing to do on its Things to do page with that theme. One exists for each theme they use (19 Dec 2026).
+ */
+export const destinationExperienceThemePath = (slug: string, theme: string) => `/destinations/${slug}/experiences/${theme}/`;
 
 /** True for any destination page path (the old WordPress site never had these). */
 export const isDestinationPath = (path: string) =>
-  /^\/destinations\/[a-z0-9-]+\/(?:(?:experiences|cabs)\/|(?:tours|attractions)\/(?:[a-z0-9-]+\/)?)?$/.test(path);
+  /^\/destinations\/[a-z0-9-]+\/(?:cabs\/|(?:tours|experiences|attractions)\/(?:[a-z0-9-]+\/)?)?$/.test(path);
 
 /** The hub for a region name ("Meghalaya" → "/destinations/meghalaya/"), or null if it isn't in `liveSlugs`. */
 export function destinationPathForRegion(region: string, liveSlugs: readonly string[]): string | null {

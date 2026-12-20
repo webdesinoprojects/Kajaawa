@@ -9,7 +9,7 @@
     "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
   },
   "hero": {
-    "src": "/media/pages/tawang-unsplash-1-cvimg.jpg",
+    "src": "/wp-content/uploads/2023/01/tawang-unsplash-1-cvimg.jpg",
     "alt": "tawang"
   },
   "blocks": [
@@ -33,10 +33,10 @@
           "title": "8 Days Tour of Meghalaya and Arunachal Pradesh",
           "href": "/tours/8-days-tour-of-meghalaya-and-arunachal-pradesh/",
           "images": [
-            "/media/home/Seven-Sisters-Falls-4-kaga.jpg",
-            "/media/home/Seven-Sisters-Falls-3-kaga.jpg",
-            "/media/tours/Umiam-Lake-3-kaga.jpg",
-            "/media/tours/eco-park.jpg"
+            "/wp-content/uploads/2022/05/Seven-Sisters-Falls-4-kaga.jpg",
+            "/wp-content/uploads/2022/05/Seven-Sisters-Falls-3-kaga.jpg",
+            "/wp-content/uploads/2022/05/Umiam-Lake-3-kaga.jpg",
+            "/wp-content/uploads/2022/03/eco-park.jpg"
           ],
           "duration": "8D/7N",
           "price": "Starting From 25,700per person on twin sharing basis",
@@ -55,10 +55,10 @@
           "title": "9 Days Meghalaya Assam Arunachal Tour Package",
           "href": "/tours/9-days-meghalaya-assam-arunachal-tour-package/",
           "images": [
-            "/media/tours/Lady-Hydari-Park-3-kaga.jpg",
-            "/media/home/wei-sawdong-falls-3-kaga.jpg",
-            "/media/home/Nohkalikai-Falls-1-kaga.jpg",
-            "/media/home/Seven-Sisters-Falls-5-kaga.jpg"
+            "/wp-content/uploads/2022/05/Lady-Hydari-Park-3-kaga.jpg",
+            "/wp-content/uploads/2022/05/wei-sawdong-falls-3-kaga.jpg",
+            "/wp-content/uploads/2022/03/Nohkalikai-Falls-1-kaga.jpg",
+            "/wp-content/uploads/2022/05/Seven-Sisters-Falls-5-kaga.jpg"
           ],
           "duration": "9D/8N",
           "price": "Starting From 29,100per person on twin sharing basis",
@@ -77,20 +77,20 @@
           "title": "Amazing Meghalaya Assam and Arunachal Pradesh Tour",
           "href": "/tours/amazing-meghalaya-assam-and-arunachal-pradesh-tour/",
           "images": [
-            "/media/tours/Dainthlen-Falls-4-kaga.jpg",
-            "/media/home/Seven-Sisters-Falls-5-kaga.jpg",
-            "/media/tours/Balancing-Rock-1-kaga.jpg",
-            "/media/tours/Elephant-Falls-1-kaga.jpg",
-            "/media/tours/garden-of-caves-1-kaga.jpg",
-            "/media/home/Nohkalikai-Falls-1-kaga.jpg",
-            "/media/home/Laitlum-Canyons-5-kaga.jpg",
-            "/media/tours/Lady-hydari-park-2-kaga.jpg",
-            "/media/tours/jeep-safari-kaziranga-1-kaga.jpg",
-            "/media/tours/Kaziranga-National-Park-kaga.jpg",
-            "/media/tours/kaziranga-natioanl-park-4-kaga.jpg",
-            "/media/tours/Monastry-3-kaga.jpg",
-            "/media/tours/Sela-Pass-1-kaga.jpg",
-            "/media/tours/Tawang-Monastry-2-kaga.jpg"
+            "/wp-content/uploads/2022/05/Dainthlen-Falls-4-kaga.jpg",
+            "/wp-content/uploads/2022/05/Seven-Sisters-Falls-5-kaga.jpg",
+            "/wp-content/uploads/2022/05/Balancing-Rock-1-kaga.jpg",
+            "/wp-content/uploads/2022/02/Elephant-Falls-1-kaga.jpg",
+            "/wp-content/uploads/2022/07/garden-of-caves-1-kaga.jpg",
+            "/wp-content/uploads/2022/03/Nohkalikai-Falls-1-kaga.jpg",
+            "/wp-content/uploads/2022/05/Laitlum-Canyons-5-kaga.jpg",
+            "/wp-content/uploads/2022/05/Lady-hydari-park-2-kaga.jpg",
+            "/wp-content/uploads/2025/11/jeep-safari-kaziranga-1-kaga.jpg",
+            "/wp-content/uploads/2025/11/Kaziranga-National-Park-kaga.jpg",
+            "/wp-content/uploads/2025/11/kaziranga-natioanl-park-4-kaga.jpg",
+            "/wp-content/uploads/2025/11/Monastry-3-kaga.jpg",
+            "/wp-content/uploads/2025/11/Sela-Pass-1-kaga.jpg",
+            "/wp-content/uploads/2025/11/Tawang-Monastry-2-kaga.jpg"
           ],
           "duration": "13D/12N",
           "price": "Starting From 33,000per person on twin sharing basis",
@@ -212,7 +212,7 @@
           "title": "Tawang Tour Packages",
           "href": "/tawang-tour-packages/",
           "images": [
-            "/media/home/tawang-arunachal-pradesh-unsplash-2-kaga.jpg"
+            "/wp-content/uploads/2022/08/tawang-arunachal-pradesh-unsplash-2-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -222,7 +222,7 @@
           "title": "Arunachal Tour Packages",
           "href": "/arunachal-pradesh-tour-packages/",
           "images": [
-            "/media/home/arunachal-pradesh-unsplash-2-kaga.jpg"
+            "/wp-content/uploads/2022/08/arunachal-pradesh-unsplash-2-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -232,7 +232,7 @@
           "title": "Majuli Tour Packages",
           "href": "/majuli-tour-packages/",
           "images": [
-            "/media/home/assam-unsplash-2-kaga.jpg"
+            "/wp-content/uploads/2022/08/assam-unsplash-2-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -242,7 +242,7 @@
           "title": "Kaziranga Tour Packages",
           "href": "/kaziranga-tour-packages/",
           "images": [
-            "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -252,7 +252,7 @@
           "title": "Guwahati Tour Packages",
           "href": "/guwahati-tour-packages/",
           "images": [
-            "/media/home/guwahati-assasm-unsplash-2-kaga.jpg"
+            "/wp-content/uploads/2022/08/guwahati-assasm-unsplash-2-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -262,7 +262,7 @@
           "title": "Assam Tour Packages",
           "href": "/assam-tour-packages/",
           "images": [
-            "/media/home/Kaziranga-national-park-5-kaga.jpg"
+            "/wp-content/uploads/2022/06/Kaziranga-national-park-5-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -272,7 +272,7 @@
           "title": "Jowai Tour Packages",
           "href": "/jowai-tour-packages/",
           "images": [
-            "/media/home/krang-suri-falls-10-kaga.jpg"
+            "/wp-content/uploads/2022/07/krang-suri-falls-10-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -282,7 +282,7 @@
           "title": "Mawsynram Tour Packages",
           "href": "/mawsynram-tour-packages/",
           "images": [
-            "/media/home/Mawsynram-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Mawsynram-1-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -292,7 +292,7 @@
           "title": "Cherrapunji Tour Packages",
           "href": "/cherrapunji-tour-packages/",
           "images": [
-            "/media/home/Nohkalikai-Falls-1-.jpg"
+            "/wp-content/uploads/2022/01/Nohkalikai-Falls-1-.jpg"
           ],
           "duration": "",
           "price": "",
@@ -302,7 +302,7 @@
           "title": "Dawki Tour Packages",
           "href": "/dawki-tour-packages/",
           "images": [
-            "/media/home/dawki-river-4-kaga.jpg"
+            "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
           ],
           "duration": "",
           "price": "",

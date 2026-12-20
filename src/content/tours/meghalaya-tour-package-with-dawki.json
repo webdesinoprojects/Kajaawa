@@ -5,14 +5,14 @@
   "seo": {
     "title": "Meghalaya Tour Package with Dawki | Kajaawa",
     "description": "Book Meghalaya Tour Package with Dawki featuring the best attractions of Shillong, Cherrapunji and the scenic Dawki River.",
-    "ogImage": "/media/tours/Dawki-River-6.jpg"
+    "ogImage": "/wp-content/uploads/2022/01/Dawki-River-6.jpg"
   },
   "title": "Meghalaya Tour Package with Dawki",
   "labels": ["popular"],
   "destinations": ["meghalaya"],
   "themes": ["family"],
   "card": {
-    "image": "/media/tours/Dawki-River-6.jpg",
+    "image": "/wp-content/uploads/2022/01/Dawki-River-6.jpg",
     "route": "Shillong (1N) Cherrapunji (1N)",
     "rating": {
       "count": 69,
@@ -27,43 +27,43 @@
   },
   "gallery": [
     {
-      "src": "/media/tours/Umiam-lake-18-kaga.jpg",
+      "src": "/wp-content/uploads/2022/07/Umiam-lake-18-kaga.jpg",
       "alt": "Meghalaya Tour Package with Dawki"
     },
     {
-      "src": "/media/tours/Wards-lake-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Wards-lake-1-kaga.jpg",
       "alt": "Meghalaya Tour Package with Dawki"
     },
     {
-      "src": "/media/tours/Lady-Hydari-Park-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Lady-Hydari-Park-3-kaga.jpg",
       "alt": "Meghalaya Tour Package with Dawki"
     },
     {
-      "src": "/media/tours/Elephant-Falls-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/02/Elephant-Falls-1-kaga.jpg",
       "alt": "Meghalaya Tour Package with Dawki"
     },
     {
-      "src": "/media/tours/police-bazar-7-kaga.jpg",
+      "src": "/wp-content/uploads/2022/07/police-bazar-7-kaga.jpg",
       "alt": "Meghalaya Tour Package with Dawki"
     },
     {
-      "src": "/media/tours/Mawkdok-Dympep-Valley-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Mawkdok-Dympep-Valley-3-kaga.jpg",
       "alt": "Meghalaya Tour Package with Dawki"
     },
     {
-      "src": "/media/tours/Nohkalikai-Falls-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Nohkalikai-Falls-3-kaga.jpg",
       "alt": "Meghalaya Tour Package with Dawki"
     },
     {
-      "src": "/media/tours/Eco-Park-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Eco-Park-2-kaga.jpg",
       "alt": "Meghalaya Tour Package with Dawki"
     },
     {
-      "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-4-kaga.jpg",
       "alt": "Meghalaya Tour Package with Dawki"
     },
     {
-      "src": "/media/tours/Dawki-River-6.jpg",
+      "src": "/wp-content/uploads/2022/01/Dawki-River-6.jpg",
       "alt": ""
     }
   ],
@@ -488,7 +488,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/5-days-shillong-cherrapunji-tour-package/",
@@ -499,13 +499,13 @@
           "amount": "34,000",
           "unit": "per person"
         },
-        "image": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+        "image": "/wp-content/uploads/2026/02/Laitlum-Canyons-1-kaga.jpeg"
       },
       {
         "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
         "title": "Mesmerizing Assam and Meghalaya Tour",
         "duration": "7 Days / 6 Nights",
-        "image": "/media/home/dawki-river-6-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
       },
       {
         "href": "/tours/adoring-meghalaya-tour-package/",
@@ -516,7 +516,7 @@
           "amount": "24,150",
           "unit": "per person"
         },
-        "image": "/media/tours/umiam-lake-19-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-19-kaga.jpg"
       },
       {
         "href": "/tours/fascinating-assam-meghalaya-tour-package/",
@@ -527,7 +527,7 @@
           "amount": "23,950",
           "unit": "per person"
         },
-        "image": "/media/home/dawki-river-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
       },
       {
         "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
@@ -538,7 +538,7 @@
           "amount": "18,100",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
@@ -549,7 +549,7 @@
           "amount": "25,330",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-shillong-cherrapunji-tour-package/",
@@ -560,7 +560,7 @@
           "amount": "25,420",
           "unit": "per person"
         },
-        "image": "/media/home/umiam-lake-26-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-26-kaga.jpg"
       },
       {
         "href": "/tours/awesome-meghalaya-trip/",
@@ -571,7 +571,7 @@
           "amount": "17,600",
           "unit": "per person"
         },
-        "image": "/media/home/police-bazar-8-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/police-bazar-8-kaga.jpg"
       },
       {
         "href": "/tours/kaziranga-meghalaya-wildlife-trip/",
@@ -582,7 +582,7 @@
           "amount": "25,300",
           "unit": "per person"
         },
-        "image": "/media/tours/Shillong-Peak-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Shillong-Peak-1-kaga.jpg"
       }
     ]
   },

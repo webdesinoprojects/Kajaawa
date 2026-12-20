@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import { slabLabel, type CabFares, type CabQuote } from "@/features/cab-booking/server/fare-engine";
-import { takenCabs } from "@/features/bookings/server/bookings.service";
+import { liveStock } from "@/features/cab-booking/server/cab-stock.service";
 import type { BoxInitial } from "@/features/cab-booking/components/booking-box";
 import { OtherServices } from "@/features/cab-booking/components/other-services";
 import { ResultsView } from "@/features/cab-booking/components/results-view";
@@ -48,9 +48,9 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
   const now = clock();
   // Links from route cards carry no date: start from the default pickup (tomorrow, 9 AM).
   const q = parsed.pickup.date ? parsed : { ...parsed, pickup: defaultPickup(s, now) };
-  // The same fares with this trip's days' bookings taken off the stock, so a cab that is
-  // fully booked shows "sold out" (read fresh: bookings change every minute).
-  const live = await getCabFares(await takenCabs(tripDates(q.pickup, q.service === "outstation" && q.trip === "round" ? q.ret : null)));
+  // The same fares with this trip's own stock and its days' bookings, so a fully booked cab
+  // shows "Sold out" and a nearly full one "Only N left" (read fresh: bookings change every minute).
+  const live = await getCabFares(await liveStock(tripDates(q.pickup, q.service === "outstation" && q.trip === "round" ? q.ret : null)));
 
   const errors: string[] = [];
   const pickupOk = !!instant(q.pickup);

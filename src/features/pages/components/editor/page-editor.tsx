@@ -37,7 +37,7 @@ const TABS: readonly EditorTab[] = [
 ];
 
 const SECTIONS: readonly EditorSection[] = [
-  { tab: "page", id: "hero", title: "Top of the page", roots: ["title", "lastUpdated", "hero", "bookingBox"] },
+  { tab: "page", id: "hero", title: "Top of the page", roots: ["title", "lastUpdated", "hero", "bookingBox", "cabCards"] },
   { tab: "page", id: "content", title: "Content", roots: ["blocks", "body"] },
   { tab: "settings", id: "basics", title: "Page address", roots: ["path", "category", "layout"] },
   { tab: "settings", id: "home", title: "On the home page", roots: ["home"] },
@@ -47,7 +47,7 @@ const SECTIONS: readonly EditorSection[] = [
 const NAMES: Record<string, string> = {
   path: "Address", hero: "Hero photo", description: "Description", robots: "Robots", blocks: "Block", content: "Text", src: "Photo address", alt: "Description",
   items: "Item", head: "Header row", rows: "Row", caption: "Caption", slugs: "Tour", level: "Size", place: "Place",
-  layout: "Cards", body: "Content", bookingBox: "Cabs search form", tab: "Opens on", trip: "Trip", dir: "Direction", from: "Pickup filled in", to: "Drop filled in", city: "City filled in", loc: "Location", price: "Price", lines: "Extras", cta: "Button text", category: "Kind of page",
+  layout: "Cards", body: "Content", bookingBox: "Cabs search form", tab: "Opens on", trip: "Trip", dir: "Direction", from: "Pickup filled in", to: "Drop filled in", city: "City filled in", loc: "Location", price: "Price", lines: "Extras", cta: "Button text", category: "Kind of page", cabCards: "Cab cards", show: "Show",
 };
 
 /** A new page; its kind is chosen on the Add page form. */
@@ -379,6 +379,40 @@ function TaxiBoxFields({ locations }: { locations: readonly Option[] }) {
       ) : null}
       {box?.tab === "sightseeing" ? <Select path={["bookingBox", "loc"]} label="Location" optional options={locations} /> : null}
       {box?.tab === "hourly" ? <Text path={["bookingBox", "city"]} label="City filled in" optional maxLength={100} /> : null}
+      <CabCardsFields box={box} locations={locations} />
+    </>
+  );
+}
+
+/** The cab cards' automatic title, as the page works it out from the search form. */
+function cabCardsTitle(box: TaxiBox | undefined, locations: readonly Option[]): string {
+  if (box?.tab === "hourly") return `${box.city || "Shillong"} taxi fare & cab options`;
+  if (box?.tab === "sightseeing") return `${locations.find((l) => l.value === box.loc)?.label ?? "Shillong"} sightseeing taxi fare & cab options`;
+  if (box?.from && box.to) return `${box.from} to ${box.to} taxi fare & cab options`;
+  return "Taxi fare & cab options";
+}
+
+/**
+ * Taxi pages: the cab cards from Admin → Cab fares (client request, 20 Dec 2026), for what the
+ * search form above opens on. They take the place of the old vehicle cards on the page.
+ */
+function CabCardsFields({ box, locations }: { box: TaxiBox | undefined; locations: readonly Option[] }) {
+  const { data, set, disabled } = useEditor();
+  const cards = (data as Page).cabCards;
+  const shown = cards?.show !== false;
+  const id = fieldId(["cabCards", "show"]);
+  return (
+    <>
+      <label htmlFor={id} className="flex cursor-pointer items-start gap-3 rounded-xl border border-ink/10 bg-cloud/60 p-4 sm:col-span-2">
+        <input id={id} type="checkbox" checked={shown} disabled={disabled} onChange={(e) => set(["cabCards"], { ...cards, show: e.target.checked })} className="mt-1 size-4 accent-river" />
+        <span className="flex flex-col gap-0.5">
+          <span className="font-medium">Show the cab cards</span>
+          <span className="text-[0.85rem] text-moss">
+            One card per cab with its price from Admin → Cab fares, like a cab page&apos;s, for what the search form opens on (hourly: the shortest hourly package; airport: that transfer; sightseeing: each cab&apos;s cheapest package there). They take the place of the page&apos;s old vehicle cards. Hidden when Cab fares has no prices for it.
+          </span>
+        </span>
+      </label>
+      {shown ? <Text path={["cabCards", "title"]} label="Cab cards title" optional wide maxLength={200} placeholder={cabCardsTitle(box, locations)} hint="Leave empty for the title shown greyed. Not shown where the old vehicle cards had no heading of their own (the page's heading above introduces them)." /> : null}
     </>
   );
 }

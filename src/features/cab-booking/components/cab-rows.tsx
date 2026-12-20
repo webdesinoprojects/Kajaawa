@@ -4,6 +4,7 @@
  * The whole row is the button (phones: tap the card; tablet up also shows "Select");
  * sold-out rows cannot be chosen. Compact, price on the right (as MakeMyTrip).
  */
+import { FEW_LEFT } from "@/features/cab-booking/stock-pools";
 import { formatInr } from "@/features/experiences/format";
 import { CheckIcon, ClockIcon } from "@/ui/icons";
 import { CarArt } from "./car-art";
@@ -72,6 +73,10 @@ export function CabRow({ quote, freeCancelHours, onSelect, selectLabel = "Select
           <span className="rounded-full bg-ink/10 px-3 py-1 text-[0.8rem] font-semibold text-moss">Sold out</span>
         ) : (
           <>
+            {/* Decision 6 (20 Dec 2026): shown only when 3 or fewer of this cab are free for the trip's days. */}
+            {q.left !== null && q.left > 0 && q.left <= FEW_LEFT ? (
+              <span className="mb-1 rounded-full bg-[#fdebd3] px-2.5 py-0.5 text-[0.72rem] font-semibold text-[#9a4a06]">Only {q.left} left</span>
+            ) : null}
             <span className="font-mono text-[1.15rem] leading-none font-semibold tabular-nums sm:text-[1.35rem]">{formatInr(q.fare)}</span>
             {q.note ? <span className="max-w-[9rem] text-[0.7rem] text-moss tabular-nums">{q.note}</span> : null}
             {q.alt ? <span className="max-w-[9rem] text-[0.7rem] text-moss tabular-nums">Round trip same day {formatInr(q.alt)}</span> : null}

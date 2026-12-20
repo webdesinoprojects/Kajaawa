@@ -148,8 +148,9 @@ async function handlePaid(ref: string, paymentId: string, retried = false): Prom
  */
 async function confirmLatePayment(bookingId: string, paymentId: string): Promise<"confirmed" | "cab_gone" | "changed"> {
   return getDb().$transaction(async (tx) => {
-    const holds = await tx.cabHold.findMany({ where: { bookingId }, select: { vehicleId: true, areaId: true, date: true } });
-    const locks = holds.map((h) => `cab-hold:${h.areaId}:${h.vehicleId}:${h.date}`).sort();
+    const holds = await tx.cabHold.findMany({ where: { bookingId }, select: { vehicleId: true, areaId: true, date: true, pool: true } });
+    // The same lock names as a new booking: the trip's stock (Cab inventory), else the old area.
+    const locks = holds.map((h) => `cab-hold:${h.pool ?? h.areaId}:${h.vehicleId}:${h.date}`).sort();
     for (const key of locks) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
 
     const now = new Date(clock());
@@ -157,8 +158,12 @@ async function confirmLatePayment(bookingId: string, paymentId: string): Promise
     if (b.status !== "pending_payment" && b.status !== "expired") return "changed";
 
     for (const h of holds) {
-      const stock = (await tx.cabAreaStock.findUnique({ where: { areaId_vehicleId: { areaId: h.areaId, vehicleId: h.vehicleId } }, select: { count: true } }))?.count ?? 0;
-      const taken = await tx.cabHold.count({ where: { vehicleId: h.vehicleId, areaId: h.areaId, date: h.date, bookingId: { not: bookingId }, booking: holdingAt(now) } });
+      // A hold made before Cab inventory (no trip yet) is checked against its old area.
+      const stock = h.pool
+        ? ((await tx.cabStock.findUnique({ where: { pool_vehicleId: { pool: h.pool, vehicleId: h.vehicleId } }, select: { count: true } }))?.count ?? 0)
+        : ((await tx.cabAreaStock.findUnique({ where: { areaId_vehicleId: { areaId: h.areaId, vehicleId: h.vehicleId } }, select: { count: true } }))?.count ?? 0);
+      const same = h.pool ? { pool: h.pool } : { areaId: h.areaId };
+      const taken = await tx.cabHold.count({ where: { vehicleId: h.vehicleId, ...same, date: h.date, bookingId: { not: bookingId }, booking: holdingAt(now) } });
       if (taken >= stock) return "cab_gone";
     }
 

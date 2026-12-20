@@ -13,27 +13,27 @@
     ],
     "video": {
       "src": "/media/video/meghalaya-hero.mp4",
-      "poster": "/media/home/Nohkalikai-Falls-1-kaga.jpg"
+      "poster": "/wp-content/uploads/2022/03/Nohkalikai-Falls-1-kaga.jpg"
     },
     "images": [
       {
         "alt": "Nohkalikai Falls plunging into a green pool, Cherrapunji",
-        "src": "/media/home/Nohkalikai-Falls-1-kaga.jpg",
+        "src": "/wp-content/uploads/2022/03/Nohkalikai-Falls-1-kaga.jpg",
         "place": "Nohkalikai Falls · Cherrapunji"
       },
       {
         "alt": "A boat on the clear Umngot river at Dawki",
-        "src": "/media/home/Dawki-River-5.jpg",
+        "src": "/wp-content/uploads/2022/01/Dawki-River-5.jpg",
         "place": "Umngot River · Dawki"
       },
       {
         "alt": "Clouds rolling through the valleys at Laitlum Canyons",
-        "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg",
+        "src": "/wp-content/uploads/2026/02/Laitlum-Canyons-1-kaga.jpeg",
         "place": "Laitlum Canyons · near Shillong"
       },
       {
         "alt": "The double decker living root bridge at Nongriat",
-        "src": "/media/home/Double-Decker-5-kaga.jpg",
+        "src": "/wp-content/uploads/2022/05/Double-Decker-5-kaga.jpg",
         "place": "Double Decker Root Bridge · Nongriat"
       }
     ],
@@ -43,15 +43,15 @@
   "statementImages": [
     {
       "alt": "A boat on the clear Umngot river at Dawki",
-      "src": "/media/home/Dawki-River-5.jpg"
+      "src": "/wp-content/uploads/2022/01/Dawki-River-5.jpg"
     },
     {
       "alt": "Clouds rolling through the valleys at Laitlum Canyons",
-      "src": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+      "src": "/wp-content/uploads/2026/02/Laitlum-Canyons-1-kaga.jpeg"
     },
     {
       "alt": "The double decker living root bridge at Nongriat",
-      "src": "/media/home/Double-Decker-5-kaga.jpg"
+      "src": "/wp-content/uploads/2022/05/Double-Decker-5-kaga.jpg"
     }
   ],
   "attractionsPage": {
@@ -115,7 +115,7 @@
       ],
       "image": {
         "alt": "Umiam Lake",
-        "src": "/media/home/Umiam-Lake-10-kaga.jpg"
+        "src": "/wp-content/uploads/2022/06/Umiam-Lake-10-kaga.jpg"
       },
       "title": "Meghalaya in 3 days",
       "summary": "The highlights in a long weekend: Shillong, the falls of Cherrapunji and the clear river at Dawki."
@@ -156,7 +156,7 @@
       ],
       "image": {
         "alt": "Laitlum Canyons",
-        "src": "/media/tours/Laitlum-Canyons-2-kaga.jpg"
+        "src": "/wp-content/uploads/2022/05/Laitlum-Canyons-2-kaga.jpg"
       },
       "title": "Meghalaya in 4 days",
       "summary": "Adds a slow day around Shillong with Laitlum's views and Elephant Falls."
@@ -203,7 +203,7 @@
       ],
       "image": {
         "alt": "Double Decker root bridge",
-        "src": "/media/home/Double-Decker-5-kaga.jpg"
+        "src": "/wp-content/uploads/2022/05/Double-Decker-5-kaga.jpg"
       },
       "title": "Meghalaya in 5 days",
       "summary": "Room for the trek down to the Double Decker root bridge at Nongriat."
@@ -264,7 +264,7 @@
       ],
       "image": {
         "alt": "Krang Suri Falls",
-        "src": "/media/tours/Krang-Suri-Falls-1-kaga.jpg"
+        "src": "/wp-content/uploads/2022/05/Krang-Suri-Falls-1-kaga.jpg"
       },
       "title": "Meghalaya in 7 days",
       "summary": "The full loop, with the Jaintia hills, Krang Suri and a night by the river at Shnongpdeng."
@@ -366,7 +366,7 @@
         "text": "Rhinos and elephant grass",
         "image": {
           "alt": "Kaziranga National Park",
-          "src": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+          "src": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
         }
       },
       {
@@ -375,7 +375,7 @@
         "text": "Tea gardens and the Brahmaputra",
         "image": {
           "alt": "Tea gardens in Assam",
-          "src": "/media/home/assam-unsplash-1-kaga.jpg"
+          "src": "/wp-content/uploads/2022/08/assam-unsplash-1-kaga.jpg"
         }
       },
       {
@@ -384,7 +384,7 @@
         "text": "Gateway to the North-East",
         "image": {
           "alt": "Guwahati by the river",
-          "src": "/media/home/guwahati-assasm-unsplash-1-kaga.jpg"
+          "src": "/wp-content/uploads/2022/08/guwahati-assasm-unsplash-1-kaga.jpg"
         }
       },
       {
@@ -393,7 +393,7 @@
         "text": "High passes and monasteries",
         "image": {
           "alt": "Mountains in Arunachal Pradesh",
-          "src": "/media/home/arunachal-pradesh-unsplash-1-kaga.jpg"
+          "src": "/wp-content/uploads/2022/08/arunachal-pradesh-unsplash-1-kaga.jpg"
         }
       },
       {
@@ -402,7 +402,7 @@
         "text": "The monastery town in the clouds",
         "image": {
           "alt": "Tawang",
-          "src": "/media/home/tawang-arunachal-pradesh-unsplash-1-kaga.jpg"
+          "src": "/wp-content/uploads/2022/08/tawang-arunachal-pradesh-unsplash-1-kaga.jpg"
         }
       }
     ]
@@ -564,7 +564,7 @@
       "text": "Two living bridges stacked over one stream, grown from rubber-tree roots.",
       "image": {
         "alt": "Double decker root bridge",
-        "src": "/media/home/Double-Decker-5-kaga.jpg"
+        "src": "/wp-content/uploads/2022/05/Double-Decker-5-kaga.jpg"
       },
       "place": "Nongriat",
       "stops": [
@@ -573,11 +573,11 @@
       "images": [
         {
           "alt": "Double Decker Root Bridge",
-          "src": "/media/tours/Double-Decker-3-kaga.jpg"
+          "src": "/wp-content/uploads/2022/05/Double-Decker-3-kaga.jpg"
         },
         {
           "alt": "Double Decker Root Bridge",
-          "src": "/media/tours/Double-Decker-Trekking-Path-1-kaga.jpg"
+          "src": "/wp-content/uploads/2022/05/Double-Decker-Trekking-Path-1-kaga.jpg"
         }
       ],
       "labels": [
@@ -614,7 +614,7 @@
       "text": "One of India's tallest plunge falls, dropping into a green-blue pool.",
       "image": {
         "alt": "Nohkalikai Falls",
-        "src": "/media/home/Nohkalikai-Falls-1-kaga.jpg"
+        "src": "/wp-content/uploads/2022/03/Nohkalikai-Falls-1-kaga.jpg"
       },
       "place": "Cherrapunji",
       "stops": [
@@ -623,7 +623,7 @@
       "images": [
         {
           "alt": "Nohkalikai Falls",
-          "src": "/media/home/Dainthlen-Falls-1-kaga.jpg"
+          "src": "/wp-content/uploads/2022/05/Dainthlen-Falls-1-kaga.jpg"
         }
       ],
       "labels": [
@@ -660,7 +660,7 @@
       "text": "So clear in winter that the boats look like they hang in the air.",
       "image": {
         "alt": "Umngot river at Dawki",
-        "src": "/media/home/Umngot-River-1-kaga.jpg"
+        "src": "/wp-content/uploads/2022/05/Umngot-River-1-kaga.jpg"
       },
       "place": "Dawki",
       "stops": [
@@ -670,11 +670,11 @@
       "images": [
         {
           "alt": "Umngot River",
-          "src": "/media/home/dawki-river-4-kaga.jpg"
+          "src": "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
         },
         {
           "alt": "Umngot River",
-          "src": "/media/home/Shnongpdeng-1-kaga.jpg"
+          "src": "/wp-content/uploads/2022/05/Shnongpdeng-1-kaga.jpg"
         }
       ],
       "labels": [
@@ -711,7 +711,7 @@
       "text": "A cliff edge above deep valleys, best when the morning cloud rolls in.",
       "image": {
         "alt": "Laitlum Canyons",
-        "src": "/media/home/Laitlum-Canyons-5-kaga.jpg"
+        "src": "/wp-content/uploads/2022/05/Laitlum-Canyons-5-kaga.jpg"
       },
       "place": "Near Shillong",
       "stops": [
@@ -720,11 +720,11 @@
       "images": [
         {
           "alt": "Laitlum Canyons",
-          "src": "/media/tours/Laitlum-Canyons-2-kaga.jpg"
+          "src": "/wp-content/uploads/2022/05/Laitlum-Canyons-2-kaga.jpg"
         },
         {
           "alt": "Laitlum Canyons",
-          "src": "/media/tours/Laitlum-Canyons-3-kaga.jpg"
+          "src": "/wp-content/uploads/2022/05/Laitlum-Canyons-3-kaga.jpg"
         }
       ],
       "labels": [
@@ -761,7 +761,7 @@
       "text": "The big reservoir on the drive up from Guwahati, calm at sunset.",
       "image": {
         "alt": "Umiam Lake",
-        "src": "/media/home/umiam-lake-26-kaga.jpg"
+        "src": "/wp-content/uploads/2022/07/umiam-lake-26-kaga.jpg"
       },
       "place": "Near Shillong",
       "stops": [
@@ -770,7 +770,7 @@
       "images": [
         {
           "alt": "Umiam Lake",
-          "src": "/media/home/Umiam-lake-1-kaga.jpg"
+          "src": "/wp-content/uploads/2022/05/Umiam-lake-1-kaga.jpg"
         }
       ],
       "labels": [
@@ -808,7 +808,7 @@
       "text": "A turquoise pool under a curtain of water in the Jaintia hills.",
       "image": {
         "alt": "Krang Suri Falls",
-        "src": "/media/home/krang-suri-falls-8-kaga.jpg"
+        "src": "/wp-content/uploads/2022/07/krang-suri-falls-8-kaga.jpg"
       },
       "place": "Jowai",
       "stops": [
@@ -817,7 +817,7 @@
       "images": [
         {
           "alt": "Krang Suri Falls",
-          "src": "/media/tours/Krang-Suri-Falls-1-kaga.jpg"
+          "src": "/wp-content/uploads/2022/05/Krang-Suri-Falls-1-kaga.jpg"
         }
       ],
       "labels": [
@@ -854,7 +854,7 @@
       "text": "A grove the Khasi have kept untouched for centuries.",
       "image": {
         "alt": "Mawphlang sacred forest",
-        "src": "/media/home/mawphlang-sacred-forest-kaga-1.jpg"
+        "src": "/wp-content/uploads/2022/05/mawphlang-sacred-forest-kaga-1.jpg"
       },
       "place": "Mawphlang",
       "stops": [
@@ -895,7 +895,7 @@
       "text": "Seven streams over one long cliff, fullest in the monsoon.",
       "image": {
         "alt": "Seven Sisters Falls",
-        "src": "/media/home/Seven-Sisters-Falls-3-kaga.jpg"
+        "src": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-3-kaga.jpg"
       },
       "place": "Cherrapunji",
       "stops": [
@@ -904,7 +904,7 @@
       "images": [
         {
           "alt": "Seven Sisters Falls",
-          "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
+          "src": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-4-kaga.jpg"
         }
       ],
       "labels": [
@@ -1143,7 +1143,7 @@
       "tag": "Planning",
       "image": {
         "alt": "Mountain ridges in Meghalaya",
-        "src": "/media/home/meghalaya_mountains-1-kaga.jpg"
+        "src": "/wp-content/uploads/2022/06/meghalaya_mountains-1-kaga.jpg"
       },
       "title": "How many days do you need in Meghalaya?",
       "excerpt": "Two days covers Shillong and Cherrapunji in a rush. Here is how to split four, five or six days so you see more and drive less.",
@@ -1153,7 +1153,7 @@
       "tag": "Seasons",
       "image": {
         "alt": "Wei Sawdong falls",
-        "src": "/media/home/Wei-Sawdong-Falls-4-kaga.jpg"
+        "src": "/wp-content/uploads/2022/06/Wei-Sawdong-Falls-4-kaga.jpg"
       },
       "title": "When are the waterfalls at their best?",
       "excerpt": "Monsoon makes them roar, winter makes them blue. Month by month, which falls are worth the trip.",
@@ -1163,7 +1163,7 @@
       "tag": "Trekking",
       "image": {
         "alt": "Steps on the root bridge trail",
-        "src": "/media/tours/Double-Decker-Trekking-Path-1-kaga.jpg"
+        "src": "/wp-content/uploads/2022/05/Double-Decker-Trekking-Path-1-kaga.jpg"
       },
       "title": "Root bridge trek: what to pack and when to start",
       "excerpt": "The 3,500 steps down to Nongriat are easy going down and hard coming up. Shoes, water, timing and where to stay the night.",
@@ -1173,7 +1173,7 @@
       "tag": "Places",
       "image": {
         "alt": "Boats on the Dawki river",
-        "src": "/media/home/dawki-river-4-kaga.jpg"
+        "src": "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
       },
       "title": "Dawki: getting the boat ride right",
       "excerpt": "When the river is clear, how long the ride lasts, and why going early beats going on a weekend.",
@@ -1183,7 +1183,7 @@
       "tag": "Food",
       "image": {
         "alt": "Police Bazar, Shillong",
-        "src": "/media/home/police-bazar-8-kaga.jpg"
+        "src": "/wp-content/uploads/2022/07/police-bazar-8-kaga.jpg"
       },
       "title": "Eating your way through Shillong",
       "excerpt": "Jadoh, tungrymbai, pork with black sesame and the stalls of Police Bazar: a local's short list.",
@@ -1193,7 +1193,7 @@
       "tag": "Camping",
       "image": {
         "alt": "Tents at 100 Waterfalls camp",
-        "src": "/media/home/Camping-at-100-Waterfalls-Cherrapunji-6-kaga.jpg"
+        "src": "/wp-content/uploads/2022/06/Camping-at-100-Waterfalls-Cherrapunji-6-kaga.jpg"
       },
       "title": "Camping in Meghalaya: river, lake or hills?",
       "excerpt": "Shnongpdeng by the river, Umiam by the lake or the hills at Laitlum: which camp suits which trip.",
@@ -1238,7 +1238,7 @@
       "text": "Rhinos and elephant grass",
       "image": {
         "alt": "Kaziranga National Park",
-        "src": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "src": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       }
     },
     {
@@ -1247,7 +1247,7 @@
       "text": "Tea gardens and the Brahmaputra",
       "image": {
         "alt": "Tea gardens in Assam",
-        "src": "/media/home/assam-unsplash-1-kaga.jpg"
+        "src": "/wp-content/uploads/2022/08/assam-unsplash-1-kaga.jpg"
       }
     },
     {
@@ -1256,7 +1256,7 @@
       "text": "Gateway to the North-East",
       "image": {
         "alt": "Guwahati by the river",
-        "src": "/media/home/guwahati-assasm-unsplash-1-kaga.jpg"
+        "src": "/wp-content/uploads/2022/08/guwahati-assasm-unsplash-1-kaga.jpg"
       }
     },
     {
@@ -1265,7 +1265,7 @@
       "text": "High passes and monasteries",
       "image": {
         "alt": "Mountains in Arunachal Pradesh",
-        "src": "/media/home/arunachal-pradesh-unsplash-1-kaga.jpg"
+        "src": "/wp-content/uploads/2022/08/arunachal-pradesh-unsplash-1-kaga.jpg"
       }
     },
     {
@@ -1274,7 +1274,7 @@
       "text": "The monastery town in the clouds",
       "image": {
         "alt": "Tawang",
-        "src": "/media/home/tawang-arunachal-pradesh-unsplash-1-kaga.jpg"
+        "src": "/wp-content/uploads/2022/08/tawang-arunachal-pradesh-unsplash-1-kaga.jpg"
       }
     }
   ],

@@ -4,13 +4,13 @@
   "seo": {
     "title": "Book 5 Days Meghalaya Offbeat Tour - Kajaawa",
     "description": "Book 5 Days Meghalaya Offbeat Tour with Kajaawa including accommodation, cabs, sightseeing and trekking at best deals. Limited package offer.",
-    "ogImage": "/media/home/mawphlang-sacred-forest-kaga-1.jpg"
+    "ogImage": "/wp-content/uploads/2022/05/mawphlang-sacred-forest-kaga-1.jpg"
   },
   "title": "5 Days Meghalaya Offbeat Tour",
   "destinations": ["meghalaya"],
   "themes": ["culture", "family"],
   "card": {
-    "image": "/media/home/mawphlang-sacred-forest-kaga-1.jpg",
+    "image": "/wp-content/uploads/2022/05/mawphlang-sacred-forest-kaga-1.jpg",
     "route": "Shillong(3N) Cherrapunji(1N)",
     "rating": {
       "count": 230,
@@ -25,31 +25,31 @@
   },
   "gallery": [
     {
-      "src": "/media/home/mawphlang-sacred-forest-kaga-1.jpg",
+      "src": "/wp-content/uploads/2022/05/mawphlang-sacred-forest-kaga-1.jpg",
       "alt": "5 Days Meghalaya Offbeat Tour"
     },
     {
-      "src": "/media/tours/mawphlang-sacred-forest-4-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/mawphlang-sacred-forest-4-kaga.jpg",
       "alt": "5 Days Meghalaya Offbeat Tour"
     },
     {
-      "src": "/media/tours/Umiam-Lake-9-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Umiam-Lake-9-kaga.jpg",
       "alt": "5 Days Meghalaya Offbeat Tour"
     },
     {
-      "src": "/media/home/Double-Decker-5-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Double-Decker-5-kaga.jpg",
       "alt": "5 Days Meghalaya Offbeat Tour"
     },
     {
-      "src": "/media/tours/double-decker-living-root-bridge-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/double-decker-living-root-bridge-1-kaga.jpg",
       "alt": "5 Days Meghalaya Offbeat Tour"
     },
     {
-      "src": "/media/tours/Nongjrong-1-Kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Nongjrong-1-Kaga.jpg",
       "alt": "5 Days Meghalaya Offbeat Tour"
     },
     {
-      "src": "/media/tours/Wards-lake-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Wards-lake-1-kaga.jpg",
       "alt": "5 Days Meghalaya Offbeat Tour"
     }
   ],
@@ -498,7 +498,7 @@
           "amount": "10,000",
           "unit": "per person"
         },
-        "image": "/media/tours/Dawki-River-6.jpg"
+        "image": "/wp-content/uploads/2022/01/Dawki-River-6.jpg"
       },
       {
         "href": "/tours/shillong-tour-package-from-guwahati/",
@@ -509,7 +509,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/5-days-shillong-cherrapunji-tour-package/",
@@ -520,7 +520,7 @@
           "amount": "34,000",
           "unit": "per person"
         },
-        "image": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+        "image": "/wp-content/uploads/2026/02/Laitlum-Canyons-1-kaga.jpeg"
       },
       {
         "href": "/tours/camping-in-dawki-shnongpdeng/",
@@ -531,13 +531,13 @@
           "amount": "400",
           "unit": "per person"
         },
-        "image": "/media/home/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/03/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
       },
       {
         "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
         "title": "Mesmerizing Assam and Meghalaya Tour",
         "duration": "7 Days / 6 Nights",
-        "image": "/media/home/dawki-river-6-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
       },
       {
         "href": "/tours/adoring-meghalaya-tour-package/",
@@ -548,7 +548,7 @@
           "amount": "24,150",
           "unit": "per person"
         },
-        "image": "/media/tours/umiam-lake-19-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-19-kaga.jpg"
       },
       {
         "href": "/tours/fascinating-assam-meghalaya-tour-package/",
@@ -559,7 +559,7 @@
           "amount": "23,950",
           "unit": "per person"
         },
-        "image": "/media/home/dawki-river-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
       },
       {
         "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
@@ -570,7 +570,7 @@
           "amount": "18,100",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
@@ -581,7 +581,7 @@
           "amount": "25,330",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-shillong-cherrapunji-tour-package/",
@@ -592,7 +592,7 @@
           "amount": "25,420",
           "unit": "per person"
         },
-        "image": "/media/home/umiam-lake-26-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-26-kaga.jpg"
       }
     ]
   },

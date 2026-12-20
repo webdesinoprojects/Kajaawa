@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+// The logo is at its old WordPress address: shown as the file itself, not through /_next/image (19 Dec 2026).
+import { isUploadPath } from "@/ui/upload-photos";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ADMIN_PATHS } from "@/config/admin";
@@ -17,7 +19,7 @@ export default function AdminLoginPage() {
 
       <section className="flex flex-col justify-center px-5 py-12 sm:px-10 lg:px-16">
         <div className="mx-auto w-full max-w-sm">
-          <Image src={home.brand.logo} alt={home.brand.name} width={300} height={59} preload className="h-auto w-32" />
+          <Image src={home.brand.logo} alt={home.brand.name} width={300} height={59} preload unoptimized={isUploadPath(home.brand.logo)} className="h-auto w-32" />
           <h1 className="mt-10 font-display text-[2rem] leading-tight font-bold tracking-[-0.03em]">Log in</h1>
           <p className="mt-2 text-moss">Staff access to enquiries and the site.</p>
           <div className="mt-8">

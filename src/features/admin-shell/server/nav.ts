@@ -20,6 +20,8 @@ const ACCESS: Partial<Record<NavId, { permission: Permission } | { role: Role }>
   "home-page": { permission: "home:view" },
   "cab-pages": { permission: "cab_pages:view" },
   "cab-fares": { permission: "cab_fares:view" },
+  // Its own permission (decided 20 Dec 2026), so stock can be given without prices.
+  "cab-inventory": { permission: "cab_inventory:view" },
   "taxi-packages": { permission: "cab_fares:view" },
   pages: { permission: "pages:view" },
   "company-pages": { permission: "pages:view" },

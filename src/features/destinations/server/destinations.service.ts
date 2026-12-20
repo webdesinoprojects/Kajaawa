@@ -325,7 +325,7 @@ function fromExperience(experience: Experience, labels: Label[]): DestinationLis
 }
 
 /** Shown for a tour with no photo at all. */
-const PLACEHOLDER_PHOTO = "/media/home/Dawki-River-5.jpg";
+const PLACEHOLDER_PHOTO = "/wp-content/uploads/2022/01/Dawki-River-5.jpg";
 
 /**
  * The hub's cab routes as cards, everything read from the cab itself: title (the h1) and
@@ -381,6 +381,20 @@ export async function listLiveThemePages(): Promise<string[]> {
   const slugs = await listLiveDestinationSlugs();
   const destinations = await Promise.all(slugs.map((slug) => getDestination(slug)));
   return destinations.flatMap((d) => (d ? d.categories.map((c) => `${d.slug}/${c.id}`) : []));
+}
+
+/**
+ * Every experience theme page that exists, as "<destination>/<theme>": one for each theme the
+ * things to do on a published destination's Things to do page use (19 Dec 2026). Same use and
+ * tags as listLiveThemePages.
+ */
+export async function listLiveExperienceThemePages(): Promise<string[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(DESTINATIONS_TAG, TOURS_TAG, EXPERIENCES_TAG, THEMES_TAG);
+  const slugs = await listLiveDestinationSlugs();
+  const destinations = await Promise.all(slugs.map((slug) => getDestination(slug)));
+  return destinations.flatMap((d) => (d ? d.experienceThemes.map((t) => `${d.slug}/${t.id}`) : []));
 }
 
 /** A destination's card on /destinations/. */

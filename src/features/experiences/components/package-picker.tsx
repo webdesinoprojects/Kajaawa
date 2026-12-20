@@ -19,7 +19,7 @@ import { formatPrice as formatInr, plural } from "../format";
 import { ItineraryTimeline } from "./itinerary-timeline";
 import { bookOrEnquire, setPackageSelection, type PackageSelection } from "./selection-store";
 import { ExperienceBooking } from "./experience-booking";
-import { PER_UNIT_MAX, groupRange, initialSelection, optionFor, quote, type Selection } from "../pricing";
+import { peopleTilesOf, perUnitMax, groupRange, initialSelection, optionFor, quote, type Selection } from "../pricing";
 
 /**
  * How "Book now" takes payment (client decisions, 18 Dec 2026): each tour's own setting, an
@@ -123,16 +123,20 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, booki
             </Step>
 
             {/* No old "Tickets" counters anywhere (client request, 19 Dec 2026): a per-person package
-                with several prices (adult / child…) has no step 02; its booking form asks the numbers. */}
-            {(selection.mode === "group" && !pkg.askGroupSize) || (selection.mode === "per-unit" && pkg.priceOptions.length !== 1) ? null : (
-            <Step n="02" title="Group size">
+                with several prices (adult / child…) has no step 02; its booking form asks the numbers.
+                "Show Group size" off hides it for any package (client request, 19 Dec 2026). */}
+            {!pkg.askGroupSize || (selection.mode === "per-unit" && pkg.priceOptions.length !== 1) ? null : (
+            <Step n="02" title={pkg.groupSizeTitle || "Group size"}>
               {selection.mode === "group" ? (
-                <GroupStepper pkg={pkg} travellers={selection.travellers} onChange={(n) => changeTravellers({ mode: "group", travellers: n })} />
+                <GroupStepper pkg={pkg} label={pkg.travellersLabel || "Travellers"} travellers={selection.travellers} onChange={(n) => changeTravellers({ mode: "group", travellers: n })} />
               ) : (
                 // A flat price per person (the former tours): the experience's Group size look,
                 // each tile showing the person price × people (client request, 19 Dec 2026).
                 <PerPersonStepper
                   option={pkg.priceOptions[0]!}
+                  max={perUnitMax(pkg)}
+                  tiles={peopleTilesOf(pkg)}
+                  label={pkg.travellersLabel || "Travellers"}
                   travellers={selection.counts[pkg.priceOptions[0]!.id] ?? 0}
                   onChange={(n) => changeTravellers({ mode: "per-unit", counts: { [pkg.priceOptions[0]!.id]: n } })}
                 />
@@ -239,13 +243,13 @@ function PackageOption({ pkg, name, checked, onChange, bookHref, onBook, bookOnl
   );
 }
 
-function GroupStepper({ pkg, travellers, onChange }: { pkg: ExperiencePackage; travellers: number; onChange: (n: number) => void }) {
+function GroupStepper({ pkg, label, travellers, onChange }: { pkg: ExperiencePackage; label: string; travellers: number; onChange: (n: number) => void }) {
   const { min, max } = groupRange(pkg);
   const option = optionFor(pkg, travellers);
   return (
     <div className="flex flex-col gap-4">
       <div className="rounded-2xl bg-fog px-5">
-        <Counter label="Travellers" hint={`${min} – ${max} people`} value={travellers} min={min} max={max} onChange={onChange} />
+        <Counter label={label} hint={`${min} – ${max} people`} value={travellers} min={min} max={max} onChange={onChange} />
       </div>
       {pkg.priceOptions.length > 1 ? (
         // Bracket scale: shows which price band the group falls into.
@@ -272,18 +276,16 @@ function GroupStepper({ pkg, travellers, onChange }: { pkg: ExperiencePackage; t
   );
 }
 
-const PER_PERSON_TILES = [1, 2, 3, 4];
-
 /** Group size for a flat per-person price: a Travellers counter and tiles showing price × people. */
-function PerPersonStepper({ option, travellers, onChange }: { option: PriceOption; travellers: number; onChange: (n: number) => void }) {
+function PerPersonStepper({ option, max, tiles, label, travellers, onChange }: { option: PriceOption; max: number; tiles: number[]; label: string; travellers: number; onChange: (n: number) => void }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="rounded-2xl bg-fog px-5">
-        <Counter label="Travellers" hint={`1 – ${PER_UNIT_MAX} people`} value={travellers} min={1} max={PER_UNIT_MAX} onChange={onChange} />
+        <Counter label={label} hint={max === 1 ? "1 person" : `1 – ${max} people`} value={travellers} min={1} max={max} onChange={onChange} />
       </div>
-      {option.price > 0 ? (
-        <ol aria-label="Price by group size" className="grid gap-2" style={{ gridTemplateColumns: `repeat(${PER_PERSON_TILES.length}, minmax(0, 1fr))` }}>
-          {PER_PERSON_TILES.map((n) => (
+      {option.price > 0 && tiles.length ? (
+        <ol aria-label="Price by group size" className="grid gap-2" style={{ gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
+          {tiles.map((n) => (
             <li key={n}>
               <button
                 type="button"

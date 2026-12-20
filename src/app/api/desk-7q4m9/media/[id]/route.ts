@@ -18,7 +18,7 @@ export const PATCH = withErrorHandler(async (request: Request, { params }: Ctx) 
   return apiSuccess(await updateMedia(user, (await params).id, await readJsonBody(request)), "Saved.");
 });
 
-/** DELETE: removes it for good, from Cloudinary too. 409 while it is used. Needs gallery:edit. */
+/** DELETE: removes it for good, its files in the uploads folder too. 409 while it is used. Needs gallery:edit. */
 export const DELETE = withErrorHandler(async (request: Request, { params }: Ctx) => {
   const user = await requirePermissionApi(request, "gallery:edit");
   await deleteMedia(user, (await params).id);

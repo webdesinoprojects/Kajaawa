@@ -13,7 +13,7 @@ import { blogPostSchema, DESTINATION_POST_PAGE_LABELS, DESTINATION_POST_PAGES, t
 import { blogPath } from "@/content/blog/slugs";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { ConfirmProvider, useConfirm } from "@/features/admin-shell/components/confirm-dialog";
-import { Choices, describedBy, FieldShell, fieldId, getAt, Lines, List, LongText, Optional, PhotoField, Select, SharePhotoField, Text, useEditor } from "@/features/admin-shell/components/form-kit";
+import { Choices, describedBy, FieldShell, fieldId, getAt, Lines, List, LongText, Optional, PhotoField, SearchChoices, Select, SharePhotoField, Text, useEditor } from "@/features/admin-shell/components/form-kit";
 import { dangerButton, errorBox, inputClass } from "@/features/admin-shell/components/ui";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import { TourPicker } from "@/features/pages/components/editor/tour-picker";
@@ -162,7 +162,7 @@ export function BlogEditor({
               }
               hint="Travel Guides, Travel Itineraries… It puts the post on that category's page and in its breadcrumb (Home › Blog › … › Travel Guides › this post). The list is on Admin → Blog categories."
             />
-            <Choices path={["destinations"]} label="Destinations" options={destinations} hint="The places this post is about. It shows on each one's blog page, and a travel guide also shows in their Travel guides row. Draft destinations are marked." />
+            <SearchChoices path={["destinations"]} label="Destinations" options={destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="The places this post is about. It shows on each one's blog page, and a travel guide also shows in their Travel guides row. Type the first letters to find one; draft destinations are marked." />
             <MainDestinationSelect
               destinations={destinations}
               ticked={data.destinations}

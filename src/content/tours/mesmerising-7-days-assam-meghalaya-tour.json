@@ -4,13 +4,13 @@
   "seo": {
     "title": "Mesmerising 7 Days Assam Meghalaya Tour",
     "description": "In this Mesmerising 7 Days Assam Meghalaya Tour you will do Kaziranga Wildlife Safari and Meghalaya Tour. Get the best deal with Kajaawa.",
-    "ogImage": "/media/home/scenic-mountains-meghalaya-1-kaga.jpg"
+    "ogImage": "/wp-content/uploads/2022/03/scenic-mountains-meghalaya-1-kaga.jpg"
   },
   "title": "Mesmerising 7 Days Assam Meghalaya Tour",
   "destinations": ["meghalaya"],
   "themes": ["family"],
   "card": {
-    "image": "/media/home/scenic-mountains-meghalaya-1-kaga.jpg",
+    "image": "/wp-content/uploads/2022/03/scenic-mountains-meghalaya-1-kaga.jpg",
     "route": "Kaziranga(2N) Shillong(2N) Cherrapunji(1N) +1 More",
     "rating": {
       "count": 57,
@@ -25,51 +25,51 @@
   },
   "gallery": [
     {
-      "src": "/media/tours/meghalaya-mountains-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg",
       "alt": "Mesmerising 7 Days Assam Meghalaya Tour"
     },
     {
-      "src": "/media/home/Kaziranga-National-Park-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg",
       "alt": "Mesmerising 7 Days Assam Meghalaya Tour"
     },
     {
-      "src": "/media/home/scenic-mountains-meghalaya-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/03/scenic-mountains-meghalaya-1-kaga.jpg",
       "alt": "Mesmerising 7 Days Assam Meghalaya Tour"
     },
     {
-      "src": "/media/tours/Kaziranga-National-Park-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Kaziranga-National-Park-3-kaga.jpg",
       "alt": "Mesmerising 7 Days Assam Meghalaya Tour"
     },
     {
-      "src": "/media/tours/Nohkalikai-Falls-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Nohkalikai-Falls-3-kaga.jpg",
       "alt": "Mesmerising 7 Days Assam Meghalaya Tour"
     },
     {
-      "src": "/media/home/Seven-Sisters-Falls-5-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-5-kaga.jpg",
       "alt": "Mesmerising 7 Days Assam Meghalaya Tour"
     },
     {
-      "src": "/media/home/Dawki-River-5.jpg",
+      "src": "/wp-content/uploads/2022/01/Dawki-River-5.jpg",
       "alt": "Mesmerising 7 Days Assam Meghalaya Tour"
     },
     {
-      "src": "/media/tours/Elephant-Falls-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/02/Elephant-Falls-1-kaga.jpg",
       "alt": "Mesmerising 7 Days Assam Meghalaya Tour"
     },
     {
-      "src": "/media/tours/Lady-Hydari-Park-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/03/Lady-Hydari-Park-1-kaga.jpg",
       "alt": "Mesmerising 7 Days Assam Meghalaya Tour"
     },
     {
-      "src": "/media/tours/Wards-lake-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Wards-lake-1-kaga.jpg",
       "alt": "Mesmerising 7 Days Assam Meghalaya Tour"
     },
     {
-      "src": "/media/tours/eco-park.jpg",
+      "src": "/wp-content/uploads/2022/03/eco-park.jpg",
       "alt": "Mesmerising 7 Days Assam Meghalaya Tour"
     },
     {
-      "src": "/media/tours/Shillong-Golf-Course-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Shillong-Golf-Course-2-kaga.jpg",
       "alt": "Mesmerising 7 Days Assam Meghalaya Tour"
     }
   ],
@@ -584,7 +584,7 @@
           "amount": "10,000",
           "unit": "per person"
         },
-        "image": "/media/tours/Dawki-River-6.jpg"
+        "image": "/wp-content/uploads/2022/01/Dawki-River-6.jpg"
       },
       {
         "href": "/tours/shillong-tour-package-from-guwahati/",
@@ -595,7 +595,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/5-days-shillong-cherrapunji-tour-package/",
@@ -606,7 +606,7 @@
           "amount": "34,000",
           "unit": "per person"
         },
-        "image": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+        "image": "/wp-content/uploads/2026/02/Laitlum-Canyons-1-kaga.jpeg"
       },
       {
         "href": "/tours/camping-in-dawki-shnongpdeng/",
@@ -617,13 +617,13 @@
           "amount": "400",
           "unit": "per person"
         },
-        "image": "/media/home/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/03/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
       },
       {
         "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
         "title": "Mesmerizing Assam and Meghalaya Tour",
         "duration": "7 Days / 6 Nights",
-        "image": "/media/home/dawki-river-6-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
       },
       {
         "href": "/tours/adoring-meghalaya-tour-package/",
@@ -634,7 +634,7 @@
           "amount": "24,150",
           "unit": "per person"
         },
-        "image": "/media/tours/umiam-lake-19-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-19-kaga.jpg"
       },
       {
         "href": "/tours/amazing-majuli-tour/",
@@ -645,7 +645,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/home/assam-unsplash-2-kaga.jpg"
+        "image": "/wp-content/uploads/2022/08/assam-unsplash-2-kaga.jpg"
       },
       {
         "href": "/tours/fascinating-assam-meghalaya-tour-package/",
@@ -656,7 +656,7 @@
           "amount": "23,950",
           "unit": "per person"
         },
-        "image": "/media/home/dawki-river-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
       },
       {
         "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
@@ -667,13 +667,13 @@
           "amount": "18,100",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/kaziranga-weekend-tour-package/",
         "title": "Kaziranga Weekend Tour Package",
         "duration": "2 Days / 1 Night",
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       }
     ]
   },

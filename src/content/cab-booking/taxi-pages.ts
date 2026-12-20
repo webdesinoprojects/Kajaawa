@@ -9,7 +9,8 @@ import type { BoxInitial } from "@/features/cab-booking/components/booking-box";
  * Names must match the cities and airports in the fares (Admin → Cab fares).
  */
 const BOXES: Record<string, BoxInitial> = {
-  "/shillong-taxi/": { tab: "outstation", trip: "oneway", from: "Shillong" },
+  // Hourly since 20 Dec 2026 (client request): Shillong Taxi Service is the hourly one.
+  "/shillong-taxi/": { tab: "hourly", city: "Shillong" },
   "/shillong-airport-taxi/": { tab: "airport", dir: "from", from: "Shillong Airport (Umroi)", to: "Shillong" },
   "/shillong-sightseeing-taxi/": { tab: "sightseeing", loc: "shillong" },
   // Guwahati to Shillong is the cab page /cars/guwahati-to-shillong-cabs/ since 19 Dec 2026: its route fills the box.

@@ -74,7 +74,7 @@ drops scripts/iframes/forms, and prints every link or image it could not keep.
 | `CASHFREE_ENV` | `sandbox` (test keys, test money) or `production` (live keys). Test keys only work with `sandbox`. |
 | `PAYMENT_BASE_URL` | Optional, default `https://www.kajaawa.com`. Where Cashfree sends customers back (`/booking/<ref>/`) and posts webhooks. Locally `http://localhost:3000`, or a tunnel's https address (see "Payments"). |
 | `QUEUE_PREFIX` | Optional, default `kajaawa`. Starts every Redis key of the queue; give a staging copy sharing the same Redis its own (e.g. `kajaawa-staging`). |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Photo uploads in the admin's Gallery. The secret is secret. Unset = uploads off. Set the cloud name before `npm run build` (it allows the photos in `next/image`). Behind nginx, `client_max_body_size` must be at least `11m`. |
+| `UPLOADS_DIR` | Optional. Where photos uploaded in the admin's Gallery are saved, as `<UPLOADS_DIR>/YYYY/MM/<name>` (shown at `/wp-content/uploads/YYYY/MM/<name>`). On the server: `/var/www/kajaawa-uploads`, the folder nginx serves at `/wp-content/uploads/`; it is the only copy of uploaded photos, so it must be in the backup. Unset = `public/wp-content/uploads/` (local work). Behind nginx, `client_max_body_size` must be at least `11m`. |
 
 ## Database
 

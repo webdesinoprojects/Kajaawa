@@ -4,11 +4,11 @@
   "seo": {
     "title": "Book Amazing Majuli and Jorhat Tour Package - Kajaawa",
     "description": "Explore the best places of Jorhat and enjoy nature and culture at Majuli at the best price offered by Kajaawa.",
-    "ogImage": "/media/home/assam-unsplash-2-kaga.jpg"
+    "ogImage": "/wp-content/uploads/2022/08/assam-unsplash-2-kaga.jpg"
   },
   "title": "Amazing Majuli Tour",
   "card": {
-    "image": "/media/home/assam-unsplash-2-kaga.jpg",
+    "image": "/wp-content/uploads/2022/08/assam-unsplash-2-kaga.jpg",
     "route": "Jorhat (1N) Majuli (2N)",
     "summary": "This is a beautiful tour package to the wonderful river island, probably the largest one in the entire world, the Majuli River Island. It is a must visit place for all nature lovers. A land full of exciting games and water sports with beautiful villages and monuments to witness all around, you will definitely love it",
     "includes": ["Hotel", "Transportation", "Breakfast", "Sightseeing"]
@@ -19,15 +19,15 @@
   },
   "gallery": [
     {
-      "src": "/media/home/assam-unsplash-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/08/assam-unsplash-2-kaga.jpg",
       "alt": "Amazing Majuli Tour"
     },
     {
-      "src": "/media/home/guwahati-assasm-unsplash-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/08/guwahati-assasm-unsplash-1-kaga.jpg",
       "alt": "Amazing Majuli Tour"
     },
     {
-      "src": "/media/tours/assam-unsplash-1-cvimg.jpg",
+      "src": "/wp-content/uploads/2023/01/assam-unsplash-1-cvimg.jpg",
       "alt": "Amazing Majuli Tour"
     }
   ],
@@ -439,13 +439,13 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
         "title": "Mesmerizing Assam and Meghalaya Tour",
         "duration": "7 Days / 6 Nights",
-        "image": "/media/home/dawki-river-6-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
       },
       {
         "href": "/tours/fascinating-assam-meghalaya-tour-package/",
@@ -456,7 +456,7 @@
           "amount": "23,950",
           "unit": "per person"
         },
-        "image": "/media/home/dawki-river-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
       },
       {
         "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
@@ -467,13 +467,13 @@
           "amount": "18,100",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/kaziranga-weekend-tour-package/",
         "title": "Kaziranga Weekend Tour Package",
         "duration": "2 Days / 1 Night",
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
@@ -484,7 +484,7 @@
           "amount": "25,330",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-shillong-cherrapunji-tour-package/",
@@ -495,7 +495,7 @@
           "amount": "25,420",
           "unit": "per person"
         },
-        "image": "/media/home/umiam-lake-26-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-26-kaga.jpg"
       },
       {
         "href": "/tours/kaziranga-meghalaya-wildlife-trip/",
@@ -506,7 +506,7 @@
           "amount": "25,300",
           "unit": "per person"
         },
-        "image": "/media/tours/Shillong-Peak-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Shillong-Peak-1-kaga.jpg"
       },
       {
         "href": "/tours/meghalaya-assam-tour/",
@@ -517,7 +517,7 @@
           "amount": "21,400",
           "unit": "per person"
         },
-        "image": "/media/tours/Umiam-Lake-13-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Umiam-Lake-13-kaga.jpg"
       },
       {
         "href": "/tours/splendid-assam-meghalaya-tour/",
@@ -528,7 +528,7 @@
           "amount": "13,650",
           "unit": "per person"
         },
-        "image": "/media/tours/Mawlynnong-Village-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Mawlynnong-Village-3-kaga.jpg"
       }
     ]
   },

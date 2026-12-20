@@ -9,7 +9,7 @@
     "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
   },
   "hero": {
-    "src": "/media/tours/Elephant-Falls-1-kaga.jpg",
+    "src": "/wp-content/uploads/2022/02/Elephant-Falls-1-kaga.jpg",
     "alt": ""
   },
   "blocks": [
@@ -32,7 +32,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/Elephant-Falls-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/02/Elephant-Falls-1-kaga.jpg",
       "alt": "Elephant Falls"
     },
     {
@@ -387,7 +387,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/police-bazar-10-kaga.jpg",
+      "src": "/wp-content/uploads/2022/07/police-bazar-10-kaga.jpg",
       "alt": "Police Bazar"
     },
     {
@@ -413,7 +413,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/Shillong-Peak-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Shillong-Peak-1-kaga.jpg",
       "alt": "Shillong Peak"
     },
     {
@@ -439,7 +439,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/Elephant-Falls-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/02/Elephant-Falls-1-kaga.jpg",
       "alt": "Elephant Falls"
     },
     {
@@ -465,7 +465,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/Wards-Lake-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Wards-Lake-2-kaga.jpg",
       "alt": "Wards Lake"
     },
     {
@@ -498,7 +498,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/Shillong-Golf-Course-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Shillong-Golf-Course-1-kaga.jpg",
       "alt": "Shillong Golf Course"
     },
     {
@@ -537,7 +537,7 @@
     },
     {
       "type": "image",
-      "src": "/media/home/Laitlum-Canyons-5-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Laitlum-Canyons-5-kaga.jpg",
       "alt": "Laitlum Canyons"
     },
     {
@@ -607,7 +607,7 @@
     },
     {
       "type": "image",
-      "src": "/media/home/Nohkalikai-Falls-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/03/Nohkalikai-Falls-1-kaga.jpg",
       "alt": "Nohkalikai Falls"
     },
     {
@@ -702,7 +702,7 @@
     },
     {
       "type": "image",
-      "src": "/media/pages/police-bazar-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/07/police-bazar-3-kaga.jpg",
       "alt": "Police Bazar"
     },
     {

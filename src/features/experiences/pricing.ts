@@ -16,7 +16,18 @@ export type Quote = {
   lines: { label: string; qty: number; amount: number }[];
 };
 
+/** The default most travellers for a per-person package (each package can set its own, 19 Dec 2026). */
 export const PER_UNIT_MAX = 15;
+
+/** A per-person package's most travellers: its own number (Admin → Tours → package), else 15. */
+export const perUnitMax = (pkg: Pick<ExperiencePackage, "maxTravellers">) => pkg.maxTravellers ?? PER_UNIT_MAX;
+
+/** The standard "N people" price tiles of a per-person package's Group size step. */
+export const DEFAULT_PEOPLE_TILES = [1, 2, 3, 4];
+
+/** The tiles a per-person package shows: its own (sorted, none over its most travellers), else 1–4. */
+export const peopleTilesOf = (pkg: Pick<ExperiencePackage, "peopleTiles" | "maxTravellers">) =>
+  [...new Set(pkg.peopleTiles ?? DEFAULT_PEOPLE_TILES)].filter((n) => n <= perUnitMax(pkg)).sort((a, b) => a - b);
 
 export function groupRange(pkg: ExperiencePackage) {
   return {
@@ -34,7 +45,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 export function initialSelection(pkg: ExperiencePackage, previousTravellers = 2): Selection {
   if (pkg.pricingMode === "per-unit") {
     const [first] = pkg.priceOptions;
-    return { mode: "per-unit", counts: first ? { [first.id]: clamp(previousTravellers, 1, PER_UNIT_MAX) } : {} };
+    return { mode: "per-unit", counts: first ? { [first.id]: clamp(previousTravellers, 1, perUnitMax(pkg)) } : {} };
   }
   const { min, max } = groupRange(pkg);
   return { mode: "group", travellers: clamp(previousTravellers, min, max) };
@@ -99,7 +110,7 @@ export function guestsOf(pkg: ExperiencePackage, selection: Selection): { adults
 
 /**
  * What's wrong with this many travellers for the package, or null. Group packages: the
- * total must fit one of its group sizes. Per-person: up to PER_UNIT_MAX of each.
+ * total must fit one of its group sizes. Per-person: up to its most travellers of each.
  */
 export function guestProblem(pkg: ExperiencePackage, adults: number, children: number): { field: "adults" | "children"; message: string } | null {
   if (pkg.pricingMode === "group") {
@@ -109,8 +120,9 @@ export function guestProblem(pkg: ExperiencePackage, adults: number, children: n
     if (people > max || !optionFor(pkg, people)?.price) return { field: "adults", message: `For ${people} people we send a quote. Please send us an enquiry.` };
     return null;
   }
-  if (adults > PER_UNIT_MAX) return { field: "adults", message: `Up to ${PER_UNIT_MAX} adults online. For a bigger group, please call us.` };
-  if (children > PER_UNIT_MAX) return { field: "children", message: `Up to ${PER_UNIT_MAX} children online. For a bigger group, please call us.` };
+  const max = perUnitMax(pkg);
+  if (adults > max) return { field: "adults", message: `Up to ${max} adults online. For a bigger group, please call us.` };
+  if (children > max) return { field: "children", message: `Up to ${max} children online. For a bigger group, please call us.` };
   return null;
 }
 

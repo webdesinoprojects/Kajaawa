@@ -9,7 +9,7 @@
     "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
   },
   "hero": {
-    "src": "/media/pages/Shillong-Taxi-Service.png",
+    "src": "/wp-content/uploads/2021/04/Shillong-Taxi-Service.png",
     "alt": ""
   },
   "blocks": [
@@ -62,7 +62,7 @@
       "type": "p",
       "content": [
         {
-          "text": " 📞 Call Now ",
+          "text": "Call Now ",
           "href": "tel:+916033114867"
         },
         {
@@ -74,7 +74,7 @@
       "type": "p",
       "content": [
         {
-          "text": "✔️ 24/7 Taxi Service ✔️ Verified Local Drivers ✔️ Fully Maintained Cabs ✔️ No Hidden Charges"
+          "text": "24/7 Taxi Service · Verified Local Drivers · Fully Maintained Cabs · No Hidden Charges"
         }
       ]
     },
@@ -122,7 +122,7 @@
           {
             "text": "Hatchback",
             "image": {
-              "src": "/media/pages/Hatchback-kaga.jpg",
+              "src": "/wp-content/uploads/2025/07/Hatchback-kaga.jpg",
               "alt": "Hatchback"
             }
           },
@@ -134,7 +134,7 @@
           {
             "text": "Sedan",
             "image": {
-              "src": "/media/pages/Sedan-2-kaga.jpg",
+              "src": "/wp-content/uploads/2025/07/Sedan-2-kaga.jpg",
               "alt": "Sedan"
             }
           },
@@ -146,7 +146,7 @@
           {
             "text": "SUV (Ertiga)",
             "image": {
-              "src": "/media/pages/SUV-1-kaga.jpg",
+              "src": "/wp-content/uploads/2025/07/SUV-1-kaga.jpg",
               "alt": "SUV Ertiga/Brezza"
             }
           },
@@ -158,7 +158,7 @@
           {
             "text": "SUV (Innova Crysta)",
             "image": {
-              "src": "/media/pages/SUV-2-kaga.jpg",
+              "src": "/wp-content/uploads/2025/07/SUV-2-kaga.jpg",
               "alt": "SUV Innova"
             }
           },
@@ -180,7 +180,7 @@
           "title": "Hatchback",
           "href": null,
           "images": [
-            "/media/pages/Hatchback-1-kaga.jpg"
+            "/wp-content/uploads/2025/12/Hatchback-1-kaga.jpg"
           ],
           "duration": "",
           "price": "₹2,980/-",
@@ -197,7 +197,7 @@
           "title": "Sedan",
           "href": null,
           "images": [
-            "/media/pages/Sedan-kaga.jpg"
+            "/wp-content/uploads/2025/12/Sedan-kaga.jpg"
           ],
           "duration": "",
           "price": "₹3,480/-",
@@ -214,7 +214,7 @@
           "title": "SUV",
           "href": null,
           "images": [
-            "/media/pages/SUV-Ertiga-kaga.jpg"
+            "/wp-content/uploads/2025/12/SUV-Ertiga-kaga.jpg"
           ],
           "duration": "",
           "price": "₹4,480/-",
@@ -231,7 +231,7 @@
           "title": "SUV",
           "href": null,
           "images": [
-            "/media/pages/SUV-Innova-Crysta-kaga.jpg"
+            "/wp-content/uploads/2025/12/SUV-Innova-Crysta-kaga.jpg"
           ],
           "duration": "",
           "price": "₹5,480/-",
@@ -271,7 +271,7 @@
           {
             "text": "Hatchback",
             "image": {
-              "src": "/media/pages/Hatchback-kaga.jpg",
+              "src": "/wp-content/uploads/2025/07/Hatchback-kaga.jpg",
               "alt": "Hatchback"
             }
           },
@@ -286,7 +286,7 @@
           {
             "text": "Sedan",
             "image": {
-              "src": "/media/pages/Sedan-2-kaga.jpg",
+              "src": "/wp-content/uploads/2025/07/Sedan-2-kaga.jpg",
               "alt": "Sedan"
             }
           },
@@ -301,7 +301,7 @@
           {
             "text": "SUV (Ertiga)",
             "image": {
-              "src": "/media/pages/SUV-1-kaga.jpg",
+              "src": "/wp-content/uploads/2025/07/SUV-1-kaga.jpg",
               "alt": "SUV Ertiga"
             }
           },
@@ -316,7 +316,7 @@
           {
             "text": "SUV (Innova Crysta)",
             "image": {
-              "src": "/media/pages/SUV-2-kaga.jpg",
+              "src": "/wp-content/uploads/2025/07/SUV-2-kaga.jpg",
               "alt": "SUV Innova"
             }
           },
@@ -354,7 +354,7 @@
           {
             "text": "Hatchback",
             "image": {
-              "src": "/media/pages/Hatchback-kaga.jpg",
+              "src": "/wp-content/uploads/2025/07/Hatchback-kaga.jpg",
               "alt": "Hatchback"
             }
           },
@@ -369,7 +369,7 @@
           {
             "text": "Sedan",
             "image": {
-              "src": "/media/pages/Sedan-2-kaga.jpg",
+              "src": "/wp-content/uploads/2025/07/Sedan-2-kaga.jpg",
               "alt": "Sedan"
             }
           },
@@ -384,7 +384,7 @@
           {
             "text": "SUV (Ertiga)",
             "image": {
-              "src": "/media/pages/SUV-1-kaga.jpg",
+              "src": "/wp-content/uploads/2025/07/SUV-1-kaga.jpg",
               "alt": "SUV Ertiga"
             }
           },
@@ -399,7 +399,7 @@
           {
             "text": "SUV (Innova Crysta)",
             "image": {
-              "src": "/media/pages/SUV-2-kaga.jpg",
+              "src": "/wp-content/uploads/2025/07/SUV-2-kaga.jpg",
               "alt": "SUV Innova"
             }
           },
@@ -437,7 +437,7 @@
           {
             "text": "Hatchback",
             "image": {
-              "src": "/media/pages/Hatchback-kaga.jpg",
+              "src": "/wp-content/uploads/2025/07/Hatchback-kaga.jpg",
               "alt": "Hatchback"
             }
           },
@@ -452,7 +452,7 @@
           {
             "text": "Sedan",
             "image": {
-              "src": "/media/pages/Sedan-2-kaga.jpg",
+              "src": "/wp-content/uploads/2025/07/Sedan-2-kaga.jpg",
               "alt": "Sedan"
             }
           },
@@ -467,7 +467,7 @@
           {
             "text": "SUV (Ertiga)",
             "image": {
-              "src": "/media/pages/SUV-1-kaga.jpg",
+              "src": "/wp-content/uploads/2025/07/SUV-1-kaga.jpg",
               "alt": "SUV Ertiga"
             }
           },
@@ -482,7 +482,7 @@
           {
             "text": "SUV (Innova Crysta)",
             "image": {
-              "src": "/media/pages/SUV-2-kaga.jpg",
+              "src": "/wp-content/uploads/2025/07/SUV-2-kaga.jpg",
               "alt": "SUV Innova"
             }
           },
@@ -573,59 +573,29 @@
       ]
     },
     {
-      "type": "p",
-      "content": [
-        {
-          "text": "📞 Call / Email Us"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "➜"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "📋 Get Fare Details"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "➜"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "💰 Pay Booking Price"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "➜"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "✅ Booking Confirmed"
-        }
+      "type": "list",
+      "ordered": true,
+      "items": [
+        [
+          {
+            "text": "Call / Email Us"
+          }
+        ],
+        [
+          {
+            "text": "Get Fare Details"
+          }
+        ],
+        [
+          {
+            "text": "Pay Booking Price"
+          }
+        ],
+        [
+          {
+            "text": "Booking Confirmed"
+          }
+        ]
       ]
     },
     {
@@ -1210,7 +1180,7 @@
       "items": [
         [
           {
-            "text": "➜One-Way Trip:",
+            "text": "One-Way Trip:",
             "bold": true
           },
           {
@@ -1226,7 +1196,7 @@
         ],
         [
           {
-            "text": "➜Round Trip:",
+            "text": "Round Trip:",
             "bold": true
           },
           {
@@ -1305,22 +1275,22 @@
       "items": [
         [
           {
-            "text": "⚠️Since continuous AC usage puts extra load on the vehicle’s engine, air conditioning may not be used in hilly areas."
+            "text": "Since continuous AC usage puts extra load on the vehicle’s engine, air conditioning may not be used in hilly areas."
           }
         ],
         [
           {
-            "text": "⚠️The driver’s duty hours will be up to 10 hours per day, during which sightseeing will be covered as per the itinerary."
+            "text": "The driver’s duty hours will be up to 10 hours per day, during which sightseeing will be covered as per the itinerary."
           }
         ],
         [
           {
-            "text": "⚠️If AC is preferred to be used for the entire the trip, an additional charge will apply: ₹300 per day for Sedan and ₹400 per day for SUV."
+            "text": "If AC is preferred to be used for the entire the trip, an additional charge will apply: ₹300 per day for Sedan and ₹400 per day for SUV."
           }
         ],
         [
           {
-            "text": "⚠️A night allowance will be charged additionally, if the driver drives between 10:00 PM and 6:00 AM: ₹500 per night for Sedan and ₹700 per night for SUV."
+            "text": "A night allowance will be charged additionally, if the driver drives between 10:00 PM and 6:00 AM: ₹500 per night for Sedan and ₹700 per night for SUV."
           }
         ]
       ]
@@ -1336,22 +1306,22 @@
       "items": [
         [
           {
-            "text": "️Convenient transportation is provided for the sightseeing according to the planned itinerary."
+            "text": "Convenient transportation is provided for the sightseeing according to the planned itinerary."
           }
         ],
         [
           {
-            "text": "️Toll taxes that are applicable during the journey are included in the package cost."
+            "text": "Toll taxes that are applicable during the journey are included in the package cost."
           }
         ],
         [
           {
-            "text": "️The daily allowance of the driver is included in the trip."
+            "text": "The daily allowance of the driver is included in the trip."
           }
         ],
         [
           {
-            "text": "️The driver’s food expenses during the trip are covered as part of the package."
+            "text": "The driver’s food expenses during the trip are covered as part of the package."
           }
         ]
       ]
@@ -1367,22 +1337,22 @@
       "items": [
         [
           {
-            "text": "❌Entry fees or tickets for visiting monuments, parks, museums, or any sightseeing attractions are not included."
+            "text": "Entry fees or tickets for visiting monuments, parks, museums, or any sightseeing attractions are not included."
           }
         ],
         [
           {
-            "text": "❌Any services, expenses, or items not specifically mentioned in the inclusions are excluded from the package."
+            "text": "Any services, expenses, or items not specifically mentioned in the inclusions are excluded from the package."
           }
         ],
         [
           {
-            "text": "❌Parking charges at tourist spots, hotels, or any other locations are not included."
+            "text": "Parking charges at tourist spots, hotels, or any other locations are not included."
           }
         ],
         [
           {
-            "text": "❌Goods and Services Tax (GST) will be charged additionally as applicable."
+            "text": "Goods and Services Tax (GST) will be charged additionally as applicable."
           }
         ]
       ]
@@ -1402,22 +1372,6 @@
       "content": [
         {
           "text": "Trusted by Happy Travellers"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "❮"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "❯"
         }
       ]
     },

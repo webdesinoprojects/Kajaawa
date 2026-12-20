@@ -7,7 +7,7 @@ import { isUuid } from "@/server/db/ids";
 import { containsAny } from "@/server/db/paged-list";
 import { getDb } from "@/server/db/prisma";
 import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
-import { deleteFromCloudinary, uploadToCloudinary } from "@/server/media/cloudinary";
+import { deleteUpload, saveUpload } from "@/server/media/uploads";
 import { photoKindOf } from "@/server/media/image-file";
 import { ApiError } from "@/server/utils/api-error";
 import type { ListQuery, Paged } from "@/server/utils/list-query";
@@ -17,7 +17,8 @@ import { findPhotoUses } from "./media-usage";
 import { refreshPhotoText } from "./photo-text";
 
 /**
- * The photo gallery (PostgreSQL `media`; uploaded files are on Cloudinary). Every
+ * The photo gallery (PostgreSQL `media`; uploaded files are in the uploads folder on our
+ * own server, /wp-content/uploads/YYYY/MM/…, since 19 Dec 2026). Every
  * function takes the logged-in user. Any staff member may list and upload (decision
  * 10.28); renaming, describing and deleting need gallery:edit.
  */
@@ -81,8 +82,9 @@ export async function getMedia(id: string): Promise<AdminMediaDetail> {
 
 /**
  * Adds one photo with its description (required) and title: checks those, its size and
- * its real type (from its bytes), sends it to Cloudinary, then saves the row. If saving
- * fails the file is removed again.
+ * its real type (from its bytes), saves it and its smaller copies in the uploads folder
+ * (src/server/media/uploads.ts), then saves the row. If saving the row fails the files are
+ * removed again.
  */
 export async function uploadMedia(user: SessionUser, file: File, rawText: unknown): Promise<AdminMedia> {
   const text = photoTextSchema.safeParse(rawText);
@@ -96,14 +98,13 @@ export async function uploadMedia(user: SessionUser, file: File, rawText: unknow
   const kind = photoKindOf(new Uint8Array(await file.slice(0, 4096).arrayBuffer()));
   if (!kind) throw refuse(`Not a photo the gallery takes. Use ${PHOTO_TYPES_TEXT}.`);
 
-  const stored = await uploadToCloudinary(file, file.name || "photo", kind === "heic");
+  const stored = await saveUpload(Buffer.from(await file.arrayBuffer()), file.name || "photo", kind);
   let row: StoredMedia;
   try {
     row = await getDb().media.create({
       data: {
         kind: "upload",
         url: stored.url,
-        publicId: stored.publicId,
         fileName: nameFromFile(file.name),
         alt: text.data.alt,
         title: text.data.title,
@@ -115,7 +116,7 @@ export async function uploadMedia(user: SessionUser, file: File, rawText: unknow
       },
     });
   } catch (error) {
-    await deleteFromCloudinary(stored.publicId).catch((cleanup: unknown) => console.error(`[media] ${stored.publicId} is on Cloudinary but not in the gallery:`, cleanup));
+    await deleteUpload(stored.url).catch((cleanup: unknown) => console.error(`[media] ${stored.url} is in the uploads folder but not in the gallery:`, cleanup));
     throw error;
   }
 
@@ -148,18 +149,19 @@ export async function updateMedia(user: SessionUser, id: string, raw: unknown): 
   return getMedia(id);
 }
 
-/** Deletes an uploaded photo for good, from Cloudinary too. Refused while it is used (decision 10.29). */
+/** Deletes an uploaded photo for good, its files too. Refused while it is used (decision 10.29): a published address must not break. */
 export async function deleteMedia(user: SessionUser, id: string): Promise<void> {
   if (!hasPermission(user, "gallery:edit")) throw ApiError.forbidden();
   const row = await findById(id);
-  if (row.kind === "old_site" || !row.publicId) throw ApiError.conflict("Old site photos can't be deleted.");
+  if (row.kind === "old_site") throw ApiError.conflict("Old site photos can't be deleted.");
+  if (!row.url.startsWith("/wp-content/uploads/")) throw ApiError.conflict("This photo isn't in the uploads folder, so it can't be deleted here.");
   const uses = (await findPhotoUses()).get(row.url) ?? [];
   if (uses.length) {
     throw ApiError.conflict(`This photo is used in ${uses.length === 1 ? "1 place" : `${uses.length} places`}: ${uses.map((u) => u.label).join(", ")}. Take it out of there first.`);
   }
 
-  // Cloudinary first: if that fails the photo stays in the gallery and can be tried again.
-  await deleteFromCloudinary(row.publicId);
+  // The files first: if that fails the photo stays in the gallery and can be tried again.
+  await deleteUpload(row.url);
   try {
     await getDb().media.delete({ where: { id: row.id } });
   } catch (error) {
@@ -182,7 +184,7 @@ function toAdmin(row: StoredMedia, usedCount: number): AdminMedia {
     id: row.id,
     kind: row.kind,
     url: row.url,
-    thumbnail: thumbnailUrl(row.url),
+    thumbnail: thumbnailUrl(row.url, 400, row.kind === "upload" && row.width && row.height ? { width: row.width, height: row.height } : undefined),
     fileName: row.fileName,
     alt: row.alt,
     title: row.title,

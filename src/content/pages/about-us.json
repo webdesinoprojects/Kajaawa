@@ -9,7 +9,7 @@
     "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
   },
   "hero": {
-    "src": "/media/home/guwahati-assasm-unsplash-2-kaga.jpg",
+    "src": "/wp-content/uploads/2022/08/guwahati-assasm-unsplash-2-kaga.jpg",
     "alt": ""
   },
   "blocks": [
@@ -225,7 +225,7 @@
     },
     {
       "type": "image",
-      "src": "/media/home/guwahati-assasm-unsplash-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/08/guwahati-assasm-unsplash-2-kaga.jpg",
       "alt": "Guwahati"
     },
     {
@@ -243,7 +243,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/Dawki-River-2.jpg",
+      "src": "/wp-content/uploads/2022/01/Dawki-River-2.jpg",
       "alt": "Dawki"
     },
     {
@@ -261,7 +261,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/Shillong-Peak-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Shillong-Peak-1-kaga.jpg",
       "alt": "Shillong"
     },
     {
@@ -279,7 +279,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/Mawsynram-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Mawsynram-3-kaga.jpg",
       "alt": "Mawsynram"
     },
     {
@@ -297,7 +297,7 @@
     },
     {
       "type": "image",
-      "src": "/media/home/Seven-Sisters-Falls-5-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-5-kaga.jpg",
       "alt": "Cherrapunji"
     },
     {
@@ -315,7 +315,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/police-bazar-10-kaga.jpg",
+      "src": "/wp-content/uploads/2022/07/police-bazar-10-kaga.jpg",
       "alt": "Police Bazar"
     },
     {

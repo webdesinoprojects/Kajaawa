@@ -4,13 +4,13 @@
   "seo": {
     "title": "Book Awesome Shillong Honeymoon Tour - Kajaawa",
     "description": "Book this Awesome Shillong Honeymoon Tour with us and have a romantic vacation with your loved one at a minimal price.",
-    "ogImage": "/media/tours/Lady-hydari-park-2-kaga.jpg"
+    "ogImage": "/wp-content/uploads/2022/05/Lady-hydari-park-2-kaga.jpg"
   },
   "title": "Awesome Shillong Honeymoon Tour",
   "destinations": ["meghalaya"],
   "themes": ["honeymoon"],
   "card": {
-    "image": "/media/tours/Lady-hydari-park-2-kaga.jpg",
+    "image": "/wp-content/uploads/2022/05/Lady-hydari-park-2-kaga.jpg",
     "route": "Shillong(1N) Shnongpdeng(1N)",
     "rating": {
       "count": 94,
@@ -25,35 +25,35 @@
   },
   "gallery": [
     {
-      "src": "/media/tours/Lady-hydari-park-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Lady-hydari-park-2-kaga.jpg",
       "alt": "Awesome Shillong Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Mawkdok-Dympep-Valley-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Mawkdok-Dympep-Valley-2-kaga.jpg",
       "alt": "Awesome Shillong Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Elephant-Falls-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/02/Elephant-Falls-1-kaga.jpg",
       "alt": "Awesome Shillong Honeymoon Tour"
     },
     {
-      "src": "/media/home/Dawki-River-5.jpg",
+      "src": "/wp-content/uploads/2022/01/Dawki-River-5.jpg",
       "alt": "Awesome Shillong Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Umiam-lake-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Umiam-lake-2-kaga.jpg",
       "alt": "Awesome Shillong Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Shillong-Golf-Course-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Shillong-Golf-Course-2-kaga.jpg",
       "alt": "Awesome Shillong Honeymoon Tour"
     },
     {
-      "src": "/media/home/Shnongpdeng-Kayaking-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/03/Shnongpdeng-Kayaking-1-kaga.jpg",
       "alt": "Awesome Shillong Honeymoon Tour"
     },
     {
-      "src": "/media/home/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/03/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg",
       "alt": "Awesome Shillong Honeymoon Tour"
     }
   ],
@@ -476,7 +476,7 @@
           "amount": "10,000",
           "unit": "per person"
         },
-        "image": "/media/tours/Dawki-River-6.jpg"
+        "image": "/wp-content/uploads/2022/01/Dawki-River-6.jpg"
       },
       {
         "href": "/tours/shillong-tour-package-from-guwahati/",
@@ -487,7 +487,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/5-days-shillong-cherrapunji-tour-package/",
@@ -498,13 +498,13 @@
           "amount": "34,000",
           "unit": "per person"
         },
-        "image": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+        "image": "/wp-content/uploads/2026/02/Laitlum-Canyons-1-kaga.jpeg"
       },
       {
         "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
         "title": "Mesmerizing Assam and Meghalaya Tour",
         "duration": "7 Days / 6 Nights",
-        "image": "/media/home/dawki-river-6-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
       },
       {
         "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
@@ -515,7 +515,7 @@
           "amount": "18,100",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
@@ -526,7 +526,7 @@
           "amount": "25,330",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-shillong-cherrapunji-tour-package/",
@@ -537,7 +537,7 @@
           "amount": "25,420",
           "unit": "per person"
         },
-        "image": "/media/home/umiam-lake-26-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-26-kaga.jpg"
       },
       {
         "href": "/tours/awesome-meghalaya-trip/",
@@ -548,7 +548,7 @@
           "amount": "17,600",
           "unit": "per person"
         },
-        "image": "/media/home/police-bazar-8-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/police-bazar-8-kaga.jpg"
       },
       {
         "href": "/tours/kaziranga-meghalaya-wildlife-trip/",
@@ -559,7 +559,7 @@
           "amount": "25,300",
           "unit": "per person"
         },
-        "image": "/media/tours/Shillong-Peak-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Shillong-Peak-1-kaga.jpg"
       },
       {
         "href": "/tours/meghalaya-assam-tour/",
@@ -570,7 +570,7 @@
           "amount": "21,400",
           "unit": "per person"
         },
-        "image": "/media/tours/Umiam-Lake-13-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Umiam-Lake-13-kaga.jpg"
       }
     ]
   },

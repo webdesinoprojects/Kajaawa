@@ -538,6 +538,7 @@ model CabVehicle {
   hourlyFares   CabHourlyFare[]
   packagePrices TaxiPackagePrice[]
   stock         CabAreaStock[]
+  tripStock     CabStock[]
   holds         CabHold[]
 
   @@map("cab_vehicles")
@@ -735,6 +736,28 @@ model CabAreaStock {
   @@map("cab_area_stock")
 }
 
+/// How many cabs of one type one trip has, the same every day (Cab inventory, 20 Dec 2026:
+/// stock per route, not per area). `pool` names the trip (src/features/cab-booking/stock-pools.ts):
+/// "route:<route key>:oneway" | "route:<route key>:round" | "transfer:<transfer key>:from" |
+/// "transfer:<transfer key>:to" | "package:<package slug>" | "hourly:<city, lower case>"
+/// (keys and slugs never change once made).
+/// No row for a cab = none of it (sold out).
+model CabStock {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  pool          String   @db.VarChar(200)
+  vehicleId     String   @map("vehicle_id") @db.Uuid
+  count         Int
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+  updatedByName String?  @map("updated_by_name") @db.VarChar(80)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  vehicle CabVehicle @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+
+  @@unique([pool, vehicleId])
+  @@index([vehicleId])
+  @@map("cab_stock")
+}
+
 // ─── Bookings ────────────────────────────────────────────────────────────────
 //
 // A booking starts as `pending_payment` and holds its cab until `hold_until`. Only a
@@ -816,7 +839,7 @@ model Booking {
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customer Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
   holds    CabHold[]
   emails   EmailLog[]
   payments Payment[]
@@ -836,12 +859,15 @@ model Booking {
 /// A round trip takes one row per day. Counts only while its booking is confirmed,
 /// or pending and still inside its hold.
 model CabHold {
-  id        String @id @default(uuid(7)) @db.Uuid
-  bookingId String @map("booking_id") @db.Uuid
-  vehicleId String @map("vehicle_id") @db.Uuid
-  areaId    String @map("area_id") @db.Uuid
+  id        String  @id @default(uuid(7)) @db.Uuid
+  bookingId String  @map("booking_id") @db.Uuid
+  vehicleId String  @map("vehicle_id") @db.Uuid
+  areaId    String  @map("area_id") @db.Uuid
   /// YYYY-MM-DD.
-  date      String @db.VarChar(10)
+  date      String  @db.VarChar(10)
+  /// The trip's stock it takes from (CabStock.pool, 20 Dec 2026). Empty on holds made before
+  /// Cab inventory, until the deploy-day script fills them.
+  pool      String? @db.VarChar(200)
 
   booking Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   vehicle CabVehicle     @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
@@ -849,6 +875,7 @@ model CabHold {
 
   @@unique([bookingId, date])
   @@index([vehicleId, areaId, date])
+  @@index([pool, vehicleId, date])
   @@index([areaId])
   @@map("cab_holds")
 }
