@@ -4,11 +4,11 @@
   "seo": {
     "title": "Book Online Elephant Safari at Kaziranga National Park - Kajaawa",
     "description": "Experience the beautiful and amazing animals of Kaziranga by riding on the back of an Elephant, and also witness one-horned rhino.",
-    "ogImage": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+    "ogImage": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
   },
   "title": "Elephant Safari Booking at Kaziranga National Park",
   "card": {
-    "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg",
+    "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg",
     "includes": []
   },
   "duration": {
@@ -17,7 +17,7 @@
   },
   "gallery": [
     {
-      "src": "/media/home/Kaziranga-National-Park-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg",
       "alt": "Elephant Safari Booking at Kaziranga National Park"
     }
   ],
@@ -441,7 +441,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/fascinating-assam-meghalaya-tour-package/",
@@ -452,13 +452,13 @@
           "amount": "23,950",
           "unit": "per person"
         },
-        "image": "/media/home/dawki-river-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
       },
       {
         "href": "/tours/kaziranga-weekend-tour-package/",
         "title": "Kaziranga Weekend Tour Package",
         "duration": "2 Days / 1 Night",
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
@@ -469,7 +469,7 @@
           "amount": "25,330",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       },
       {
         "href": "/tours/10-days-mesmerizing-assam-tour/",
@@ -480,7 +480,7 @@
           "amount": "38,750",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       },
       {
         "href": "/tours/captivating-meghalaya-tour/",
@@ -491,7 +491,7 @@
           "amount": "21,450",
           "unit": "per person"
         },
-        "image": "/media/tours/Shillong-Peak-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Shillong-Peak-1-kaga.jpg"
       },
       {
         "href": "/tours/meghalaya-adventure-honeymoon-tour/",
@@ -502,7 +502,7 @@
           "amount": "17,500",
           "unit": "per person"
         },
-        "image": "/media/home/Double-Decker-5-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Double-Decker-5-kaga.jpg"
       },
       {
         "href": "/tours/wildlife-tour-of-kaziranga-with-meghalaya/",
@@ -513,7 +513,7 @@
           "amount": "25,350",
           "unit": "per person"
         },
-        "image": "/media/home/Dainthlen-Falls-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Dainthlen-Falls-1-kaga.jpg"
       },
       {
         "href": "/tours/meghalaya-excursion-with-kaziranga-tour/",
@@ -524,7 +524,7 @@
           "amount": "21,700",
           "unit": "per person"
         },
-        "image": "/media/tours/Elephant-Falls-2-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Elephant-Falls-2-kaga.jpg"
       },
       {
         "href": "/tours/majestic-10-days-meghalaya-tour/",
@@ -535,7 +535,7 @@
           "amount": "37,000",
           "unit": "per person"
         },
-        "image": "/media/home/wei-sawdong-falls-2-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/wei-sawdong-falls-2-kaga.jpg"
       }
     ]
   },

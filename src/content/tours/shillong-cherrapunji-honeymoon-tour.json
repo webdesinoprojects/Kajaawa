@@ -4,13 +4,13 @@
   "seo": {
     "title": "Book Shillong Cherrapunji Honeymoon Tour - Kajaawa",
     "description": "Book this Shillong Cherrapunji Honeymoon Tour Package and tour the best locations of Shillong, Cherrapunji and Dawki.",
-    "ogImage": "/media/home/Wei-Sawdong-Falls-4-kaga.jpg"
+    "ogImage": "/wp-content/uploads/2022/06/Wei-Sawdong-Falls-4-kaga.jpg"
   },
   "title": "Shillong Cherrapunji Honeymoon Tour",
   "destinations": ["meghalaya"],
   "themes": ["honeymoon", "waterfalls"],
   "card": {
-    "image": "/media/home/Wei-Sawdong-Falls-4-kaga.jpg",
+    "image": "/wp-content/uploads/2022/06/Wei-Sawdong-Falls-4-kaga.jpg",
     "route": "Shillong(3N) Dawki(1N)",
     "rating": {
       "count": 114,
@@ -25,43 +25,43 @@
   },
   "gallery": [
     {
-      "src": "/media/home/wei-sawdong-falls-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/wei-sawdong-falls-3-kaga.jpg",
       "alt": "Shillong Cherrapunji Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Elephant-Falls-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/02/Elephant-Falls-1-kaga.jpg",
       "alt": "Shillong Cherrapunji Honeymoon Tour"
     },
     {
-      "src": "/media/home/Laitlum-Canyons-5-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Laitlum-Canyons-5-kaga.jpg",
       "alt": "Shillong Cherrapunji Honeymoon Tour"
     },
     {
-      "src": "/media/home/Nohkalikai-Falls-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/03/Nohkalikai-Falls-1-kaga.jpg",
       "alt": "Shillong Cherrapunji Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Umiam-lake-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Umiam-lake-2-kaga.jpg",
       "alt": "Shillong Cherrapunji Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Laitlum-Canyons-4-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Laitlum-Canyons-4-kaga.jpg",
       "alt": "Shillong Cherrapunji Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Wards-Lake-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Wards-Lake-3-kaga.jpg",
       "alt": "Shillong Cherrapunji Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Lady-Hydari-Park-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/03/Lady-Hydari-Park-1-kaga.jpg",
       "alt": "Shillong Cherrapunji Honeymoon Tour"
     },
     {
-      "src": "/media/tours/Krang-Suri-Falls-4.jpg",
+      "src": "/wp-content/uploads/2022/01/Krang-Suri-Falls-4.jpg",
       "alt": "Shillong Cherrapunji Honeymoon Tour"
     },
     {
-      "src": "/media/home/Wei-Sawdong-Falls-4-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Wei-Sawdong-Falls-4-kaga.jpg",
       "alt": ""
     }
   ],
@@ -507,7 +507,7 @@
         "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
         "title": "Mesmerizing Assam and Meghalaya Tour",
         "duration": "7 Days / 6 Nights",
-        "image": "/media/home/dawki-river-6-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
       },
       {
         "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
@@ -518,7 +518,7 @@
           "amount": "18,100",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/romantic-shillong-honeymoon-tour/",
@@ -529,7 +529,7 @@
           "amount": "17,650",
           "unit": "per person"
         },
-        "image": "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-4-kaga.jpg"
       },
       {
         "href": "/tours/awesome-shillong-honeymoon-tour/",
@@ -540,7 +540,7 @@
           "amount": "10,200",
           "unit": "per person"
         },
-        "image": "/media/tours/Lady-hydari-park-2-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Lady-hydari-park-2-kaga.jpg"
       },
       {
         "href": "/tours/romantic-meghalaya-tour/",
@@ -551,7 +551,7 @@
           "amount": "19,650",
           "unit": "per person"
         },
-        "image": "/media/home/Umngot-River-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Umngot-River-1-kaga.jpg"
       },
       {
         "href": "/tours/adorable-meghalaya-honeymoon-tour/",
@@ -562,7 +562,7 @@
           "amount": "13,800",
           "unit": "per person"
         },
-        "image": "/media/tours/Nohkalikai-Falls-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Nohkalikai-Falls-3-kaga.jpg"
       },
       {
         "href": "/tours/8-days-meghalaya-holiday-tour/",
@@ -573,7 +573,7 @@
           "amount": "29,250",
           "unit": "per person"
         },
-        "image": "/media/home/Umiam-lake-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Umiam-lake-1-kaga.jpg"
       },
       {
         "href": "/tours/mesmerising-7-days-assam-meghalaya-tour/",
@@ -584,7 +584,7 @@
           "amount": "25,380",
           "unit": "per person"
         },
-        "image": "/media/home/scenic-mountains-meghalaya-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/03/scenic-mountains-meghalaya-1-kaga.jpg"
       },
       {
         "href": "/tours/romantic-shillong-cherrapunji-tour/",
@@ -595,7 +595,7 @@
           "amount": "21,430",
           "unit": "per person"
         },
-        "image": "/media/home/wei-sawdong-falls-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/wei-sawdong-falls-3-kaga.jpg"
       },
       {
         "href": "/tours/splendid-shillong-cherrapunji-tour/",
@@ -606,7 +606,7 @@
           "amount": "21,800",
           "unit": "per person"
         },
-        "image": "/media/home/dawki-river-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
       }
     ]
   },

@@ -39,23 +39,23 @@
   "gallery": [
     {
       "alt": "A boat on the emerald Dawki river",
-      "src": "/media/home/Dawki-River-5.jpg"
+      "src": "/wp-content/uploads/2022/01/Dawki-River-5.jpg"
     },
     {
       "alt": "The Umngot river from above",
-      "src": "/media/home/Umngot-River-1-kaga.jpg"
+      "src": "/wp-content/uploads/2022/05/Umngot-River-1-kaga.jpg"
     },
     {
       "alt": "Shnongpdeng riverside",
-      "src": "/media/home/Shnongpdeng-1-kaga.jpg"
+      "src": "/wp-content/uploads/2022/05/Shnongpdeng-1-kaga.jpg"
     },
     {
       "alt": "The balancing rock",
-      "src": "/media/tours/Balancing-Rock-1-kaga.jpg"
+      "src": "/wp-content/uploads/2022/05/Balancing-Rock-1-kaga.jpg"
     },
     {
       "alt": "Boats on the Dawki river",
-      "src": "/media/tours/Dawki-River-2.jpg"
+      "src": "/wp-content/uploads/2022/01/Dawki-River-2.jpg"
     }
   ],
   "facts": [
@@ -130,7 +130,7 @@
               "time": "10:00",
               "image": {
                 "alt": "Dawki river",
-                "src": "/media/home/Dawki-River-5.jpg"
+                "src": "/wp-content/uploads/2022/01/Dawki-River-5.jpg"
               },
               "title": "Dawki river boat ride",
               "duration": "1 hour"

@@ -159,7 +159,7 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
             Top things to do in {name}
           </h2>
         </div>
-        <ThingsBrowser name={name} experiences={things} themes={destination.experienceThemes} />
+        <ThingsBrowser name={name} slug={slug} experiences={things} themes={destination.experienceThemes} />
       </section>
 
       {popularTours.length ? (

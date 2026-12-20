@@ -8,10 +8,16 @@
  *  - Nothing changes in the URL; results update in place, best-ranked first.
  *  - Like the Tours page (client request, 19 Dec 2026): 20 at a time, only complete rows while
  *    more remain (18 on a 3-column screen), then "Show more" adds the next batch in place.
+ *  - Like the Tours page (decided 19 Dec 2026): with themes picked and more results remaining,
+ *    "See all N adventure experiences →" links to each picked theme's own page instead of
+ *    "Show more"; when all matching ones fit, no button shows.
+ *  - On an experience theme page (`phrase` given, no themes): just the grid, no chips (19 Dec 2026).
  */
+import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import type { Destination, DestinationListing } from "@/content/destinations/schema";
-import { CheckIcon, CrossIcon } from "@/ui/icons";
+import { ArrowRightIcon, CheckIcon, CrossIcon } from "@/ui/icons";
+import { destinationExperienceThemePath } from "@/content/destinations/slugs";
 import { fullRows, useGridColumns } from "./grid-columns";
 import { TourCard } from "./tour-card";
 
@@ -23,9 +29,13 @@ type Props = {
   name: string;
   experiences: DestinationListing[];
   themes: Destination["experienceThemes"];
+  /** The destination's slug: picked themes then link to their own pages ("See all …"). */
+  slug?: string;
+  /** On an experience theme page: how the theme reads ("adventure"), for the count line. */
+  phrase?: string;
 };
 
-export function ThingsBrowser({ name, experiences, themes }: Props) {
+export function ThingsBrowser({ name, experiences, themes, slug, phrase }: Props) {
   const [picked, setPicked] = useState<string[]>([]);
   const [limit, setLimit] = useState(PAGE);
   const top = useRef<HTMLDivElement>(null);
@@ -48,6 +58,16 @@ export function ThingsBrowser({ name, experiences, themes }: Props) {
   const cols = useGridColumns(GRID_QUERIES);
   const shown = results.slice(0, fullRows(limit, results.length, cols));
   const remaining = results.length - shown.length;
+  // With themes picked, the rest is on each theme's own page: one link per picked theme (in the
+  // order picked), counting the things to do with it. "#all": straight to the list.
+  const seeAll =
+    slug && picked.length && remaining > 0
+      ? picked.flatMap((id) => {
+          const theme = options.find((o) => o.id === id);
+          const count = experiences.filter((e) => e.experienceThemes.includes(id)).length;
+          return theme && count ? [{ id, count, label: theme.label.toLowerCase(), href: `${destinationExperienceThemePath(slug, id)}#all` }] : [];
+        })
+      : [];
 
   const apply = (next: string[]) => {
     setPicked(next);
@@ -100,8 +120,13 @@ export function ThingsBrowser({ name, experiences, themes }: Props) {
 
       <div className="wrap flex flex-col gap-8 pt-6">
         <p aria-live="polite" className="text-[0.95rem] text-moss">
-          <span className="font-semibold text-ink tabular-nums">{results.length}</span> {results.length === 1 ? "thing" : "things"} to do
-          {picked.length ? "" : ` in ${name}`}
+          <span className="font-semibold text-ink tabular-nums">{results.length}</span>{" "}
+          {phrase ? `${phrase} ${results.length === 1 ? "experience" : "experiences"} in ${name}` : (
+            <>
+              {results.length === 1 ? "thing" : "things"} to do
+              {picked.length ? "" : ` in ${name}`}
+            </>
+          )}
         </p>
         {shown.length ? (
           <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 sm:gap-y-10 md:grid-cols-3 lg:grid-cols-4">
@@ -119,7 +144,23 @@ export function ThingsBrowser({ name, experiences, themes }: Props) {
             </button>
           </div>
         )}
-        {remaining > 0 ? (
+        {seeAll.length ? (
+          <ul className="flex flex-wrap justify-center gap-3">
+            {seeAll.map((t) => (
+              <li key={t.id}>
+                <Link
+                  href={t.href}
+                  className="group inline-flex items-center gap-3 rounded-full border border-ink/20 py-2 pr-2 pl-6 font-display font-semibold transition-colors hover:border-ink hover:bg-ink hover:text-fog"
+                >
+                  See all {t.count} {t.label} {t.count === 1 ? "experience" : "experiences"}
+                  <span className="grid size-8 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:bg-mandarin group-hover:text-ink">
+                    <ArrowRightIcon />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : remaining > 0 && !(slug && picked.length) ? (
           <button
             type="button"
             onClick={() => setLimit((n) => n + PAGE)}

@@ -224,23 +224,25 @@ export function ThingsToDo({
     key: l.id,
     themes: l.experienceThemes,
     node: (
-      <article className="group relative flex items-center gap-4 py-5 md:gap-6">
+      <article className="group relative flex h-full items-center gap-4 py-5 md:gap-6">
         <span aria-hidden="true" className="w-9 shrink-0 font-display text-[1.9rem] leading-none font-bold tracking-[-0.04em] text-ink/20 tabular-nums transition-colors group-hover:text-mandarin md:w-12 md:text-[2.6rem]">
           {String(i + 1).padStart(2, "0")}
         </span>
         <div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-xl bg-cloud md:w-32">
+          {l.badge ? <span className="pointer-events-none absolute top-1.5 left-1.5 z-10 max-w-[calc(100%-0.75rem)] truncate rounded-full bg-mandarin px-2 py-0.5 label text-[0.62rem] text-ink">{l.badge}</span> : null}
           <Image src={l.images[0]!.src} alt={l.images[0]!.alt} altFallback={l.title} fill sizes="640px" className="object-cover transition-[scale] duration-700 ease-out-expo group-hover:scale-[1.02]" />
         </div>
+        {/* Fixed-height lines (title 2, summary 2, meta 1) so both cards in a row line up. */}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <h3 className="font-display text-[1rem] leading-snug font-semibold tracking-[-0.01em] md:text-[1.1rem]">
+          <h3 className="line-clamp-2 min-h-[2lh] font-display text-[1rem] leading-snug font-semibold tracking-[-0.01em] md:text-[1.1rem]">
             <Link href={l.href} className="after:absolute after:inset-0 focus-visible:outline-none group-has-focus-visible:underline">
               {l.title}
             </Link>
           </h3>
-          {l.badge ? <span className="self-start rounded-full bg-mandarin px-2.5 py-0.5 label text-[0.7rem] text-ink">{l.badge}</span> : null}
-          <p className="line-clamp-2 hidden text-[0.9rem] leading-relaxed text-moss sm:block">{l.summary}</p>
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.84rem] text-moss">
-            <span>{l.durationLabel}</span>
+          <p className="line-clamp-2 min-h-[2lh] text-[0.9rem] leading-relaxed text-moss max-sm:hidden">{l.summary}</p>
+          <span className="truncate text-[0.84rem] text-moss">{l.durationLabel}</span>
+          <span className="flex items-center gap-x-3 text-[0.84rem] whitespace-nowrap text-moss">
+            <span className="font-mono font-semibold text-ink tabular-nums">{formatPrice(l.price.from)}</span>
             {l.rating.count ? (
               <span className="inline-flex items-center gap-1">
                 <StarIcon className="text-mandarin" />
@@ -248,7 +250,6 @@ export function ThingsToDo({
                 <span className="tabular-nums">({l.rating.count.toLocaleString("en-IN")})</span>
               </span>
             ) : null}
-            <span className="font-mono font-semibold text-ink tabular-nums">{formatPrice(l.price.from)}</span>
           </span>
         </div>
         <ArrowRightIcon className="hidden shrink-0 transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 md:block" />

@@ -5,7 +5,7 @@ import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import { getCabPage, listLiveCabSlugs } from "./cab-pages.service";
 
 /** The photo on a cab card whose page has no hero photo (as on destination Cabs pages). */
-const PLACEHOLDER_PHOTO = "/media/home/Dawki-River-5.jpg";
+const PLACEHOLDER_PHOTO = "/wp-content/uploads/2022/01/Dawki-River-5.jpg";
 
 export type LocatedCabCard = HubCabCard & { locations: string[] };
 

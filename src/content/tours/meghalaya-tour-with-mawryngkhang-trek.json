@@ -4,13 +4,13 @@
   "seo": {
     "title": "Book Meghalaya Tour with Mawryngkhang Trek - Kajaawa",
     "description": "Our Meghalaya Tour with Mawryngkhang Trek is filled with adventure and fun. Package includes activities, sightseeing, accommodation, vehicle.",
-    "ogImage": "/media/tours/Mawryngkhang-Trek-1-kaga.jpg"
+    "ogImage": "/wp-content/uploads/2022/05/Mawryngkhang-Trek-1-kaga.jpg"
   },
   "title": "Meghalaya Tour with Mawryngkhang Trek",
   "destinations": ["meghalaya"],
   "themes": ["trekking", "culture", "family"],
   "card": {
-    "image": "/media/tours/Mawryngkhang-Trek-1-kaga.jpg",
+    "image": "/wp-content/uploads/2022/05/Mawryngkhang-Trek-1-kaga.jpg",
     "route": "Shillong(2N) Cherrapunji(2N) Shnongpdeng(1N)",
     "rating": {
       "count": 105,
@@ -25,43 +25,43 @@
   },
   "gallery": [
     {
-      "src": "/media/tours/Mawryngkhang-Trek-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Mawryngkhang-Trek-1-kaga.jpg",
       "alt": "Meghalaya Tour with Mawryngkhang Trek"
     },
     {
-      "src": "/media/tours/Mawryngkhang-Trek-4-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Mawryngkhang-Trek-4-kaga.jpg",
       "alt": "Meghalaya Tour with Mawryngkhang Trek"
     },
     {
-      "src": "/media/tours/Mawryngkhang-Trek-5-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Mawryngkhang-Trek-5-kaga.jpg",
       "alt": "Meghalaya Tour with Mawryngkhang Trek"
     },
     {
-      "src": "/media/home/Seven-Sisters-Falls-5-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-5-kaga.jpg",
       "alt": "Meghalaya Tour with Mawryngkhang Trek"
     },
     {
-      "src": "/media/home/Seven-Sisters-Falls-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-3-kaga.jpg",
       "alt": "Meghalaya Tour with Mawryngkhang Trek"
     },
     {
-      "src": "/media/tours/Double-Decker-Trekking-Path-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Double-Decker-Trekking-Path-1-kaga.jpg",
       "alt": "Meghalaya Tour with Mawryngkhang Trek"
     },
     {
-      "src": "/media/tours/Double-Decker-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Double-Decker-3-kaga.jpg",
       "alt": "Meghalaya Tour with Mawryngkhang Trek"
     },
     {
-      "src": "/media/home/Double-Decker-5-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Double-Decker-5-kaga.jpg",
       "alt": "Meghalaya Tour with Mawryngkhang Trek"
     },
     {
-      "src": "/media/tours/Krang-Suri-Falls-3.jpg",
+      "src": "/wp-content/uploads/2022/01/Krang-Suri-Falls-3.jpg",
       "alt": "Meghalaya Tour with Mawryngkhang Trek"
     },
     {
-      "src": "/media/tours/Umngot-River-5-kaga.png",
+      "src": "/wp-content/uploads/2022/06/Umngot-River-5-kaga.png",
       "alt": "Meghalaya Tour with Mawryngkhang Trek"
     }
   ],
@@ -546,7 +546,7 @@
           "amount": "10,000",
           "unit": "per person"
         },
-        "image": "/media/tours/Dawki-River-6.jpg"
+        "image": "/wp-content/uploads/2022/01/Dawki-River-6.jpg"
       },
       {
         "href": "/tours/shillong-tour-package-from-guwahati/",
@@ -557,7 +557,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/5-days-shillong-cherrapunji-tour-package/",
@@ -568,7 +568,7 @@
           "amount": "34,000",
           "unit": "per person"
         },
-        "image": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+        "image": "/wp-content/uploads/2026/02/Laitlum-Canyons-1-kaga.jpeg"
       },
       {
         "href": "/tours/camping-in-dawki-shnongpdeng/",
@@ -579,13 +579,13 @@
           "amount": "400",
           "unit": "per person"
         },
-        "image": "/media/home/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/03/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
       },
       {
         "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
         "title": "Mesmerizing Assam and Meghalaya Tour",
         "duration": "7 Days / 6 Nights",
-        "image": "/media/home/dawki-river-6-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
       },
       {
         "href": "/tours/adoring-meghalaya-tour-package/",
@@ -596,7 +596,7 @@
           "amount": "24,150",
           "unit": "per person"
         },
-        "image": "/media/tours/umiam-lake-19-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-19-kaga.jpg"
       },
       {
         "href": "/tours/fascinating-assam-meghalaya-tour-package/",
@@ -607,7 +607,7 @@
           "amount": "23,950",
           "unit": "per person"
         },
-        "image": "/media/home/dawki-river-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
       },
       {
         "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
@@ -618,7 +618,7 @@
           "amount": "18,100",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
@@ -629,7 +629,7 @@
           "amount": "25,330",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-shillong-cherrapunji-tour-package/",
@@ -640,7 +640,7 @@
           "amount": "25,420",
           "unit": "per person"
         },
-        "image": "/media/home/umiam-lake-26-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-26-kaga.jpg"
       }
     ]
   },

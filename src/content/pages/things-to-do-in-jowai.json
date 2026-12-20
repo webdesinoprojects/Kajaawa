@@ -9,7 +9,7 @@
     "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
   },
   "hero": {
-    "src": "/media/home/krang-suri-falls-10-kaga.jpg",
+    "src": "/wp-content/uploads/2022/07/krang-suri-falls-10-kaga.jpg",
     "alt": "Krang Suri Falls"
   },
   "blocks": [
@@ -51,7 +51,7 @@
           "title": "Enchanting Meghalaya Tour",
           "href": "/tours/enchanting-meghalaya-tour/",
           "images": [
-            "/media/home/Umiam-Lake-7-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umiam-Lake-7-kaga.jpg"
           ],
           "duration": "10 Days/9 Nights",
           "price": "₹37,100",
@@ -61,7 +61,7 @@
           "title": "Guwahati Shillong Cherrapunji Tour Package",
           "href": "/tours/guwahati-shillong-cherrapunji-tour-package/",
           "images": [
-            "/media/pages/Nehru-Park-1-kaga.jpg"
+            "/wp-content/uploads/2025/10/Nehru-Park-1-kaga.jpg"
           ],
           "duration": "7 Days/6 Nights",
           "price": "₹25,420",
@@ -71,7 +71,7 @@
           "title": "Guwahati Kaziranga Shillong Cherrapunji Tour Package",
           "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
           "images": [
-            "/media/pages/Wildlife-5-kaga.jpg"
+            "/wp-content/uploads/2025/11/Wildlife-5-kaga.jpg"
           ],
           "duration": "7 Days/6 Nights",
           "price": "₹25,330",
@@ -81,7 +81,7 @@
           "title": "7 Days Fascinating Assam Meghalaya Tour",
           "href": "/tours/fascinating-assam-meghalaya-tour/",
           "images": [
-            "/media/pages/Tea-Gardens-1-kaga.jpg"
+            "/wp-content/uploads/2025/10/Tea-Gardens-1-kaga.jpg"
           ],
           "duration": "7 Days/6 Nights",
           "price": "₹25,300",
@@ -91,7 +91,7 @@
           "title": "Amazing Meghalaya Kaziranga Tour",
           "href": "/tours/amazing-meghalaya-kaziranga-tour/",
           "images": [
-            "/media/pages/Manas-National-Park-1-kaga.jpg"
+            "/wp-content/uploads/2025/10/Manas-National-Park-1-kaga.jpg"
           ],
           "duration": "7 Days/6 Nights",
           "price": "₹25,400",
@@ -101,7 +101,7 @@
           "title": "Amazing Majuli Tour",
           "href": "/tours/amazing-majuli-tour/",
           "images": [
-            "/media/pages/Majuli-Island-1-kaga.jpg"
+            "/wp-content/uploads/2025/10/Majuli-Island-1-kaga.jpg"
           ],
           "duration": "4 Days/3 Nights",
           "price": "₹13,450",
@@ -111,7 +111,7 @@
           "title": "Wildlife Tour of Kaziranga with Meghalaya",
           "href": "/tours/wildlife-tour-of-kaziranga-with-meghalaya/",
           "images": [
-            "/media/home/Dainthlen-Falls-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Dainthlen-Falls-1-kaga.jpg"
           ],
           "duration": "7 Days/6 Nights",
           "price": "₹25,350",
@@ -131,7 +131,7 @@
     },
     {
       "type": "image",
-      "src": "/media/home/krang-suri-falls-10-kaga.jpg",
+      "src": "/wp-content/uploads/2022/07/krang-suri-falls-10-kaga.jpg",
       "alt": ""
     },
     {
@@ -186,7 +186,7 @@
     },
     {
       "type": "image",
-      "src": "/media/home/Nartiang-Monoliths-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Nartiang-Monoliths-3-kaga.jpg",
       "alt": ""
     },
     {
@@ -233,7 +233,7 @@
           "title": "Adventurous Meghalaya Tour",
           "href": "/tours/adventurous-meghalaya-tour/",
           "images": [
-            "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
+            "/wp-content/uploads/2022/05/Seven-Sisters-Falls-4-kaga.jpg"
           ],
           "duration": "6 Days/5 Nights",
           "price": "₹21,520",
@@ -243,7 +243,7 @@
           "title": "Magical Meghalaya Tour",
           "href": "/tours/magical-meghalaya-tour/",
           "images": [
-            "/media/tours/Meghalaya-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Meghalaya-1-kaga.jpg"
           ],
           "duration": "8 Days/7 Nights",
           "price": "₹29,200",
@@ -261,7 +261,7 @@
           "title": "Magical Shillong and Cherrapunji Tour",
           "href": "/tours/magical-shillong-and-cherrapunji-tour/",
           "images": [
-            "/media/home/Nohkalikai-Falls-1-kaga.jpg"
+            "/wp-content/uploads/2022/03/Nohkalikai-Falls-1-kaga.jpg"
           ],
           "duration": "4 Days/3 Nights",
           "price": "₹13,600",
@@ -271,7 +271,7 @@
           "title": "Meghalaya Tour with Mawphlang",
           "href": "/tours/meghalaya-tour-with-mawphlang/",
           "images": [
-            "/media/tours/Mawphlang-Sacred-Forest-2-kaga.jpg"
+            "/wp-content/uploads/2022/05/mawphlang-sacred-forest-2-kaga.jpg"
           ],
           "duration": "3 Days/2 Nights",
           "price": "₹9,900",
@@ -286,7 +286,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/Borhill-Falls-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Borhill-Falls-2-kaga.jpg",
       "alt": ""
     },
     {
@@ -364,7 +364,7 @@
           "title": "Jowai Tour Packages",
           "href": "/jowai-tour-packages/",
           "images": [
-            "/media/home/krang-suri-falls-10-kaga.jpg"
+            "/wp-content/uploads/2022/07/krang-suri-falls-10-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -374,7 +374,7 @@
           "title": "Meghalaya Tour Packages",
           "href": "/meghalaya-tour-packages/",
           "images": [
-            "/media/pages/Seven-Sisters-Fall-5-kaga.jpg"
+            "/wp-content/uploads/2025/08/Seven-Sisters-Fall-5-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -384,7 +384,7 @@
           "title": "Shillong Tour Packages",
           "href": "/shillong-tour-packages/",
           "images": [
-            "/media/tours/umiam-lake-28-kaga.jpg"
+            "/wp-content/uploads/2022/07/umiam-lake-28-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -394,7 +394,7 @@
           "title": "Cherrapunji Tour Packages",
           "href": "/cherrapunji-tour-packages/",
           "images": [
-            "/media/home/Nohkalikai-Falls-1-.jpg"
+            "/wp-content/uploads/2022/01/Nohkalikai-Falls-1-.jpg"
           ],
           "duration": "",
           "price": "",
@@ -404,7 +404,7 @@
           "title": "Guwahati Tour Packages",
           "href": "/guwahati-tour-packages/",
           "images": [
-            "/media/home/guwahati-assasm-unsplash-2-kaga.jpg"
+            "/wp-content/uploads/2022/08/guwahati-assasm-unsplash-2-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -414,7 +414,7 @@
           "title": "Mawsynram Tour Packages",
           "href": "/mawsynram-tour-packages/",
           "images": [
-            "/media/home/Mawsynram-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Mawsynram-1-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -424,7 +424,7 @@
           "title": "Dawki Tour Packages",
           "href": "/dawki-tour-packages/",
           "images": [
-            "/media/home/dawki-river-4-kaga.jpg"
+            "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -507,7 +507,7 @@
           "title": "Splendid Shillong Cherrapunji Tour",
           "href": "/tours/splendid-shillong-cherrapunji-tour/",
           "images": [
-            "/media/tours/Meghalaya-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Meghalaya-1-kaga.jpg"
           ],
           "duration": "6 Days/5 Nights",
           "price": "₹21,800",
@@ -517,7 +517,7 @@
           "title": "Shillong Cherrapunji Honeymoon Tour",
           "href": "/tours/shillong-cherrapunji-honeymoon-tour/",
           "images": [
-            "/media/tours/Shillong-Peak-1-kaga.jpg"
+            "/wp-content/uploads/2022/06/Shillong-Peak-1-kaga.jpg"
           ],
           "duration": "5 Days/4 Nights",
           "price": "₹17,600",
@@ -527,7 +527,7 @@
           "title": "Romantic Meghalaya Tour",
           "href": "/tours/romantic-meghalaya-tour/",
           "images": [
-            "/media/tours/Laitlum-Canyons-2-kaga.jpg"
+            "/wp-content/uploads/2022/05/Laitlum-Canyons-2-kaga.jpg"
           ],
           "duration": "6 Days/5 Nights",
           "price": "₹19,650",
@@ -537,7 +537,7 @@
           "title": "Awesome Shillong Honeymoon Tour",
           "href": "/tours/awesome-shillong-honeymoon-tour/",
           "images": [
-            "/media/tours/Laitlum-Canyons-3-kaga.jpg"
+            "/wp-content/uploads/2022/05/Laitlum-Canyons-3-kaga.jpg"
           ],
           "duration": "3 Days/2 Nights",
           "price": "₹10,200",
@@ -547,7 +547,7 @@
           "title": "Romantic Shillong Cherrapunji Tour",
           "href": "/tours/romantic-shillong-cherrapunji-tour/",
           "images": [
-            "/media/home/wei-sawdong-falls-3-kaga.jpg"
+            "/wp-content/uploads/2022/05/wei-sawdong-falls-3-kaga.jpg"
           ],
           "duration": "6 Days/5 Nights",
           "price": "₹21,430",
@@ -557,7 +557,7 @@
           "title": "Meghalaya Adventure Honeymoon Tour",
           "href": "/tours/meghalaya-adventure-honeymoon-tour/",
           "images": [
-            "/media/tours/Shillong-Sunset-View-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Shillong-Sunset-View-1-kaga.jpg"
           ],
           "duration": "5 Days/4 Nights",
           "price": "₹17,500",
@@ -624,7 +624,7 @@
           "title": "Bungee Jumping in Meghalaya",
           "href": "/tours/bungee-jumping-in-meghalaya/",
           "images": [
-            "/media/home/Bungee-Jumping-in-Meghalaya.jpg"
+            "/wp-content/uploads/2024/07/Bungee-Jumping-in-Meghalaya.jpg"
           ],
           "duration": "",
           "price": "₹3,000",
@@ -636,7 +636,7 @@
           "title": "Cliff Jumping in Dawki, Shnongpdeng",
           "href": "/tours/cliff-jumping-in-dawki-shnongpdeng/",
           "images": [
-            "/media/home/dawki-river-3-kaga.jpg"
+            "/wp-content/uploads/2022/05/dawki-river-3-kaga.jpg"
           ],
           "duration": "",
           "price": "₹400",
@@ -648,7 +648,7 @@
           "title": "Zip Lining in Dawki, Meghalaya",
           "href": "/tours/zip-lining-in-dawki-meghalaya/",
           "images": [
-            "/media/home/Shnongpdeng-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Shnongpdeng-1-kaga.jpg"
           ],
           "duration": "",
           "price": "₹500",
@@ -670,7 +670,7 @@
           "title": "Paragliding in Nongjrong",
           "href": "/tours/paragliding-in-nongjrong/",
           "images": [
-            "/media/home/Paragliding-Unsplash-1-kaga.jpg"
+            "/wp-content/uploads/2022/08/Paragliding-Unsplash-1-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -682,7 +682,7 @@
           "title": "Kayaking in Dawki, Shnongpdeng Meghalaya",
           "href": "/tours/kayaking-in-dawki-shnongpdeng-meghalaya/",
           "images": [
-            "/media/home/Shnongpdeng-Kayaking-1-kaga.jpg"
+            "/wp-content/uploads/2022/03/Shnongpdeng-Kayaking-1-kaga.jpg"
           ],
           "duration": "1 hour",
           "price": "₹500",
@@ -700,7 +700,7 @@
           "title": "Safari Booking at Kaziranga National Park",
           "href": "/tours/elephant-and-jeep-safari-at-kaziranga-national-park/",
           "images": [
-            "/media/home/Kaziranga-national-park-4-kaga.jpg"
+            "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
           ],
           "duration": "1-2 hours",
           "price": "₹1,000",
@@ -710,7 +710,7 @@
           "title": "Jeep Safari at Kaziranga National Park",
           "href": "/tours/jeep-safari-at-kaziranga-national-park/",
           "images": [
-            "/media/home/Kaziranga-national-park-5-kaga.jpg"
+            "/wp-content/uploads/2022/06/Kaziranga-national-park-5-kaga.jpg"
           ],
           "duration": "1-2 hours",
           "price": "₹1,000",
@@ -720,7 +720,7 @@
           "title": "Elephant Safari Booking at Kaziranga National Park",
           "href": "/tours/elephant-safari-at-kaziranga-national-park/",
           "images": [
-            "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
           ],
           "duration": "1-2 hours",
           "price": "₹1,500",
@@ -766,7 +766,7 @@
           "title": "Things to do in Shillong",
           "href": "/things-to-do-in-shillong/",
           "images": [
-            "/media/home/Umiam-Lake-7-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umiam-Lake-7-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -776,7 +776,7 @@
           "title": "Guwahati To Shillong- A Complete Travel Guide",
           "href": "/guwahati-to-shillong/",
           "images": [
-            "/media/tours/Guwahati-Shillong-Road-1-kaga.jpg"
+            "/wp-content/uploads/2025/10/Guwahati-Shillong-Road-1-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -786,7 +786,7 @@
           "title": "Shillong Tourism",
           "href": "/shillong-tourism/",
           "images": [
-            "/media/tours/Police-Bazar-2-kaga.jpg"
+            "/wp-content/uploads/2022/06/Police-Bazar-2-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -796,7 +796,7 @@
           "title": "Places to Visit in Shillong",
           "href": "/places-to-visit-in-shillong/",
           "images": [
-            "/media/tours/Shillong-Sunset-View-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Shillong-Sunset-View-1-kaga.jpg"
           ],
           "duration": "",
           "price": "",

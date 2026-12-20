@@ -98,8 +98,24 @@ export const experiencePackageSchema = z.object({
    * "per-unit": the visitor sets a count per option and the total is the sum (adult/child seats).
    */
   pricingMode: z.enum(["group", "per-unit"]).default("group"),
-  /** Ask for the group size (step 02). Off: the cheapest bracket is used and no count is asked. */
+  /**
+   * Show the "Group size" step (02) on the page. Off: no count is asked there; a group-priced
+   * package uses its cheapest bracket, a per-person one asks the numbers in its booking form
+   * (client request: per-person packages too, 19 Dec 2026).
+   */
   askGroupSize: z.boolean().default(true),
+  /**
+   * Per-person packages: the most travellers the Group size counter goes to and online booking
+   * takes, of adults and of children (client request, 19 Dec 2026). Was fixed at 15 for all.
+   */
+  maxTravellers: z.number().int().min(1).max(100).default(15),
+  /** The Group size step's own words and tiles (client request, 19 Dec 2026); empty = the standard ones. */
+  /** Its heading; empty = "Group size". */
+  groupSizeTitle: z.string().trim().max(60).optional(),
+  /** The counter's label; empty = "Travellers". */
+  travellersLabel: z.string().trim().max(30).optional(),
+  /** Per-person packages: which "N people" price tiles show; none set = 1, 2, 3 and 4; an empty list = no tiles. */
+  peopleTiles: z.array(z.number().int().min(1).max(100)).max(8).optional(),
   priceOptions: z.array(priceOption).min(1),
   /** Off: this package takes enquiries only (the button says "Send query"); for custom packages quoted by hand. */
   onlineBooking: z.boolean().default(true),

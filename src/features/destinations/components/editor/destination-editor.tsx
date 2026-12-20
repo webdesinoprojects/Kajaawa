@@ -20,9 +20,9 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import type { BlogRowOption } from "@/features/blog/blog-admin.types";
 import { PostRowCards } from "./post-row-cards";
 import { headingsFor, type HeadingKey } from "@/content/destinations/headings";
-import { destinationPath, destinationSectionPath, destinationThemePath } from "@/content/destinations/slugs";
+import { destinationExperienceThemePath, destinationPath, destinationSectionPath, destinationThemePath } from "@/content/destinations/slugs";
 import { PanelSwitcher } from "@/features/admin-shell/components/panel-switcher";
-import type { ThemePageChoice } from "../../server/theme-pages";
+import type { ExperienceThemePageChoice, ThemePageChoice } from "../../server/theme-pages";
 import { destinationSchema, TRAVEL_TAB_TITLES, type DestinationData as Destination } from "@/content/destinations/schema";
 import { ContentEditor, EditorSectionCard, EditorSubsection, useEditorTabs, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Select, SharePhotoField, Text, describedBy, getAt, pathKey, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
@@ -49,7 +49,7 @@ const TABS: readonly EditorTab[] = [
   {
     id: "themes",
     label: "Theme pages",
-    text: "The pages for one theme of the Tours page, such as …/tours/family/ (the Tours page's “See all” links open them). Their tour cards fill themselves; the words and photo can be their own.",
+    text: "The pages for one theme: the Tours page's, such as …/tours/family/, and the Things to do page's, such as …/experiences/adventure/ (their “See all” buttons open them). Their cards fill themselves; the words and photo can be their own.",
   },
   { id: "settings", label: "Settings", text: "The page address and what Google shows." },
 ];
@@ -120,7 +120,8 @@ const SECTIONS: readonly EditorSection[] = [
     { id: "cp-transfers", title: "Airport transfers & hourly", roots: ["cabsPage.rows.transfers", "cabsPage.rows.hourly"] },
   ], []),
   // Settings.
-  { tab: "themes", id: "theme-pages", title: "Theme pages", roots: ["themePages"] },
+  { tab: "themes", id: "theme-pages", title: "Tour theme pages", roots: ["themePages"] },
+  { tab: "themes", id: "experience-theme-pages", title: "Experience theme pages", roots: ["experienceThemePages"] },
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
@@ -156,6 +157,7 @@ export function DestinationEditor({
   attractionRecords,
   linkPages,
   themePages,
+  experienceThemePages,
 }: {
   /** null = adding a new destination. */
   initial: AdminDestination | null;
@@ -178,6 +180,8 @@ export function DestinationEditor({
   linkPages: LinkablePage[];
   /** The themes that have a page here (published Tours page tours carry them), for the Theme pages tab. */
   themePages: ThemePageChoice[];
+  /** The experience themes that have a page here (published Things to do cards carry them), 19 Dec 2026. */
+  experienceThemePages: ExperienceThemePageChoice[];
 }) {
   return (
     <LinkPagesProvider pages={linkPages}>
@@ -718,7 +722,8 @@ export function DestinationEditor({
 
             {/* ------------------------------------------------ Theme pages (19 Dec 2026) */}
 
-            <ThemePagesCard choices={themePages} slug={data.slug} tagline={data.toursPage?.tagline || data.hero.tagline} />
+            <ThemePagesCard kind="tours" choices={themePages.map((c) => ({ id: c.id, name: c.name, title: c.title, count: c.tours }))} slug={data.slug} tagline={data.toursPage?.tagline || data.hero.tagline} />
+            <ThemePagesCard kind="things" choices={experienceThemePages.map((c) => ({ id: c.id, name: c.name, title: c.title, count: c.things }))} slug={data.slug} tagline={data.thingsPage?.tagline || data.hero.tagline} />
 
             {/* ------------------------------------------------ Settings */}
 
@@ -1299,51 +1304,85 @@ function draftCabs(cabPages: CabPickOption[], slug: string) {
   return drafts.length ? <p className="text-[0.85rem] text-moss sm:col-span-2">Not shown yet (draft cab pages): {drafts.map((o) => o.label.replace(/ \(draft\)$/, "")).join(", ")}.</p> : null;
 }
 
+/** The words that differ between the two theme page cards (client request, 19 Dec 2026). */
+const THEME_PAGE_KIND = {
+  tours: {
+    id: "theme-pages",
+    title: "Tour theme pages",
+    root: "themePages",
+    page: "Tours page",
+    path: destinationThemePath,
+    count: (n: number) => `${n} ${n === 1 ? "tour" : "tours"}`,
+    text: "The pages the Tours page's “See all … tours” buttons open, e.g. /destinations/meghalaya/tours/family/. Pick a theme, then fill in only what should differ from the automatic page. The tour cards, filter, reviews and numbers fill themselves. A theme gets a page (and a button here) once a published tour on the Tours page has it.",
+    empty: "No tour theme pages yet: no published tour on this destination's Tours page has a theme. Tick themes on the tours (Admin → Tours → Settings → Where it shows).",
+    line: "The line “57 family tours in …, from day trips to …” stays automatic, above this text.",
+    cards: "Tour cards",
+    cardsText: "The tours with this theme fill themselves. Only the heading above them can be changed.",
+    seoTitle: "e.g. “Meghalaya Family Tour Packages”",
+    seoText: "“57 Meghalaya family tour packages. Compare prices…”",
+  },
+  things: {
+    id: "experience-theme-pages",
+    title: "Experience theme pages",
+    root: "experienceThemePages",
+    page: "Things to do page",
+    path: destinationExperienceThemePath,
+    count: (n: number) => `${n} ${n === 1 ? "thing" : "things"} to do`,
+    text: "The pages the Things to do page's “See all … experiences” buttons open, e.g. /destinations/meghalaya/experiences/adventure/. Pick a theme, then fill in only what should differ from the automatic page. The cards, reviews and numbers fill themselves. A theme gets a page (and a button here) once a published tour or experience on the Things to do page has it as a Things to do theme.",
+    empty: "No experience theme pages yet: nothing published on this destination's Things to do page has a theme. Tick Things to do themes on the tours and experiences (Admin → Tours → Settings → Where it shows).",
+    line: "The line “9 adventure experiences in …, run by our own local team.” stays automatic, above this text.",
+    cards: "Experience cards",
+    cardsText: "The things to do with this theme fill themselves. Only the heading above them can be changed.",
+    seoTitle: "e.g. “Adventure Experiences in Meghalaya”",
+    seoText: "“9 adventure experiences in Meghalaya. Compare prices…”",
+  },
+} as const;
+
+type ThemePageItem = { id: string; name: string; title: string; count: number };
+
 /**
- * The Theme pages tab (client request, 19 Dec 2026): one theme page at a time, picked with the
- * theme buttons. Every box is optional; empty = what the page shows today (automatic, or the
- * Tours page's), shown greyed where it is a single line.
+ * The Theme pages tab (client request, 19 Dec 2026): one card for the tour theme pages and one
+ * for the experience theme pages, each showing one page at a time, picked with the theme
+ * buttons. Every box is optional; empty = what the page shows today (automatic, or its list
+ * page's), shown greyed where it is a single line.
  */
-function ThemePagesCard({ choices, slug, tagline }: { choices: ThemePageChoice[]; slug: string; tagline: string }) {
-  const items = choices.map((c) => ({ key: c.id, label: c.name, note: `${c.tours} ${c.tours === 1 ? "tour" : "tours"}` }));
+function ThemePagesCard({ kind, choices, slug, tagline }: { kind: keyof typeof THEME_PAGE_KIND; choices: ThemePageItem[]; slug: string; tagline: string }) {
+  const k = THEME_PAGE_KIND[kind];
+  const items = choices.map((c) => ({ key: c.id, label: c.name, note: k.count(c.count) }));
   return (
-    <EditorSectionCard
-      id="theme-pages"
-      title="Theme pages"
-      text="Pick a theme, then fill in only what should differ from the automatic page. The tour cards, filter, reviews and numbers fill themselves. A theme gets a page (and a button here) once a published tour on the Tours page has it."
-    >
-      <PanelSwitcher items={items} what="the page for" empty="No theme pages yet: no published tour on this destination's Tours page has a theme. Tick themes on the tours (Admin → Tours → Settings → Where it shows).">
+    <EditorSectionCard id={k.id} title={k.title} text={k.text}>
+      <PanelSwitcher items={items} what="the page for" empty={k.empty}>
         {(item) => {
           const choice = choices.find((c) => c.id === item.key)!;
-          const p = ["themePages", item.key];
+          const p = [k.root, item.key];
           return (
             <>
               <p className="text-[0.88rem] sm:col-span-2">
-                <a href={destinationThemePath(slug, item.key)} target="_blank" rel="noopener noreferrer" className="font-medium text-river underline underline-offset-4">
+                <a href={k.path(slug, item.key)} target="_blank" rel="noopener noreferrer" className="font-medium text-river underline underline-offset-4">
                   View the {item.label} page ↗
                 </a>
                 <span className="text-moss"> (saved changes show there)</span>
               </p>
-              <EditorSubsection title="Top of the page" text="The title over the photo, the line under it, and the text under the numbers. The line “57 family tours in …, from day trips to …” stays automatic, above this text.">
+              <EditorSubsection title="Top of the page" text={`The title over the photo, the line under it, and the text under the numbers. ${k.line}`}>
                 <Text path={[...p, "title"]} label="Title" optional wide maxLength={120} placeholder={choice.title} hint="Leave empty to show the title shown greyed." />
-                <Text path={[...p, "tagline"]} label="Line under the title" optional wide maxLength={300} placeholder={tagline || "The Tours page's tagline"} hint="Leave empty to show the Tours page's (shown greyed)." />
-                <Lines path={[...p, "intro"]} label="Text under the numbers" paragraphs rows={5} hint="The first paragraph shows in full; the rest sit behind “Read more”. Empty = the Tours page's text." />
+                <Text path={[...p, "tagline"]} label="Line under the title" optional wide maxLength={300} placeholder={tagline || `The ${k.page}'s tagline`} hint={`Leave empty to show the ${k.page}'s (shown greyed).`} />
+                <Lines path={[...p, "intro"]} label="Text under the numbers" paragraphs rows={5} hint={`The first paragraph shows in full; the rest sit behind “Read more”. Empty = the ${k.page}'s text.`} />
               </EditorSubsection>
-              <EditorSubsection title="Background photo" text="The one photo behind the title. Without its own, the page shows the Tours page's photo.">
+              <EditorSubsection title="Background photo" text={`The one photo behind the title. Without its own, the page shows the ${k.page}'s photo.`}>
                 <Optional path={[...p, "photo"]} label="Use its own photo" make={() => ({ src: "", alt: "" })}>
                   <ImageFields path={[...p, "photo"]} label="Background photo" />
                 </Optional>
               </EditorSubsection>
-              <EditorSubsection title="Tour cards" text="The tours with this theme fill themselves. Only the heading above them can be changed.">
+              <EditorSubsection title={k.cards} text={k.cardsText}>
                 <Text path={[...p, "listTitle"]} label="Heading above the cards" optional wide maxLength={120} placeholder={choice.title} hint="Leave empty to repeat the page title (shown greyed)." />
               </EditorSubsection>
-              <EditorSubsection title="Questions (FAQs)" text="Empty = the Tours page's questions. Reviews and the callback box stay the Tours page's.">
+              <EditorSubsection title="Questions (FAQs)" text={`Empty = the ${k.page}'s questions. Reviews and the callback box stay the ${k.page}'s.`}>
                 <FaqList path={[...p, "faqs"]} />
               </EditorSubsection>
               <EditorSubsection title="Search engines" text="What Google shows for this page.">
-                <Text path={[...p, "seo", "title"]} label="Page title" optional wide maxLength={60} hint="Leave empty for the automatic one, e.g. “Meghalaya Family Tour Packages”." />
-                <LongText path={[...p, "seo", "description"]} label="Description" optional rows={3} maxLength={160} hint="Leave empty for the automatic one: “57 Meghalaya family tour packages. Compare prices…”." />
-                <SharePhotoField path={[...p, "seo", "image"]} fallback="it uses the Tours page's share photo" />
+                <Text path={[...p, "seo", "title"]} label="Page title" optional wide maxLength={60} hint={`Leave empty for the automatic one, ${k.seoTitle}.`} />
+                <LongText path={[...p, "seo", "description"]} label="Description" optional rows={3} maxLength={160} hint={`Leave empty for the automatic one: ${k.seoText}.`} />
+                <SharePhotoField path={[...p, "seo", "image"]} fallback={`it uses the ${k.page}'s share photo`} />
               </EditorSubsection>
             </>
           );

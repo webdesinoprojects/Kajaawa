@@ -99,13 +99,13 @@ const vehicles: Kind<"vehicles"> = {
       db.cabTransferFare.count({ where }),
       db.cabHourlyFare.count({ where }),
       db.taxiPackagePrice.count({ where }),
-      db.cabAreaStock.count({ where }),
       db.cabHold.count({ where }),
     ]);
-    const names = ["route fares", "airport fares", "hourly fares", "taxi package prices", "service area counts", "bookings"];
+    const names = ["route fares", "airport fares", "hourly fares", "taxi package prices", "bookings"];
     const used = counts.flatMap((n, i) => (n ? [`${n} ${names[i]}`] : []));
     if (used.length) throw ApiError.conflict(`${item.name} is still used by ${used.join(", ")}. Hide it instead (set it to not active), or remove those first.`);
-    await db.cabVehicle.delete({ where: { id } });
+    // Its Cab inventory counts (and the old area counts) mean nothing without fares: they go with it.
+    await db.$transaction([db.cabStock.deleteMany({ where }), db.cabAreaStock.deleteMany({ where }), db.cabVehicle.delete({ where: { id } })]);
   },
 };
 
@@ -170,7 +170,13 @@ const routes: Kind<"routes"> = {
     });
   },
   remove: async (id) => {
-    await getDb().cabRoute.delete({ where: { id } });
+    // Its Cab inventory numbers (one way and round trip) go with it.
+    const db = getDb();
+    const route = await db.cabRoute.findUnique({ where: { id }, select: { key: true } });
+    await db.$transaction([
+      ...(route ? [db.cabStock.deleteMany({ where: { pool: { in: ["oneway", "round"].map((trip) => `route:${route.key}:${trip}`) } } })] : []),
+      db.cabRoute.delete({ where: { id } }),
+    ]);
   },
 };
 
@@ -215,7 +221,13 @@ const transfers: Kind<"transfers"> = {
     });
   },
   remove: async (id) => {
-    await getDb().cabTransfer.delete({ where: { id } });
+    // Its Cab inventory numbers (both directions) go with it.
+    const db = getDb();
+    const transfer = await db.cabTransfer.findUnique({ where: { id }, select: { key: true } });
+    await db.$transaction([
+      ...(transfer ? [db.cabStock.deleteMany({ where: { pool: { in: ["from", "to"].map((dir) => `transfer:${transfer.key}:${dir}`) } } })] : []),
+      db.cabTransfer.delete({ where: { id } }),
+    ]);
   },
 };
 
@@ -252,7 +264,11 @@ const hourly: Kind<"hourly"> = {
   },
 };
 
-// ─── Service areas and stock ─────────────────────────────────────────────────
+// ─── Service areas ───────────────────────────────────────────────────────────
+// Town lists only since Cab inventory (20 Dec 2026): they say where we have cabs (a pickup must be
+// in one). Their old cab counts stay in the database, untouched by saves, until the deploy-day
+// switch has copied them into every trip (scripts/switch-cab-stock.ts); the live site's older code
+// still books from them until then.
 
 /** With these areas, would any pickup place in use be left outside every area? */
 async function checkStillCovered(next: { cities: string[] }[], what: string): Promise<void> {
@@ -265,13 +281,11 @@ async function checkStillCovered(next: { cities: string[] }[], what: string): Pr
 /** Areas have no key of their own: the name stands in. */
 const areas: Kind<"areas"> = {
   noun: "service area",
-  list: async () => {
-    const { keyOf } = await cabIds();
-    return (await getDb().cabServiceArea.findMany({ include: { stock: { orderBy: { vehicle: { sortOrder: "asc" } } } }, orderBy: byOrder })).map((a) => ({
+  list: async () =>
+    (await getDb().cabServiceArea.findMany({ orderBy: byOrder })).map((a) => ({
       row: { ...a, key: a.name },
-      item: { name: a.name, cities: a.cities, stock: a.stock.map((s) => ({ vehicle: keyOf.get(s.vehicleId)!, count: s.count })), sortOrder: a.sortOrder },
-    }));
-  },
+      item: { name: a.name, cities: a.cities, sortOrder: a.sortOrder },
+    })),
   label: (a) => `service area ${a.name}`,
   check: async (item, id) => {
     const others = (await getDb().cabServiceArea.findMany({ select: { id: true, name: true, cities: true } })).filter((a) => a.id !== id);
@@ -282,23 +296,18 @@ const areas: Kind<"areas"> = {
       if (owner) fields[`cities.${i}`] = `${city} is already in ${owner.name}.`;
     });
     if (Object.keys(fields).length) throw ApiError.validation(fields);
-    checkCabs(item.stock, (await cabIds()).idOf, "stock");
     await checkStillCovered([...others, item], "This change");
   },
   keyFrom: (a) => a.name,
-  create: async (_key, { stock, sortOrder, ...a }, stamp) => {
-    const { idOf } = await cabIds();
-    return getDb().cabServiceArea.create({
-      data: { ...a, sortOrder: sortOrder ?? nextOrder(await getDb().cabServiceArea.findFirst(lastBy)), ...stamp, stock: { create: rows(stock, idOf) } },
-    });
-  },
-  update: async (id, version, { stock, sortOrder, ...a }, stamp) => {
-    const { idOf } = await cabIds();
-    return getDb().cabServiceArea.update({ where: { id, updatedAt: version }, data: { ...a, sortOrder, ...stamp, stock: { deleteMany: {}, create: rows(stock, idOf) } } });
+  create: async (_key, { sortOrder, ...a }, stamp) =>
+    getDb().cabServiceArea.create({ data: { ...a, sortOrder: sortOrder ?? nextOrder(await getDb().cabServiceArea.findFirst(lastBy)), ...stamp } }),
+  // The old cab counts are left as they are (see above).
+  update: async (id, version, { sortOrder, ...a }, stamp) => {
+    return getDb().cabServiceArea.update({ where: { id, updatedAt: version }, data: { ...a, sortOrder, ...stamp } });
   },
   remove: async (id) => {
     const booked = await getDb().cabHold.count({ where: { areaId: id } });
-    if (booked) throw ApiError.conflict("This area has bookings, so it can't be removed. Change its cities and cab counts instead.");
+    if (booked) throw ApiError.conflict("This area has bookings, so it can't be removed. Change its cities instead.");
     await checkStillCovered(await getDb().cabServiceArea.findMany({ where: { NOT: { id } }, select: { cities: true } }), "Removing this area");
     await getDb().cabServiceArea.delete({ where: { id } });
   },

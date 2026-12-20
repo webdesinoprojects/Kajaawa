@@ -51,7 +51,7 @@ export const AUDIT_ACTIONS = [
   "media.upload",
   /** A photo's name or description changed. */
   "media.update",
-  /** A photo deleted from the gallery (and from Cloudinary). */
+  /** A photo deleted from the gallery (and its files from the uploads folder). */
   "media.delete",
   "staff.create",
   "staff.update",

@@ -2,6 +2,7 @@
 
 import Image, { type ImageProps } from "next/image";
 import { usePhotoText } from "./photo-text";
+import { isUploadPath, uploadLoader } from "./upload-photos";
 
 /**
  * Lightweight atmospheric blur placeholder matching the site's mist/river palette
@@ -28,9 +29,14 @@ export function BlurImage({ alt, altFallback, placeholder = "blur", blurDataURL 
   const hidden = props["aria-hidden"] === true || props["aria-hidden"] === "true";
   const shownAlt = alt || (hidden ? "" : gallery?.alt || altFallback || "");
   const title = props.title ?? (!hidden && gallery?.title ? gallery.title : undefined);
+  // Photos at the old WordPress addresses keep their own address (Google Images): their
+  // WordPress copies for smaller screens, or the file itself; never /_next/image.
+  const own = !props.loader && !props.unoptimized && isUploadPath(props.src) ? uploadLoader(props.src, gallery?.size) : undefined;
+  const upload = own === undefined ? {} : own ? { loader: own } : { unoptimized: true };
   return (
     <Image
       alt={shownAlt}
+      {...upload}
       {...props}
       title={title}
       placeholder={placeholder}

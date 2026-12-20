@@ -35,7 +35,7 @@ export function tourAsExperience(tour: UnifiedTour): Experience {
     showOn: tour.showOn,
     duration: tour.duration,
     rating: tour.rating,
-    gallery: tour.gallery.length ? tour.gallery : [{ src: "/media/home/Dawki-River-5.jpg", alt: tour.title }],
+    gallery: tour.gallery.length ? tour.gallery : [{ src: "/wp-content/uploads/2022/01/Dawki-River-5.jpg", alt: tour.title }],
     facts: [...tour.facts, ...(advance && online ? [{ icon: "pay-later" as const, title: advance, text: "" }] : [])],
     summary: tour.summary || tour.title,
     highlights: tour.highlights,

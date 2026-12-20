@@ -34,8 +34,14 @@ export const PERMISSION_SECTIONS = [
   { id: "blog", label: "Blog" },
   /** The /cars/ pages, the /cars/ page itself and the cab booking form's options. */
   { id: "cab_pages", label: "Cab pages" },
-  /** Cab types, route / airport / hourly fares, taxi packages, cab stock, booking rules and terms. */
+  /** Cab types, route / airport / hourly fares, taxi packages, service areas, booking rules and terms. */
   { id: "cab_fares", label: "Cab fares & packages" },
+  /**
+   * How many cabs each trip has, and what is booked and free by date (decided 20 Dec 2026: its
+   * own permission, so stock can be given without prices). Customer names in its booking lists
+   * also need cab_enquiries.
+   */
+  { id: "cab_inventory", label: "Cab inventory" },
   /** The old-site pages that moved into the database (package lists first, MOVE_PLAN.md). */
   { id: "pages", label: "Pages" },
   { id: "redirects", label: "Redirects" },

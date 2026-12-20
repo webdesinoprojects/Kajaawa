@@ -11,7 +11,7 @@ export type MediaUse = { label: string; href: string | null };
 export type AdminMedia = {
   id: string;
   kind: MediaKind;
-  /** The address content stores (Cloudinary https:// or /media/…). */
+  /** The address content stores (/wp-content/uploads/…, or /media/… for the few files still there). */
   url: string;
   thumbnail: string;
   fileName: string;

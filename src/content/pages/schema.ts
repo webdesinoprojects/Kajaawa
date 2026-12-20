@@ -170,6 +170,18 @@ export const pageSchema = z
         loc: z.string().trim().min(1).max(60).optional(),
       })
       .optional(),
+    /**
+     * Taxi pages: the cab cards from Admin → Cab fares, like a cab page's "taxi fare & cab
+     * options" (client request, 20 Dec 2026), for what the Cabs search form opens on. They
+     * take the place of the old vehicle cards. Absent: shown, with the automatic title.
+     */
+    cabCards: z
+      .object({
+        show: z.boolean().default(true),
+        /** Empty: "Shillong taxi fare & cab options" and the like. */
+        title: z.string().trim().min(1).max(200).optional(),
+      })
+      .optional(),
   })
   .superRefine((page, ctx) => {
     if (page.body && !FIXED_PAGE_CATEGORIES.includes(page.category)) {

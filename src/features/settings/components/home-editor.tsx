@@ -11,11 +11,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
-import { homeSchema, type HomeRowPick, type HomeSettings } from "@/content/settings/schema";
+import { HOME_FILM_DEFAULTS, homeSchema, type HomeRowPick, type HomeSettings } from "@/content/settings/schema";
 import { LinkPagesProvider, PageLinkPicker, useLinkPages } from "@/features/links/components/page-link-picker";
 import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { FieldShell, fieldId, getAt, ImageFields, List, LongText, Optional, Row, SharePhotoField, Text, textareaClass, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { FieldShell, fieldId, getAt, ImageFields, List, LongText, Optional, PhotoField, Row, Select, SharePhotoField, Text, textareaClass, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import { TourPicker } from "@/features/pages/components/editor/tour-picker";
@@ -25,12 +25,13 @@ import type { AdminSetting, HomeOptions, LinkablePage } from "../settings-admin.
 /** The menu and the error list, from the form as it is: the boxes take their headings as typed. */
 function sectionsOf(data: HomeSettings): readonly EditorSection[] {
   return [
-    { id: "top", title: "Top of the page", roots: ["headline", "heroPhotos", "intro.0", "heroTexts", "showHeroFilm"] },
+    { id: "top", title: "Top of the page", roots: ["headline", "heroPhotos", "intro.0", "heroTexts", "showHeroFilm", "heroMedia"] },
     { id: "about", title: "About (the large statement)", roots: ["intro", "introPhotos", "readMore"] },
     { id: "tours", title: "Tour packages (tabs)", roots: ["tourRows"] },
     { id: "day", title: data.dayTours?.title || "Day tours", roots: ["dayTours"] },
     { id: "find", title: data.findBanner?.title || "“Couldn't find” banner", roots: ["findBanner"] },
     ...(data.pageRows ?? []).map((row, i) => ({ id: `row-${i}`, title: row.title || "New row", roots: i === 0 ? ["pageRows", `pageRows.${i}`] : [`pageRows.${i}`] })),
+    { id: "reviews", title: data.reviews?.title || "Reviews", roots: ["reviews"] },
     { id: "why", title: data.why?.title || "Why choose us", roots: ["why"] },
     { id: "cabs", title: data.cabServices?.title || "Cab services", roots: ["cabServices"] },
     { id: "seo", title: "Search engines", roots: ["seo"] },
@@ -43,12 +44,50 @@ const NAMES: Record<string, string> = {
   showHeroFilm: "Looping film", heroTexts: "Top of the page", enquiryButton: "Enquiry button", whatsappLabel: "WhatsApp text", searchHints: "Search hint", searchButton: "Search button", filmDescription: "Film description",
   readMore: "Read more button", more: "Read more", less: "Read less", findBanner: "“Couldn't find” banner", text: "Second line", button: "Button text",
   picks: "Card", href: "Opens", image: "Card photo", why: "Why choose us", reasons: "Reason",
+  heroMedia: "Film or photo", kind: "Film or photo", film: "Film address", poster: "Poster photo", photo: "Photo", reviews: "Reviews", show: "Show",
 };
 
 const check = (data: HomeSettings) => {
   const parsed = homeSchema.safeParse(data);
   return parsed.success ? null : issueFields(parsed.error);
 };
+
+/**
+ * What plays under the top of the page (client request, 19 Dec 2026): a film by its address
+ * (a file on the site or a direct .mp4 / .webm link) with its poster photo, or one photo.
+ */
+function HeroMediaFields() {
+  const { data } = useEditor();
+  const kind = getAt(data, ["heroMedia", "kind"]) ?? "film";
+  return (
+    <>
+      <Select
+        path={["heroMedia", "kind"]}
+        label="Show there"
+        wide
+        options={[
+          { value: "film", label: "A looping film" },
+          { value: "photo", label: "One photo" },
+        ]}
+      />
+      {kind === "photo" ? (
+        <ImageFields path={["heroMedia", "photo"]} label="Wide photo" />
+      ) : (
+        <>
+          <Text
+            path={["heroMedia", "film"]}
+            label="Film address"
+            wide
+            maxLength={500}
+            placeholder={HOME_FILM_DEFAULTS.film}
+            hint={`A muted film that loops, ending in .mp4 or .webm: a file on this site (starting with /, e.g. ${HOME_FILM_DEFAULTS.film}, the mountain film) or a direct link starting with https://. A wide film (about 16:6) works best; keep it small (a few MB) so it starts quickly.`}
+          />
+          <PhotoField path={["heroMedia", "poster"]} label="Poster photo" hint="Shown while the film loads, and if it can't play. Usually a still from the film." />
+        </>
+      )}
+    </>
+  );
+}
 
 /** "See on the page": the home page at this section, in a new tab. */
 function OnPage({ hash, children }: { hash: string; children: React.ReactNode }) {
@@ -122,7 +161,7 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
             .
           </p>
 
-          <EditorSectionCard id="top" title="Top of the page" text={<OnPage hash="top">The big heading, the paragraph under it, the three photos, the search bar, the two buttons, and the looping film under them (it can be switched off here; the film file itself is fixed).</OnPage>}>
+          <EditorSectionCard id="top" title="Top of the page" text={<OnPage hash="top">The big heading, the paragraph under it, the three photos, the search bar, the two buttons, and the looping film or photo under them (switch it off, or put another film or one photo there, below).</OnPage>}>
             <Row>
               {["Line 1", "Line 2 (indented)", "Line 3 (narrow)", "Line 4 (green)"].map((label, i) => (
                 <Text key={label} path={["headline", i]} label={label} maxLength={18} />
@@ -146,8 +185,9 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
             <Toggle
               path={["showHeroFilm"]}
               label="Show the looping film"
-              hint="The mountain film that plays under the top of the page on tablets and computers (phones never show it). Off: the page goes straight on without it."
+              hint="The wide film (or photo) under the top of the page on tablets and computers (phones never show it). Off: the page goes straight on without it."
             />
+            {data.showHeroFilm !== false ? <HeroMediaFields /> : null}
           </EditorSectionCard>
 
           <EditorSectionCard id="about" title="About (the large statement)" text={<OnPage hash="about">The part under the top of the page: the large statement, the text after it, and two side photos.</OnPage>}>
@@ -187,6 +227,11 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
             <PageRowCard key={row.id || `new-${i}`} index={i} count={data.pageRows.length} />
           ))}
           <AddRow />
+
+          <EditorSectionCard id="reviews" title={data.reviews?.title || "Reviews"} text={<OnPage hash="reviews">The reviews band just before “Why choose us”, like the destination pages&apos;: every published review in Admin → Reviews (newest first, with “View more”) and their average. A review of a tour, cab or taxi package shows while that page is published. With no reviews, it is hidden.</OnPage>}>
+            <Toggle path={["reviews", "show"]} label="Show the reviews" hint="Off: the band is left out of the home page. The reviews themselves are added and edited in Admin → Reviews." />
+            {data.reviews?.show !== false ? <Text path={["reviews", "title"]} label="Section title" wide maxLength={80} /> : null}
+          </EditorSectionCard>
 
           <EditorSectionCard id="why" title={data.why?.title || "Why choose us"} text={<OnPage hash="why">The reasons just above Our Cab Services, the same section the destination pages have. With no reasons, it is hidden.</OnPage>}>
             <Text path={["why", "title"]} label="Section title" wide maxLength={80} />

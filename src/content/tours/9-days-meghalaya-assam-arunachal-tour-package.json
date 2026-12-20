@@ -4,13 +4,13 @@
   "seo": {
     "title": "Book 9 Days Meghalaya Assam Arunachal Tour Package - Kajaawa",
     "description": "During your 9 days Meghalaya, Assam, and Arunachal Tour with Kajaawa, you will see tour prominent places in Northeast India.",
-    "ogImage": "/media/home/Seven-Sisters-Falls-3-kaga.jpg"
+    "ogImage": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-3-kaga.jpg"
   },
   "title": "9 Days Meghalaya Assam Arunachal Tour Package",
   "destinations": ["meghalaya"],
   "themes": ["family"],
   "card": {
-    "image": "/media/home/Seven-Sisters-Falls-3-kaga.jpg",
+    "image": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-3-kaga.jpg",
     "route": "Shillong(3N) Kaziranga(1N) Dirang(1N) +2 More",
     "rating": {
       "count": 209,
@@ -25,23 +25,23 @@
   },
   "gallery": [
     {
-      "src": "/media/tours/Lady-Hydari-Park-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Lady-Hydari-Park-3-kaga.jpg",
       "alt": "9 Days Meghalaya Assam Arunachal Tour Package"
     },
     {
-      "src": "/media/home/wei-sawdong-falls-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/wei-sawdong-falls-3-kaga.jpg",
       "alt": "9 Days Meghalaya Assam Arunachal Tour Package"
     },
     {
-      "src": "/media/home/Nohkalikai-Falls-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/03/Nohkalikai-Falls-1-kaga.jpg",
       "alt": "9 Days Meghalaya Assam Arunachal Tour Package"
     },
     {
-      "src": "/media/home/Seven-Sisters-Falls-5-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-5-kaga.jpg",
       "alt": "9 Days Meghalaya Assam Arunachal Tour Package"
     },
     {
-      "src": "/media/home/Seven-Sisters-Falls-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-3-kaga.jpg",
       "alt": ""
     }
   ],
@@ -575,7 +575,7 @@
           "amount": "10,000",
           "unit": "per person"
         },
-        "image": "/media/tours/Dawki-River-6.jpg"
+        "image": "/wp-content/uploads/2022/01/Dawki-River-6.jpg"
       },
       {
         "href": "/tours/shillong-tour-package-from-guwahati/",
@@ -586,7 +586,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/5-days-shillong-cherrapunji-tour-package/",
@@ -597,13 +597,13 @@
           "amount": "34,000",
           "unit": "per person"
         },
-        "image": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+        "image": "/wp-content/uploads/2026/02/Laitlum-Canyons-1-kaga.jpeg"
       },
       {
         "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
         "title": "Mesmerizing Assam and Meghalaya Tour",
         "duration": "7 Days / 6 Nights",
-        "image": "/media/home/dawki-river-6-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
       },
       {
         "href": "/tours/adoring-meghalaya-tour-package/",
@@ -614,7 +614,7 @@
           "amount": "24,150",
           "unit": "per person"
         },
-        "image": "/media/tours/umiam-lake-19-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-19-kaga.jpg"
       },
       {
         "href": "/tours/amazing-majuli-tour/",
@@ -625,7 +625,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/home/assam-unsplash-2-kaga.jpg"
+        "image": "/wp-content/uploads/2022/08/assam-unsplash-2-kaga.jpg"
       },
       {
         "href": "/tours/fascinating-assam-meghalaya-tour-package/",
@@ -636,7 +636,7 @@
           "amount": "23,950",
           "unit": "per person"
         },
-        "image": "/media/home/dawki-river-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
       },
       {
         "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
@@ -647,13 +647,13 @@
           "amount": "18,100",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/kaziranga-weekend-tour-package/",
         "title": "Kaziranga Weekend Tour Package",
         "duration": "2 Days / 1 Night",
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
@@ -664,7 +664,7 @@
           "amount": "25,330",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       }
     ]
   },

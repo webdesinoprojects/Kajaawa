@@ -481,7 +481,7 @@ function PhotoRow({ src, children }: { src: string | null | undefined; children:
   );
 }
 
-const PHOTO_HINT = "Choose or upload a photo, or type an address such as /media/…jpg.";
+const PHOTO_HINT = "Choose or upload a photo, or type an address such as /wp-content/uploads/2026/12/…jpg.";
 const PAGE_ALT_HINT = "Leave empty to use the photo's description from the Gallery (edit it there and every page using the photo follows). Type here only to say something different on this page.";
 
 /**
@@ -710,6 +710,153 @@ export function SearchChoices({
         ) : null}
       </div>
       {error ? <p className="text-[0.85rem] text-alert">{error}</p> : hint ? <p className="text-[0.82rem] text-moss">{hint}</p> : null}
+    </fieldset>
+  );
+}
+
+/**
+ * One choice from a long list, picked by typing (a route's cab page, 20 Dec 2026): the picked
+ * one shows as a chip (✕ clears it, saved as null); the search box finds by the first letters
+ * of any words, so "guw shi" finds "Guwahati to Shillong Cabs". Picking again replaces it.
+ */
+export function SearchPick({
+  path,
+  label,
+  hint,
+  options,
+  placeholder = "Type to search…",
+  emptyText = "None picked.",
+}: {
+  path: Path;
+  label: string;
+  hint?: string;
+  options: readonly { value: string; label: string }[];
+  placeholder?: string;
+  emptyText?: string;
+}) {
+  const f = useField<string | null>(path);
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const blurTimer = useRef<number | undefined>(undefined);
+  const picked = f.value || null;
+  const pickedOption = picked ? (options.find((o) => o.value === picked) ?? { value: picked, label: `${picked} (not in the list)` }) : null;
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const matches = options.filter((o) => words.every((w) => startsAWord(o.label, w)));
+  const listId = `${f.id}-list`;
+  const inputId = `${f.id}-search`;
+  const show = open && !f.disabled;
+
+  const pick = (value: string) => {
+    f.set(value);
+    setText("");
+    setOpen(false);
+    setActive(0);
+  };
+
+  return (
+    <fieldset id={f.id} tabIndex={-1} className="flex min-w-0 flex-col gap-2 sm:col-span-2">
+      <legend className={`${labelClass} mb-1`}>{label}</legend>
+      {pickedOption ? (
+        <div className="flex">
+          <span
+            className={`flex items-center gap-1.5 rounded-full border py-1 pr-1.5 pl-3 text-[0.88rem] ${options.some((o) => o.value === picked) ? "border-river bg-river/8 text-ink" : "border-alert/40 text-alert"}`}
+          >
+            {pickedOption.label}
+            <button
+              type="button"
+              disabled={f.disabled}
+              onClick={() => f.set(null)}
+              aria-label={`Remove ${pickedOption.label}`}
+              className="grid size-5 place-items-center rounded-full text-moss transition-colors hover:bg-ink/10 hover:text-ink disabled:cursor-not-allowed"
+            >
+              <CrossIcon className="text-[0.7rem]" />
+            </button>
+          </span>
+        </div>
+      ) : (
+        <p className="text-[0.85rem] text-moss">{emptyText}</p>
+      )}
+      <div className="relative max-w-md">
+        <label htmlFor={inputId} className="sr-only">
+          Search {label.toLowerCase()}
+        </label>
+        <input
+          id={inputId}
+          value={text}
+          disabled={f.disabled}
+          placeholder={picked ? "Type to pick a different one…" : placeholder}
+          autoComplete="off"
+          role="combobox"
+          aria-expanded={show}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={show && matches[active] ? `${listId}-${active}` : undefined}
+          onChange={(e) => {
+            setText(e.target.value);
+            setOpen(true);
+            setActive(0);
+          }}
+          onFocus={() => {
+            window.clearTimeout(blurTimer.current);
+            setOpen(true);
+          }}
+          onClick={() => setOpen(true)}
+          onBlur={() => {
+            blurTimer.current = window.setTimeout(() => setOpen(false), 120);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setOpen(true);
+              if (matches.length) setActive((a) => (a + 1) % matches.length);
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              if (matches.length) setActive((a) => (a <= 0 ? matches.length - 1 : a - 1));
+            } else if (e.key === "Enter") {
+              // Never submits the form: Enter only picks.
+              e.preventDefault();
+              if (show && matches[active]) pick(matches[active].value);
+            } else if (e.key === "Escape" && show) {
+              e.preventDefault();
+              setOpen(false);
+            }
+          }}
+          className={`${inputClass(Boolean(f.error))} h-10 px-3`}
+        />
+        {show ? (
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label={label}
+            className="absolute inset-x-0 top-full z-40 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-ink/10 bg-white p-1.5 shadow-[0_24px_60px_-20px_rgb(8_44_41/0.45)]"
+          >
+            {matches.length ? (
+              matches.map((o, i) => {
+                const on = o.value === picked;
+                return (
+                  <li
+                    key={o.value}
+                    id={`${listId}-${i}`}
+                    role="option"
+                    aria-selected={on}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onMouseEnter={() => setActive(i)}
+                    onClick={() => pick(o.value)}
+                    className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[0.92rem] ${i === active ? "bg-fog" : ""}`}
+                  >
+                    <span>{o.label}</span>
+                    {on ? <span className="text-[0.8rem] font-medium text-river">Picked ✓</span> : null}
+                  </li>
+                );
+              })
+            ) : (
+              <li className="px-3 py-2 text-[0.88rem] text-moss">Nothing matches “{text.trim()}”.</li>
+            )}
+          </ul>
+        ) : null}
+      </div>
+      {f.error ? <p className="text-[0.85rem] text-alert">{f.error}</p> : hint ? <p className="text-[0.82rem] text-moss">{hint}</p> : null}
     </fieldset>
   );
 }

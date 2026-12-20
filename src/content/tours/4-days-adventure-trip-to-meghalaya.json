@@ -4,13 +4,13 @@
   "seo": {
     "title": "Book 4 Days Adventure Trip to Meghalaya - Kajaawa",
     "description": "Book 4 Days Adventure Trip to Meghalaya with hotels, cabs and activities. We offer cheapest price adventure tour packages in Meghalaya.",
-    "ogImage": "/media/tours/double-decker-living-root-bridge-1-kaga.jpg"
+    "ogImage": "/wp-content/uploads/2022/05/double-decker-living-root-bridge-1-kaga.jpg"
   },
   "title": "4 Days Adventure Trip to Meghalaya",
   "destinations": ["meghalaya"],
   "themes": ["adventure"],
   "card": {
-    "image": "/media/tours/double-decker-living-root-bridge-1-kaga.jpg",
+    "image": "/wp-content/uploads/2022/05/double-decker-living-root-bridge-1-kaga.jpg",
     "route": "Cherrapunji(1N) Shnongpdeng(1N) Shillong(1N) +1 More",
     "rating": {
       "count": 122,
@@ -25,31 +25,31 @@
   },
   "gallery": [
     {
-      "src": "/media/tours/double-decker-root-bridge-trekking-path-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/double-decker-root-bridge-trekking-path-1-kaga.jpg",
       "alt": "4 Days Adventure Trip to Meghalaya"
     },
     {
-      "src": "/media/tours/double-decker-living-root-bridge-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/double-decker-living-root-bridge-1-kaga.jpg",
       "alt": "4 Days Adventure Trip to Meghalaya"
     },
     {
-      "src": "/media/home/Umngot-River-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Umngot-River-1-kaga.jpg",
       "alt": "4 Days Adventure Trip to Meghalaya"
     },
     {
-      "src": "/media/home/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/03/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg",
       "alt": "4 Days Adventure Trip to Meghalaya"
     },
     {
-      "src": "/media/tours/Nohkalikai-Falls-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Nohkalikai-Falls-3-kaga.jpg",
       "alt": "4 Days Adventure Trip to Meghalaya"
     },
     {
-      "src": "/media/tours/Mawkdok-Dympep-Valley-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Mawkdok-Dympep-Valley-3-kaga.jpg",
       "alt": "4 Days Adventure Trip to Meghalaya"
     },
     {
-      "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-4-kaga.jpg",
       "alt": "4 Days Adventure Trip to Meghalaya"
     }
   ],
@@ -479,7 +479,7 @@
           "amount": "10,000",
           "unit": "per person"
         },
-        "image": "/media/tours/Dawki-River-6.jpg"
+        "image": "/wp-content/uploads/2022/01/Dawki-River-6.jpg"
       },
       {
         "href": "/tours/shillong-tour-package-from-guwahati/",
@@ -490,7 +490,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/5-days-shillong-cherrapunji-tour-package/",
@@ -501,7 +501,7 @@
           "amount": "34,000",
           "unit": "per person"
         },
-        "image": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+        "image": "/wp-content/uploads/2026/02/Laitlum-Canyons-1-kaga.jpeg"
       },
       {
         "href": "/tours/camping-in-dawki-shnongpdeng/",
@@ -512,13 +512,13 @@
           "amount": "400",
           "unit": "per person"
         },
-        "image": "/media/home/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/03/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
       },
       {
         "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
         "title": "Mesmerizing Assam and Meghalaya Tour",
         "duration": "7 Days / 6 Nights",
-        "image": "/media/home/dawki-river-6-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
       },
       {
         "href": "/tours/adoring-meghalaya-tour-package/",
@@ -529,7 +529,7 @@
           "amount": "24,150",
           "unit": "per person"
         },
-        "image": "/media/tours/umiam-lake-19-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-19-kaga.jpg"
       },
       {
         "href": "/tours/fascinating-assam-meghalaya-tour-package/",
@@ -540,7 +540,7 @@
           "amount": "23,950",
           "unit": "per person"
         },
-        "image": "/media/home/dawki-river-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
       },
       {
         "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
@@ -551,7 +551,7 @@
           "amount": "18,100",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
@@ -562,7 +562,7 @@
           "amount": "25,330",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-shillong-cherrapunji-tour-package/",
@@ -573,7 +573,7 @@
           "amount": "25,420",
           "unit": "per person"
         },
-        "image": "/media/home/umiam-lake-26-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-26-kaga.jpg"
       }
     ]
   },

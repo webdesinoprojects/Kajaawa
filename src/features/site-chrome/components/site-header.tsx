@@ -1,4 +1,6 @@
 import Image from "next/image";
+// The logo is at its old WordPress address: shown as the file itself, not through /_next/image (19 Dec 2026).
+import { isUploadPath } from "@/ui/upload-photos";
 import { resolveSitePath } from "@/content/routes";
 import { home } from "@/content/home";
 import { AccountButton } from "@/features/account/components/account-button";
@@ -24,7 +26,7 @@ export function SiteHeader({ section }: { section: string }) {
     <HeaderShell>
       <div className="wrap flex h-(--header-h) items-center justify-between gap-2 max-[359px]:gap-1 sm:gap-6">
         <a href={resolveSitePath("/")} aria-label={`${brand.name} home`} className="shrink-0">
-          <Image src={brand.logo} alt={brand.name} width={300} height={59} preload className="h-auto w-16 min-[360px]:w-20 min-[480px]:w-24 md:w-32" />
+          <Image src={brand.logo} alt={brand.name} width={300} height={59} preload unoptimized={isUploadPath(brand.logo)} className="h-auto w-16 min-[360px]:w-20 min-[480px]:w-24 md:w-32" />
         </a>
 
         <nav aria-label="Primary" className="flex items-center md:gap-6">

@@ -44,6 +44,7 @@ export function blankDestination(): Destination {
     interlude: { title: "", text: "", cta: "" },
     toursPage: blankSubPage(),
     themePages: {},
+    experienceThemePages: {},
     thingsPage: blankSubPage(),
     attractionsPage: blankAttractionsPage(),
     cabsPage: blankCabsPage(),

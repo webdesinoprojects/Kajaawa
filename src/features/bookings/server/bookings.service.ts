@@ -4,7 +4,8 @@ import "server-only";
 import type { z } from "zod";
 import { randomInt } from "node:crypto";
 import { getFreshCabFares } from "@/features/cab-booking/server/cab-fares.service";
-import type { CabQuote, TakenCabs } from "@/features/cab-booking/server/fare-engine";
+import type { CabQuote } from "@/features/cab-booking/server/fare-engine";
+import { poolKey, type StockPool } from "@/features/cab-booking/stock-pools";
 import { addDays, areaOfPlace, clock, partAmount, instant, pickupProblem, returnProblem, toWhen, tripDates, type When } from "@/features/cab-booking/rules";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import { getContact } from "@/features/settings/server/settings.service";
@@ -28,7 +29,7 @@ import { holdingAt } from "./holds";
  *
  * Steps: check the input → limit attempts → work out the fare from the database
  * (never from the browser, never from the cache) → in one transaction, lock the cab
- * type's days and the phone, check stock and the phone's unpaid bookings, save →
+ * type's days in the trip's stock and the phone, check stock and the phone's unpaid bookings, save →
  * create the Cashfree order (if that fails, the cab is released at once: `expired`).
  */
 
@@ -155,7 +156,7 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
         // area and day (or the same phone) wait for each other, so the last cab can't be
         // sold twice. Taken in a fixed order, so two requests can't wait on each other forever.
         const locks = [
-          ...sale.days.map((d) => `cab-hold:${sale.areaId}:${sale.vehicleId}:${d}`),
+          ...sale.days.map((d) => `cab-hold:${sale.pool}:${sale.vehicleId}:${d}`),
           `booking-phone:${input.customer.phone}`,
           `booking-email:${input.customer.email}`,
           ...(connection ? [`booking-connection:${connection}`] : []),
@@ -180,9 +181,11 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
           throw ApiError.conflict(`You already have ${unpaidHere} bookings waiting for payment. Finish paying for one, or wait for it to expire (${holdMinutes} minutes). ${await callUs()}`);
         }
         for (const day of sale.days) {
-          const taken = await tx.cabHold.count({ where: { vehicleId: sale.vehicleId, areaId: sale.areaId, date: day, booking: holding } });
+          // Each trip has its own stock (Cab inventory, 20 Dec 2026): Guwahati → Shillong one way
+          // counts only its own bookings.
+          const taken = await tx.cabHold.count({ where: { vehicleId: sale.vehicleId, pool: sale.pool, date: day, booking: holding } });
           if (taken >= sale.stock) {
-            throw new ApiError(409, "CONFLICT", `Sorry, every ${sale.details.vehicle?.name ?? "cab"} in ${sale.details.area} is booked on ${day}. Please choose another cab or date, or call us.`, { vehicle: "Sold out." });
+            throw new ApiError(409, "CONFLICT", `Sorry, every ${sale.details.vehicle?.name ?? "cab"} for this trip is booked on ${day}. Please choose another cab or date, or call us.`, { vehicle: "Sold out." });
           }
         }
 
@@ -210,7 +213,7 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
             flight: c.flight ?? null,
             notes: c.notes ?? null,
             holdUntil,
-            holds: { create: sale.days.map((date) => ({ date, vehicleId: sale.vehicleId, areaId: sale.areaId })) },
+            holds: { create: sale.days.map((date) => ({ date, vehicleId: sale.vehicleId, areaId: sale.areaId, pool: sale.pool })) },
           },
         });
       });
@@ -346,25 +349,6 @@ function newRef(now: number): string {
 
 
 /**
- * How many cabs are taken on these days, by area and cab type, for the search results'
- * "sold out". Read fresh on every search (never cached). The booking API counts again,
- * under a lock, when someone actually books.
- */
-export async function takenCabs(days: string[]): Promise<TakenCabs> {
-  if (!days.length) return () => 0;
-  const holds = await getDb().cabHold.findMany({
-    where: { date: { in: days }, booking: holdingAt(new Date()) },
-    select: { date: true, vehicle: { select: { key: true } }, area: { select: { name: true } } },
-  });
-  const counts = new Map<string, number>();
-  for (const h of holds) {
-    const key = `${h.area.name}|${h.vehicle.key}|${h.date}`;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  return (area, vehicle, date) => counts.get(`${area}|${vehicle}|${date}`) ?? 0;
-}
-
-/**
  * Checks the trip against today's rules and works out its fare from the database.
  * Throws 422 (with a field) when the trip or cab can't be booked online.
  */
@@ -385,6 +369,7 @@ async function priceTrip(trip: CabTrip, vehicle: string, now: number) {
   let to: string;
   let ret: When | null = null;
   let hours: number | null = null;
+  let pool: StockPool;
 
   if (trip.service === "outstation") {
     const route = fares.findRoute(trip.from, trip.to);
@@ -398,12 +383,14 @@ async function priceTrip(trip: CabTrip, vehicle: string, now: number) {
     quotes = fares.outstationQuotes(route, { trip: trip.trip, pickup: trip.pickup, ret });
     label = trip.trip === "round" ? "Outstation Round Trip" : "Outstation One Way Trip";
     ({ from, to } = route);
+    pool = { kind: "route", key: route.id, trip: trip.trip };
   } else if (trip.service === "airport") {
     const found = fares.airportQuotes(trip.dir, trip.from, trip.to, trip.pickup);
     if (!found) return refuse("trip.to", `We do not have an online fare for ${trip.from} to ${trip.to}. ${await callUs()}`);
     quotes = found.quotes;
     label = trip.dir === "from" ? "Airport Pickup" : "Airport Drop";
     ({ from, to } = trip);
+    pool = { kind: "transfer", key: found.transfer.id, dir: trip.dir };
   } else {
     if (!fares.serves(trip.city)) return refuse("trip.city", `We do not have an online fare for an hourly rental in ${trip.city}. ${await callUs()}`);
     const found = fares.hourlyQuotes(trip.slab, trip.city, trip.pickup);
@@ -413,16 +400,15 @@ async function priceTrip(trip: CabTrip, vehicle: string, now: number) {
     label = `Hourly Rental · ${found.slab.hours} Hrs ${found.slab.km} Km`;
     from = trip.city;
     to = "Back to pickup point";
+    pool = { kind: "hourly", city: trip.city };
   }
 
   const quote = quotes.find((q) => q.vehicle.id === vehicle);
   if (!quote) return refuse("vehicle", "This cab isn't offered for this trip. Please choose another.");
 
-  // The stock is counted in the area the cab starts from (the same place the search uses).
+  // The service area says we have cabs where it starts; the stock is the trip's own (Cab inventory).
   const area = areaOfPlace(fares.catalog.areas, from);
   if (!area) return refuse("trip.from", `We have no cabs based in ${from}. ${await callUs()}`);
-  const stock = area.stock[vehicle] ?? 0;
-  if (stock < 1) return refuse("vehicle", `We have no ${quote.vehicle.name} in ${area.name}. Please choose another cab.`);
 
   const db = getDb();
   const [vehicleRow, areaRow] = await Promise.all([
@@ -430,6 +416,8 @@ async function priceTrip(trip: CabTrip, vehicle: string, now: number) {
     db.cabServiceArea.findUnique({ where: { name: area.name }, select: { id: true } }),
   ]);
   if (!vehicleRow || !areaRow) return refuse("vehicle", "This cab was just changed. Please search again.");
+  const stock = await tripStock(poolKey(pool), vehicleRow.id);
+  if (stock < 1) return refuse("vehicle", `We have no ${quote.vehicle.name} for this trip. Please choose another cab.`);
 
   const days = tripDates(trip.pickup, ret);
   const details: CabBookingDetails = {
@@ -451,13 +439,18 @@ async function priceTrip(trip: CabTrip, vehicle: string, now: number) {
     partPercent: s.partPercent,
     freeCancelHours: s.freeCancelHours,
   };
-  return { quote, settings: s, details, days, stock, vehicleId: vehicleRow.id, areaId: areaRow.id };
+  return { quote, settings: s, details, days, stock, vehicleId: vehicleRow.id, areaId: areaRow.id, pool: poolKey(pool) };
+}
+
+/** How many cabs of a type a trip has (Cab inventory); none set = 0. */
+async function tripStock(pool: string, vehicleId: string): Promise<number> {
+  return (await getDb().cabStock.findUnique({ where: { pool_vehicleId: { pool, vehicleId } }, select: { count: true } }))?.count ?? 0;
 }
 
 /**
  * A taxi package, priced from today's data: the price is per cab for the whole trip, and
  * the cab is held for every day of it, in the area the package starts from (decided
- * 9 Dec 2026, the same rule as cabs). Part payment is `packagePartPercent`; the balance
+ * 9 Dec 2026, the same rule as cabs; its own stock since 20 Dec 2026). Part payment is `packagePartPercent`; the balance
  * is paid to the driver at pickup.
  */
 async function pricePackage(input: CreatePackageBooking, now: number) {
@@ -480,8 +473,6 @@ async function pricePackage(input: CreatePackageBooking, now: number) {
 
   const area = areaOfPlace(fares.catalog.areas, pkg.start);
   if (!area) return refuse("package", `This package can't be booked online right now. ${await callUs()}`);
-  const stock = area.stock[input.vehicle] ?? 0;
-  if (stock < 1) return refuse("vehicle", `We have no ${option.vehicle.name} in ${area.name}. Please choose another cab.`);
 
   const db = getDb();
   const [vehicleRow, areaRow] = await Promise.all([
@@ -489,6 +480,10 @@ async function pricePackage(input: CreatePackageBooking, now: number) {
     db.cabServiceArea.findUnique({ where: { name: area.name }, select: { id: true } }),
   ]);
   if (!vehicleRow || !areaRow) return refuse("vehicle", "This cab was just changed. Please reload the page.");
+  // The package's own stock (Cab inventory, 20 Dec 2026), held for every day of the trip.
+  const pool = poolKey({ kind: "package", slug: pkg.slug });
+  const stock = await tripStock(pool, vehicleRow.id);
+  if (stock < 1) return refuse("vehicle", `We have no ${option.vehicle.name} for this package. Please choose another cab.`);
 
   const days = Array.from({ length: pkg.days }, (_, i) => addDays(input.pickup.date, i));
   const details: CabBookingDetails = {
@@ -512,7 +507,7 @@ async function pricePackage(input: CreatePackageBooking, now: number) {
     package: { slug: pkg.slug, title: pkg.title, days: pkg.days, nights: pkg.nights },
     travellers: { adults: input.adults, children: input.children },
   };
-  return { quote: { fare: option.price, part: option.part }, settings: s, details, days, stock, vehicleId: vehicleRow.id, areaId: areaRow.id };
+  return { quote: { fare: option.price, part: option.part }, settings: s, details, days, stock, vehicleId: vehicleRow.id, areaId: areaRow.id, pool };
 }
 
 /** Experiences are booked from tomorrow (India time) up to a year ahead. */
@@ -587,6 +582,6 @@ async function priceExperience(input: CreateExperienceBooking, now: number) {
   };
   // No stock: no days are held, so only the phone lock applies.
   const payMode: "part" | "full" = percent ? "part" : "full";
-  return { quote: { fare: q.total, part: percent ? partAmount(q.total, percent) : q.total }, settings: s, details, days: [] as string[], stock: 0, vehicleId: "", areaId: "", payMode };
+  return { quote: { fare: q.total, part: percent ? partAmount(q.total, percent) : q.total }, settings: s, details, days: [] as string[], stock: 0, vehicleId: "", areaId: "", pool: "", payMode };
 }
 

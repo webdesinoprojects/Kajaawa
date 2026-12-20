@@ -8,7 +8,9 @@ import { createContext, use } from "react";
  * it so a photo whose page left its description empty still says what it shows.
  * Outside a scope (admin screens) the map is empty and photos keep the alt they are given.
  */
-export type PhotoTextMap = Record<string, { alt: string; title: string }>;
+export type PhotoTextMap = Record<string, PhotoText>;
+/** `size`: an admin upload's width and height, so BlurImage knows its smaller copies (upload-photos.ts). */
+export type PhotoText = { alt: string; title: string; size?: { width: number; height: number } };
 
 const PhotoTextContext = createContext<PhotoTextMap>({});
 
@@ -19,7 +21,7 @@ export function PhotoTextProvider({ value, children }: { value: PhotoTextMap; ch
 }
 
 /** The Gallery's text for this address, if it has any. */
-export function usePhotoText(src: unknown): { alt: string; title: string } | undefined {
+export function usePhotoText(src: unknown): PhotoText | undefined {
   const map = use(PhotoTextContext);
   return typeof src === "string" ? map[src] : undefined;
 }

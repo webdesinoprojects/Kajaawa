@@ -6,6 +6,7 @@ import { SiteSearch } from "@/features/search/components/site-search";
 import { ArrowRightIcon, WhatsAppIcon } from "@/ui/icons";
 import { HeroGallery } from "./hero-gallery";
 import { HeroVideo } from "./hero-video";
+import { BlurImage as Image } from "@/ui/blur-image";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 /**
@@ -21,14 +22,14 @@ const LINE_STYLES = [
 ] as const;
 
 export async function HeroSection() {
-  const [{ headline, intro, heroPhotos, heroTexts, showHeroFilm }, contact] = await Promise.all([
+  const [{ headline, intro, heroPhotos, heroTexts, showHeroFilm, heroMedia }, contact] = await Promise.all([
     getHomeSettings(),
     getContact(),
   ]);
   const [lead] = intro;
 
   return (
-    <PhotoTextScope data={heroPhotos}>
+    <PhotoTextScope data={{ heroPhotos, heroMedia }}>
     <section
       id="top"
       aria-labelledby="hero-title"
@@ -105,7 +106,7 @@ export async function HeroSection() {
       </div>
 
       {/* Panorama video (tablet up): opens from a slit on load (CSS), then widens to full bleed on scroll (GSAP).
-          Admin → Home page can switch it off. */}
+          Admin → Home page can switch it off, or put another film or one photo there (19 Dec 2026). */}
       {showHeroFilm ? (
       <div className="relative mt-10 hidden md:mt-12 md:block">
         <div
@@ -113,7 +114,11 @@ export async function HeroSection() {
           className="relative overflow-clip [clip-path:inset(0_var(--gutter-x)_0_var(--gutter-x)_round_28px)]"
         >
           <div className="hero-slit relative aspect-[4/3] w-full sm:aspect-[16/7] lg:aspect-[16/5.5]">
-            <HeroVideo label={heroTexts.filmDescription} />
+            {heroMedia.kind === "photo" && heroMedia.photo ? (
+              <Image src={heroMedia.photo.src} alt={heroMedia.photo.alt} altFallback={heroTexts.filmDescription} fill sizes="100vw" className="object-cover" />
+            ) : (
+              <HeroVideo label={heroTexts.filmDescription} src={heroMedia.film} poster={heroMedia.poster} />
+            )}
             {/* Bottom edge: a soft blur that fades into the page, no hard line. */}
             <div
               aria-hidden="true"

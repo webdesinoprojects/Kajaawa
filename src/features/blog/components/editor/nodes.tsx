@@ -6,12 +6,13 @@
  * `blogDocSchema` (src/content/blog/schema.ts).
  */
 import Image from "@tiptap/extension-image";
+import { GALLERY_PHOTO_ADDRESS } from "@/ui/upload-photos";
 import { mergeAttributes, Node, NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import { inputClass } from "@/features/admin-shell/components/ui";
 import { CrossIcon, DepartIcon } from "@/ui/icons";
 
-/** Photos the website can show: from the gallery (Cloudinary) or the old site's files. */
-const GALLERY_PHOTO = /^(\/media\/|https:\/\/res\.cloudinary\.com\/)/;
+/** Photos the website can show: from the gallery (our uploads at /wp-content/uploads/…). */
+const GALLERY_PHOTO = GALLERY_PHOTO_ADDRESS;
 
 const box = (selected: boolean) => `my-4 rounded-xl border bg-fog/40 p-3 ${selected ? "border-river" : "border-ink/10"}`;
 

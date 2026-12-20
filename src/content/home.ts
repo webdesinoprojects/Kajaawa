@@ -11,7 +11,7 @@ import { z } from "zod";
 import { resolveSitePath } from "./routes";
 import snapshot from "./home.snapshot.json";
 
-const PLACEHOLDER_IMAGE = "/media/home/placeholder-image.png";
+const PLACEHOLDER_IMAGE = "/wp-content/uploads/2022/04/placeholder-image.png";
 
 /** The live site shows a grey placeholder for cards without a photo; treat those as "no image". */
 const imageSchema = z

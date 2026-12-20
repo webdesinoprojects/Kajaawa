@@ -4,13 +4,13 @@
   "seo": {
     "title": "Book 3 Days Meghalaya Tour with Mawphlang - Kajaawa",
     "description": "Book 3 Days Meghalaya Tour with Mawphlang which offers you the opportunity to visit the Mawphlang Forest and other sights of Meghalaya.",
-    "ogImage": "/media/tours/Nartiang-Monoliths-1-kaga.jpg"
+    "ogImage": "/wp-content/uploads/2022/06/Nartiang-Monoliths-1-kaga.jpg"
   },
   "title": "Meghalaya Tour with Mawphlang",
   "destinations": ["meghalaya"],
   "themes": ["culture", "family"],
   "card": {
-    "image": "/media/tours/Nartiang-Monoliths-1-kaga.jpg",
+    "image": "/wp-content/uploads/2022/06/Nartiang-Monoliths-1-kaga.jpg",
     "route": "Shillong(2N)",
     "rating": {
       "count": 153,
@@ -25,27 +25,27 @@
   },
   "gallery": [
     {
-      "src": "/media/tours/mawphlang-sacred-forest-6-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/mawphlang-sacred-forest-6-kaga.jpg",
       "alt": "Meghalaya Tour with Mawphlang"
     },
     {
-      "src": "/media/tours/Nartiang-Monoliths-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Nartiang-Monoliths-1-kaga.jpg",
       "alt": "Meghalaya Tour with Mawphlang"
     },
     {
-      "src": "/media/tours/Krang-Suri-Falls-4.jpg",
+      "src": "/wp-content/uploads/2022/01/Krang-Suri-Falls-4.jpg",
       "alt": "Meghalaya Tour with Mawphlang"
     },
     {
-      "src": "/media/tours/Umiam-lake-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Umiam-lake-2-kaga.jpg",
       "alt": "Meghalaya Tour with Mawphlang"
     },
     {
-      "src": "/media/tours/Krang-Suri-Falls-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Krang-Suri-Falls-2-kaga.jpg",
       "alt": "Meghalaya Tour with Mawphlang"
     },
     {
-      "src": "/media/home/mawphlang-sacred-forest-kaga-1.jpg",
+      "src": "/wp-content/uploads/2022/05/mawphlang-sacred-forest-kaga-1.jpg",
       "alt": "Meghalaya Tour with Mawphlang"
     }
   ],
@@ -450,7 +450,7 @@
           "amount": "10,000",
           "unit": "per person"
         },
-        "image": "/media/tours/Dawki-River-6.jpg"
+        "image": "/wp-content/uploads/2022/01/Dawki-River-6.jpg"
       },
       {
         "href": "/tours/shillong-tour-package-from-guwahati/",
@@ -461,7 +461,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/5-days-shillong-cherrapunji-tour-package/",
@@ -472,13 +472,13 @@
           "amount": "34,000",
           "unit": "per person"
         },
-        "image": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+        "image": "/wp-content/uploads/2026/02/Laitlum-Canyons-1-kaga.jpeg"
       },
       {
         "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
         "title": "Mesmerizing Assam and Meghalaya Tour",
         "duration": "7 Days / 6 Nights",
-        "image": "/media/home/dawki-river-6-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
       },
       {
         "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
@@ -489,7 +489,7 @@
           "amount": "18,100",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
@@ -500,7 +500,7 @@
           "amount": "25,330",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-shillong-cherrapunji-tour-package/",
@@ -511,7 +511,7 @@
           "amount": "25,420",
           "unit": "per person"
         },
-        "image": "/media/home/umiam-lake-26-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-26-kaga.jpg"
       },
       {
         "href": "/tours/awesome-meghalaya-trip/",
@@ -522,7 +522,7 @@
           "amount": "17,600",
           "unit": "per person"
         },
-        "image": "/media/home/police-bazar-8-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/police-bazar-8-kaga.jpg"
       },
       {
         "href": "/tours/kaziranga-meghalaya-wildlife-trip/",
@@ -533,7 +533,7 @@
           "amount": "25,300",
           "unit": "per person"
         },
-        "image": "/media/tours/Shillong-Peak-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Shillong-Peak-1-kaga.jpg"
       },
       {
         "href": "/tours/meghalaya-assam-tour/",
@@ -544,7 +544,7 @@
           "amount": "21,400",
           "unit": "per person"
         },
-        "image": "/media/tours/Umiam-Lake-13-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Umiam-Lake-13-kaga.jpg"
       }
     ]
   },

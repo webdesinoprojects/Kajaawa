@@ -27,6 +27,7 @@ import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } 
 import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { Choices, getAt, ImageFields, Lines, List, LongText, NumberField, Optional, Row, SearchChoices, Select, SharePhotoField, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass, secondaryButton } from "@/features/admin-shell/components/ui";
+import { DEFAULT_PEOPLE_TILES, PER_UNIT_MAX } from "@/features/experiences/pricing";
 import type { Label } from "@/content/labels/schema";
 import type { ThemeLists } from "@/content/themes/schema";
 import { ThemePicker } from "@/features/settings/components/theme-picker";
@@ -93,7 +94,7 @@ const NAMES: Record<string, string> = {
   gallery: "Photo", src: "Photo address", alt: "Description", facts: "Key fact", icon: "Icon", text: "Text",
   highlights: "Highlights", description: "Description", includes: "Included", excludes: "Not included", heading: "Subheading", notSuitableFor: "Not suitable for",
   importantInfo: "Good-to-know group", items: "Notes", meetingPoint: "Meeting point",
-  packages: "Package", chips: "Facts", pricingMode: "Pricing", askGroupSize: "Ask group size", onlineBooking: "Book online",
+  packages: "Package", chips: "Facts", pricingMode: "Pricing", askGroupSize: "Show Group size", maxTravellers: "Most travellers", groupSizeTitle: "Group size heading", travellersLabel: "Counter label", peopleTiles: "Price tiles", onlineBooking: "Book online",
   priceOptions: "Price", guests: "People", min: "at least", max: "at most",
   price: "Price", compareAt: "Was price", who: "Price for", itinerary: "Day", attractions: "Attractions on this day", stops: "Stop", time: "Time", kind: "Kind", tags: "Tags",
   hotels: "Stay", place: "Town", stars: "Stars", nights: "Nights", image: "Photo", images: "Photo",
@@ -392,9 +393,52 @@ function PaymentFields() {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/**
+ * Which "N people" price tiles a per-person package's Group size step shows: tick the numbers
+ * (up to its most travellers, at most 8). Nothing saved = the standard 1, 2, 3 and 4.
+ */
+function PeopleTilesField({ path, maxPath }: { path: Path; maxPath: Path }) {
+  const { data, set, disabled } = useEditor();
+  const own = getAt(data, path) as number[] | undefined;
+  const ticked = own ?? DEFAULT_PEOPLE_TILES;
+  const maxRaw = Number(getAt(data, maxPath));
+  const max = Number.isFinite(maxRaw) && maxRaw >= 1 ? maxRaw : PER_UNIT_MAX;
+  const choices = Array.from({ length: Math.min(max, 12) }, (_, i) => i + 1);
+  const toggle = (n: number) => {
+    const next = ticked.includes(n) ? ticked.filter((x) => x !== n) : [...ticked, n].sort((a, b) => a - b);
+    if (next.length <= 8) set(path, next);
+  };
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+      <legend className="mb-1.5 text-[0.9rem] font-medium">Price tiles</legend>
+      <div className="flex flex-wrap gap-2">
+        {choices.map((n) => (
+          <label key={n} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink/15 px-3 py-1.5 text-[0.88rem] has-checked:border-ink has-checked:bg-ink has-checked:text-fog">
+            <input type="checkbox" className="sr-only" checked={ticked.includes(n)} disabled={disabled} onChange={() => toggle(n)} />
+            {n} {n === 1 ? "person" : "people"}
+          </label>
+        ))}
+      </div>
+      <p className="text-[0.82rem] text-moss">
+        The tiles under the counter, each showing the price for that many people. Tick up to 8; untick all for no tiles.
+        {own ? (
+          <>
+            {" "}
+            <button type="button" disabled={disabled} onClick={() => set(path, undefined)} className="cursor-pointer font-medium text-river underline underline-offset-4">
+              Back to the standard 1–4
+            </button>
+          </>
+        ) : " Now: the standard 1–4."}
+      </p>
+    </fieldset>
+  );
+}
+
 /** A package in Packages & prices: its name, card text, booking mode and prices. */
 function PackageFields({ path }: { path: Path }) {
-  const perPerson = getAt(useEditor().data, [...path, "pricingMode"]) === "per-unit";
+  const { data } = useEditor();
+  const perPerson = getAt(data, [...path, "pricingMode"]) === "per-unit";
+  const showGroupSize = getAt(data, [...path, "askGroupSize"]) !== false;
   return (
     <>
       <Text path={[...path, "name"]} label="Package name" wide hint="e.g. “Standard”, “Deluxe”, “Private car & 4★ hotels”." />
@@ -410,7 +454,28 @@ function PackageFields({ path }: { path: Path }) {
           { value: "per-unit", label: "A price per person or seat type, added up" },
         ]}
       />
-      <Toggle path={[...path, "askGroupSize"]} label="Ask how many travellers" hint="Off: the cheapest price is used and no number is asked." />
+      <Toggle
+        path={[...path, "askGroupSize"]}
+        label="Show “Group size”"
+        hint="Step 02 under “Choose your package”: the Travellers counter and the price tiles. Off: it is hidden; the booking form still asks how many travellers (a group-priced package uses its cheapest price)."
+      />
+      {/* Also the online booking limit, so it shows even while Group size is hidden. */}
+      {perPerson ? (
+        <NumberField
+          path={[...path, "maxTravellers"]}
+          label="Most travellers"
+          min={1}
+          hint="Where the Travellers counter stops, and the most adults (and the most children) online booking takes for this package. Bigger groups are asked to call. Usually 15."
+        />
+      ) : null}
+      {/* The Group size step's own words and tiles (client request, 19 Dec 2026). */}
+      {showGroupSize ? (
+        <>
+          <Text path={[...path, "groupSizeTitle"]} label="Group size heading" optional maxLength={60} placeholder="Group size" hint="Leave empty for “Group size” (shown greyed)." />
+          <Text path={[...path, "travellersLabel"]} label="Counter label" optional maxLength={30} placeholder="Travellers" hint="The word beside the + / − buttons. Leave empty for “Travellers”." />
+          {perPerson ? <PeopleTilesField path={[...path, "peopleTiles"]} maxPath={[...path, "maxTravellers"]} /> : null}
+        </>
+      ) : null}
       <Toggle path={[...path, "onlineBooking"]} label="Book online" hint="On: customers pay online with “Book now”. Off: the button becomes “Send query” and only sends an enquiry (for packages you quote by hand)." />
       <List
         path={[...path, "priceOptions"]}

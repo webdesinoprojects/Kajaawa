@@ -4,13 +4,13 @@
   "seo": {
     "title": "Book Camping in Nongjrong - Kajaawa",
     "description": "Book camping in Nongjrong with Kajaawa to get maximum discounts and the best accommodation facilities and experience overnight camping.",
-    "ogImage": "/media/tours/Nongjrong-unsplash-1-kaga.jpg"
+    "ogImage": "/wp-content/uploads/2022/06/Nongjrong-unsplash-1-kaga.jpg"
   },
   "title": "Camping at Nongjrong",
   "destinations": ["meghalaya"],
   "themes": ["camping"],
   "card": {
-    "image": "/media/tours/Nongjrong-unsplash-1-kaga.jpg",
+    "image": "/wp-content/uploads/2022/06/Nongjrong-unsplash-1-kaga.jpg",
     "rating": {
       "count": 214,
       "average": 4.5
@@ -24,11 +24,11 @@
   },
   "gallery": [
     {
-      "src": "/media/tours/Nongjrong-unsplash-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Nongjrong-unsplash-1-kaga.jpg",
       "alt": "Camping at Nongjrong"
     },
     {
-      "src": "/media/tours/Nongjrong-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Nongjrong-2-kaga.jpg",
       "alt": "Camping at Nongjrong"
     }
   ],
@@ -432,7 +432,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/camping-in-dawki-shnongpdeng/",
@@ -443,7 +443,7 @@
           "amount": "400",
           "unit": "per person"
         },
-        "image": "/media/home/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/03/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
       },
       {
         "href": "/tours/lakefront-nature-camping-in-mawsynram-meghalaya/",
@@ -454,7 +454,7 @@
           "amount": "500",
           "unit": "per person"
         },
-        "image": "/media/tours/Lakefront-Nature-Camping-in-Mawsynram-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Lakefront-Nature-Camping-in-Mawsynram-1-kaga.jpg"
       },
       {
         "href": "/tours/camping-in-mawmluh-village-cherrapunji/",
@@ -465,7 +465,7 @@
           "amount": "2000",
           "unit": "per person"
         },
-        "image": "/media/tours/Camping-in-Mawmluh-Village-Cherrapunji-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Camping-in-Mawmluh-Village-Cherrapunji-1-kaga.jpg"
       },
       {
         "href": "/tours/camping-at-100-waterfalls-cherrapunji/",
@@ -476,13 +476,13 @@
           "amount": "2,250",
           "unit": "per person"
         },
-        "image": "/media/home/Camping-at-100-Waterfalls-Cherrapunji-6-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Camping-at-100-Waterfalls-Cherrapunji-6-kaga.jpg"
       },
       {
         "href": "/tours/camping-in-nongriat/",
         "title": "Camping in Nongriat",
         "duration": "2 Days / 1 Night",
-        "image": "/media/tours/Camping-in-Nongriat-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Camping-in-Nongriat-1-kaga.jpg"
       },
       {
         "href": "/tours/camping-in-cafe-cherrapunji/",
@@ -493,13 +493,13 @@
           "amount": "2,000",
           "unit": "per person"
         },
-        "image": "/media/home/Cafe-Cherrapunji-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Cafe-Cherrapunji-1-kaga.jpg"
       },
       {
         "href": "/tours/camping-in-krang-suri/",
         "title": "Camping in Krang Suri",
         "duration": "2 Days / 1 Night",
-        "image": "/media/tours/Krang-Suri-Falls-3.jpg"
+        "image": "/wp-content/uploads/2022/01/Krang-Suri-Falls-3.jpg"
       },
       {
         "href": "/tours/camping-in-sohbar/",
@@ -510,7 +510,7 @@
           "amount": "2,000",
           "unit": "per person"
         },
-        "image": "/media/tours/Sohbar-campsite-sunset.jpg"
+        "image": "/wp-content/uploads/2022/02/Sohbar-campsite-sunset.jpg"
       },
       {
         "href": "/tours/camping-at-dawki-shnongpdeng/",

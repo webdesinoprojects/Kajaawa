@@ -3,7 +3,9 @@
 /**
  * A price table: one row per cab type, one box per column. A row with every box empty
  * means the cab isn't offered, and isn't saved. Used for route, airport and hourly
- * fares, package prices and service area cab counts.
+ * fares and package prices. Two tables can share one list (a route's
+ * One way and Round trip blocks, 20 Dec 2026): each shows its own columns, and a row is dropped
+ * only when every box of it, in either table, is empty.
  */
 import { useState } from "react";
 import { fieldId, getAt, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
@@ -13,7 +15,25 @@ export type CabOption = { key: string; name: string; active: boolean };
 export type Column = { name: string; label: string; money?: boolean };
 type FareRow = { vehicle: string } & Record<string, unknown>;
 
-export function CabGrid({ path, cabs, columns, label, hint }: { path: Path; cabs: readonly CabOption[]; columns: readonly Column[]; label: string; hint?: string }) {
+export function CabGrid({
+  path,
+  cabs,
+  columns,
+  label,
+  hint,
+  rowErrors = true,
+  elsewhere = [],
+}: {
+  path: Path;
+  cabs: readonly CabOption[];
+  columns: readonly Column[];
+  label: string;
+  hint?: string;
+  /** Show the list's and rows' own errors here (false on the second table of a shared list, so they show once). */
+  rowErrors?: boolean;
+  /** Columns of the same list shown in the other table: their errors show there, not here. */
+  elsewhere?: readonly string[];
+}) {
   const { data, set, errors, disabled } = useEditor();
   const rows = (getAt(data, path) as FareRow[] | undefined) ?? [];
   const key = path.join(".");
@@ -24,7 +44,7 @@ export function CabGrid({ path, cabs, columns, label, hint }: { path: Path; cabs
       const at = list.findIndex((r) => r.vehicle === cab);
       const next: FareRow = { ...(at < 0 ? { vehicle: cab } : list[at]!), [column]: value };
       if (value === undefined) delete next[column];
-      const empty = columns.every((c) => next[c.name] === undefined || next[c.name] === null);
+      const empty = Object.entries(next).every(([k, v]) => k === "vehicle" || v === undefined || v === null);
       if (empty) return list.filter((r) => r.vehicle !== cab);
       if (at < 0) list.push(next);
       else list[at] = next;
@@ -36,13 +56,17 @@ export function CabGrid({ path, cabs, columns, label, hint }: { path: Path; cabs
     const i = rows.findIndex((r) => r.vehicle === cab.key);
     if (i < 0) return [];
     return Object.entries(errors)
-      .filter(([k]) => k === `${key}.${i}` || k.startsWith(`${key}.${i}.`))
+      .filter(([k]) =>
+        columns.some((c) => k === `${key}.${i}.${c.name}`)
+          ? true
+          : rowErrors && (k === `${key}.${i}` || (k.startsWith(`${key}.${i}.`) && !elsewhere.some((name) => k === `${key}.${i}.${name}`))),
+      )
       .map(([k, message]) => {
         const column = columns.find((c) => k.endsWith(`.${c.name}`))?.label;
         return `${cab.name}${column ? ` · ${column}` : ""}: ${message}`;
       });
   });
-  const listError = errors[key];
+  const listError = rowErrors ? errors[key] : undefined;
 
   return (
     <fieldset id={fieldId(path)} tabIndex={-1} className="min-w-0 sm:col-span-2">
@@ -56,14 +80,14 @@ export function CabGrid({ path, cabs, columns, label, hint }: { path: Path; cabs
         </ul>
       ) : null}
       <div className="mt-3 overflow-x-auto rounded-xl border border-ink/12">
-        <table className="w-full min-w-max border-collapse text-left">
+        <table className="w-full border-collapse text-left">
           <thead className="bg-fog/60 text-[0.82rem] text-moss">
             <tr>
               <th scope="col" className="px-3 py-2 font-medium">
                 Cab type
               </th>
               {columns.map((c) => (
-                <th key={c.name} scope="col" className="px-3 py-2 font-medium">
+                <th key={c.name} scope="col" className="px-3 py-2 font-medium whitespace-nowrap">
                   {c.label}
                   {c.money ? " (₹)" : ""}
                 </th>
@@ -80,7 +104,7 @@ export function CabGrid({ path, cabs, columns, label, hint }: { path: Path; cabs
                     {cab.active ? null : <span className="ml-2 rounded-md bg-fog px-1.5 py-0.5 text-[0.72rem] font-normal text-moss">Hidden</span>}
                   </th>
                   {columns.map((c) => (
-                    <td key={c.name} className="px-3 py-2">
+                    <td key={c.name} className="w-px px-3 py-2">
                       <Cell
                         label={`${cab.name}: ${c.label}`}
                         value={i < 0 ? undefined : (rows[i]![c.name] as number | null | undefined)}
@@ -116,7 +140,7 @@ function Cell({ label, value, invalid, disabled, onChange }: { label: string; va
         setDraft(raw);
         onChange(raw === "" ? undefined : Number(raw));
       }}
-      className={`${inputClass(invalid)} h-10! w-28! px-3! tabular-nums`}
+      className={`${inputClass(invalid)} h-10! w-24! px-3! tabular-nums`}
     />
   );
 }

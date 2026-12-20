@@ -6,6 +6,14 @@
  */
 import { areaOfPlace, norm, partAmount, tripDates, tripDays, type When } from "@/features/cab-booking/rules";
 import type { CabCatalog, Route, TaxiPackage, Vehicle } from "@/content/cab-booking/schema";
+import { capLeft, freeCabs, poolKey, type LiveStock, type StockPool } from "@/features/cab-booking/stock-pools";
+import { airportSearchHref, hourlySearchHref, packagesHref, routeSearchHref } from "@/features/cab-booking/search";
+
+/** How a taxi page's booking box opens (Admin → Pages → Cabs search form), as far as its cab cards need it. */
+export type TaxiPageBox = { tab?: "outstation" | "sightseeing" | "airport" | "hourly"; dir?: "from" | "to"; from?: string; to?: string; city?: string; loc?: string };
+
+/** One cab card on a taxi page: the cab, its price, what the price covers, where it opens. */
+export type TaxiCabCard = { vehicle: Vehicle; fare: number; note: string; href: string };
 
 /** One priced cab in a results list (and on the review screen). */
 export type CabQuote = {
@@ -14,6 +22,8 @@ export type CabQuote = {
   /** Paid now on a part payment. */
   part: number;
   soldOut: boolean;
+  /** Cabs of this type still free for the trip's days, capped (capLeft: 4 means "plenty"); null when no date was given. */
+  left: number | null;
   /** Km included (0 = not stated). */
   km: number;
   /** Hourly packages: hours included. */
@@ -31,15 +41,12 @@ export const kmIncluded = (r: Route, trip: "oneway" | "round") => (trip === "rou
 /** The cheapest cab's price; 0 when the package has none ("Price on request"). */
 export const packageFrom = (p: TaxiPackage) => (p.prices.length ? Math.min(...p.prices.map((o) => o.price)) : 0);
 
-/** How many cabs of a type are already taken in an area on a day (booked and held). */
-export type TakenCabs = (area: string, vehicle: string, date: string) => number;
-const noneTaken: TakenCabs = () => 0;
-
 /**
- * `taken`: the bookings to subtract from the stock. Pages that show "sold out" for a
- * date pass today's (see takenCabs in bookings.service.ts); the rest pass none.
+ * `live`: each trip's cab counts and the bookings on the trip's days (Cab inventory, 20 Dec
+ * 2026: stock per route, not per area). Pages that show "Sold out" / "Only N left" for a date
+ * pass it (liveStock in cab-stock.service.ts); the rest pass none and never show stock.
  */
-export function makeCabFares(catalog: CabCatalog, taken: TakenCabs = noneTaken) {
+export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
   const vehicleById = new Map(catalog.vehicles.map((v) => [v.id, v]));
   const byOrder = (a: { vehicle: Vehicle }, b: { vehicle: Vehicle }) => a.vehicle.order - b.vehicle.order;
 
@@ -48,18 +55,15 @@ export function makeCabFares(catalog: CabCatalog, taken: TakenCabs = noneTaken) 
   /** Is this place in a service area, i.e. do we have cabs there? */
   const serves = (place: string) => !!areaOfPlace(catalog.areas, place);
 
-  /** Cabs of a type free on every one of these days in the pickup's area: the stock minus the busiest day's bookings. */
-  const available = (vehicle: string, days: string[], pickupPlace: string) => {
-    const area = areaOfPlace(catalog.areas, pickupPlace);
-    if (!area) return 0;
-    return (area.stock[vehicle] ?? 0) - Math.max(0, ...days.map((d) => taken(area.name, vehicle, d)));
-  };
-
-  /** `days`: the days the trip takes the cab; none = no date chosen yet (never sold out). */
-  const quote = (vehicleId: string, fare: number, days: string[], place: string, extra: Partial<CabQuote> = {}): CabQuote | null => {
+  /**
+   * `days`: the days the trip takes the cab; none = no date chosen yet (never sold out).
+   * `pool`: the trip's own stock (a route one way or round trip, an airport direction, a city).
+   */
+  const quote = (vehicleId: string, fare: number, days: string[], pool: StockPool, extra: Partial<CabQuote> = {}): CabQuote | null => {
     const vehicle = vehicleById.get(vehicleId);
     if (!vehicle) return null;
-    return { vehicle, fare, part: partAmount(fare, catalog.settings.partPercent), soldOut: days.length ? available(vehicleId, days, place) < 1 : false, km: 0, ...extra };
+    const left = live && days.length ? capLeft(freeCabs(live, poolKey(pool), vehicleId, days)) : null;
+    return { vehicle, fare, part: partAmount(fare, catalog.settings.partPercent), soldOut: left === 0, left, km: 0, ...extra };
   };
   const sorted = (q: (CabQuote | null)[]) => (q.filter(Boolean) as CabQuote[]).sort(byOrder);
 
@@ -79,19 +83,19 @@ export function makeCabFares(catalog: CabCatalog, taken: TakenCabs = noneTaken) 
           const per = f.perExtraDay ?? v?.perExtraDay ?? 0;
           const extra = Math.max(0, dayCount - 1);
           const fare = f.round + extra * per;
-          return quote(f.vehicle, fare, days, r.from, {
+          return quote(f.vehicle, fare, days, { kind: "route", key: r.id, trip: "round" }, {
             km: kmIncluded(r, "round"),
             ...(extra && per ? { note: `₹${f.round.toLocaleString("en-IN")} + ${extra} extra day${extra > 1 ? "s" : ""} × ₹${per.toLocaleString("en-IN")}` } : {}),
           });
         }),
       );
     }
-    return sorted(r.fares.map((f) => quote(f.vehicle, f.oneWay, days, r.from, { km: kmIncluded(r, "oneway") })));
+    return sorted(r.fares.map((f) => quote(f.vehicle, f.oneWay, days, { kind: "route", key: r.id, trip: "oneway" }, { km: kmIncluded(r, "oneway") })));
   }
 
   /** Route pages: one-way fares with the same-day round trip beside them, no date (so no stock). */
   const routeCard = (r: Route): CabQuote[] =>
-    sorted(r.fares.map((f) => quote(f.vehicle, f.oneWay, [], r.from, { km: kmIncluded(r, "oneway"), ...(f.round ? { alt: f.round } : {}) })));
+    sorted(r.fares.map((f) => quote(f.vehicle, f.oneWay, [], { kind: "route", key: r.id, trip: "oneway" }, { km: kmIncluded(r, "oneway"), ...(f.round ? { alt: f.round } : {}) })));
 
   /* -------------------------------------------------------------- Airport */
 
@@ -106,7 +110,7 @@ export function makeCabFares(catalog: CabCatalog, taken: TakenCabs = noneTaken) 
     const quotes = sorted(
       t.fares.map((f) => {
         const fare = dir === "from" ? f.pickup : f.drop;
-        return fare ? quote(f.vehicle, fare, tripDates(pickup), from, { km: t.distanceKm, ...(dir === "from" ? { wait: catalog.settings.airportFreeWait } : {}) }) : null;
+        return fare ? quote(f.vehicle, fare, tripDates(pickup), { kind: "transfer", key: t.id, dir }, { km: t.distanceKm, ...(dir === "from" ? { wait: catalog.settings.airportFreeWait } : {}) }) : null;
       }),
     );
     return { transfer: t, quotes };
@@ -118,7 +122,7 @@ export function makeCabFares(catalog: CabCatalog, taken: TakenCabs = noneTaken) 
   function hourlyQuotes(slabId: string, city: string, pickup: When) {
     const slab = catalog.hourly.find((h) => h.id === slabId);
     if (!slab || !serves(city)) return null;
-    return { slab, quotes: sorted(slab.fares.map((f) => quote(f.vehicle, f.fare, tripDates(pickup), city, { km: slab.km, hours: slab.hours }))) };
+    return { slab, quotes: sorted(slab.fares.map((f) => quote(f.vehicle, f.fare, tripDates(pickup), { kind: "hourly", city }, { km: slab.km, hours: slab.hours }))) };
   }
 
   /* ------------------------------------------------------------- Packages */
@@ -219,9 +223,58 @@ export function makeCabFares(catalog: CabCatalog, taken: TakenCabs = noneTaken) 
     };
   }
 
+  /* ------------------------------------------------------ Taxi page cards */
+
+  /**
+   * The cab cards of an old-site taxi page (client request, 20 Dec 2026), like a cab page's
+   * "taxi fare & cab options", from the prices for what its booking box opens on:
+   * - hourly: the shortest hourly package (e.g. 2 hrs / 20 km) in its city;
+   * - airport: the transfer between its airport and place, in its direction;
+   * - sightseeing: each cab's cheapest sightseeing package in its location;
+   * - outstation: the route between its two places.
+   * Each card opens the matching search. Its automatic title too. Null: no prices for it.
+   */
+  function taxiPageCards(box: TaxiPageBox): { title: string; cards: TaxiCabCard[] } | null {
+    const cardsOf = (list: (TaxiCabCard | null)[]) => (list.filter(Boolean) as TaxiCabCard[]).sort(byOrder);
+    const card = (vehicleId: string, fare: number, note: string, href: string): TaxiCabCard | null => {
+      const vehicle = vehicleById.get(vehicleId);
+      return vehicle && fare > 0 ? { vehicle, fare, note, href } : null;
+    };
+    let result: { title: string; cards: TaxiCabCard[] } | null = null;
+    if (box.tab === "hourly") {
+      const city = box.city?.trim() || "Shillong";
+      const slab = [...catalog.hourly].sort((a, b) => a.hours - b.hours || a.km - b.km)[0];
+      if (slab && serves(city)) {
+        const note = `${slab.hours} hrs · ${slab.km} km`;
+        result = { title: `${city} taxi fare & cab options`, cards: cardsOf(slab.fares.map((f) => card(f.vehicle, f.fare, note, hourlySearchHref(city, slab.id)))) };
+      }
+    } else if (box.tab === "airport" && box.from && box.to) {
+      const dir = box.dir ?? "from";
+      const [airport, area] = dir === "from" ? [box.from, box.to] : [box.to, box.from];
+      const t = findTransfer(airport, area);
+      if (t) {
+        const href = airportSearchHref(dir, box.from, box.to);
+        result = { title: `${box.from} to ${box.to} taxi fare & cab options`, cards: cardsOf(t.fares.map((f) => card(f.vehicle, (dir === "from" ? f.pickup : f.drop) ?? 0, "one way", href))) };
+      }
+    } else if (box.tab === "sightseeing" && box.loc) {
+      const loc = box.loc;
+      const best = new Map<string, number>();
+      for (const p of catalog.packages.filter((p) => p.locations.includes(loc))) {
+        for (const o of p.prices) if (o.price > 0 && o.price < (best.get(o.vehicle) ?? Infinity)) best.set(o.vehicle, o.price);
+      }
+      const href = packagesHref(loc, null);
+      result = { title: `${locationName(loc)} sightseeing taxi fare & cab options`, cards: cardsOf([...best].map(([v, fare]) => card(v, fare, "sightseeing, from", href))) };
+    } else if (box.tab === "outstation" && box.from && box.to) {
+      const r = findRoute(box.from, box.to);
+      if (r) result = { title: `${r.from} to ${r.to} taxi fare & cab options`, cards: cardsOf(r.fares.map((f) => card(f.vehicle, f.oneWay, "one way", routeSearchHref(r.from, r.to, f.vehicle)))) };
+    }
+    return result?.cards.length ? result : null;
+  }
+
   return {
     catalog,
     settings: catalog.settings,
+    taxiPageCards,
     serves,
     findRoute,
     outstationQuotes,

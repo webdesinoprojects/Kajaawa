@@ -9,7 +9,7 @@
     "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
   },
   "hero": {
-    "src": "/media/pages/tawang-unsplash-1-cvimg.jpg",
+    "src": "/wp-content/uploads/2023/01/tawang-unsplash-1-cvimg.jpg",
     "alt": "tawang"
   },
   "blocks": [
@@ -117,7 +117,7 @@
           "title": "Amazing Meghalaya Assam and Arunachal Pradesh Tour",
           "href": "/tours/amazing-meghalaya-assam-and-arunachal-pradesh-tour/",
           "images": [
-            "/media/home/Laitlum-Canyons-5-kaga.jpg"
+            "/wp-content/uploads/2022/05/Laitlum-Canyons-5-kaga.jpg"
           ],
           "duration": "13D/12N",
           "price": "33,000",
@@ -127,7 +127,7 @@
           "title": "Majestic 10 Days Meghalaya Tour",
           "href": "/tours/majestic-10-days-meghalaya-tour/",
           "images": [
-            "/media/home/wei-sawdong-falls-2-kaga.jpg"
+            "/wp-content/uploads/2022/06/wei-sawdong-falls-2-kaga.jpg"
           ],
           "duration": "10D/9N",
           "price": "37,000",
@@ -137,7 +137,7 @@
           "title": "Enchanting Meghalaya Tour",
           "href": "/tours/enchanting-meghalaya-tour/",
           "images": [
-            "/media/home/Umiam-Lake-7-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umiam-Lake-7-kaga.jpg"
           ],
           "duration": "10D/9N",
           "price": "37,100",
@@ -147,7 +147,7 @@
           "title": "10 Days Mesmerizing Assam Tour",
           "href": "/tours/10-days-mesmerizing-assam-tour/",
           "images": [
-            "/media/home/Kaziranga-national-park-4-kaga.jpg"
+            "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
           ],
           "duration": "10D/9N",
           "price": "38,750",
@@ -157,7 +157,7 @@
           "title": "Amazing Meghalaya Tour",
           "href": "/tours/amazing-meghalaya-tour/",
           "images": [
-            "/media/home/dawki-river-5-kaga.jpg"
+            "/wp-content/uploads/2022/06/dawki-river-5-kaga.jpg"
           ],
           "duration": "9D/8N",
           "price": "33,100",
@@ -167,7 +167,7 @@
           "title": "9 Days Meghalaya Assam Arunachal Tour Package",
           "href": "/tours/9-days-meghalaya-assam-arunachal-tour-package/",
           "images": [
-            "/media/home/Seven-Sisters-Falls-3-kaga.jpg"
+            "/wp-content/uploads/2022/05/Seven-Sisters-Falls-3-kaga.jpg"
           ],
           "duration": "9D/8N",
           "price": "29,100",
@@ -177,7 +177,7 @@
           "title": "8 Days Meghalaya Holiday Tour",
           "href": "/tours/8-days-meghalaya-holiday-tour/",
           "images": [
-            "/media/home/Umiam-lake-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umiam-lake-1-kaga.jpg"
           ],
           "duration": "8D/7N",
           "price": "29,250",
@@ -187,7 +187,7 @@
           "title": "8 Days Tour of Meghalaya and Arunachal Pradesh",
           "href": "/tours/8-days-tour-of-meghalaya-and-arunachal-pradesh/",
           "images": [
-            "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
+            "/wp-content/uploads/2022/05/Seven-Sisters-Falls-4-kaga.jpg"
           ],
           "duration": "8D/7N",
           "price": "25,700",
@@ -197,7 +197,7 @@
           "title": "Majestic Kaziranga and Meghalaya Tour",
           "href": "/tours/majestic-kaziranga-and-meghalaya-tour/",
           "images": [
-            "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
           ],
           "duration": "7D/6N",
           "price": "25,550",
@@ -207,7 +207,7 @@
           "title": "7 Days Kaziranga Meghalaya Wildlife Trip",
           "href": "/tours/kaziranga-meghalaya-wildlife-trip/",
           "images": [
-            "/media/tours/Shillong-Peak-1-kaga.jpg"
+            "/wp-content/uploads/2022/06/Shillong-Peak-1-kaga.jpg"
           ],
           "duration": "7D/6N",
           "price": "25,300",
@@ -227,7 +227,7 @@
           "title": "Places to Visit in Shillong",
           "href": "/places-to-visit-in-shillong/",
           "images": [
-            "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+            "/wp-content/uploads/2026/02/Laitlum-Canyons-1-kaga.jpeg"
           ],
           "duration": "",
           "price": "",
@@ -237,7 +237,7 @@
           "title": "Things to do in Shillong",
           "href": "/things-to-do-in-shillong/",
           "images": [
-            "/media/home/Umiam-Lake-7-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umiam-Lake-7-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -247,7 +247,7 @@
           "title": "Guwahati To Shillong- A Complete Travel Guide",
           "href": "/guwahati-to-shillong/",
           "images": [
-            "/media/home/krang-suri-falls-10-kaga.jpg"
+            "/wp-content/uploads/2022/07/krang-suri-falls-10-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -257,7 +257,7 @@
           "title": "Shillong Tourism",
           "href": "/shillong-tourism/",
           "images": [
-            "/media/tours/Police-Bazar-2-kaga.jpg"
+            "/wp-content/uploads/2022/06/Police-Bazar-2-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -277,7 +277,7 @@
     },
     {
       "type": "image",
-      "src": "/media/home/Kaziranga-national-park-5-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Kaziranga-national-park-5-kaga.jpg",
       "alt": ""
     },
     {
@@ -295,7 +295,7 @@
     },
     {
       "type": "image",
-      "src": "/media/home/tawang-arunachal-pradesh-unsplash-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/08/tawang-arunachal-pradesh-unsplash-1-kaga.jpg",
       "alt": ""
     },
     {
@@ -313,7 +313,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/Living-Root-Bridge-1-Mawlynnong-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Living-Root-Bridge-1-Mawlynnong-kaga.jpg",
       "alt": ""
     },
     {
@@ -331,7 +331,7 @@
     },
     {
       "type": "image",
-      "src": "/media/pages/kranga-suri-fall-5-kaga.jpg",
+      "src": "/wp-content/uploads/2022/07/kranga-suri-fall-5-kaga.jpg",
       "alt": ""
     },
     {
@@ -497,7 +497,7 @@
           "title": "Enchanting Meghalaya Tour",
           "href": "/tours/enchanting-meghalaya-tour/",
           "images": [
-            "/media/home/Umiam-Lake-7-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umiam-Lake-7-kaga.jpg"
           ],
           "duration": "10D/9N",
           "price": "37,100",
@@ -507,7 +507,7 @@
           "title": "8 Days Meghalaya Holiday Tour",
           "href": "/tours/8-days-meghalaya-holiday-tour/",
           "images": [
-            "/media/home/Umiam-lake-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umiam-lake-1-kaga.jpg"
           ],
           "duration": "8D/7N",
           "price": "29,250",
@@ -517,7 +517,7 @@
           "title": "Mesmerizing Assam and Meghalaya Tour",
           "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
           "images": [
-            "/media/home/dawki-river-6-kaga.jpg"
+            "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
           ],
           "duration": "7D/6N",
           "price": "",
@@ -527,7 +527,7 @@
           "title": "Mesmerising 7 Days Assam Meghalaya Tour",
           "href": "/tours/mesmerising-7-days-assam-meghalaya-tour/",
           "images": [
-            "/media/home/scenic-mountains-meghalaya-1-kaga.jpg"
+            "/wp-content/uploads/2022/03/scenic-mountains-meghalaya-1-kaga.jpg"
           ],
           "duration": "7D/6N",
           "price": "25,380",
@@ -537,7 +537,7 @@
           "title": "Splendid Shillong Cherrapunji Tour",
           "href": "/tours/splendid-shillong-cherrapunji-tour/",
           "images": [
-            "/media/home/dawki-river-4-kaga.jpg"
+            "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
           ],
           "duration": "6D/5N",
           "price": "21,800",
@@ -547,7 +547,7 @@
           "title": "Romantic Shillong Cherrapunji Tour",
           "href": "/tours/romantic-shillong-cherrapunji-tour/",
           "images": [
-            "/media/home/wei-sawdong-falls-3-kaga.jpg"
+            "/wp-content/uploads/2022/05/wei-sawdong-falls-3-kaga.jpg"
           ],
           "duration": "6D/5N",
           "price": "21,430",
@@ -557,7 +557,7 @@
           "title": "Romantic Meghalaya Tour",
           "href": "/tours/romantic-meghalaya-tour/",
           "images": [
-            "/media/home/Umngot-River-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umngot-River-1-kaga.jpg"
           ],
           "duration": "6D/5N",
           "price": "19,650",
@@ -567,7 +567,7 @@
           "title": "Splendid Guwahati Shillong Cherrapunji Tour",
           "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
           "images": [
-            "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
           ],
           "duration": "5D/4N",
           "price": "18,100",
@@ -577,7 +577,7 @@
           "title": "Shillong Cherrapunji Honeymoon Tour",
           "href": "/tours/shillong-cherrapunji-honeymoon-tour/",
           "images": [
-            "/media/home/Wei-Sawdong-Falls-4-kaga.jpg"
+            "/wp-content/uploads/2022/06/Wei-Sawdong-Falls-4-kaga.jpg"
           ],
           "duration": "5D/4N",
           "price": "17,600",
@@ -587,7 +587,7 @@
           "title": "Romantic Shillong Honeymoon Tour",
           "href": "/tours/romantic-shillong-honeymoon-tour/",
           "images": [
-            "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
+            "/wp-content/uploads/2022/05/Seven-Sisters-Falls-4-kaga.jpg"
           ],
           "duration": "5D/4N",
           "price": "17,650",
@@ -617,7 +617,7 @@
           "title": "Paragliding in Nongjrong",
           "href": "/tours/paragliding-in-nongjrong/",
           "images": [
-            "/media/home/Paragliding-Unsplash-1-kaga.jpg"
+            "/wp-content/uploads/2022/08/Paragliding-Unsplash-1-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -629,7 +629,7 @@
           "title": "Bungee Jumping in Meghalaya",
           "href": "/tours/bungee-jumping-in-meghalaya/",
           "images": [
-            "/media/home/Bungee-Jumping-in-Meghalaya.jpg"
+            "/wp-content/uploads/2024/07/Bungee-Jumping-in-Meghalaya.jpg"
           ],
           "duration": "",
           "price": "",
@@ -642,7 +642,7 @@
           "title": "Cliff Jumping in Dawki, Shnongpdeng",
           "href": "/tours/cliff-jumping-in-dawki-shnongpdeng/",
           "images": [
-            "/media/home/dawki-river-3-kaga.jpg"
+            "/wp-content/uploads/2022/05/dawki-river-3-kaga.jpg"
           ],
           "duration": "",
           "price": "400",
@@ -654,7 +654,7 @@
           "title": "Zip Lining in Dawki, Meghalaya",
           "href": "/tours/zip-lining-in-dawki-meghalaya/",
           "images": [
-            "/media/home/Shnongpdeng-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Shnongpdeng-1-kaga.jpg"
           ],
           "duration": "",
           "price": "500",
@@ -674,7 +674,7 @@
           "title": "Safari Booking at Kaziranga National Park",
           "href": "/tours/elephant-and-jeep-safari-at-kaziranga-national-park/",
           "images": [
-            "/media/home/Kaziranga-national-park-4-kaga.jpg"
+            "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
           ],
           "duration": "1-2 hr",
           "price": "1000",
@@ -684,7 +684,7 @@
           "title": "Jeep Safari at Kaziranga National Park",
           "href": "/tours/jeep-safari-at-kaziranga-national-park/",
           "images": [
-            "/media/home/Kaziranga-national-park-5-kaga.jpg"
+            "/wp-content/uploads/2022/06/Kaziranga-national-park-5-kaga.jpg"
           ],
           "duration": "1-2 hr",
           "price": "1,000",
@@ -694,7 +694,7 @@
           "title": "Elephant Safari Booking at Kaziranga National Park",
           "href": "/tours/elephant-safari-at-kaziranga-national-park/",
           "images": [
-            "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
           ],
           "duration": "1-2 hr",
           "price": "1,500",
@@ -704,7 +704,7 @@
           "title": "Kayaking in Dawki, Shnongpdeng Meghalaya",
           "href": "/tours/kayaking-in-dawki-shnongpdeng-meghalaya/",
           "images": [
-            "/media/home/Shnongpdeng-Kayaking-1-kaga.jpg"
+            "/wp-content/uploads/2022/03/Shnongpdeng-Kayaking-1-kaga.jpg"
           ],
           "duration": "1 hr",
           "price": "500",

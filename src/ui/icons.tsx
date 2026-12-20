@@ -276,6 +276,15 @@ export function WalletIcon(props: IconProps) {
   );
 }
 
+/** Stacked boxes: stock counts (Admin → Cab inventory). */
+export function StockIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 13h7v7H4zM13 13h7v7h-7zM8.5 4h7v7h-7z" />
+    </Svg>
+  );
+}
+
 export function FlagIcon(props: IconProps) {
   return (
     <Svg {...props}>

@@ -38,6 +38,7 @@ const SECTION_LABELS: Record<string, string> = {
   blog: "Blog",
   cab_pages: "Cab pages",
   cab_fares: "Cab fares & packages",
+  cab_inventory: "Cab inventory",
   pages: "Pages",
   redirects: "Redirects",
   reviews: "Reviews",
@@ -62,6 +63,9 @@ const first = (name: string) => name.split(/\s+/)[0] || name;
 /** What happened, e.g. "changed the status of Priya Sharma's enquiry". No actor. */
 export function describeAction(entry: AuditEntry): string {
   const t = entry.target.label;
+  // Cab inventory saves are filed under the trip's own record (route, transfer, package or the
+  // hourly settings), labelled "cab stock of …" (20 Dec 2026).
+  if (t.startsWith("cab stock of ")) return `changed the ${t}`;
   switch (entry.action) {
     case "enquiry.update":
       return `updated ${t}'s enquiry`;

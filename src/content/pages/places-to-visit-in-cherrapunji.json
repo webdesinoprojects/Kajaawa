@@ -9,7 +9,7 @@
     "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
   },
   "hero": {
-    "src": "/media/home/Nohkalikai-Falls-1-kaga.jpg",
+    "src": "/wp-content/uploads/2022/03/Nohkalikai-Falls-1-kaga.jpg",
     "alt": ""
   },
   "blocks": [
@@ -134,7 +134,7 @@
           "title": "Amazing Meghalaya Assam and Arunachal Pradesh Tour",
           "href": "/tours/amazing-meghalaya-assam-and-arunachal-pradesh-tour/",
           "images": [
-            "/media/home/Laitlum-Canyons-5-kaga.jpg"
+            "/wp-content/uploads/2022/05/Laitlum-Canyons-5-kaga.jpg"
           ],
           "duration": "13 Days/12 Nights",
           "price": "₹33,000",
@@ -144,7 +144,7 @@
           "title": "Enchanting Meghalaya Tour",
           "href": "/tours/enchanting-meghalaya-tour/",
           "images": [
-            "/media/home/Umiam-Lake-7-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umiam-Lake-7-kaga.jpg"
           ],
           "duration": "10 Days/9 Nights",
           "price": "₹37,100",
@@ -154,7 +154,7 @@
           "title": "Guwahati Shillong Cherrapunji Tour Package",
           "href": "/tours/guwahati-shillong-cherrapunji-tour-package/",
           "images": [
-            "/media/home/umiam-lake-26-kaga.jpg"
+            "/wp-content/uploads/2022/07/umiam-lake-26-kaga.jpg"
           ],
           "duration": "7 Days/6 Nights",
           "price": "₹25,420",
@@ -164,7 +164,7 @@
           "title": "Guwahati Kaziranga Shillong Cherrapunji Tour Package",
           "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
           "images": [
-            "/media/home/Kaziranga-national-park-5-kaga.jpg"
+            "/wp-content/uploads/2022/06/Kaziranga-national-park-5-kaga.jpg"
           ],
           "duration": "7 Days/6 Nights",
           "price": "₹25,330",
@@ -174,7 +174,7 @@
           "title": "10 Days Mesmerizing Assam Tour",
           "href": "/tours/10-days-mesmerizing-assam-tour/",
           "images": [
-            "/media/home/Kaziranga-national-park-4-kaga.jpg"
+            "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
           ],
           "duration": "10 Days/9 Nights",
           "price": "₹7,499",
@@ -184,7 +184,7 @@
           "title": "Majestic 10 Days Meghalaya Tour",
           "href": "/tours/majestic-10-days-meghalaya-tour/",
           "images": [
-            "/media/home/wei-sawdong-falls-2-kaga.jpg"
+            "/wp-content/uploads/2022/06/wei-sawdong-falls-2-kaga.jpg"
           ],
           "duration": "10 Days/9 Nights",
           "price": "₹37,000",
@@ -194,7 +194,7 @@
           "title": "Amazing Meghalaya Tour",
           "href": "/tours/amazing-meghalaya-tour/",
           "images": [
-            "/media/home/dawki-river-5-kaga.jpg"
+            "/wp-content/uploads/2022/06/dawki-river-5-kaga.jpg"
           ],
           "duration": "9 Days/8 Nights",
           "price": "₹33,100",
@@ -204,7 +204,7 @@
           "title": "9 Days Meghalaya Assam Arunachal Tour Package",
           "href": "/tours/9-days-meghalaya-assam-arunachal-tour-package/",
           "images": [
-            "/media/home/Seven-Sisters-Falls-3-kaga.jpg"
+            "/wp-content/uploads/2022/05/Seven-Sisters-Falls-3-kaga.jpg"
           ],
           "duration": "9 Days/8 Nights",
           "price": "₹29,100",
@@ -214,7 +214,7 @@
           "title": "8 Days Tour of Meghalaya and Arunachal Pradesh",
           "href": "/tours/8-days-tour-of-meghalaya-and-arunachal-pradesh/",
           "images": [
-            "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
+            "/wp-content/uploads/2022/05/Seven-Sisters-Falls-4-kaga.jpg"
           ],
           "duration": "8 Days/7 Nights",
           "price": "₹25,700",
@@ -224,7 +224,7 @@
           "title": "8 Days Meghalaya Holiday Tour",
           "href": "/tours/8-days-meghalaya-holiday-tour/",
           "images": [
-            "/media/home/Umiam-lake-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umiam-lake-1-kaga.jpg"
           ],
           "duration": "8 Days/7 Nights",
           "price": "₹29,250",
@@ -244,7 +244,7 @@
     },
     {
       "type": "image",
-      "src": "/media/home/Seven-Sisters-Falls-5-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-5-kaga.jpg",
       "alt": ""
     },
     {
@@ -274,7 +274,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/Nohkalikai-Falls-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Nohkalikai-Falls-3-kaga.jpg",
       "alt": ""
     },
     {
@@ -346,7 +346,7 @@
           "title": "Double Decker Root Bridge Trek with David Scott Trail",
           "href": "/tours/double-decker-root-bridge-trek-with-david-scott-trail/",
           "images": [
-            "/media/home/Double-Decker-5-kaga.jpg"
+            "/wp-content/uploads/2022/05/Double-Decker-5-kaga.jpg"
           ],
           "duration": "4 Days / 3 Nights",
           "price": "₹13,900",
@@ -361,7 +361,7 @@
     },
     {
       "type": "image",
-      "src": "/media/pages/Mawsmai-Cave-1-kaga.jpeg",
+      "src": "/wp-content/uploads/2026/05/Mawsmai-Cave-1-kaga.jpeg",
       "alt": ""
     },
     {
@@ -441,7 +441,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/Eco-Park-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Eco-Park-2-kaga.jpg",
       "alt": ""
     },
     {
@@ -488,7 +488,7 @@
           "title": "Mesmerising 7 Days Assam Meghalaya Tour",
           "href": "/tours/mesmerising-7-days-assam-meghalaya-tour/",
           "images": [
-            "/media/home/scenic-mountains-meghalaya-1-kaga.jpg"
+            "/wp-content/uploads/2022/03/scenic-mountains-meghalaya-1-kaga.jpg"
           ],
           "duration": "7 Days/6 Nights",
           "price": "₹25,380",
@@ -498,7 +498,7 @@
           "title": "Splendid Shillong Cherrapunji Tour",
           "href": "/tours/splendid-shillong-cherrapunji-tour/",
           "images": [
-            "/media/home/dawki-river-4-kaga.jpg"
+            "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
           ],
           "duration": "6 Days/5 Nights",
           "price": "₹21,800",
@@ -508,7 +508,7 @@
           "title": "Romantic Shillong Cherrapunji Tour",
           "href": "/tours/romantic-shillong-cherrapunji-tour/",
           "images": [
-            "/media/home/wei-sawdong-falls-3-kaga.jpg"
+            "/wp-content/uploads/2022/05/wei-sawdong-falls-3-kaga.jpg"
           ],
           "duration": "6 Days/5 Nights",
           "price": "₹21,430",
@@ -518,7 +518,7 @@
           "title": "Mesmerizing Assam and Meghalaya Tour",
           "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
           "images": [
-            "/media/home/dawki-river-6-kaga.jpg"
+            "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
           ],
           "duration": "7 Days/6 Nights",
           "price": "",
@@ -528,7 +528,7 @@
           "title": "Romantic Meghalaya Tour",
           "href": "/tours/romantic-meghalaya-tour/",
           "images": [
-            "/media/home/Umngot-River-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umngot-River-1-kaga.jpg"
           ],
           "duration": "6 Days/5 Nights",
           "price": "₹19,650",
@@ -538,7 +538,7 @@
           "title": "5 Days Meghalaya Offbeat Tour",
           "href": "/tours/meghalaya-offbeat-tour/",
           "images": [
-            "/media/home/mawphlang-sacred-forest-kaga-1.jpg"
+            "/wp-content/uploads/2022/05/mawphlang-sacred-forest-kaga-1.jpg"
           ],
           "duration": "5 Days/4 Nights",
           "price": "₹17,520",
@@ -548,7 +548,7 @@
           "title": "Enchanting Meghalaya Tour",
           "href": "/tours/enchanting-meghalaya-tour/",
           "images": [
-            "/media/home/Umiam-Lake-7-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umiam-Lake-7-kaga.jpg"
           ],
           "duration": "10 Days/9 Nights",
           "price": "₹37,100",
@@ -558,7 +558,7 @@
           "title": "Splendid Guwahati Shillong Cherrapunji Tour",
           "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
           "images": [
-            "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
           ],
           "duration": "5 Days/4 Nights",
           "price": "₹18,100",
@@ -568,7 +568,7 @@
           "title": "Shillong Cherrapunji Honeymoon Tour",
           "href": "/tours/shillong-cherrapunji-honeymoon-tour/",
           "images": [
-            "/media/home/Wei-Sawdong-Falls-4-kaga.jpg"
+            "/wp-content/uploads/2022/06/Wei-Sawdong-Falls-4-kaga.jpg"
           ],
           "duration": "5 Days/6 Nights",
           "price": "₹17,600",
@@ -578,7 +578,7 @@
           "title": "8 Days Meghalaya Holiday Tour",
           "href": "/tours/8-days-meghalaya-holiday-tour/",
           "images": [
-            "/media/home/Umiam-lake-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umiam-lake-1-kaga.jpg"
           ],
           "duration": "8 Days/7 Nights",
           "price": "₹29,250",
@@ -593,7 +593,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/Dainthlen-Falls-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Dainthlen-Falls-3-kaga.jpg",
       "alt": ""
     },
     {
@@ -709,7 +709,7 @@
     },
     {
       "type": "image",
-      "src": "/media/home/Seven-Sisters-Falls-4-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Seven-Sisters-Falls-4-kaga.jpg",
       "alt": ""
     },
     {
@@ -754,7 +754,7 @@
           "title": "Paragliding in Nongjrong",
           "href": "/tours/paragliding-in-nongjrong/",
           "images": [
-            "/media/home/Paragliding-Unsplash-1-kaga.jpg"
+            "/wp-content/uploads/2022/08/Paragliding-Unsplash-1-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -766,7 +766,7 @@
           "title": "Bungee Jumping in Meghalaya",
           "href": "/tours/bungee-jumping-in-meghalaya/",
           "images": [
-            "/media/home/Bungee-Jumping-in-Meghalaya.jpg"
+            "/wp-content/uploads/2024/07/Bungee-Jumping-in-Meghalaya.jpg"
           ],
           "duration": "",
           "price": "₹3,000",
@@ -778,7 +778,7 @@
           "title": "Cliff Jumping in Dawki, Shnongpdeng",
           "href": "/tours/cliff-jumping-in-dawki-shnongpdeng/",
           "images": [
-            "/media/home/dawki-river-3-kaga.jpg"
+            "/wp-content/uploads/2022/05/dawki-river-3-kaga.jpg"
           ],
           "duration": "",
           "price": "₹400",
@@ -790,7 +790,7 @@
           "title": "Zip Lining in Dawki, Meghalaya",
           "href": "/tours/zip-lining-in-dawki-meghalaya/",
           "images": [
-            "/media/home/Shnongpdeng-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Shnongpdeng-1-kaga.jpg"
           ],
           "duration": "",
           "price": "₹500",
@@ -802,7 +802,7 @@
           "title": "Kayaking in Dawki, Shnongpdeng Meghalaya",
           "href": "/tours/kayaking-in-dawki-shnongpdeng-meghalaya/",
           "images": [
-            "/media/home/Shnongpdeng-Kayaking-1-kaga.jpg"
+            "/wp-content/uploads/2022/03/Shnongpdeng-Kayaking-1-kaga.jpg"
           ],
           "duration": "1 hour",
           "price": "₹500",
@@ -820,7 +820,7 @@
           "title": "Safari Booking at Kaziranga National Park",
           "href": "/tours/elephant-and-jeep-safari-at-kaziranga-national-park/",
           "images": [
-            "/media/home/Kaziranga-national-park-4-kaga.jpg"
+            "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
           ],
           "duration": "1-2 hours",
           "price": "₹1,000",
@@ -830,7 +830,7 @@
           "title": "Jeep Safari at Kaziranga National Park",
           "href": "/tours/jeep-safari-at-kaziranga-national-park/",
           "images": [
-            "/media/home/Kaziranga-national-park-5-kaga.jpg"
+            "/wp-content/uploads/2022/06/Kaziranga-national-park-5-kaga.jpg"
           ],
           "duration": "1-2 hours",
           "price": "₹1,000",
@@ -840,7 +840,7 @@
           "title": "Elephant Safari Booking at Kaziranga National Park",
           "href": "/tours/elephant-safari-at-kaziranga-national-park/",
           "images": [
-            "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
           ],
           "duration": "1-2 hours",
           "price": "₹1,500",
@@ -905,7 +905,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/nokhalikai_falls2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/nokhalikai_falls2-kaga.jpg",
       "alt": ""
     },
     {
@@ -960,7 +960,7 @@
     },
     {
       "type": "image",
-      "src": "/media/tours/Mawsynram-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Mawsynram-3-kaga.jpg",
       "alt": ""
     },
     {
@@ -1020,7 +1020,7 @@
           "title": "Magical Meghalaya Tour",
           "href": "/tours/magical-meghalaya-tour/",
           "images": [
-            "/media/home/Umiam-Lake-10-kaga.jpg"
+            "/wp-content/uploads/2022/06/Umiam-Lake-10-kaga.jpg"
           ],
           "duration": "8 Days/7 Nights",
           "price": "₹29,200",
@@ -1030,7 +1030,7 @@
           "title": "Mesmerizing Assam and Meghalaya Tour",
           "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
           "images": [
-            "/media/home/dawki-river-6-kaga.jpg"
+            "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
           ],
           "duration": "7 Days/6 Nights",
           "price": "",
@@ -1040,7 +1040,7 @@
           "title": "9 Days Meghalaya Assam Arunachal Tour Package",
           "href": "/tours/9-days-meghalaya-assam-arunachal-tour-package/",
           "images": [
-            "/media/home/Seven-Sisters-Falls-3-kaga.jpg"
+            "/wp-content/uploads/2022/05/Seven-Sisters-Falls-3-kaga.jpg"
           ],
           "duration": "9 Days/8 Nights",
           "price": "₹29,100",
@@ -1050,7 +1050,7 @@
           "title": "Amazing Meghalaya Tour",
           "href": "/tours/amazing-meghalaya-tour/",
           "images": [
-            "/media/home/dawki-river-5-kaga.jpg"
+            "/wp-content/uploads/2022/06/dawki-river-5-kaga.jpg"
           ],
           "duration": "9 Days/8 Nights",
           "price": "₹33,100",
@@ -1060,7 +1060,7 @@
           "title": "Amazing Meghalaya Assam and Arunachal Pradesh Tour",
           "href": "/tours/amazing-meghalaya-assam-and-arunachal-pradesh-tour/",
           "images": [
-            "/media/home/Laitlum-Canyons-5-kaga.jpg"
+            "/wp-content/uploads/2022/05/Laitlum-Canyons-5-kaga.jpg"
           ],
           "duration": "13 Days/12 Nights",
           "price": "₹33,000",
@@ -1070,7 +1070,7 @@
           "title": "Majestic 10 Days Meghalaya Tour",
           "href": "/tours/majestic-10-days-meghalaya-tour/",
           "images": [
-            "/media/home/wei-sawdong-falls-2-kaga.jpg"
+            "/wp-content/uploads/2022/06/wei-sawdong-falls-2-kaga.jpg"
           ],
           "duration": "10 Days/9 Nights",
           "price": "₹37,000",
@@ -1080,7 +1080,7 @@
           "title": "Enchanting Meghalaya Tour",
           "href": "/tours/enchanting-meghalaya-tour/",
           "images": [
-            "/media/home/Umiam-Lake-7-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umiam-Lake-7-kaga.jpg"
           ],
           "duration": "10 Days/9 Nights",
           "price": "₹37,100",
@@ -1090,7 +1090,7 @@
           "title": "10 Days Mesmerizing Assam Tour",
           "href": "/tours/10-days-mesmerizing-assam-tour/",
           "images": [
-            "/media/home/Kaziranga-national-park-4-kaga.jpg"
+            "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
           ],
           "duration": "10 Days/9 Nights",
           "price": "",
@@ -1100,7 +1100,7 @@
           "title": "8 Days Tour of Meghalaya and Arunachal Pradesh",
           "href": "/tours/8-days-tour-of-meghalaya-and-arunachal-pradesh/",
           "images": [
-            "/media/home/Seven-Sisters-Falls-4-kaga.jpg"
+            "/wp-content/uploads/2022/05/Seven-Sisters-Falls-4-kaga.jpg"
           ],
           "duration": "8 Days/7 Nights",
           "price": "₹25,700",
@@ -1110,7 +1110,7 @@
           "title": "8 Days Meghalaya Holiday Tour",
           "href": "/tours/8-days-meghalaya-holiday-tour/",
           "images": [
-            "/media/home/Umiam-lake-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umiam-lake-1-kaga.jpg"
           ],
           "duration": "8 Days/7 Nights",
           "price": "₹29,250",
@@ -1130,7 +1130,7 @@
           "title": "Things to do in Shillong",
           "href": "/things-to-do-in-shillong/",
           "images": [
-            "/media/home/Umiam-Lake-7-kaga.jpg"
+            "/wp-content/uploads/2022/05/Umiam-Lake-7-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -1140,7 +1140,7 @@
           "title": "Guwahati To Shillong- A Complete Travel Guide",
           "href": "/guwahati-to-shillong/",
           "images": [
-            "/media/home/krang-suri-falls-10-kaga.jpg"
+            "/wp-content/uploads/2022/07/krang-suri-falls-10-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -1150,7 +1150,7 @@
           "title": "Shillong Tourism",
           "href": "/shillong-tourism/",
           "images": [
-            "/media/tours/Police-Bazar-2-kaga.jpg"
+            "/wp-content/uploads/2022/06/Police-Bazar-2-kaga.jpg"
           ],
           "duration": "",
           "price": "",
@@ -1160,7 +1160,7 @@
           "title": "Places to Visit in Shillong",
           "href": "/places-to-visit-in-shillong/",
           "images": [
-            "/media/tours/Shillong-Sunset-View-1-kaga.jpg"
+            "/wp-content/uploads/2022/05/Shillong-Sunset-View-1-kaga.jpg"
           ],
           "duration": "",
           "price": "",

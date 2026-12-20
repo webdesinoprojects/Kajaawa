@@ -94,43 +94,10 @@ export function getEmailEnv(): EmailEnv | null {
 }
 
 /**
- * Cloudinary (the photo gallery's uploads, MOVE_PLAN.md 13.1). Optional like email: if a
- * value is missing, `getCloudinaryEnv()` returns null and uploading says it is off; the
- * gallery still lists and picks photos.
- *
- * CLOUDINARY_CLOUD_NAME — the account's cloud name (in its photo addresses).
- * CLOUDINARY_API_KEY — the API key (a number).
- * CLOUDINARY_API_SECRET — signs every upload and delete. Secret: never log it or send it
- *   to the browser.
+ * Photo uploads (19 Dec 2026) no longer use Cloudinary: they are saved in UPLOADS_DIR, the
+ * folder the web server serves at /wp-content/uploads/ (src/server/media/uploads.ts). Optional:
+ * without it, uploads go to public/wp-content/uploads/ (npm run dev).
  */
-const cloudinarySchema = z.object({
-  CLOUDINARY_CLOUD_NAME: z.string().regex(/^[a-z0-9_-]+$/i, "must be the cloud name only"),
-  CLOUDINARY_API_KEY: z.string().regex(/^\d+$/, "must be digits"),
-  CLOUDINARY_API_SECRET: z.string().min(10, "looks too short"),
-});
-
-export type CloudinaryEnv = z.output<typeof cloudinarySchema>;
-
-let cloudinaryEnvCache: { value: CloudinaryEnv | null } | undefined;
-
-/** Read on first use; warns once (names and reasons only, never values). */
-export function getCloudinaryEnv(): CloudinaryEnv | null {
-  cloudinaryEnvCache ??= {
-    value: (() => {
-      const raw = {
-        CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME?.trim() || undefined,
-        CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY?.trim() || undefined,
-        CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET?.trim() || undefined,
-      };
-      const parsed = cloudinarySchema.safeParse(raw);
-      if (parsed.success) return parsed.data;
-      const problems = parsed.error.issues.map((i) => `${String(i.path[0])} ${i.message}`).join("; ");
-      console.warn(`[media] Photo uploads are off: ${problems}.`);
-      return null;
-    })(),
-  };
-  return cloudinaryEnvCache.value;
-}
 
 /**
  * Job queue (BullMQ on Redis, BOOKING_AND_PAYMENT.md 7c). Optional like email: if REDIS_URL

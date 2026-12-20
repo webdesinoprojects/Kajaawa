@@ -7,7 +7,7 @@ import { PAGE_PATH_PATTERN } from "@/content/pages/categories";
 import { accountPaths, isServedPath, servedPaths } from "@/content/served-paths";
 import { isLiveSlug, redirectFor, type RedirectTarget } from "@/server/content/live-slugs";
 import tourArchive from "@/content/tour-archive.json";
-import mediaManifest from "@/content/media-manifest.json";
+import oldPhotoFiles from "@/content/old-photo-files.json";
 import wpIds from "@/content/wp-ids.json";
 
 /**
@@ -19,18 +19,28 @@ import wpIds from "@/content/wp-ids.json";
 const liveSections = new Set<string>(liveDestinationSections);
 const lastPagedUrl = tourArchive.lastPagedUrl;
 
-const media = mediaManifest as Record<string, string>;
+/**
+ * Old WordPress photo addresses (after /wp-content/uploads/) → the same photo in public/media
+ * (scripts/build-media-manifest.mjs). On the server nginx serves the old uploads folder itself,
+ * so these requests never reach the app; this is for where it doesn't (npm run dev).
+ */
+const oldPhotos = oldPhotoFiles as Record<string, string>;
 
 /**
  * Old WordPress URLs that are not pages: photos (/wp-content/uploads/…, linked from
- * Google Images and other sites) go to the same photo here; the cab archive's page 2,
+ * Google Images and other sites) go to the same photo in /media where the uploads folder
+ * isn't served (see oldPhotos); the cab archive's page 2,
  * and the Yoast sitemaps go to their new equivalents. Returns a path, or null.
  */
 function wordpressTarget(pathname: string): string | null {
-  const upload = pathname.match(/^\/wp-content\/uploads\/.*\/([^/]+)$/);
+  const upload = pathname.match(/^\/wp-content\/uploads\/(.+)$/);
   if (upload) {
-    const name = decodeURIComponent(upload[1]!);
-    return media[name] ?? media[name.replace(/-\d+x\d+(\.[a-z]+)$/i, "$1")] ?? media[name.replace(/-scaled(\.[a-z]+)$/i, "$1")] ?? null;
+    // Only an exact old address, or one of its smaller copies ("-768x512", "-scaled"): any
+    // other file there (a photo uploaded in the admin) is served as it is, never redirected
+    // (dev/HANDOFF-images.md, 19 Dec 2026).
+    const key = decodeURIComponent(upload[1]!);
+    const plain = key.replace(/-\d+x\d+(\.[a-z0-9]+)$/i, "$1");
+    return oldPhotos[key] ?? oldPhotos[plain] ?? oldPhotos[plain.replace(/(\.[a-z0-9]+)$/i, "-scaled$1")] ?? null;
   }
   if (/^\/cars\/page\/\d+\/?$/.test(pathname)) return "/cars/";
   if (/^\/(?:[a-z]+-)?sitemap(?:_index)?\.xml$/.test(pathname) && pathname !== "/sitemap.xml") return "/sitemap.xml";
@@ -80,6 +90,9 @@ async function isKnown(request: NextRequest, pathname: string): Promise<boolean>
   const theme = pathname.match(/^\/destinations\/([^/]+)\/tours\/([^/]+)\/?$/);
   // A destination's theme page exists while one of its tours has that theme.
   if (theme) return isLiveSlug("themes", `${theme[1]}/${theme[2]}`, internalOrigin(request));
+  const experienceTheme = pathname.match(/^\/destinations\/([^/]+)\/experiences\/([^/]+)\/?$/);
+  // An experience theme page exists while one of its things to do has that theme (19 Dec 2026).
+  if (experienceTheme) return isLiveSlug("experienceThemes", `${experienceTheme[1]}/${experienceTheme[2]}`, internalOrigin(request));
   const post = pathname.match(/^\/blog\/([^/]+)\/?$/);
   // Blog posts live in the database; the proxy asks the app which are published.
   // /blog/categories/ and /blog/destinations/ are the blog's own list pages (16 Dec 2026).

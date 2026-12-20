@@ -17,7 +17,8 @@ import { NO_SPIN } from "@/ui/no-spin";
 import { PayButton } from "@/ui/pay-button";
 import { revealFirstError } from "@/ui/reveal-error";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { FEW_LEFT } from "@/features/cab-booking/stock-pools";
 import { BookingEmail, bookingEmailProblem, ConfirmationLine, useBookingAccount } from "@/features/account/components/booking-email";
 import type { CabSettings, Vehicle } from "@/content/cab-booking/schema";
 import { checkGuests, guestCount, GuestFields, useGuests } from "@/features/bookings/components/guest-fields";
@@ -219,6 +220,9 @@ function BookForm({ slug, title, badge, start, options, picked, onPick, settings
   const account = useBookingAccount(formRef);
   const tooMany = adults > picked.vehicle.seats;
   const bigger = options.find((o) => o.vehicle.seats >= adults);
+  const left = usePackageStock(slug, when?.date ?? null);
+  const leftOf = (id: string) => left?.date === when?.date ? left?.cabs[id] : undefined;
+  const pickedLeft = leftOf(picked.vehicle.id);
 
   return (
     <form
@@ -291,8 +295,13 @@ function BookForm({ slug, title, badge, start, options, picked, onPick, settings
                   label="Cab"
                   value={picked.vehicle.id}
                   onChange={onPick}
-                  options={options.map((o) => ({ value: o.vehicle.id, label: `${o.vehicle.name} · ${o.vehicle.seats} seats · ${formatInr(o.price)}` }))}
+                  options={options.map((o) => ({ value: o.vehicle.id, label: `${o.vehicle.name} · ${o.vehicle.seats} seats · ${formatInr(o.price)}${stockNote(leftOf(o.vehicle.id))}` }))}
                 />
+                {pickedLeft === 0 ? (
+                  <span className="mt-1 block text-[0.82rem] text-mandarin">{picked.vehicle.name} is sold out for this date. Choose another cab or date.</span>
+                ) : pickedLeft !== undefined && pickedLeft <= FEW_LEFT ? (
+                  <span className="mt-1 inline-block rounded-full bg-[#fdebd3] px-2.5 py-0.5 text-[0.75rem] font-semibold text-[#9a4a06]">Only {pickedLeft} left for this date</span>
+                ) : null}
               </div>
               <div className="col-span-2 flex flex-col gap-1">
                 <WhenField label="Travel date & pickup time" value={when} onChange={setWhen} service="sightseeing" settings={s} onOutOfHours={() => setHoursMsg(true)} />
@@ -410,3 +419,30 @@ function CustomForm({ title, settings: s }: { title: string; settings: CabSettin
   );
 }
 
+
+/** After a cab's name in the list: " · Sold out", " · Only 2 left", or nothing. */
+function stockNote(left: number | undefined): string {
+  if (left === undefined) return "";
+  if (left === 0) return " · Sold out";
+  return left <= FEW_LEFT ? ` · Only ${left} left` : "";
+}
+
+/**
+ * Free cabs of each type for the package starting on `date` (Cab inventory, 20 Dec 2026), asked
+ * from the server whenever the date changes; null until known (then nothing is shown).
+ */
+function usePackageStock(slug: string, date: string | null): { date: string; cabs: Record<string, number> } | null {
+  const [state, setState] = useState<{ date: string; cabs: Record<string, number> } | null>(null);
+  useEffect(() => {
+    if (!date) return;
+    const ask = new AbortController();
+    fetch(`/api/taxi-packages/${encodeURIComponent(slug)}/stock/?date=${date}`, { cache: "no-store", signal: ask.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { data?: { cabs?: Record<string, number> } } | null) => {
+        if (json?.data?.cabs) setState({ date, cabs: json.data.cabs });
+      })
+      .catch(() => {}); // no stock shown; the booking itself still checks
+    return () => ask.abort();
+  }, [slug, date]);
+  return state;
+}

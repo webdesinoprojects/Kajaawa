@@ -4,7 +4,7 @@
   "seo": {
     "title": "Shillong & Lum 'er Pyngngad (Mini Pahalgam) One-Day Sightseeing Tour | Kajaawa",
     "description": "Discover Shillong's top attractions and Lum 'er Pyngngad (Mini Pahalgam) on a memorable one-day sightseeing tour.",
-    "ogImage": "/media/tours/Lum-er-Pyngngad-3-kaga.jpeg"
+    "ogImage": "/wp-content/uploads/2026/06/Lum-er-Pyngngad-3-kaga.jpeg"
   },
   "title": "Shillong & Lum 'er Pyngngad (Mini Pahalgam) One-Day Sightseeing Tour",
   "labels": ["recommended"],
@@ -14,7 +14,7 @@
   "pages": ["tours", "things", "attractions"],
   "showOn": "both",
   "card": {
-    "image": "/media/tours/Lum-er-Pyngngad-3-kaga.jpeg",
+    "image": "/wp-content/uploads/2026/06/Lum-er-Pyngngad-3-kaga.jpeg",
     "rating": {
       "count": 234,
       "average": 4.6
@@ -27,23 +27,23 @@
   },
   "gallery": [
     {
-      "src": "/media/tours/Lum-er-Pyngngad-1-kaga.jpeg",
+      "src": "/wp-content/uploads/2026/06/Lum-er-Pyngngad-1-kaga.jpeg",
       "alt": "Shillong & Lum 'er Pyngngad (Mini Pahalgam) One-Day Sightseeing Tour"
     },
     {
-      "src": "/media/tours/Lum-er-Pyngngad-2-kaga.jpeg",
+      "src": "/wp-content/uploads/2026/06/Lum-er-Pyngngad-2-kaga.jpeg",
       "alt": "Shillong & Lum 'er Pyngngad (Mini Pahalgam) One-Day Sightseeing Tour"
     },
     {
-      "src": "/media/tours/Lum-er-Pyngngad-3-kaga.jpeg",
+      "src": "/wp-content/uploads/2026/06/Lum-er-Pyngngad-3-kaga.jpeg",
       "alt": "Shillong & Lum 'er Pyngngad (Mini Pahalgam) One-Day Sightseeing Tour"
     },
     {
-      "src": "/media/tours/Umiam-Lake-6-kaga.jpeg",
+      "src": "/wp-content/uploads/2026/05/Umiam-Lake-6-kaga.jpeg",
       "alt": "Shillong & Lum 'er Pyngngad (Mini Pahalgam) One-Day Sightseeing Tour"
     },
     {
-      "src": "/media/tours/Wards-lake-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Wards-lake-1-kaga.jpg",
       "alt": "Shillong & Lum 'er Pyngngad (Mini Pahalgam) One-Day Sightseeing Tour"
     }
   ],
@@ -287,7 +287,7 @@
           "amount": "10,000",
           "unit": "per person"
         },
-        "image": "/media/tours/Dawki-River-6.jpg"
+        "image": "/wp-content/uploads/2022/01/Dawki-River-6.jpg"
       },
       {
         "href": "/tours/shillong-tour-package-from-guwahati/",
@@ -298,7 +298,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/5-days-shillong-cherrapunji-tour-package/",
@@ -309,13 +309,13 @@
           "amount": "34,000",
           "unit": "per person"
         },
-        "image": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+        "image": "/wp-content/uploads/2026/02/Laitlum-Canyons-1-kaga.jpeg"
       },
       {
         "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
         "title": "Mesmerizing Assam and Meghalaya Tour",
         "duration": "7 Days / 6 Nights",
-        "image": "/media/home/dawki-river-6-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
       },
       {
         "href": "/tours/adoring-meghalaya-tour-package/",
@@ -326,7 +326,7 @@
           "amount": "24,150",
           "unit": "per person"
         },
-        "image": "/media/tours/umiam-lake-19-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-19-kaga.jpg"
       },
       {
         "href": "/tours/fascinating-assam-meghalaya-tour-package/",
@@ -337,7 +337,7 @@
           "amount": "23,950",
           "unit": "per person"
         },
-        "image": "/media/home/dawki-river-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
       },
       {
         "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
@@ -348,7 +348,7 @@
           "amount": "18,100",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
@@ -359,7 +359,7 @@
           "amount": "25,330",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-shillong-cherrapunji-tour-package/",
@@ -370,7 +370,7 @@
           "amount": "25,420",
           "unit": "per person"
         },
-        "image": "/media/home/umiam-lake-26-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-26-kaga.jpg"
       },
       {
         "href": "/tours/awesome-meghalaya-trip/",
@@ -381,7 +381,7 @@
           "amount": "17,600",
           "unit": "per person"
         },
-        "image": "/media/home/police-bazar-8-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/police-bazar-8-kaga.jpg"
       }
     ]
   },

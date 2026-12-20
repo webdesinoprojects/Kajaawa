@@ -3,8 +3,9 @@
  * browser: the upload screen checks the same limits before sending, the server checks again.
  */
 import { z } from "zod";
+import { isUploadPath, uploadSrcFor } from "@/ui/upload-photos";
 
-/** At most 10 MB a photo (also the Cloudinary free plan's limit). */
+/** At most 10 MB a photo. */
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 /** At most 20 photos chosen at once. */
 export const MAX_PHOTOS_AT_ONCE = 20;
@@ -51,11 +52,11 @@ export function nameFromFile(fileName: string): string {
 }
 
 /**
- * A small version of a photo for the admin's grids. Cloudinary photos get a resized copy
- * from Cloudinary itself; old-site photos go through Next.js's own image resizer.
+ * A small version of a photo for the admin's grids: for photos in the uploads folder, their
+ * smallest copy at least `width` wide (WordPress's, or ours from `size`); anything else goes
+ * through Next.js's own image resizer.
  */
-export function thumbnailUrl(url: string, width = 400): string {
-  const cloud = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/.exec(url);
-  if (cloud) return `${cloud[1]}c_fill,w_${width},h_${Math.round((width * 3) / 4)},f_auto,q_auto/${cloud[2]}`;
+export function thumbnailUrl(url: string, width = 400, size?: { width: number; height: number }): string {
+  if (isUploadPath(url)) return uploadSrcFor(url, width, size);
   return `/_next/image/?url=${encodeURIComponent(url)}&w=${width}&q=70`;
 }

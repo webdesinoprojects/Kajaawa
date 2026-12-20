@@ -5,14 +5,14 @@
   "seo": {
     "title": "Majestic Cherrapunji Dawki Mawlynnong Tour - Kajaawa",
     "description": "Book our Majestic Cherrapunji Dawki Mawlynnong Tour and explore waterfalls, parks, lakes, caves, and trekking.",
-    "ogImage": "/media/tours/Seven-sister-falls-1-kaga.jpg"
+    "ogImage": "/wp-content/uploads/2022/05/Seven-sister-falls-1-kaga.jpg"
   },
   "title": "Majestic Cherrapunji Dawki Mawlynnong Tour",
   "labels": ["popular"],
   "destinations": ["meghalaya"],
   "themes": ["waterfalls", "culture", "family"],
   "card": {
-    "image": "/media/tours/Seven-sister-falls-1-kaga.jpg",
+    "image": "/wp-content/uploads/2022/05/Seven-sister-falls-1-kaga.jpg",
     "route": "Shillong(2N) Cherrapunji(2N) Shnongpdeng(1N) +1 More",
     "rating": {
       "count": 176,
@@ -27,47 +27,47 @@
   },
   "gallery": [
     {
-      "src": "/media/tours/Seven-sister-falls-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Seven-sister-falls-1-kaga.jpg",
       "alt": "Majestic Cherrapunji Dawki Mawlynnong Tour"
     },
     {
-      "src": "/media/tours/Eco-Park-2-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Eco-Park-2-kaga.jpg",
       "alt": "Majestic Cherrapunji Dawki Mawlynnong Tour"
     },
     {
-      "src": "/media/home/Nohkalikai-Falls-1-.jpg",
+      "src": "/wp-content/uploads/2022/01/Nohkalikai-Falls-1-.jpg",
       "alt": "Majestic Cherrapunji Dawki Mawlynnong Tour"
     },
     {
-      "src": "/media/home/wei-sawdong-falls-3-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/wei-sawdong-falls-3-kaga.jpg",
       "alt": "Majestic Cherrapunji Dawki Mawlynnong Tour"
     },
     {
-      "src": "/media/home/Double-Decker-5-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Double-Decker-5-kaga.jpg",
       "alt": "Majestic Cherrapunji Dawki Mawlynnong Tour"
     },
     {
-      "src": "/media/tours/double-decker-living-root-bridge-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/double-decker-living-root-bridge-1-kaga.jpg",
       "alt": "Majestic Cherrapunji Dawki Mawlynnong Tour"
     },
     {
-      "src": "/media/home/Dawki-River-5.jpg",
+      "src": "/wp-content/uploads/2022/01/Dawki-River-5.jpg",
       "alt": "Majestic Cherrapunji Dawki Mawlynnong Tour"
     },
     {
-      "src": "/media/tours/Krang-Suri-Falls-1-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Krang-Suri-Falls-1-kaga.jpg",
       "alt": "Majestic Cherrapunji Dawki Mawlynnong Tour"
     },
     {
-      "src": "/media/tours/Shnongpdeng-Camping-4-kaga.jpg",
+      "src": "/wp-content/uploads/2022/05/Shnongpdeng-Camping-4-kaga.jpg",
       "alt": "Majestic Cherrapunji Dawki Mawlynnong Tour"
     },
     {
-      "src": "/media/tours/Umiam-Lake-9-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Umiam-Lake-9-kaga.jpg",
       "alt": "Majestic Cherrapunji Dawki Mawlynnong Tour"
     },
     {
-      "src": "/media/tours/Mawkdok_kaga_4-kaga.jpg",
+      "src": "/wp-content/uploads/2022/06/Mawkdok_kaga_4-kaga.jpg",
       "alt": "Majestic Cherrapunji Dawki Mawlynnong Tour"
     }
   ],
@@ -589,7 +589,7 @@
           "amount": "10,000",
           "unit": "per person"
         },
-        "image": "/media/tours/Dawki-River-6.jpg"
+        "image": "/wp-content/uploads/2022/01/Dawki-River-6.jpg"
       },
       {
         "href": "/tours/shillong-tour-package-from-guwahati/",
@@ -600,7 +600,7 @@
           "amount": "13,450",
           "unit": "per person"
         },
-        "image": "/media/tours/meghalaya-mountains-3-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/meghalaya-mountains-3-kaga.jpg"
       },
       {
         "href": "/tours/5-days-shillong-cherrapunji-tour-package/",
@@ -611,7 +611,7 @@
           "amount": "34,000",
           "unit": "per person"
         },
-        "image": "/media/home/Laitlum-Canyons-1-kaga.jpeg"
+        "image": "/wp-content/uploads/2026/02/Laitlum-Canyons-1-kaga.jpeg"
       },
       {
         "href": "/tours/camping-in-dawki-shnongpdeng/",
@@ -622,13 +622,13 @@
           "amount": "400",
           "unit": "per person"
         },
-        "image": "/media/home/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/03/Camping-at-Shnongpdeng-Dawki-1-kaga.jpg"
       },
       {
         "href": "/tours/mesmerizing-assam-and-meghalaya-tour/",
         "title": "Mesmerizing Assam and Meghalaya Tour",
         "duration": "7 Days / 6 Nights",
-        "image": "/media/home/dawki-river-6-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-6-kaga.jpg"
       },
       {
         "href": "/tours/adoring-meghalaya-tour-package/",
@@ -639,7 +639,7 @@
           "amount": "24,150",
           "unit": "per person"
         },
-        "image": "/media/tours/umiam-lake-19-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-19-kaga.jpg"
       },
       {
         "href": "/tours/fascinating-assam-meghalaya-tour-package/",
@@ -650,7 +650,7 @@
           "amount": "23,950",
           "unit": "per person"
         },
-        "image": "/media/home/dawki-river-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/dawki-river-4-kaga.jpg"
       },
       {
         "href": "/tours/splendid-guwahati-shillong-cherrapunji-tour/",
@@ -661,7 +661,7 @@
           "amount": "18,100",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-National-Park-1-kaga.jpg"
+        "image": "/wp-content/uploads/2022/05/Kaziranga-National-Park-1-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-kaziranga-shillong-cherrapunji-tour-package/",
@@ -672,7 +672,7 @@
           "amount": "25,330",
           "unit": "per person"
         },
-        "image": "/media/home/Kaziranga-national-park-4-kaga.jpg"
+        "image": "/wp-content/uploads/2022/06/Kaziranga-national-park-4-kaga.jpg"
       },
       {
         "href": "/tours/guwahati-shillong-cherrapunji-tour-package/",
@@ -683,7 +683,7 @@
           "amount": "25,420",
           "unit": "per person"
         },
-        "image": "/media/home/umiam-lake-26-kaga.jpg"
+        "image": "/wp-content/uploads/2022/07/umiam-lake-26-kaga.jpg"
       }
     ]
   },
