@@ -7,6 +7,7 @@ import { tourCardSlugs } from "@/content/blog/schema";
 import { FIXED_PAGE_CATEGORIES, isMovedCategory, type PageCategory } from "@/content/pages/categories";
 import { PAGE_PATH_PATTERN, pageSchema, type Page } from "@/content/pages/schema";
 import { taxiPageBox } from "@/content/cab-booking/taxi-pages";
+import { splitBadges } from "@/content/pages/taxi-badges";
 import { accountPaths, servedPaths } from "@/content/served-paths";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
@@ -556,12 +557,15 @@ function toAdmin(p: StoredPage): AdminPage {
   const page = parsed.success ? parsed.data : (raw as Page);
   // A taxi page with no booking box of its own shows the old fixed one: the form starts from it.
   const fixedBox = page.layout === "taxi" && !page.bookingBox ? (taxiPageBox(page.path) as Page["bookingBox"]) : undefined;
+  // A taxi page saved before its labels had their own box: the form starts from its first short
+  // lines, moved into the Labels box (saving then keeps them there).
+  const moved = page.layout === "taxi" && !page.badges && Array.isArray(page.blocks) ? splitBadges(page.blocks) : null;
   return {
     id: p.id,
     slug: p.path,
     status: statusOf(p.status),
     locked: p.locked,
-    page: fixedBox ? { ...page, bookingBox: fixedBox } : page,
+    page: { ...page, ...(fixedBox && { bookingBox: fixedBox }), ...(moved && { badges: moved.badges, blocks: moved.blocks }) },
     // The "someone else saved first" check sends this back with the next save.
     version: p.updatedAt.toISOString(),
     createdAt: p.createdAt.toISOString(),

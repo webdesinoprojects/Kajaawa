@@ -1,11 +1,12 @@
 /**
- * Cab inventory (20 Dec 2026): stock is kept per trip, not per area. A "pool" names one trip's
- * stock: a route one way or round trip, one direction of an airport transfer, a taxi package or
- * an hourly-rental city. Every booking takes one cab from its trip's pool for each day of the
- * trip. Stored as text in CabStock.pool and CabHold.pool. Safe for the browser.
+ * Cab stock. Since 21 Dec 2026 (client decisions) stock is kept per CITY and cab type: a normal
+ * daily number plus changes on single dates. Each pickup place belongs to one city (Guwahati
+ * covers Guwahati Airport, Guwahati City and Guwahati hotel too), and every booking takes one cab
+ * from its pickup city for each day of the trip: a one-way trip only its pickup day, a round trip
+ * or taxi package every day. Safe for the browser.
  *
- * Decided with the client: route stock only (no area limit on top); hourly is per city, shared
- * by every package length; the starting numbers were copied from the old area counts.
+ * The per-trip "pools" below (20 Dec 2026) were never deployed; the Cab inventory screens still
+ * use them until they move to cities (steps 4–5), then they are removed.
  */
 import { norm } from "./rules";
 
@@ -86,19 +87,35 @@ export function poolOfBooking(trip: TripOfBooking, catalog: PoolCatalog): StockP
   }
 }
 
-/** pool → cab type key → how many cabs. A cab missing from a pool has none. */
+/** pool → cab type key → how many cabs. A cab missing from a pool has none. (Per-trip stock, going.) */
 export type StockCounts = ReadonlyMap<string, Readonly<Record<string, number>>>;
 
-/** How many cabs of a type a pool has taken on a day (booked, or held while unpaid). */
-export type TakenInPools = (pool: string, vehicle: string, date: string) => number;
+/* ------------------------------------------------------------ City stock */
 
-/** The stock and its bookings, for pages that show "Sold out" / "Only N left" on a date. */
-export type LiveStock = { counts: StockCounts; taken: TakenInPools };
+/** The city whose cabs a pickup place uses (names match without regard to case or spaces). */
+export function cityOfPlace<C extends { places: readonly string[] }>(cities: readonly C[], place: string): C | undefined {
+  const p = norm(place);
+  return cities.find((c) => c.places.some((x) => norm(x) === p));
+}
 
-/** Cabs of a type free on every one of these days: the pool's count minus its busiest day. */
-export function freeCabs(live: LiveStock, pool: string, vehicle: string, days: readonly string[]): number {
-  const total = live.counts.get(pool)?.[vehicle] ?? 0;
-  return total - Math.max(0, ...days.map((d) => live.taken(pool, vehicle, d)));
+/**
+ * The stock and its bookings, for pages that show "Sold out" / "Only N left" on a date.
+ * Cities by id, cab types by key, dates YYYY-MM-DD.
+ */
+export type LiveStock = {
+  /** The city a pickup place takes its cabs from; null when no city covers it (no cabs). */
+  cityOf: (place: string) => string | null;
+  /** The city's cabs of a type on a date: that date's change, else its normal number. */
+  stock: (city: string, vehicle: string, date: string) => number;
+  /** How many of them bookings take on that date (booked, or held while unpaid). */
+  taken: (city: string, vehicle: string, date: string) => number;
+};
+
+/** Cabs of a type free on every one of these days, for a trip starting at `place`. */
+export function freeCabs(live: LiveStock, place: string, vehicle: string, days: readonly string[]): number {
+  const city = live.cityOf(place);
+  if (!city || !days.length) return 0;
+  return Math.min(...days.map((d) => live.stock(city, vehicle, d) - live.taken(city, vehicle, d)));
 }
 
 /** "Only N left" shows at this many free cabs or fewer (decision 6, 20 Dec 2026). */

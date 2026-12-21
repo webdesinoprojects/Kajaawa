@@ -15,7 +15,8 @@
  *    no theme picked (or only lengths), "Show more" adds the next batch. With themes
  *    picked and more results remaining, "See all N family tours →" links to each picked
  *    theme's own page instead, carrying the picked lengths (?length=…); when all
- *    matching tours fit on the page, no button shows (15 Dec 2026).
+ *    matching tours fit on the page, no button shows (15 Dec 2026). A theme without its own
+ *    page (switched off in Theme pages, 21 Dec 2026) gets "Show more" here instead.
  *  - Changes morph the cards into place with the View Transitions API where
  *    available; elsewhere, or with reduced motion, they just update.
  */
@@ -37,7 +38,10 @@ const INTERLUDE_AFTER = 5;
 /** Must match the results grid: 4 columns from 85rem, 3 from 48rem, 2 from 40rem. */
 const GRID_QUERIES = ["(min-width: 85rem)", "(min-width: 48rem)", "(min-width: 40rem)"] as const;
 
-type Props = Pick<Destination, "name" | "slug" | "categories" | "listings" | "interlude">;
+type Props = Pick<Destination, "name" | "slug" | "categories" | "listings" | "interlude"> & {
+  /** The themes with their own page (switched on in Theme pages, 21 Dec 2026). */
+  themePages: readonly string[];
+};
 
 const filterCount = (f: Filters) => f.themes.length + f.durations.length;
 
@@ -67,7 +71,7 @@ function withTransition(update: () => void) {
   document.startViewTransition(() => flushSync(update));
 }
 
-export function HubBrowser({ name, slug, categories, listings, interlude }: Props) {
+export function HubBrowser({ name, slug, categories, listings, interlude, themePages }: Props) {
   const [filters, setFilters] = useState<Filters>(EMPTY);
   const [limit, setLimit] = useState(PAGE);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -119,14 +123,16 @@ export function HubBrowser({ name, slug, categories, listings, interlude }: Prop
   // (in the order picked), counting its tours with the picked lengths. None that would show 0.
   const lengths = lengthParam(filters.durations);
   const lengthNote = filters.durations.length ? ` (${filters.durations.map((d) => DURATION_LABEL[d]).join(" or ")})` : "";
+  // Only when every picked theme has its own page (21 Dec 2026); otherwise "Show more" here.
+  const linked = filters.themes.length > 0 && filters.themes.every((id) => themePages.includes(id));
   const seeAll =
-    filters.themes.length && remaining > 0
+    linked && remaining > 0
       ? filters.themes.flatMap((id) => {
           const theme = categories.find((c) => c.id === id);
           const count = theme ? countFor({ themes: [id], durations: filters.durations }) : 0;
           if (!theme || !count) return [];
-          // "#tours": straight to the list, past the hero (decided 15 Dec 2026).
-          return [{ id, count, phrase: phraseOf(theme), href: `${destinationThemePath(slug, id)}${lengths ? `?length=${lengths}` : ""}#tours` }];
+          // Straight to the list, past the hero (decided 15 Dec 2026), with no "#" in the address (21 Dec 2026).
+          return [{ id, count, phrase: phraseOf(theme), href: `${destinationThemePath(slug, id)}${lengths ? `?length=${lengths}` : ""}` }];
         })
       : [];
 
@@ -231,6 +237,7 @@ export function HubBrowser({ name, slug, categories, listings, interlude }: Prop
               <li key={t.id}>
                 <Link
                   href={t.href}
+                  data-scroll-to="tours"
                   className="group inline-flex items-center gap-3 rounded-full border border-ink/20 py-2 pr-2 pl-6 font-display font-semibold transition-colors hover:border-ink hover:bg-ink hover:text-fog"
                 >
                   See all {t.count} {t.phrase} {t.count === 1 ? "tour" : "tours"}
@@ -242,7 +249,7 @@ export function HubBrowser({ name, slug, categories, listings, interlude }: Prop
               </li>
             ))}
           </ul>
-        ) : remaining > 0 && !filters.themes.length ? (
+        ) : remaining > 0 && !linked ? (
           <button
             type="button"
             onClick={() => withTransition(() => setLimit((n) => n + PAGE))}

@@ -37,7 +37,7 @@ export const PERMISSION_SECTIONS = [
   /** Cab types, route / airport / hourly fares, taxi packages, service areas, booking rules and terms. */
   { id: "cab_fares", label: "Cab fares & packages" },
   /**
-   * How many cabs each trip has, and what is booked and free by date (decided 20 Dec 2026: its
+   * How many cabs each city has by date, and what is booked and free (decided 20 Dec 2026: its
    * own permission, so stock can be given without prices). Customer names in its booking lists
    * also need cab_enquiries.
    */

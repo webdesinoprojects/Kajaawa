@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
-import { ADMIN_SESSION_COOKIE } from "@/config/admin";
+import { ADMIN_SESSION_COOKIE, STAFF_HINT_COOKIE } from "@/config/admin";
 import { isProduction } from "@/config/server-env";
 
 /**
@@ -52,6 +52,13 @@ export async function setSessionCookie(token: string, expiresAt: Date): Promise<
     expires: expiresAt,
     priority: "high",
   });
+  // The page script's "staff are logged in here" note (STAFF_HINT_COOKIE), for as long.
+  (await cookies()).set(STAFF_HINT_COOKIE, "1", { httpOnly: false, secure: isProduction, sameSite: "lax", path: "/", expires: expiresAt });
+}
+
+/** Removes the staff note only (its login has ended elsewhere). Route Handlers and Server Functions only. */
+export async function clearStaffHintCookie(): Promise<void> {
+  (await cookies()).set(STAFF_HINT_COOKIE, "", { httpOnly: false, secure: isProduction, sameSite: "lax", path: "/", maxAge: 0 });
 }
 
 /**
@@ -72,4 +79,5 @@ export async function clearSessionCookie(): Promise<void> {
     path: "/",
     maxAge: 0,
   });
+  await clearStaffHintCookie();
 }

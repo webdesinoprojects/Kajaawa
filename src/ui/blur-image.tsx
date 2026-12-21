@@ -1,6 +1,7 @@
 "use client";
 
 import Image, { type ImageProps } from "next/image";
+import { useState } from "react";
 import { usePhotoText } from "./photo-text";
 import { isUploadPath, uploadLoader } from "./upload-photos";
 
@@ -17,14 +18,24 @@ type Props = ImageProps & {
 };
 
 /**
- * Drop-in `next/image` wrapper that enables a soft blur placeholder by default
- * for all photos across the site. Pass `placeholder="empty"` to opt out (e.g. transparent logos).
+ * Drop-in `next/image` wrapper for all photos across the site. Photos load lazily (only
+ * when near the screen, unless `priority`); until one has arrived its box shows a light
+ * moving shimmer, so a slow page plainly shows that photos are on their way (client
+ * request, 21 Dec 2026), then the photo fades in. Pass `placeholder="empty"` to opt out
+ * (e.g. transparent logos), or a real `blurDataURL` to use Next's blur instead.
  *
  * Image SEO: the description is, in order, the `alt` the page wrote, the photo's
  * Gallery description (PhotoTextScope), then `altFallback`. The Gallery title becomes
  * the photo's tooltip. Images hidden from screen readers (`aria-hidden`) keep their alt.
  */
-export function BlurImage({ alt, altFallback, placeholder = "blur", blurDataURL = BLUR_DATA_URL, ...props }: Props) {
+export function BlurImage({ alt, altFallback, placeholder = "blur", blurDataURL, onLoad, onError, className, ...props }: Props) {
+  // "waiting" shimmers; "in" fades the photo in; "shown" is a photo that was there at once
+  // (cached), which must not fade (it would flicker).
+  const [state, setState] = useState<"waiting" | "in" | "shown">("waiting");
+  const [since] = useState(() => (typeof performance === "undefined" ? 0 : performance.now()));
+  const arrived = () => setState(performance.now() - since < 120 ? "shown" : "in");
+  // The shimmer stands in for the default blur; a caller's own blurDataURL keeps Next's blur.
+  const shimmer = placeholder === "blur" && !blurDataURL;
   const gallery = usePhotoText(props.src);
   const hidden = props["aria-hidden"] === true || props["aria-hidden"] === "true";
   const shownAlt = alt || (hidden ? "" : gallery?.alt || altFallback || "");
@@ -38,9 +49,19 @@ export function BlurImage({ alt, altFallback, placeholder = "blur", blurDataURL 
       alt={shownAlt}
       {...upload}
       {...props}
+      className={shimmer && state !== "shown" ? `${className ?? ""} ${state === "in" ? "photo-in" : "photo-loading"}` : className}
+      onLoad={(e) => {
+        arrived();
+        onLoad?.(e);
+      }}
+      // A photo that fails stops shimmering too.
+      onError={(e) => {
+        setState("shown");
+        onError?.(e);
+      }}
       title={title}
-      placeholder={placeholder}
-      {...(placeholder === "blur" ? { blurDataURL } : {})}
+      placeholder={shimmer ? "empty" : placeholder}
+      {...(placeholder === "blur" && !shimmer ? { blurDataURL } : {})}
     />
   );
 }

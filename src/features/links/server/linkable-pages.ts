@@ -1,4 +1,5 @@
 import "server-only";
+import { hasExperienceThemePage, hasThemePage } from "@/content/destinations/schema";
 import { cacheLife, cacheTag } from "next/cache";
 import { destinationExperienceThemePath, destinationSectionPath, destinationThemePath } from "@/content/destinations/slugs";
 import { ATTRACTIONS_TAG } from "@/features/attractions/server/attractions.read";
@@ -53,8 +54,9 @@ export async function linkablePages(): Promise<LinkablePage[]> {
         own("Things to do", `Things to do in ${d.name}`, destinationSectionPath(d.slug, "experiences"), "experiences things to do"),
         own("Places to visit", `Places to visit in ${d.name}`, destinationSectionPath(d.slug, "attractions"), "attractions places to visit"),
         own("Cabs", `${d.name} cabs`, destinationSectionPath(d.slug, "cabs"), "cabs taxi"),
-        ...d.categories.map((c) => own(`Tours → ${c.label}`, `${c.label} tours in ${d.name}`, destinationThemePath(d.slug, c.id), `tour packages ${c.label}`)),
-        ...d.experienceThemes.map((t) => own(`Things to do → ${t.label}`, `${t.label} experiences in ${d.name}`, destinationExperienceThemePath(d.slug, t.id), `experiences things to do ${t.label}`)),
+        // Theme pages switched on in Theme pages only (21 Dec 2026).
+        ...d.categories.filter((c) => hasThemePage(d, c.id)).map((c) => own(`Tours → ${c.label}`, `${c.label} tours in ${d.name}`, destinationThemePath(d.slug, c.id), `tour packages ${c.label}`)),
+        ...d.experienceThemes.filter((t) => hasExperienceThemePage(d, t.id)).map((t) => own(`Things to do → ${t.label}`, `${t.label} experiences in ${d.name}`, destinationExperienceThemePath(d.slug, t.id), `experiences things to do ${t.label}`)),
       );
     }
   } catch (error) {

@@ -84,13 +84,13 @@ export function DestinationHero({
           <div className="flex flex-col gap-6 md:gap-8">
             <h1
               id="destination-title"
-              className="-ml-[0.04em] font-display text-[clamp(3.75rem,15.5vw,15rem)] leading-[0.82] font-bold tracking-[-0.05em] [font-variation-settings:'opsz'_96]"
+              className="-ml-[0.04em] font-display text-[clamp(2.4rem,6vw,5rem)] leading-[0.82] font-bold tracking-[-0.05em] [font-variation-settings:'opsz'_96]"
             >
               <span className="hero-line">
                 <span
                   className={
                     title
-                      ? "text-[clamp(2.6rem,8vw,7.5rem)] leading-[0.9] tracking-[-0.045em]"
+                      ? "text-[clamp(2rem,4.2vw,3.75rem)] leading-[0.9] tracking-[-0.045em]"
                       : undefined
                   }
                 >

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { getDestination, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
-import type { Destination } from "@/content/destinations/schema";
+import { hasExperienceThemePage, type Destination } from "@/content/destinations/schema";
 import { destinationSectionPath } from "@/content/destinations/slugs";
 import { DestinationHero } from "@/features/destinations/components/destination-hero";
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
@@ -119,7 +119,7 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
 
   return (
     <PhotoTextScope data={destination}>
-    <SiteShell section="/destinations/" enquiry={false}>
+    <SiteShell section="" enquiry={false}>
       {/* Breadcrumb, title, full-width cover, the destination's tabs. */}
       <DestinationHero
         destination={destination}
@@ -159,7 +159,7 @@ export default async function DestinationThingsToDoPage({ params }: PageProps<"/
             Top things to do in {name}
           </h2>
         </div>
-        <ThingsBrowser name={name} slug={slug} experiences={things} themes={destination.experienceThemes} />
+        <ThingsBrowser name={name} slug={slug} experiences={things} themes={destination.experienceThemes} themePages={destination.experienceThemes.filter((t) => hasExperienceThemePage(destination, t.id)).map((t) => t.id)} />
       </section>
 
       {popularTours.length ? (

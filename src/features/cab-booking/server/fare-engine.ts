@@ -6,7 +6,7 @@
  */
 import { areaOfPlace, norm, partAmount, tripDates, tripDays, type When } from "@/features/cab-booking/rules";
 import type { CabCatalog, Route, TaxiPackage, Vehicle } from "@/content/cab-booking/schema";
-import { capLeft, freeCabs, poolKey, type LiveStock, type StockPool } from "@/features/cab-booking/stock-pools";
+import { capLeft, freeCabs, type LiveStock } from "@/features/cab-booking/stock-pools";
 import { airportSearchHref, hourlySearchHref, packagesHref, routeSearchHref } from "@/features/cab-booking/search";
 
 /** How a taxi page's booking box opens (Admin → Pages → Cabs search form), as far as its cab cards need it. */
@@ -42,8 +42,8 @@ export const kmIncluded = (r: Route, trip: "oneway" | "round") => (trip === "rou
 export const packageFrom = (p: TaxiPackage) => (p.prices.length ? Math.min(...p.prices.map((o) => o.price)) : 0);
 
 /**
- * `live`: each trip's cab counts and the bookings on the trip's days (Cab inventory, 20 Dec
- * 2026: stock per route, not per area). Pages that show "Sold out" / "Only N left" for a date
+ * `live`: each city's cabs and the bookings on the trip's days (stock by city and date, 21 Dec
+ * 2026: a trip takes its cabs from the city of its pickup place). Pages that show "Sold out" / "Only N left" for a date
  * pass it (liveStock in cab-stock.service.ts); the rest pass none and never show stock.
  */
 export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
@@ -57,12 +57,12 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
 
   /**
    * `days`: the days the trip takes the cab; none = no date chosen yet (never sold out).
-   * `pool`: the trip's own stock (a route one way or round trip, an airport direction, a city).
+   * `pickup`: where the cab starts; its city's stock is used.
    */
-  const quote = (vehicleId: string, fare: number, days: string[], pool: StockPool, extra: Partial<CabQuote> = {}): CabQuote | null => {
+  const quote = (vehicleId: string, fare: number, days: string[], pickup: string, extra: Partial<CabQuote> = {}): CabQuote | null => {
     const vehicle = vehicleById.get(vehicleId);
     if (!vehicle) return null;
-    const left = live && days.length ? capLeft(freeCabs(live, poolKey(pool), vehicleId, days)) : null;
+    const left = live && days.length ? capLeft(freeCabs(live, pickup, vehicleId, days)) : null;
     return { vehicle, fare, part: partAmount(fare, catalog.settings.partPercent), soldOut: left === 0, left, km: 0, ...extra };
   };
   const sorted = (q: (CabQuote | null)[]) => (q.filter(Boolean) as CabQuote[]).sort(byOrder);
@@ -83,19 +83,19 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
           const per = f.perExtraDay ?? v?.perExtraDay ?? 0;
           const extra = Math.max(0, dayCount - 1);
           const fare = f.round + extra * per;
-          return quote(f.vehicle, fare, days, { kind: "route", key: r.id, trip: "round" }, {
+          return quote(f.vehicle, fare, days, r.from, {
             km: kmIncluded(r, "round"),
             ...(extra && per ? { note: `₹${f.round.toLocaleString("en-IN")} + ${extra} extra day${extra > 1 ? "s" : ""} × ₹${per.toLocaleString("en-IN")}` } : {}),
           });
         }),
       );
     }
-    return sorted(r.fares.map((f) => quote(f.vehicle, f.oneWay, days, { kind: "route", key: r.id, trip: "oneway" }, { km: kmIncluded(r, "oneway") })));
+    return sorted(r.fares.map((f) => quote(f.vehicle, f.oneWay, days, r.from, { km: kmIncluded(r, "oneway") })));
   }
 
   /** Route pages: one-way fares with the same-day round trip beside them, no date (so no stock). */
   const routeCard = (r: Route): CabQuote[] =>
-    sorted(r.fares.map((f) => quote(f.vehicle, f.oneWay, [], { kind: "route", key: r.id, trip: "oneway" }, { km: kmIncluded(r, "oneway"), ...(f.round ? { alt: f.round } : {}) })));
+    sorted(r.fares.map((f) => quote(f.vehicle, f.oneWay, [], r.from, { km: kmIncluded(r, "oneway"), ...(f.round ? { alt: f.round } : {}) })));
 
   /* -------------------------------------------------------------- Airport */
 
@@ -110,7 +110,7 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
     const quotes = sorted(
       t.fares.map((f) => {
         const fare = dir === "from" ? f.pickup : f.drop;
-        return fare ? quote(f.vehicle, fare, tripDates(pickup), { kind: "transfer", key: t.id, dir }, { km: t.distanceKm, ...(dir === "from" ? { wait: catalog.settings.airportFreeWait } : {}) }) : null;
+        return fare ? quote(f.vehicle, fare, tripDates(pickup), dir === "from" ? t.airport : t.area, { km: t.distanceKm, ...(dir === "from" ? { wait: catalog.settings.airportFreeWait } : {}) }) : null;
       }),
     );
     return { transfer: t, quotes };
@@ -122,7 +122,7 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
   function hourlyQuotes(slabId: string, city: string, pickup: When) {
     const slab = catalog.hourly.find((h) => h.id === slabId);
     if (!slab || !serves(city)) return null;
-    return { slab, quotes: sorted(slab.fares.map((f) => quote(f.vehicle, f.fare, tripDates(pickup), { kind: "hourly", city }, { km: slab.km, hours: slab.hours }))) };
+    return { slab, quotes: sorted(slab.fares.map((f) => quote(f.vehicle, f.fare, tripDates(pickup), city, { km: slab.km, hours: slab.hours }))) };
   }
 
   /* ------------------------------------------------------------- Packages */

@@ -13,6 +13,16 @@ export const MAX_PHOTOS_AT_ONCE = 20;
 export const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif";
 export const PHOTO_TYPES_TEXT = "JPG, PNG, WebP or iPhone HEIC";
 
+/**
+ * The Gallery screen's own upload box takes WebP photos only (client request, 20 Dec 2026). A
+ * photo field's "Upload" in an editor (cards, page photos…) still takes every type above.
+ */
+export const GALLERY_ACCEPT = "image/webp,.webp";
+export const GALLERY_TYPES_TEXT = "WebP photos only";
+export const GALLERY_WEBP_ONLY = "The Gallery takes WebP photos only. Save the photo as .webp and try again.";
+/** True when a chosen file looks like WebP by its name or type (the server checks its bytes). */
+export const looksWebp = (file: { name: string; type: string }) => file.type === "image/webp" || /\.webp$/i.test(file.name);
+
 /** Gallery filters (the list's tabs). */
 export const MEDIA_FILTERS = ["uploaded", "old_site", "unused", "no_alt"] as const;
 export type MediaFilter = (typeof MEDIA_FILTERS)[number];

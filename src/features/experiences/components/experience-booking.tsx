@@ -102,7 +102,7 @@ function Form({
     ? {
         price: cheapest.price,
         compareAt: cheapest.compareAt && cheapest.compareAt > cheapest.price ? cheapest.compareAt : null,
-        unit: pkg.pricingMode === "per-unit" ? "per person" : `for ${cheapest.label}`,
+        unit: pkg.pricingMode !== "group" ? "per person" : `for ${cheapest.label}`,
       }
     : null;
 

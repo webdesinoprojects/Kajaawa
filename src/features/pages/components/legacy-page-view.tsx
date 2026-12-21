@@ -9,6 +9,7 @@ import type { LegacyPage, PageBlock, PageCard, PageTableCell } from "@/content/p
 import { resolveSitePath } from "@/content/routes";
 import { tourSlugFromHref } from "@/content/tours/slugs";
 import { taxiPageBox } from "@/content/cab-booking/taxi-pages";
+import type { Badge, BadgeIcon } from "@/content/pages/taxi-badges";
 import type { BoxInitial } from "@/features/cab-booking/components/booking-box";
 import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
@@ -19,7 +20,7 @@ import { liveTourCardsBySlug } from "@/features/tours/server/tours.service";
 import { RippleTile, TourCard } from "@/features/tours/components/tour-card";
 import { CardPhotos } from "./card-photos";
 import { LinkChips, linksOfList, splitHead, TABLE_HEAD, TABLE_HEAD_CELL } from "./page-look";
-import { ArrowRightIcon, CheckIcon, ChevronDownIcon, ClockIcon } from "@/ui/icons";
+import { ArrowRightIcon, CarIcon, CheckIcon, ChevronDownIcon, ClockIcon, HeadsetIcon, RupeeCheckIcon, ShieldCheckIcon, SteeringIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
 import { Breadcrumbs, type TrailStep } from "@/ui/breadcrumbs";
 import { Rail } from "@/ui/rail";
@@ -112,13 +113,14 @@ export function PageHero({
           currentClassName="text-cloud"
         />
         {title ? (
-          <TitleTag className="max-w-[22ch] font-display text-[clamp(2.1rem,5vw,4.25rem)] leading-[0.98] font-bold tracking-[-0.04em]">{title}</TitleTag>
+          <TitleTag className="max-w-[22ch] font-display text-[clamp(1.9rem,3.8vw,3.5rem)] leading-[0.98] font-bold tracking-[-0.04em]">{title}</TitleTag>
         ) : null}
         {note ? <p className="mt-4 label text-cloud/70">{note}</p> : null}
         {bookingBox ? (
           <div id="book" className="mt-8 scroll-mt-28 text-ink">
             <Suspense fallback={<div className="h-48 rounded-2xl bg-fog/90" />}>
-              <SiteBookingBox initial={bookingInitial} sticky />
+              {/* No sticky tabs bar on these pages (client request, 20 Dec 2026). */}
+              <SiteBookingBox initial={bookingInitial} />
             </Suspense>
           </div>
         ) : null}
@@ -126,6 +128,38 @@ export function PageHero({
     </section>
   );
 }
+
+/**
+ * A taxi page's short selling points ("No Hidden Charges"), with icons, on the page above its
+ * first heading: a strip like the destination pages' facts under their top photo (client
+ * request, 20 Dec 2026).
+ */
+export function PageBadges({ badges }: { badges: readonly Badge[] }) {
+  if (!badges.length) return null;
+  return (
+    <ul className="grid grid-cols-2 gap-x-6 lg:grid-cols-4">
+      {badges.map((b, i) => {
+        const Icon = BADGE_ICON[b.icon] ?? CheckIcon;
+        return (
+          <li key={`${b.text}-${i}`} className="flex items-center gap-2.5 border-t border-ink/15 py-4 font-semibold">
+            <Icon className="shrink-0 text-[1.15rem] text-mandarin" />
+            {b.text}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The icon of each label icon choice (Admin → Pages → Labels). */
+const BADGE_ICON: Record<BadgeIcon, typeof CheckIcon> = {
+  car: CarIcon,
+  rupee: RupeeCheckIcon,
+  steering: SteeringIcon,
+  headset: HeadsetIcon,
+  shield: ShieldCheckIcon,
+  check: CheckIcon,
+};
 
 /**
  * These pages keep their own card text until they move into the database. Cards for

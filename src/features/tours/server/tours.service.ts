@@ -151,7 +151,7 @@ export function cheapestPrice(tour: Pick<UnifiedTour, "packages">): { amount: nu
   let best: { amount: number; unit: string } | null = null;
   for (const p of tour.packages) {
     for (const o of p.priceOptions) {
-      if (o.price > 0 && (!best || o.price < best.amount)) best = { amount: o.price, unit: p.pricingMode === "group" ? "per group" : `per ${o.label.trim().toLowerCase() || "person"}` };
+      if (o.price > 0 && (!best || o.price < best.amount)) best = { amount: o.price, unit: p.pricingMode === "group" ? "per group" : p.pricingMode === "per-person-by-size" ? "per person" : `per ${o.label.trim().toLowerCase() || "person"}` };
     }
   }
   return best;
@@ -221,10 +221,15 @@ const SORT_STEP = 10;
  * A tour of this type: stored as `content.type`; one saved before 18 Dec 2026 (no type) is a tour.
  * (A NOT on a missing key would leave those out: SQL compares it as unknown.)
  */
-const ofType = (type: TourType): Prisma.TourWhereInput =>
-  type === "experience"
-    ? { content: { path: ["type"], equals: "experience" } }
-    : { OR: [{ content: { path: ["type"], equals: "tour" } }, { content: { path: ["type"], equals: PrismaNamespace.AnyNull } }] };
+const ofType = (type: TourType): Prisma.TourWhereInput => ({
+  OR: [
+    ...(type === "experience"
+      ? [{ content: { path: ["type"], equals: "experience" } }]
+      : [{ content: { path: ["type"], equals: "tour" } }, { content: { path: ["type"], equals: PrismaNamespace.AnyNull } }]),
+    // Type "Both" (20 Dec 2026) is under either filter.
+    { content: { path: ["bothTypes"], equals: true } },
+  ],
+});
 
 /**
  * One page of tours for the admin list, in /tours/ order (drafts sit where they will
@@ -246,7 +251,7 @@ export async function listToursAdmin(
   // The status tabs count within the chosen type. Declared on its own: Prisma's groupBy types
   // can't be inferred from pagedList's parameter.
   const countByStatus = () => db.tour.groupBy({ by: ["status"], where: type ? ofType(type) : {}, _count: { _all: true } });
-  const [paged, all, experiences] = await Promise.all([
+  const [paged, all, experiences, tours] = await Promise.all([
     pagedList({
       query,
       statuses: TOUR_STATUS_LIST,
@@ -257,8 +262,9 @@ export async function listToursAdmin(
     }),
     db.tour.count(),
     db.tour.count({ where: ofType("experience") }),
+    db.tour.count({ where: ofType("tour") }),
   ]);
-  return { ...paged, types: { all, tour: all - experiences, experience: experiences } };
+  return { ...paged, types: { all, tour: tours, experience: experiences } };
 }
 
 /** How many tours are published and how many are drafts, for the dashboard. */
@@ -472,7 +478,7 @@ function firstPrice(c: { price?: { tiers?: { amount?: unknown }[] }; packages?: 
 }
 
 function toRow(t: StoredTour): AdminTourRow {
-  const c = (t.content ?? {}) as { type?: unknown; duration?: { value?: unknown; label?: unknown } | null };
+  const c = (t.content ?? {}) as { type?: unknown; bothTypes?: unknown; duration?: { value?: unknown; label?: unknown } | null };
   // One-tour shape: `label` is the text ("5 Days / 4 Nights"); the older shape keeps it in `value`.
   const duration = c.type ? c.duration?.label : c.duration?.value;
   return {
@@ -481,6 +487,7 @@ function toRow(t: StoredTour): AdminTourRow {
     title: titleOf(t),
     status: statusOf(t.status),
     type: c.type === "experience" ? "experience" : "tour",
+    both: c.bothTypes === true,
     duration: typeof duration === "string" ? duration : "",
     price: firstPrice(t.content as Parameters<typeof firstPrice>[0]),
     sortOrder: t.sortOrder,

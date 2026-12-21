@@ -90,7 +90,7 @@ const pkg = z.object({
   locations: z.array(z.string()).min(1),
   /**
    * The destination (by address) in the page's breadcrumb: Home > Destinations > Delhi >
-   * Taxi Packages > this (user's decision, 15 Dec 2026). None, or not published: Home >
+   * Cabs > this (user's decision, 15 Dec 2026). None, or not published: Home >
    * Taxi packages > this.
    */
   destination: z.string().regex(/^[a-z0-9-]+$/).optional(),

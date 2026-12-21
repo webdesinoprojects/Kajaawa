@@ -7,7 +7,7 @@
 import { FEW_LEFT } from "@/features/cab-booking/stock-pools";
 import { formatInr } from "@/features/experiences/format";
 import { CheckIcon, ClockIcon } from "@/ui/icons";
-import { CarArt } from "./car-art";
+import { CabPicture } from "./cab-picture";
 import type { CabQuote } from "../cab-booking.types";
 
 const rate = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 1 });
@@ -42,15 +42,8 @@ export function CabRow({ quote, freeCancelHours, onSelect, selectLabel = "Select
       className="group grid w-full cursor-pointer grid-cols-[4.75rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-ink/10 bg-fog p-3 text-left transition-[border-color,box-shadow] duration-300 ease-out-expo hover:border-ink/30 hover:shadow-[0_18px_40px_-24px_rgb(8_44_41/0.5)] disabled:cursor-not-allowed disabled:opacity-60 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] sm:gap-5 sm:p-4"
     >
       {/* Car, with its category on a band (as on MakeMyTrip's fuel band). */}
-      <span className="relative flex aspect-square flex-col overflow-hidden rounded-lg bg-cloud sm:aspect-[4/3]">
-        <span className="grid flex-1 place-items-center px-2">
-          {v.image ? (
-            // eslint-disable-next-line @next/next/no-img-element -- admin-uploaded cab photos arrive later
-            <img src={v.image} alt="" loading="lazy" decoding="async" className="max-h-full w-full object-contain" />
-          ) : (
-            <CarArt shape={v.shape} className="w-full" />
-          )}
-        </span>
+      <span className="relative flex aspect-square flex-col overflow-hidden rounded-lg sm:aspect-[4/3]">
+        <CabPicture vehicle={v} className="min-h-0 flex-1" />
         {v.category ? <span className="bg-river py-0.5 text-center text-[0.68rem] font-semibold text-fog">{v.category}</span> : null}
       </span>
 

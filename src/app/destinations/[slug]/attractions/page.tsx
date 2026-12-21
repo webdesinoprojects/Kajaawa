@@ -5,15 +5,15 @@ import { destinationReviews } from "@/features/destinations/server/hub-reviews";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
-import { getDestination, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
+import { getDestination, listLiveDestinationSlugs, pickedCards } from "@/features/destinations/server/destinations.service";
+import { PlaceRowCard } from "@/features/destinations/components/place-row-card";
 import type { Destination } from "@/content/destinations/schema";
 import { destinationSectionPath } from "@/content/destinations/slugs";
 import { DestinationHero } from "@/features/destinations/components/destination-hero";
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
 import { FaqWithCallback, HubReviews, Nearby, WhyChoose } from "@/features/destinations/components/hub-sections";
 import { Handbook } from "@/features/destinations/components/handbook";
-import { attractionRowTitles, popularToursStandard, subPageContent, toursThingsStandard } from "@/features/destinations/sub-page";
-import { getLabels } from "@/features/settings/server/settings.service";
+import { attractionRowTitles, subPageContent } from "@/features/destinations/sub-page";
 import { hubStats, RAIL_ITEM, RAIL_SIZES } from "@/features/destinations/components/hub-stats";
 import { PlacesBrowser } from "@/features/destinations/components/places-browser";
 import { StickyTabs } from "@/features/destinations/components/sticky-tabs";
@@ -86,7 +86,7 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
   const destination = await getDestination((await params).slug);
   if (!destination) notFound();
 
-  const { name, slug, listings, attractions } = destination;
+  const { name, slug, attractions } = destination;
   // The Attractions page's own title, intro, reviews, info, FAQs…; each falls back to the main page's.
   const page = subPageContent(destination, "attractions");
   // Its row titles: typed on the Attractions page tab, else the standard ones (Phase 5).
@@ -98,30 +98,12 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
   const stats = hubStats(destination, reviews);
   // The first number under the photos counts the places; the rating, days and price are
   // the destination's tours, as on its other pages (15 Dec 2026).
-  // Each row takes only the tours and experiences that tick this page ("Show on"), and the
-  // row's label picks which of them (user's decision, 16 Dec 2026). Those ticking only this
-  // page join the experiences row (experiences) or the tours row (tours), at the end.
-  const onThisPage = (l: { pages: readonly string[] }) => l.pages.includes("attractions");
-  const extraThings = destination.attractionsOnly.filter((l) => l.kind === "experience");
-  const extraTours = destination.attractionsOnly.filter((l) => l.kind === "tour");
-  // Each row under the photo has its own label, chosen on the Attractions page tab (18 Dec
-  // 2026), and is named after it unless a title is typed there, like the Tours page's rows.
-  const labels = await getLabels();
-  const labelOf = (id: string) => labels.find((l) => l.id === id);
-  const { attractionsThings, attractionsPopular } = destination.sectionLabels;
-  // "Top … experiences": the things to do with its label (Top rated unless changed), in the Things to do order.
-  const topThings = [...destination.outings, ...extraThings].filter((l) => onThisPage(l) && l.labels.includes(attractionsThings));
-  // "Popular … tours": the tours and experiences with its label (Popular unless changed),
-  // the Tours page's first in its order, then the rest.
-  const seen = new Set<string>();
-  const popularTours = [...listings, ...destination.outings, ...destination.attractionsOnly].filter(
-    (l) => onThisPage(l) && l.labels.includes(attractionsPopular) && !seen.has(l.id) && seen.add(l.id),
-  );
-  const topThingsTitle = destination.attractionsPage.rows.topThings || toursThingsStandard(name, labelOf(attractionsThings));
-  const popularTitle = destination.attractionsPage.rows.popular || popularToursStandard(name, labelOf(attractionsPopular));
-  // "More … tours": the Tours page's tours with the label chosen on the Attractions page tab
-  // (Recommended unless changed), in that page's order; hidden when none (Phase 3, 14 Dec 2026).
-  const moreTours = [...listings, ...extraTours].filter((l) => onThisPage(l) && l.labels.includes(destination.sectionLabels.attractionsTours));
+  // The three card rows are picked by search on the Attractions page tab (client decisions,
+  // 21 Dec 2026): tours, experiences and attractions, in the picked order; an empty row is hidden.
+  const picks = destination.attractionsPage.picks;
+  const [topThings, popularTours, moreTours] = await Promise.all([pickedCards(picks.topThings ?? []), pickedCards(picks.popular ?? []), pickedCards(picks.moreTours ?? [])]);
+  const topThingsTitle = rows.topThings;
+  const popularTitle = rows.popular;
   // Links to pages that aren't live are left out (17 Dec 2026).
   const tagGroups = await liveTitledGroups(page.tagGroups);
 
@@ -133,7 +115,7 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
 
   return (
     <PhotoTextScope data={destination}>
-    <SiteShell section="/destinations/" enquiry={false}>
+    <SiteShell section="" enquiry={false}>
       <DestinationHero
         destination={destination}
         crumbs={destinationSectionTrail(destination)}
@@ -157,9 +139,9 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
       {topThings.length ? (
         <section className="pt-12 md:pt-14">
           <Rail label={topThingsTitle} heading={{ id: "top-exp-title", title: topThingsTitle, action: seeAll(experiencesHref, "See all") }}>
-            {topThings.map((l) => (
-              <div key={l.id} className={RAIL_ITEM}>
-                <TourCard listing={l} sizes={RAIL_SIZES} />
+            {topThings.map((c) => (
+              <div key={c.kind === "listing" ? c.listing.id : `attraction:${c.place.slug}`} className={RAIL_ITEM}>
+                {c.kind === "listing" ? <TourCard listing={c.listing} sizes={RAIL_SIZES} /> : <PlaceRowCard place={c.place} sizes={RAIL_SIZES} />}
               </div>
             ))}
           </Rail>
@@ -169,9 +151,9 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
       {popularTours.length ? (
         <section className="pt-12 md:pt-14">
           <Rail label={popularTitle} heading={{ id: "pop-title", title: popularTitle, action: seeAll(toursHref, "See all") }}>
-            {popularTours.map((l) => (
-              <div key={l.id} className={RAIL_ITEM}>
-                <TourCard listing={l} sizes={RAIL_SIZES} />
+            {popularTours.map((c) => (
+              <div key={c.kind === "listing" ? c.listing.id : `attraction:${c.place.slug}`} className={RAIL_ITEM}>
+                {c.kind === "listing" ? <TourCard listing={c.listing} sizes={RAIL_SIZES} /> : <PlaceRowCard place={c.place} sizes={RAIL_SIZES} />}
               </div>
             ))}
           </Rail>
@@ -217,9 +199,9 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
       {moreTours.length ? (
         <section className="pt-12 md:pt-16">
           <Rail label={rows.moreTours} heading={{ id: "more-title", title: rows.moreTours }}>
-            {moreTours.map((l) => (
-              <div key={l.id} className={RAIL_ITEM}>
-                <TourCard listing={l} sizes={RAIL_SIZES} />
+            {moreTours.map((c) => (
+              <div key={c.kind === "listing" ? c.listing.id : `attraction:${c.place.slug}`} className={RAIL_ITEM}>
+                {c.kind === "listing" ? <TourCard listing={c.listing} sizes={RAIL_SIZES} /> : <PlaceRowCard place={c.place} sizes={RAIL_SIZES} />}
               </div>
             ))}
           </Rail>

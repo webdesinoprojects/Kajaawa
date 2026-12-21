@@ -131,7 +131,7 @@ function Rows({ items }: { items: AdminTourRow[] }) {
                     {t.title}
                   </Link>
                   <p className="flex flex-wrap items-center gap-2 font-mono text-[0.8rem] text-moss">
-                    <ContentTypeTag kind={t.type} />/tours/{t.slug}/
+                    <ContentTypeTag kind={t.both ? "both" : t.type} />/tours/{t.slug}/
                   </p>
                 </td>
                 <td className="px-5 py-4 text-moss">{facts(t)}</td>
@@ -157,7 +157,7 @@ function Rows({ items }: { items: AdminTourRow[] }) {
                 <PublishStatusPill status={t.status} />
               </div>
               <div className="mt-1.5">
-                <ContentTypeTag kind={t.type} />
+                <ContentTypeTag kind={t.both ? "both" : t.type} />
               </div>
               <p className="mt-2 text-[0.88rem] text-moss">{facts(t)}</p>
               <p className="mt-1 text-[0.8rem] text-moss">Saved {formatDateTime(t.updatedAt)}</p>

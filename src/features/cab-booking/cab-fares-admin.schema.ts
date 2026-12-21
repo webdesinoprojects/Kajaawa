@@ -95,7 +95,23 @@ export const hourlySchema = z.object({
 export const areaSchema = z.object({
   name: text(100),
   cities: z.array(text(100)).min(1, "Add at least one city.").max(100).superRefine(noRepeat<string>((c) => c, "This city is listed twice.")),
-  // No cab counts since 20 Dec 2026: stock is per trip (Admin → Cab inventory).
+  // No cab counts here: stock is per city (Admin → Cab inventory).
+  /**
+   * The state's stock cities (21 Dec 2026): each groups the pickup places that use its cabs,
+   * e.g. Guwahati = Guwahati, Guwahati Airport, Guwahati City, Guwahati hotel. Its `id` keeps a saved
+   * city (its stock and bookings) when the state is saved again.
+   */
+  stockCities: z
+    .array(
+      z.object({
+        id: z.string().uuid().optional(),
+        name: text(100),
+        places: z.array(text(100)).max(100).superRefine(noRepeat<string>((c) => c, "This place is ticked twice.")),
+      }),
+    )
+    .max(50)
+    .superRefine(noRepeat<{ name: string }>((c) => c.name, "Two cities have this name."))
+    .default([]),
   sortOrder,
 });
 

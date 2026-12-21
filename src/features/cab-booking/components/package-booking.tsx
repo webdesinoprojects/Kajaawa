@@ -25,7 +25,7 @@ import { checkGuests, guestCount, GuestFields, useGuests } from "@/features/book
 import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
 import { formatInr } from "@/features/experiences/format";
 import { PhoneIcon, WhatsAppIcon } from "@/ui/icons";
-import { CarArt } from "./car-art";
+import { CabPicture } from "./cab-picture";
 import { Drawer, DRAWER_BODY } from "./drawer";
 import { ChoiceField, useNow, WhenField } from "./fields";
 import { defaultPickup, pickupProblem, serviceHoursMessage, type When } from "../rules";
@@ -73,9 +73,7 @@ export function PackageBooking({ slug, title, badge, start, options, settings, o
                   onClick={() => setPicked(o.vehicle.id)}
                   className="group flex cursor-pointer items-center gap-4 rounded-xl border border-ink/12 bg-fog p-4 text-left transition-colors hover:border-ink/40 aria-checked:border-ink aria-checked:bg-ink aria-checked:text-fog"
                 >
-                  <span className="grid aspect-[4/3] w-20 shrink-0 place-items-center rounded-lg bg-cloud px-1.5">
-                    <CarArt shape={o.vehicle.shape} className="w-full" />
-                  </span>
+                  <CabPicture vehicle={o.vehicle} className="aspect-[4/3] w-20 shrink-0 overflow-hidden" />
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="font-display font-semibold">{o.vehicle.name}</span>
                     <span className="text-[0.82rem] opacity-70">

@@ -4,7 +4,7 @@
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { siteSchema, SOCIAL_NETWORKS, type SiteSettings } from "@/content/settings/schema";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { ImageFields, List, Row, Select, Text } from "@/features/admin-shell/components/form-kit";
+import { ImageFields, List, Row, Select, Text, Toggle } from "@/features/admin-shell/components/form-kit";
 import { LinkPagesProvider, PageLinkPicker } from "@/features/links/components/page-link-picker";
 import type { LinkablePage } from "@/features/links/link-page.types";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
@@ -13,7 +13,7 @@ import type { AdminSetting } from "../settings-admin.types";
 const SECTIONS: readonly EditorSection[] = [
   { id: "contact", title: "Contact details", roots: ["contact"] },
   { id: "footer", title: "Footer", roots: ["social", "copyright"] },
-  { id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks"] },
+  { id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks", "destinationsTaxiLinks"] },
   { id: "share", title: "Share photo", roots: ["shareImage"] },
 ];
 
@@ -90,7 +90,7 @@ export function SiteEditor({ initial, linkPages }: { initial: AdminSetting<SiteS
           <EditorSectionCard
             id="taxi-links"
             title="Our Taxi Service"
-            text="The row of links just above the footer on the home page, /cars/ and every cab page, the Destinations list, tour pages and the old site's pages. Without any link, the row is hidden."
+            text="The row of links just above the footer. Its title and links are the same everywhere; each page turns the row on or off in its own editor (Settings → Our Taxi Service). Without any link, the row is hidden everywhere."
           >
             <Text path={["taxiLinks", "title"]} label="Title" wide maxLength={80} hint="e.g. “Our Taxi Service”." />
             <List
@@ -108,6 +108,7 @@ export function SiteEditor({ initial, linkPages }: { initial: AdminSetting<SiteS
                 </>
               )}
             </List>
+            <Toggle path={["destinationsTaxiLinks"]} label="Show it on the Destinations list (/destinations/)" hint="That page has no editor of its own, so its switch is here." fallback />
           </EditorSectionCard>
 
           <EditorSectionCard id="share" title="Share photo" text="Shown when a page with no photo of its own is shared (WhatsApp, Facebook…).">

@@ -48,8 +48,9 @@ async function structuredData() {
 }
 
 export default async function HomePage() {
+  const { taxiLinks } = await getHomeSettings();
   return (
-    <SiteShell taxiLinks>
+    <SiteShell taxiLinks={taxiLinks ?? true}>
       <HeroSection />
       <IntroSection />
       <ToursSection />

@@ -14,7 +14,8 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { FIXED_PAGE_CATEGORIES, GUIDE_CATEGORIES } from "@/content/pages/categories";
 import { pageSchema, type Page } from "@/content/pages/schema";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
-import { FieldShell, fieldId, getAt, LongText, Select, SharePhotoField, Text, useEditor } from "@/features/admin-shell/components/form-kit";
+import { FieldShell, fieldId, getAt, List, LongText, Select, SharePhotoField, Text, Toggle, useEditor } from "@/features/admin-shell/components/form-kit";
+import { BADGE_ICON_LABELS, BADGE_ICONS, MAX_BADGES, type Badge } from "@/content/pages/taxi-badges";
 import { errorBox, inputClass, labelClass, primaryButton, secondaryButton, spinner } from "@/features/admin-shell/components/ui";
 import { CATEGORY_LABELS, issueFields, PAGE_LIST_KINDS } from "../../pages-admin.schema";
 import type { AdminPage } from "../../pages-admin.types";
@@ -37,17 +38,18 @@ const TABS: readonly EditorTab[] = [
 ];
 
 const SECTIONS: readonly EditorSection[] = [
-  { tab: "page", id: "hero", title: "Top of the page", roots: ["title", "lastUpdated", "hero", "bookingBox", "cabCards"] },
+  { tab: "page", id: "hero", title: "Top of the page", roots: ["title", "lastUpdated", "hero", "bookingBox", "cabCards", "badges"] },
   { tab: "page", id: "content", title: "Content", roots: ["blocks", "body"] },
   { tab: "settings", id: "basics", title: "Page address", roots: ["path", "category", "layout"] },
   { tab: "settings", id: "home", title: "On the home page", roots: ["home"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
+  { tab: "settings", id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks"] },
 ];
 
 const NAMES: Record<string, string> = {
   path: "Address", hero: "Hero photo", description: "Description", robots: "Robots", blocks: "Block", content: "Text", src: "Photo address", alt: "Description",
   items: "Item", head: "Header row", rows: "Row", caption: "Caption", slugs: "Tour", level: "Size", place: "Place",
-  layout: "Cards", body: "Content", bookingBox: "Cabs search form", tab: "Opens on", trip: "Trip", dir: "Direction", from: "Pickup filled in", to: "Drop filled in", city: "City filled in", loc: "Location", price: "Price", lines: "Extras", cta: "Button text", category: "Kind of page", cabCards: "Cab cards", show: "Show",
+  layout: "Cards", body: "Content", bookingBox: "Cabs search form", tab: "Opens on", trip: "Trip", dir: "Direction", from: "Pickup filled in", to: "Drop filled in", city: "City filled in", loc: "Location", price: "Price", lines: "Extras", cta: "Button text", category: "Kind of page", cabCards: "Cab cards", show: "Show", badges: "Label", icon: "Icon",
 };
 
 /** A new page; its kind is chosen on the Add page form. */
@@ -119,6 +121,24 @@ export function PageEditor({
             ) : null}
             <HeroFields />
             {data.category === "taxi" ? <TaxiBoxFields locations={boxLocations} /> : null}
+            {data.category === "taxi" ? (
+              <List
+                path={["badges"]}
+                label="Labels"
+                hint={`Short selling points shown with an icon in a strip under the dark panel, above the page's first heading, e.g. “No Hidden Charges”. At most ${MAX_BADGES}. None: no strip.`}
+                make={(): Badge => ({ text: "", icon: "check" })}
+                max={MAX_BADGES}
+                addLabel="Add label"
+                title={(b: Badge) => b.text || "New label"}
+              >
+                {(p) => (
+                  <>
+                    <Text path={[...p, "text"]} label="Label" maxLength={60} />
+                    <Select path={[...p, "icon"]} label="Icon" options={BADGE_ICONS.map((value) => ({ value, label: BADGE_ICON_LABELS[value] }))} />
+                  </>
+                )}
+              </List>
+            ) : null}
           </EditorSectionCard>
 
           <EditorSectionCard id="content" title="Content" text="Everything under the title, top to bottom.">
@@ -170,6 +190,10 @@ export function PageEditor({
             <Text path={["seo", "title"]} label="Page title" wide maxLength={70} hint="About 60 characters show in Google." />
             <LongText path={["seo", "description"]} label="Description" rows={3} maxLength={160} hint="About 160 characters at most." />
             <SharePhotoField path={["seo", "image"]} fallback="it uses the hero photo" />
+          </EditorSectionCard>
+
+          <EditorSectionCard id="taxi-links" title="Our Taxi Service" text="The row of taxi links just above the footer. Its title and links are the same on every page: Admin → Site settings → Our Taxi Service.">
+            <Toggle path={["taxiLinks"]} label="Show “Our Taxi Service” at the bottom of this page" fallback />
           </EditorSectionCard>
         </>
       )}
@@ -408,11 +432,11 @@ function CabCardsFields({ box, locations }: { box: TaxiBox | undefined; location
         <span className="flex flex-col gap-0.5">
           <span className="font-medium">Show the cab cards</span>
           <span className="text-[0.85rem] text-moss">
-            One card per cab with its price from Admin → Cab fares, like a cab page&apos;s, for what the search form opens on (hourly: the shortest hourly package; airport: that transfer; sightseeing: each cab&apos;s cheapest package there). They take the place of the page&apos;s old vehicle cards. Hidden when Cab fares has no prices for it.
+            One card per cab with its price from Admin → Cab fares, like a cab page&apos;s, for what the search form opens on (hourly: the shortest hourly package; airport: that transfer; sightseeing: each cab&apos;s cheapest package there). They open the page, right under the search form, in place of the page&apos;s old vehicle cards. Hidden when Cab fares has no prices for it.
           </span>
         </span>
       </label>
-      {shown ? <Text path={["cabCards", "title"]} label="Cab cards title" optional wide maxLength={200} placeholder={cabCardsTitle(box, locations)} hint="Leave empty for the title shown greyed. Not shown where the old vehicle cards had no heading of their own (the page's heading above introduces them)." /> : null}
+      {shown ? <Text path={["cabCards", "title"]} label="Cab cards title" optional wide maxLength={200} placeholder={cabCardsTitle(box, locations)} hint="The heading above the cab cards. Leave empty to use the old vehicle cards' heading (e.g. “Choose Your Shillong Taxi”), or the title shown greyed when there is none." /> : null}
     </>
   );
 }

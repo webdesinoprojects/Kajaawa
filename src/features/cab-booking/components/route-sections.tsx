@@ -9,7 +9,7 @@
 import { useRouter } from "next/navigation";
 import { formatInr } from "@/features/experiences/format";
 import { ArrowRightIcon, ClockIcon, RupeeCheckIcon } from "@/ui/icons";
-import { CarArt } from "./car-art";
+import { CabPicture } from "./cab-picture";
 import type { CabQuote } from "../cab-booking.types";
 import { routeSearchHref } from "../search";
 
@@ -45,9 +45,7 @@ export function RouteCabOptions({ from, to, quotes }: { from: string; to: string
             onClick={() => router.push(routeSearchHref(from, to, q.vehicle.id))}
             className="group flex h-full w-full cursor-pointer flex-col gap-3 rounded-xl border border-ink/10 bg-fog p-4 text-left transition-[border-color,translate] duration-300 ease-out-expo hover:-translate-y-px hover:border-ink/30"
           >
-            <span className="grid aspect-4/3 place-items-center rounded-lg bg-cloud px-3">
-              <CarArt shape={q.vehicle.shape} className="w-full" />
-            </span>
+            <CabPicture vehicle={q.vehicle} className="aspect-4/3 overflow-hidden" />
             <span className="flex flex-col gap-1">
               <span className="font-display text-[0.98rem] leading-snug font-semibold">{q.vehicle.category}</span>
               <span className="text-[0.8rem] text-moss">

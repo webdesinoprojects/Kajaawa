@@ -35,6 +35,7 @@ function sectionsOf(data: HomeSettings): readonly EditorSection[] {
     { id: "why", title: data.why?.title || "Why choose us", roots: ["why"] },
     { id: "cabs", title: data.cabServices?.title || "Cab services", roots: ["cabServices"] },
     { id: "seo", title: "Search engines", roots: ["seo"] },
+    { id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks"] },
   ];
 }
 
@@ -261,6 +262,10 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
             <Text path={["seo", "title"]} label="Page title" wide maxLength={200} hint="About 60 characters show in Google." />
             <LongText path={["seo", "description"]} label="Description" rows={3} maxLength={500} hint="About 160 characters show." />
             <SharePhotoField path={["seo", "image"]} fallback="it uses the site's default share photo (Admin → Site settings)" />
+          </EditorSectionCard>
+
+          <EditorSectionCard id="taxi-links" title="Our Taxi Service" text="The row of taxi links just above the footer. Its title and links are the same on every page: Admin → Site settings → Our Taxi Service.">
+            <Toggle path={["taxiLinks"]} label="Show “Our Taxi Service” at the bottom of this page" fallback />
           </EditorSectionCard>
         </>
       )}

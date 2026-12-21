@@ -12,7 +12,7 @@
  * The address is only known in the browser (the page is prerendered), so the list reads
  * it inside a Suspense boundary; the prerendered HTML is the unfiltered list.
  */
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import type { DestinationListing } from "@/content/destinations/schema";
 import { CheckIcon, CrossIcon } from "@/ui/icons";
@@ -36,16 +36,6 @@ export function ThemeBrowser(props: Props) {
 
 function FromAddress(props: Props) {
   const params = useSearchParams();
-  const root = useRef<HTMLDivElement>(null);
-  // The Tours page's "See all" links end in "#tours" (straight to the list). On a click
-  // Next scrolls before this page has settled, and the Tours page it came from is still
-  // kept (hidden) with its own #tours, so the list's heading ended up under the header.
-  // Once the list is in place, line its section up again (it has a scroll margin).
-  useEffect(() => {
-    if (window.location.hash !== "#tours") return;
-    const frame = requestAnimationFrame(() => root.current?.closest("section")?.scrollIntoView({ block: "start" }));
-    return () => cancelAnimationFrame(frame);
-  }, []);
   const picked = parseLengthParam(params.get("length"));
   const onPick = (next: Duration[]) => {
     const query = new URLSearchParams(params.toString());
@@ -55,12 +45,12 @@ function FromAddress(props: Props) {
     // Commas stay readable ("?length=2-3-days,4-days-plus").
     const search = query.toString().replace(/%2C/gi, ",");
     // Next keeps useSearchParams in step with the native history API.
-    window.history.replaceState(null, "", `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`);
+    window.history.replaceState(null, "", `${window.location.pathname}${search ? `?${search}` : ""}`);
   };
-  return <List {...props} picked={picked} onPick={onPick} root={root} />;
+  return <List {...props} picked={picked} onPick={onPick} />;
 }
 
-function List({ theme, tours, picked, onPick, root }: Props & { picked: Duration[]; onPick: (next: Duration[]) => void; root?: React.Ref<HTMLDivElement> }) {
+function List({ theme, tours, picked, onPick }: Props & { picked: Duration[]; onPick: (next: Duration[]) => void }) {
   const results = useMemo(() => (picked.length ? tours.filter((l) => {
     const d = durationOf(l);
     return d !== null && picked.includes(d);
@@ -74,7 +64,7 @@ function List({ theme, tours, picked, onPick, root }: Props & { picked: Duration
   const noun = results.length === 1 ? "tour" : "tours";
 
   return (
-    <div ref={root} className="scroll-mt-40 md:scroll-mt-44">
+    <div className="scroll-mt-40 md:scroll-mt-44">
       {/* Phones and tablets: sticky bar with the lengths as chips. */}
       <div className="sticky top-[calc(var(--header-h)+4rem+env(safe-area-inset-top,0px))] z-30 border-y border-ink/10 bg-cloud/90 backdrop-blur-md md:top-[calc(var(--header-h)+4.5rem)] lg:hidden">
         <div className="wrap flex items-center gap-2 py-2 sm:gap-3 sm:py-3">

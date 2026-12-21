@@ -7,11 +7,12 @@ import { isUuid } from "@/server/db/ids";
 import { containsAny } from "@/server/db/paged-list";
 import { getDb } from "@/server/db/prisma";
 import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
-import { deleteUpload, saveUpload } from "@/server/media/uploads";
+import { deleteUpload, replaceUpload, saveUpload } from "@/server/media/uploads";
+import { knownUploadCopies, uploadCopySizes } from "@/ui/upload-photos";
 import { photoKindOf } from "@/server/media/image-file";
 import { ApiError } from "@/server/utils/api-error";
 import type { ListQuery, Paged } from "@/server/utils/list-query";
-import { GALLERY_PAGE_SIZE, MAX_PHOTO_BYTES, nameFromFile, PHOTO_TYPES_TEXT, photoTextSchema, saveMediaSchema, thumbnailUrl, type MediaFilter } from "../media-admin.schema";
+import { GALLERY_PAGE_SIZE, GALLERY_WEBP_ONLY, MAX_PHOTO_BYTES, nameFromFile, PHOTO_TYPES_TEXT, photoTextSchema, saveMediaSchema, thumbnailUrl, type MediaFilter } from "../media-admin.schema";
 import type { AdminMedia, AdminMediaDetail } from "../media-admin.types";
 import { findPhotoUses } from "./media-usage";
 import { refreshPhotoText } from "./photo-text";
@@ -86,7 +87,7 @@ export async function getMedia(id: string): Promise<AdminMediaDetail> {
  * (src/server/media/uploads.ts), then saves the row. If saving the row fails the files are
  * removed again.
  */
-export async function uploadMedia(user: SessionUser, file: File, rawText: unknown): Promise<AdminMedia> {
+export async function uploadMedia(user: SessionUser, file: File, rawText: unknown, { webpOnly = false } = {}): Promise<AdminMedia> {
   const text = photoTextSchema.safeParse(rawText);
   if (!text.success) {
     const fields = issueFields(text.error);
@@ -97,6 +98,8 @@ export async function uploadMedia(user: SessionUser, file: File, rawText: unknow
   if (file.size > MAX_PHOTO_BYTES) throw refuse(`Over ${MAX_PHOTO_BYTES / 1024 / 1024} MB. Make the photo smaller and try again.`);
   const kind = photoKindOf(new Uint8Array(await file.slice(0, 4096).arrayBuffer()));
   if (!kind) throw refuse(`Not a photo the gallery takes. Use ${PHOTO_TYPES_TEXT}.`);
+  // The Gallery screen's upload box: WebP only, by the file's bytes (20 Dec 2026).
+  if (webpOnly && kind !== "webp") throw refuse(GALLERY_WEBP_ONLY);
 
   const stored = await saveUpload(Buffer.from(await file.arrayBuffer()), file.name || "photo", kind);
   let row: StoredMedia;
@@ -146,6 +149,41 @@ export async function updateMedia(user: SessionUser, id: string, raw: unknown): 
     }
     throw error;
   }
+  return getMedia(id);
+}
+
+/**
+ * Puts a new picture at a photo's address (client request, 21 Dec 2026): the address, name,
+ * description and title stay; only the picture changes, on every page using it. WebP files
+ * only, like the Gallery's upload box; saved in the address's own kind. Its smaller copies are
+ * made again under their names (src/server/media/uploads.ts replaceUpload); the previous files
+ * are kept for undoing. Old site photos and uploads alike. Needs gallery:edit.
+ */
+export async function replaceMedia(user: SessionUser, id: string, file: File): Promise<AdminMediaDetail> {
+  if (!hasPermission(user, "gallery:edit")) throw ApiError.forbidden();
+  const refuse = (message: string) => ApiError.validation({ file: message }, message);
+  if (file.size === 0) throw refuse("This file is empty.");
+  if (file.size > MAX_PHOTO_BYTES) throw refuse(`Over ${MAX_PHOTO_BYTES / 1024 / 1024} MB. Make the photo smaller and try again.`);
+  const kind = photoKindOf(new Uint8Array(await file.slice(0, 4096).arrayBuffer()));
+  if (kind !== "webp") throw refuse(GALLERY_WEBP_ONLY);
+  const row = await findById(id);
+
+  // The copies the pages ask for: the old site's (size list), or an upload's (from its size).
+  const expected = row.kind === "old_site" ? knownUploadCopies(row.url) : row.width && row.height ? uploadCopySizes(row.width, row.height) : [];
+  const replaced = await replaceUpload(row.url, Buffer.from(await file.arrayBuffer()), kind, expected, row.kind === "upload");
+
+  await getDb().media.update({
+    where: { id: row.id },
+    data: { width: replaced.width, height: replaced.height, bytes: replaced.bytes, updatedById: user.id, updatedByName: user.name.slice(0, 80) },
+  });
+  await recordAudit(user, {
+    action: "media.replace",
+    target: { type: "media", id: row.id, label: row.fileName },
+    changes: [{ field: "size", before: row.width && row.height ? `${row.width}×${row.height}` : null, after: `${replaced.width}×${replaced.height}` }],
+  });
+  if (replaced.backup) console.info(`[media] ${row.url} replaced; the previous files are in ${replaced.backup}`);
+  // The pages work out an upload's copies from its size: they pick up the new one.
+  refreshPhotoText();
   return getMedia(id);
 }
 

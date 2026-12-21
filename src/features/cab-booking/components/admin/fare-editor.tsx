@@ -8,27 +8,36 @@
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
 import { useState } from "react";
-import { getAt, Lines, NumberField, PhotoField, SearchChoices, SearchPick, Select, Text, Toggle, useEditor } from "@/features/admin-shell/components/form-kit";
+import { Choices, getAt, Lines, List, NumberField, PhotoField, SearchChoices, SearchPick, Select, Text, Toggle, useEditor } from "@/features/admin-shell/components/form-kit";
 import { errorBox } from "@/features/admin-shell/components/ui";
 import { FARE_SCHEMAS, issueFields, type FareItems, type FareKind } from "../../cab-fares-admin.schema";
 import type { AdminFare } from "../../cab-fares-admin.types";
-import { norm } from "../../rules";
+import { areaOfPlace, norm } from "../../rules";
 import { CabGrid, type CabOption } from "./cab-grid";
 
-export type FareOptions = { cabs: CabOption[]; cabPages: { value: string; label: string }[]; destinations: { value: string; label: string }[] };
+export type FareOptions = {
+  cabs: CabOption[];
+  cabPages: { value: string; label: string }[];
+  destinations: { value: string; label: string }[];
+  /** Every pickup place routes, transfers, packages and hourly rentals use. */
+  pickups: string[];
+  /** Every state's saved stock cities (the edited state's own are left out on its page). */
+  stockCities: { areaId: string; area: string; name: string; places: string[] }[];
+};
 
 const BLANK: { [K in FareKind]: () => FareItems[K] } = {
   vehicles: () => ({ name: "", category: "", seats: 4, ac: true, extraKm: 0, extraHour: 0, waiting: 0, perExtraDay: 0, shape: "sedan", image: null, active: true }),
   routes: () => ({ from: "", to: "", distanceKm: 0, duration: "", page: null, destinations: [], fares: [] }),
   transfers: () => ({ airport: "", area: "", distanceKm: 0, duration: "", destinations: [], fares: [] }),
   hourly: () => ({ hours: 4, km: 40, fares: [] }),
-  areas: () => ({ name: "", cities: [] }),
+  areas: () => ({ name: "", cities: [], stockCities: [] }),
 };
 
 const NAMES: Record<string, string> = {
   name: "Name", category: "Category", seats: "Seats", extraKm: "Extra km", extraHour: "Extra hour", waiting: "Waiting", perExtraDay: "Extra day",
   image: "Photo", from: "Pickup", to: "Drop", distanceKm: "Distance", duration: "Duration", page: "Cab page", fares: "Fare", airport: "Airport",
   area: "Area", hours: "Hours", km: "Km", cities: "City", stock: "Cab count", sortOrder: "Position",
+  stockCities: "Stock city", places: "Pickup points",
   destinations: "Destination", oneWay: "One way", round: "Round trip", pickup: "From the airport", drop: "To the airport", fare: "Fare", count: "Cabs",
 };
 
@@ -51,7 +60,10 @@ const SECTIONS: Record<FareKind, readonly EditorSection[]> = {
     { id: "basics", title: "Package", roots: ["hours", "km", "sortOrder"] },
     { id: "fares", title: "Fares", roots: ["fares"] },
   ],
-  areas: [{ id: "basics", title: "Area", roots: ["name", "cities", "sortOrder"] }],
+  areas: [
+    { id: "basics", title: "Area", roots: ["name", "cities", "sortOrder"] },
+    { id: "stock-cities", title: "Stock cities", roots: ["stockCities"] },
+  ],
 };
 
 const Position = () => <NumberField path={["sortOrder"]} label="Position in lists" optional hint="Smaller comes first. Empty keeps the current place." />;
@@ -190,16 +202,80 @@ export function FareEditor({ kind, initial, canEdit, options }: { kind: FareKind
             <EditorSectionCard
               id="basics"
               title="Service area"
-              text="The places we have cabs in. Every route, airport transfer, package and hourly city must start in one area; the website says we have no cabs anywhere else. How many cabs each trip has is set in Cab inventory."
+              text="The places we have cabs in. Every route, airport transfer, package and hourly city must start in one area; the website says we have no cabs anywhere else. Its stock cities are below."
             >
               <Text path={["name"]} label="Area name" placeholder="Meghalaya" />
               <Position />
               <Lines path={["cities"]} label="Cities and airports" rows={7} />
             </EditorSectionCard>
+            <EditorSectionCard
+              id="stock-cities"
+              title="Stock cities"
+              text="Cabs are counted per city: every trip that starts at one of a city's pickup points uses that city's cabs. How many cabs each city has, on each date, is set in Cab inventory."
+            >
+              <StockCities areaId={initial?.id ?? null} options={options} />
+            </EditorSectionCard>
           </>
         );
       }}
     </ContentEditor>
+  );
+}
+
+type StockCityRow = { id?: string; name: string; places: string[] };
+
+/**
+ * A state's stock cities: a name and ticks for the pickup points that use its cabs. The ticks
+ * offer the pickup points in this state (by its "Cities and airports"); a point ticked in another
+ * state's city isn't offered. Points with no city get a warning: trips from them show Sold out
+ * (client decision, 21 Dec 2026: allowed, with a warning).
+ */
+function StockCities({ areaId, options }: { areaId: string | null; options: FareOptions }) {
+  const { data } = useEditor();
+  const towns = ((getAt(data, ["cities"]) as string[] | undefined) ?? []).filter((c) => c.trim());
+  const cities = (getAt(data, ["stockCities"]) as StockCityRow[] | undefined) ?? [];
+  const elsewhere = options.stockCities.filter((c) => c.areaId !== areaId);
+  const inOtherState = (place: string) => elsewhere.find((c) => c.places.some((p) => norm(p) === norm(place)));
+  const here = options.pickups.filter((place) => areaOfPlace([{ cities: towns }], place) && !inOtherState(place));
+  const ticked = new Set(cities.flatMap((c) => c.places.map(norm)));
+  const missing = here.filter((place) => !ticked.has(norm(place)));
+  return (
+    <>
+      {missing.length ? (
+        <div role="status" className="rounded-xl border border-[#d9a400]/50 bg-[#fff6d6] p-4 text-[0.9rem] sm:col-span-2">
+          <p className="font-semibold">Pickup points with no stock city</p>
+          <p className="mt-1 text-moss">Trips starting here show “Sold out” until a city below ticks them: {missing.join(", ")}.</p>
+        </div>
+      ) : null}
+      <List<StockCityRow>
+        path={["stockCities"]}
+        label="Cities"
+        hint="One pickup point can be in one city only. Cab numbers stay with a city when you rename it."
+        make={() => ({ name: "", places: [] })}
+        title={(c) => (c.name ? `${c.name} · ${c.places.length} pickup point${c.places.length === 1 ? "" : "s"}` : "New city")}
+        addLabel="Add city"
+      >
+        {(path, city) => {
+          const own = new Set(city.places.map(norm));
+          const takenHere = (place: string) => cities.find((c) => c !== city && c.places.some((p) => norm(p) === norm(place)));
+          const choices = here.map((place) => {
+            const other = own.has(norm(place)) ? undefined : takenHere(place);
+            return { value: place, label: other ? `${place} (in ${other.name || "another city"})` : place };
+          });
+          return (
+            <>
+              <Text path={[...path, "name"]} label="City name" placeholder="Guwahati" />
+              <Choices
+                path={[...path, "places"]}
+                label="Pickup points that use its cabs"
+                hint={here.length ? "e.g. Guwahati: Guwahati, Guwahati Airport, Guwahati City, Guwahati hotel." : "No pickup points in this state yet: add its towns above, or add routes, transfers or packages that start here."}
+                options={choices}
+              />
+            </>
+          );
+        }}
+      </List>
+    </>
   );
 }
 

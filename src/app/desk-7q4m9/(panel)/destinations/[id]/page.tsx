@@ -1,4 +1,5 @@
 import { linkablePages } from "@/features/links/server/linkable-pages";
+import { attractionRowChoices } from "@/features/destinations/server/attraction-row-choices";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -54,7 +55,7 @@ async function DestinationView({ params }: { params: Promise<{ id: string }> }) 
       </div>
 
       {/* The editor keeps its own state after a save (it gets the saved record back), so it isn't remounted. */}
-      <DestinationEditor key={record.id} initial={record} canEdit={hasPermission(user, "destinations:edit")} tours={options.tours} experiences={options.experiences} cabPages={options.cabPages} labels={options.labels} blogPosts={await blogRowOptions(user)} attractionRecords={await attractionsOfDestination(user, record.slug)} linkPages={await linkablePages()} themePages={await themePageChoices(record.slug, record.destination.name)} experienceThemePages={await experienceThemePageChoices(record.slug, record.destination.name)} />
+      <DestinationEditor key={record.id} initial={record} canEdit={hasPermission(user, "destinations:edit")} tours={options.tours} experiences={options.experiences} cabPages={options.cabPages} labels={options.labels} blogPosts={await blogRowOptions(user)} attractionRecords={await attractionsOfDestination(user, record.slug)} linkPages={await linkablePages()} themePages={await themePageChoices(record.slug, record.destination.name)} experienceThemePages={await experienceThemePageChoices(record.slug, record.destination.name)} rowChoices={await attractionRowChoices()} />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <HistoryPanel user={user} type="destination" id={record.id} />

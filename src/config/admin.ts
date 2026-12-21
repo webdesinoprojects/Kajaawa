@@ -21,6 +21,13 @@ export const ADMIN_API = `/api${ADMIN_BASE}`;
 /** Name of the admin session cookie (its value is the secret, not the name). */
 export const ADMIN_SESSION_COOKIE = "kajaawa_admin_session";
 
+/**
+ * A plain note ("1") the browser keeps while staff are logged in, readable by the website's
+ * own script: only then does a page ask whether to show "Edit this page" (21 Dec 2026), so
+ * visitors never send that request. Not proof of anything: the server checks the real login.
+ */
+export const STAFF_HINT_COOKIE = "kajaawa_staff";
+
 export const ADMIN_PATHS = {
   home: `${ADMIN_BASE}/`,
   login: `${ADMIN_BASE}/login/`,
@@ -33,7 +40,7 @@ export const ADMIN_PATHS = {
   tours: `${ADMIN_BASE}/tours/`,
   cabPages: `${ADMIN_BASE}/cab-pages/`,
   cabFares: `${ADMIN_BASE}/cab-fares/`,
-  /** How many cabs each trip has (Set stock), and booked / free by date (20 Dec 2026). */
+  /** How many cabs each city has, by date, and booked / free (by city since 21 Dec 2026). */
   cabInventory: `${ADMIN_BASE}/cab-inventory/`,
   taxiPackages: `${ADMIN_BASE}/taxi-packages/`,
   pages: `${ADMIN_BASE}/pages/`,

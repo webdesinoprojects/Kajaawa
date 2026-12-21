@@ -45,10 +45,8 @@ export function SmoothAnchor({ href, onClick, ...rest }: ComponentProps<"a"> & {
           const t = Math.min(1, (now - start) / duration);
           window.scrollTo(0, from + distance * ease(t));
           if (t < 1) requestAnimationFrame(step);
-          else {
-            stop();
-            history.replaceState(null, "", href);
-          }
+          // No "#" is written to the address (client request, 21 Dec 2026).
+          else stop();
         };
         requestAnimationFrame(step);
       }}

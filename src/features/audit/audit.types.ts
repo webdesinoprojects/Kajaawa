@@ -51,6 +51,8 @@ export const AUDIT_ACTIONS = [
   "media.upload",
   /** A photo's name or description changed. */
   "media.update",
+  /** A photo's picture replaced, keeping its address (21 Dec 2026). */
+  "media.replace",
   /** A photo deleted from the gallery (and its files from the uploads folder). */
   "media.delete",
   "staff.create",

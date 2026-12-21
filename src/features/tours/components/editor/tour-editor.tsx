@@ -17,15 +17,14 @@ import { HotelPicker, type HotelChoice } from "@/features/hotels/components/hote
 import { AttractionPicker, type AttractionChoice } from "@/features/attractions/components/attraction-picker";
 import { LinkPagesProvider, PageLinkPicker } from "@/features/links/components/page-link-picker";
 import type { LinkablePage } from "@/features/links/link-page.types";
-import { LISTING_PAGE_LABELS, LISTING_PAGES } from "@/content/destinations/listing-pages";
 import { MainDestinationSelect } from "@/features/destinations/components/editor/main-destination-select";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { FACT_ICONS, type ItineraryDay } from "@/content/experiences/schema";
-import { lengthGroupOf, unifiedTourSchema, type TourType, type UnifiedTour } from "@/content/tours/unified-schema";
+import { lengthGroupOf, pagesForType, unifiedTourSchema, type TourType, type UnifiedTour } from "@/content/tours/unified-schema";
 import { tourPath } from "@/content/tours/slugs";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
-import { Choices, getAt, ImageFields, Lines, List, LongText, NumberField, Optional, Row, SearchChoices, Select, SharePhotoField, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { Choices, describedBy, FieldShell, fieldId, getAt, ImageFields, Lines, List, LongText, NumberField, Optional, Row, SearchChoices, Select, SharePhotoField, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import { DEFAULT_PEOPLE_TILES, PER_UNIT_MAX } from "@/features/experiences/pricing";
 import type { Label } from "@/content/labels/schema";
@@ -67,6 +66,7 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
   { tab: "settings", id: "where", title: "Where it shows", roots: ["destinations", "mainDestination", "pages", "showOn", "themes", "thingsThemes", "labels"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
+  { tab: "settings", id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks"] },
   { tab: "settings", id: "card", title: "Card", roots: ["card"] },
   { tab: "settings", id: "enquiry", title: "Enquiry form", roots: ["enquiry"] },
 ];
@@ -94,7 +94,7 @@ const NAMES: Record<string, string> = {
   gallery: "Photo", src: "Photo address", alt: "Description", facts: "Key fact", icon: "Icon", text: "Text",
   highlights: "Highlights", description: "Description", includes: "Included", excludes: "Not included", heading: "Subheading", notSuitableFor: "Not suitable for",
   importantInfo: "Good-to-know group", items: "Notes", meetingPoint: "Meeting point",
-  packages: "Package", chips: "Facts", pricingMode: "Pricing", askGroupSize: "Show Group size", maxTravellers: "Most travellers", groupSizeTitle: "Group size heading", travellersLabel: "Counter label", peopleTiles: "Price tiles", onlineBooking: "Book online",
+  packages: "Package", chips: "Facts", pricingMode: "Pricing", childPricing: "Children pay", childPrice: "Child price", askGroupSize: "Show Group size", maxTravellers: "Most travellers", groupSizeTitle: "Group size heading", travellersLabel: "Counter label", peopleTiles: "Price tiles", onlineBooking: "Book online",
   priceOptions: "Price", guests: "People", min: "at least", max: "at most",
   price: "Price", compareAt: "Was price", who: "Price for", itinerary: "Day", attractions: "Attractions on this day", stops: "Stop", time: "Time", kind: "Kind", tags: "Tags",
   hotels: "Stay", place: "Town", stars: "Stars", nights: "Nights", image: "Photo", images: "Photo",
@@ -103,6 +103,49 @@ const NAMES: Record<string, string> = {
   payment: "Payment", mode: "How customers pay", percent: "Advance",
   enquiry: "Enquiry form", formTitle: "Form title", adultsMax: "Most adults", childrenMax: "Most children", card: "Card", route: "Route",
 };
+
+/**
+ * Tour, Experience or Both (20 Dec 2026). Both sets `bothTypes` and keeps `type` as it was, so the
+ * page's wording and reviews stay those of what it was before. Since 21 Dec 2026 it is also where
+ * it is listed (client decision): Tour → each ticked destination's Tours page, Experience → its
+ * Things to do page, Both → both; the stored pages follow it (pagesForType).
+ */
+function TypeSelect() {
+  const { data, set, disabled } = useEditor();
+  const tour = data as UnifiedTour;
+  const value = tour.bothTypes ? "both" : tour.type;
+  const hint = `Decides where it is listed: Tour on each ticked destination's Tours page, Experience on its Things to do page, Both on both. Also the Tours list's filter here (All · Tours · Experiences)${
+    tour.bothTypes ? `. Its page wording and reviews stay those of ${tour.type === "experience" ? "an experience" : "a tour"}` : ""
+  }.`;
+  return (
+    <FieldShell id={fieldId(["type"])} label="Type" hint={hint}>
+      <select
+        id={fieldId(["type"])}
+        aria-describedby={describedBy(fieldId(["type"]), undefined, hint)}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => {
+          const next = e.target.value;
+          if (next === "both") set(["bothTypes"], true);
+          else {
+            set(["type"], next);
+            set(["bothTypes"], undefined);
+          }
+          // Where it is listed follows the type, so the theme boxes below show or hide at once.
+          set(["pages"], pagesForType(next === "both" ? { type: tour.type, bothTypes: true } : { type: next as TourType }));
+        }}
+        className={`${inputClass(false)} appearance-auto`}
+      >
+        {TOUR_TYPES.map((t) => (
+          <option key={t} value={t}>
+            {TOUR_TYPE_LABELS[t]}
+          </option>
+        ))}
+        <option value="both">Both</option>
+      </select>
+    </FieldShell>
+  );
+}
 
 const check = (data: UnifiedTour) => {
   const parsed = unifiedTourSchema.safeParse(data);
@@ -293,12 +336,7 @@ export function TourEditor({
             {/* ------------------------------------------------ Settings */}
 
             <EditorSectionCard id="type" title="Type & payment" text="What it's called in the admin, and how customers pay when they book online.">
-              <Select
-                path={["type"]}
-                label="Type"
-                options={TOUR_TYPES.map((t) => ({ value: t, label: TOUR_TYPE_LABELS[t] }))}
-                hint="Only for the admin: the Tours list's filter (All · Tours · Experiences). Where it shows on the website is Where it shows below."
-              />
+              <TypeSelect />
               <PaymentFields />
             </EditorSectionCard>
 
@@ -317,19 +355,18 @@ export function TourEditor({
               title="Where it shows"
               text={
                 <p>
-                  Tick the destinations it belongs to, which of their pages list it, its themes and its labels. Each ticked destination lists it by itself, with these themes as its
+                  Tick the destinations it belongs to, its themes and its labels. Each ticked destination lists it by itself (on the pages its Type says), with these themes as its
                   filter chips; the destination only arranges the order.
                 </p>
               }
             >
               <SearchChoices path={["destinations"]} label="Destinations" options={destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="The destinations whose pages list it. Type the first letters to find one; draft destinations are marked." />
               <MainDestinationSelect destinations={destinations} ticked={data.destinations} current={data.mainDestination} />
-              <Choices
-                path={["pages"]}
-                label="Show on the destination's"
-                options={LISTING_PAGES.map((p) => ({ value: p, label: LISTING_PAGE_LABELS[p] }))}
-                hint="Which pages of each ticked destination list it: any mix, at least one. On the Attractions page its labels decide the rows. One labelled for “Top tours” (Popular) is in that row on the main page either way."
-              />
+              {/* Which pages list it is its Type (Settings → Type & payment) since 21 Dec 2026; the
+                  Attractions page's rows are picked on the destination's Attractions page tab. */}
+              <p className="rounded-xl border border-ink/10 bg-fog/60 p-4 text-[0.9rem] text-moss sm:col-span-2">
+                Listed on each ticked destination&apos;s {data.pages?.includes("tours") && data.pages?.includes("things") ? "Tours and Things to do pages" : data.pages?.includes("things") ? "Things to do page" : "Tours page"}, as its Type (above) says. To put it on a destination&apos;s Attractions page, add it there: Admin → Destinations → Attractions page.
+              </p>
               {data.pages?.includes("tours") ? (
                 <ThemePicker path={["themes"]} kind="tours" label="Themes on the Tours page" themes={themes.tours} hint="The filter chips it shows under on the Tours page and its theme pages (such as …/tours/family/). From the tour themes on Admin → Themes." />
               ) : null}
@@ -348,6 +385,10 @@ export function TourEditor({
               <Text path={["seo", "title"]} label="Page title" wide maxLength={70} hint="About 60 characters show in Google." />
               <LongText path={["seo", "description"]} label="Description" rows={3} maxLength={160} hint="About 160 characters at most." />
               <SharePhotoField path={["seo", "image"]} fallback="it uses the first gallery photo" />
+            </EditorSectionCard>
+
+            <EditorSectionCard id="taxi-links" title="Our Taxi Service" text="The row of taxi links just above the footer. Its title and links are the same on every page: Admin → Site settings → Our Taxi Service.">
+              <Toggle path={["taxiLinks"]} label="Show “Our Taxi Service” at the bottom of this page" fallback={data.type === "tour"} />
             </EditorSectionCard>
 
             <EditorSectionCard id="card" title="Card" text="Its card on /tours/, the home page, destinations and in suggestions. Photos, title, length, price, rating and summary come from the Page content tab; these are the card's own.">
@@ -438,6 +479,8 @@ function PeopleTilesField({ path, maxPath }: { path: Path; maxPath: Path }) {
 function PackageFields({ path }: { path: Path }) {
   const { data } = useEditor();
   const perPerson = getAt(data, [...path, "pricingMode"]) === "per-unit";
+  const bySize = getAt(data, [...path, "pricingMode"]) === "per-person-by-size";
+  const ownChildPrice = bySize && getAt(data, [...path, "childPricing"]) === "own";
   const showGroupSize = getAt(data, [...path, "askGroupSize"]) !== false;
   return (
     <>
@@ -452,8 +495,22 @@ function PackageFields({ path }: { path: Path }) {
         options={[
           { value: "group", label: "One price for the whole group, by group size" },
           { value: "per-unit", label: "A price per person or seat type, added up" },
+          { value: "per-person-by-size", label: "A price per person, different for each group size" },
         ]}
+        hint={bySize ? "Add one price row per group size, e.g. “1 person” covers 1 to 1 at ₹1,000; “2 people” covers 2 to 2 at ₹900. Each row's price is per person; the total is price × people." : undefined}
       />
+      {bySize ? (
+        <Select
+          path={[...path, "childPricing"]}
+          label="Children pay"
+          options={[
+            { value: "adult", label: "Same as adults" },
+            { value: "free", label: "Nothing (free)" },
+            { value: "own", label: "Their own price" },
+          ]}
+          hint="Children always count towards the group size that picks the price row. “Their own price”: fill in “Child price” on each row."
+        />
+      ) : null}
       <Toggle
         path={[...path, "askGroupSize"]}
         label="Show “Group size”"
@@ -480,7 +537,7 @@ function PackageFields({ path }: { path: Path }) {
       <List
         path={[...path, "priceOptions"]}
         label="Prices"
-        hint="Group pricing: the ranges must not overlap. Prices in rupees."
+        hint={bySize ? "One row per group size; the ranges must not overlap. Prices are per person, in rupees." : "Group pricing: the ranges must not overlap. Prices in rupees."}
         make={newPriceOption}
         min={1}
         addLabel="Add price"
@@ -491,7 +548,8 @@ function PackageFields({ path }: { path: Path }) {
             <Text path={[...p, "label"]} label="Label" hint="e.g. “Person”, “2 people”, “Adult”." wide />
             <NumberField path={[...p, "guests", "min"]} label="Covers at least (people)" min={1} />
             <NumberField path={[...p, "guests", "max"]} label="Covers at most (people)" min={1} />
-            <NumberField path={[...p, "price"]} label="Price" prefix="₹" min={0} hint="Enter 0 to show “Price on request”." />
+            <NumberField path={[...p, "price"]} label={bySize ? "Price per person" : "Price"} prefix="₹" min={0} hint={bySize ? "What each person pays in a group of this size. Enter 0 to show “Price on request”." : "Enter 0 to show “Price on request”."} />
+            {ownChildPrice ? <NumberField path={[...p, "childPrice"]} label="Child price" prefix="₹" optional min={0} hint="What each child pays in a group of this size. Empty: the adult price." /> : null}
             <NumberField path={[...p, "compareAt"]} label="Was price" prefix="₹" optional min={0} hint="Optional, shown struck through." />
             {perPerson ? (
               <Select

@@ -43,7 +43,7 @@ export function ExperienceHero({ experience, crumbs, badge }: { experience: Expe
 
           <h1
             id="experience-title"
-            className="hero-line font-display text-[clamp(2.1rem,4.8vw,4.75rem)] leading-[0.98] font-bold tracking-[-0.035em] [font-variation-settings:'opsz'_96]"
+            className="hero-line font-display text-[clamp(1.9rem,3.6vw,3.5rem)] leading-[0.98] font-bold tracking-[-0.035em] [font-variation-settings:'opsz'_96]"
           >
             <span>{experience.title}</span>
           </h1>

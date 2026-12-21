@@ -22,7 +22,7 @@
  * where <api> is the record's own address (a new one is POSTed to <api>).
  */
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createContext, use, useEffect, useRef, useState } from "react";
 import { ADMIN_PATHS } from "@/config/admin";
 import type { ApiBody } from "@/server/utils/api-response";
@@ -163,7 +163,9 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
     };
   }, [dirty, confirm, router]);
 
-  const [tab, setTab] = useState(tabs?.[0]?.id ?? "");
+  // "?tab=tours" opens on that tab (the website's "Edit this page" button, 21 Dec 2026).
+  const askedTab = useSearchParams().get("tab");
+  const [tab, setTab] = useState(() => (askedTab && tabs?.some((t) => t.id === askedTab) ? askedTab : (tabs?.[0]?.id ?? "")));
   const tabOf = (sectionId: string) => sections.find((s) => s.id === sectionId)?.tab;
   const shown = tabs ? sections.filter((s) => s.tab === tab) : sections;
   const active = useActiveSection(shown.map((s) => s.id));

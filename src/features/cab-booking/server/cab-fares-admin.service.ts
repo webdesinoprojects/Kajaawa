@@ -278,13 +278,60 @@ async function checkStillCovered(next: { cities: string[] }[], what: string): Pr
   throw ApiError.validation({ cities: `Still used for pickups: ${list}.` }, `${what} would leave pickup places with no service area.`);
 }
 
+type StockCityItem = FareItems["areas"]["stockCities"][number];
+
+/**
+ * Checks a state's stock cities against every other state's: a city name and a pickup place
+ * are used once in all; a city may only be removed while no booking uses it.
+ */
+async function checkStockCities(cities: StockCityItem[], areaId: string | null): Promise<void> {
+  const db = getDb();
+  const all = await db.cabStockCity.findMany({ select: { id: true, name: true, areaId: true, places: true, area: { select: { name: true } } } });
+  const elsewhere = all.filter((c) => c.areaId !== areaId);
+  const mine = all.filter((c) => c.areaId === areaId);
+  const fields: Record<string, string> = {};
+  const placeOwner = new Map<string, string>();
+  cities.forEach((city, i) => {
+    if (city.id && !mine.some((c) => c.id === city.id)) fields[`stockCities.${i}.name`] = "This city belongs to another state. Reload the page.";
+    const other = elsewhere.find((c) => norm(c.name) === norm(city.name));
+    if (other) fields[`stockCities.${i}.name`] = `${other.name} is already a city in ${other.area.name}.`;
+    city.places.forEach((place, j) => {
+      const taken = elsewhere.find((c) => c.places.some((x) => norm(x) === norm(place)));
+      const here = placeOwner.get(norm(place));
+      if (taken) fields[`stockCities.${i}.places.${j}`] = `${place} is already in ${taken.name} (${taken.area.name}).`;
+      else if (here) fields[`stockCities.${i}.places`] = `${place} is also ticked in ${here}. A pickup point can be in one city only.`;
+      placeOwner.set(norm(place), city.name);
+    });
+  });
+  if (Object.keys(fields).length) throw ApiError.validation(fields);
+  const kept = new Set(cities.map((c) => c.id).filter(Boolean));
+  const removed = mine.filter((c) => !kept.has(c.id));
+  if (removed.length) {
+    const booked = await db.cabHold.groupBy({ by: ["cityId"], where: { cityId: { in: removed.map((c) => c.id) } } });
+    if (booked.length) {
+      const names = removed.filter((c) => booked.some((b) => b.cityId === c.id)).map((c) => c.name);
+      throw ApiError.conflict(`${names.join(", ")} ${names.length > 1 ? "have" : "has"} bookings, so ${names.length > 1 ? "they" : "it"} can't be removed. Change ${names.length > 1 ? "their" : "its"} pickup points instead.`);
+    }
+  }
+}
+
+/** Saves a state's stock cities as listed: changes the kept ones, adds new ones, removes the rest. */
+async function saveStockCities(tx: Prisma.TransactionClient, areaId: string, cities: StockCityItem[], stamp: Stamp): Promise<void> {
+  const kept = cities.map((c) => c.id).filter((id): id is string => !!id);
+  await tx.cabStockCity.deleteMany({ where: { areaId, id: { notIn: kept } } });
+  for (const [sortOrder, { id, name, places }] of cities.entries()) {
+    if (id) await tx.cabStockCity.update({ where: { id }, data: { name, places, sortOrder, ...stamp } });
+    else await tx.cabStockCity.create({ data: { areaId, name, places, sortOrder, ...stamp } });
+  }
+}
+
 /** Areas have no key of their own: the name stands in. */
 const areas: Kind<"areas"> = {
   noun: "service area",
   list: async () =>
-    (await getDb().cabServiceArea.findMany({ orderBy: byOrder })).map((a) => ({
+    (await getDb().cabServiceArea.findMany({ orderBy: byOrder, include: { stockCities: { orderBy: [{ sortOrder: "asc" }, { name: "asc" }] } } })).map(({ stockCities, ...a }) => ({
       row: { ...a, key: a.name },
-      item: { name: a.name, cities: a.cities, sortOrder: a.sortOrder },
+      item: { name: a.name, cities: a.cities, stockCities: stockCities.map((c) => ({ id: c.id, name: c.name, places: c.places })), sortOrder: a.sortOrder },
     })),
   label: (a) => `service area ${a.name}`,
   check: async (item, id) => {
@@ -297,19 +344,31 @@ const areas: Kind<"areas"> = {
     });
     if (Object.keys(fields).length) throw ApiError.validation(fields);
     await checkStillCovered([...others, item], "This change");
+    // No list sent (an older form or copy of the rules): its cities are left as they are.
+    if (Array.isArray(item.stockCities)) await checkStockCities(item.stockCities, id);
   },
   keyFrom: (a) => a.name,
-  create: async (_key, { sortOrder, ...a }, stamp) =>
-    getDb().cabServiceArea.create({ data: { ...a, sortOrder: sortOrder ?? nextOrder(await getDb().cabServiceArea.findFirst(lastBy)), ...stamp } }),
-  // The old cab counts are left as they are (see above).
-  update: async (id, version, { sortOrder, ...a }, stamp) => {
-    return getDb().cabServiceArea.update({ where: { id, updatedAt: version }, data: { ...a, sortOrder, ...stamp } });
+  create: async (_key, { sortOrder, stockCities, ...a }, stamp) => {
+    const order = sortOrder ?? nextOrder(await getDb().cabServiceArea.findFirst(lastBy));
+    return getDb().$transaction(async (tx) => {
+      const area = await tx.cabServiceArea.create({ data: { ...a, sortOrder: order, ...stamp } });
+      if (Array.isArray(stockCities)) await saveStockCities(tx, area.id, stockCities, stamp);
+      return area;
+    });
   },
+  // The old cab counts are left as they are (see above).
+  update: async (id, version, { sortOrder, stockCities, ...a }, stamp) =>
+    getDb().$transaction(async (tx) => {
+      const area = await tx.cabServiceArea.update({ where: { id, updatedAt: version }, data: { ...a, sortOrder, ...stamp } });
+      if (Array.isArray(stockCities)) await saveStockCities(tx, id, stockCities, stamp);
+      return area;
+    }),
   remove: async (id) => {
     const booked = await getDb().cabHold.count({ where: { areaId: id } });
     if (booked) throw ApiError.conflict("This area has bookings, so it can't be removed. Change its cities instead.");
     await checkStillCovered(await getDb().cabServiceArea.findMany({ where: { NOT: { id } }, select: { cities: true } }), "Removing this area");
-    await getDb().cabServiceArea.delete({ where: { id } });
+    // Its stock cities (with their cab numbers) go with it.
+    await getDb().$transaction([getDb().cabStockCity.deleteMany({ where: { areaId: id } }), getDb().cabServiceArea.delete({ where: { id } })]);
   },
 };
 
@@ -501,19 +560,35 @@ async function checkSettings(settings: ReturnType<typeof bookingSettingsSchema.p
 
 // ─── What the screens' pickers offer ────────────────────────────────────────
 
+/** Pickup points in use that no stock city ticks: trips from them show Sold out (warning only). */
+export async function pickupsWithoutCity(user: SessionUser): Promise<string[]> {
+  allow(user, "view");
+  const [pickups, cities] = await Promise.all([pickupsInUse(), getDb().cabStockCity.findMany({ select: { places: true } })]);
+  const ticked = new Set(cities.flatMap((c) => c.places.map(norm)));
+  const out = new Map<string, string>();
+  for (const p of pickups) if (!ticked.has(norm(p.place)) && !out.has(norm(p.place))) out.set(norm(p.place), p.place.trim());
+  return [...out.values()].sort((a, b) => a.localeCompare(b));
+}
+
 export async function fareFormOptions(user: SessionUser) {
   allow(user, "view");
   const db = getDb();
-  const [cabs, pages, record] = await Promise.all([
+  const [cabs, pages, record, pickups, stockCities] = await Promise.all([
     db.cabVehicle.findMany({ select: { key: true, name: true, active: true }, orderBy: byOrder }),
     db.cabPage.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
     db.contentSetting.findUnique({ where: { key: CAB_FARE_SETTING_KEYS.booking }, select: { content: true } }),
+    pickupsInUse(),
+    db.cabStockCity.findMany({ select: { areaId: true, name: true, places: true, area: { select: { name: true } } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
   ]);
+  const places = new Map<string, string>();
+  for (const p of pickups) if (!places.has(norm(p.place))) places.set(norm(p.place), p.place.trim());
   const settings = bookingSettingsSchema.safeParse(record?.content);
   return {
     cabs,
     cabPages: pages.map((p) => ({ value: p.slug, label: `${p.title || p.slug}${p.status === "draft" ? " (draft)" : ""}` })),
     locations: settings.success ? settings.data.locations.map((l) => ({ value: l.id, label: l.name })) : [],
     destinations: await destinationChoices(),
+    pickups: [...places.values()].sort((a, b) => a.localeCompare(b)),
+    stockCities: stockCities.map((c) => ({ areaId: c.areaId, area: c.area.name, name: c.name, places: c.places })),
   };
 }

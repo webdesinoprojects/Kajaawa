@@ -81,6 +81,8 @@ const priceOption = z.object({
    * boxes know what to charge. Left empty: worked out from the label ("Adult…", "Child…").
    */
   who: z.enum(["adult", "child"]).optional(),
+  /** "Price per person, by group size" with Children pay = own price: each child's price in a group of this size, in INR. */
+  childPrice: z.number().nonnegative().optional(),
 });
 export type PriceOption = z.infer<typeof priceOption>;
 
@@ -96,8 +98,17 @@ export const experiencePackageSchema = z.object({
    * "group": the visitor sets one traveller count and the option whose guest range
    *   covers it is the price (private car / group brackets).
    * "per-unit": the visitor sets a count per option and the total is the sum (adult/child seats).
+   * "per-person-by-size": like "group" (one traveller count picks the option whose guest range
+   *   covers it), but the option's price is per person, so the total is price × travellers
+   *   (client request, 21 Dec 2026: e.g. 1 person ₹1,000 each, 2 people ₹900 each).
    */
-  pricingMode: z.enum(["group", "per-unit"]).default("group"),
+  pricingMode: z.enum(["group", "per-unit", "per-person-by-size"]).default("group"),
+  /**
+   * "per-person-by-size" only: what children pay (client request, 21 Dec 2026). "adult": the
+   * same per-person rate; "free": nothing; "own": each row's child price. Children always count
+   * towards the group size that picks the row.
+   */
+  childPricing: z.enum(["adult", "free", "own"]).default("adult"),
   /**
    * Show the "Group size" step (02) on the page. Off: no count is asked there; a group-priced
    * package uses its cheapest bracket, a per-person one asks the numbers in its booking form
@@ -128,7 +139,7 @@ export const experiencePackageSchema = z.object({
     ids.add(o.id);
   });
   // Group brackets must not overlap, or one group size would match two prices.
-  if (p.pricingMode === "group") {
+  if (p.pricingMode !== "per-unit") {
     const sorted = [...p.priceOptions].sort((a, b) => a.guests.min - b.guests.min);
     for (let i = 1; i < sorted.length; i++) {
       const prev = sorted[i - 1];

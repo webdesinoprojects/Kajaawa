@@ -26,14 +26,14 @@ export const carsTrail = (routePage: boolean): Crumb[] => (routePage ? [HOME_CRU
 export type DestinationSectionPage = "tours" | "experiences" | "attractions" | "cabs";
 
 /**
- * The client's names. "Taxi Packages" is the breadcrumb's name only: the destination's tab
- * still says "Cabs" (user's decision, 15 Dec 2026).
+ * The client's names. The cabs page is "Cabs", as its tab says (client request, 21 Dec 2026;
+ * it was "Taxi Packages").
  */
 export const SECTION_CRUMB_LABEL: Record<DestinationSectionPage, string> = {
   tours: "Tours",
   experiences: "Things to Do",
   attractions: "Places to Visit",
-  cabs: "Taxi Packages",
+  cabs: "Cabs",
 };
 
 /** Above a destination page: Home > Destinations (the page itself is "Delhi"). */
@@ -66,19 +66,18 @@ export async function mainDestinationOf(item: { destinations: readonly string[];
 }
 
 /**
- * Above a tour or experience page: Home > Destinations > Delhi > its first ticked page, in
- * this order: Tours, Things to Do, Places to Visit (user's decision, 16 Dec 2026). With no
- * published destination: Home > Tours.
+ * Above a tour or experience page: always Home > Destinations > Delhi > Tours, whichever
+ * pages it shows on (client request, 21 Dec 2026: never "Things to Do"). With no published
+ * destination: Home > Tours.
  */
-export async function listingTrail(item: { destinations: readonly string[]; mainDestination?: string; pages: readonly string[] }): Promise<Crumb[]> {
+export async function listingTrail(item: { destinations: readonly string[]; mainDestination?: string; pages?: readonly string[] }): Promise<Crumb[]> {
   const destination = await mainDestinationOf(item);
   if (!destination) return [HOME_CRUMB, { label: "Tours", href: "/tours/" }];
-  const section = item.pages.includes("tours") ? "tours" : item.pages.includes("things") ? "experiences" : item.pages.includes("attractions") ? "attractions" : "tours";
-  return destinationSectionTrail(destination, section);
+  return destinationSectionTrail(destination, "tours");
 }
 
 /**
- * Above a taxi package page: Home > Destinations > Delhi > Taxi Packages, from the
+ * Above a taxi package page: Home > Destinations > Delhi > Cabs, from the
  * destination picked on the package. None, or not published: Home > Taxi packages.
  */
 export async function packageTrail(destinationSlug: string | undefined): Promise<Crumb[]> {

@@ -5,7 +5,7 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ArrangeList } from "@/features/destinations/components/editor/arrange-list";
 import { toursIndexSchema, type ToursIndexSettings } from "@/content/settings/schema";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { LongText, SharePhotoField, Text } from "@/features/admin-shell/components/form-kit";
+import { LongText, SharePhotoField, Text, Toggle } from "@/features/admin-shell/components/form-kit";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import type { AdminSetting } from "../settings-admin.types";
 
@@ -14,6 +14,7 @@ const SECTIONS: readonly EditorSection[] = [
   { id: "destinations", title: "Destination cards", roots: ["destinations.title", "destinations.text", "destinations.order"] },
   { id: "all", title: "All tours", roots: ["destinations.allTitle"] },
   { id: "seo", title: "Search engines", roots: ["seo"] },
+  { id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks"] },
 ];
 
 const check = (data: ToursIndexSettings) => {
@@ -79,6 +80,9 @@ export function ToursPageEditor({
             <Text path={["seo", "title"]} label="Page title" wide maxLength={200} hint="About 60 characters show in Google." />
             <LongText path={["seo", "description"]} label="Description" rows={3} maxLength={500} hint="About 160 characters show." />
             <SharePhotoField path={["seo", "image"]} fallback="it uses the site's default share photo (Admin → Site settings)" />
+          </EditorSectionCard>
+          <EditorSectionCard id="taxi-links" title="Our Taxi Service" text="The row of taxi links just above the footer. Its title and links are the same on every page: Admin → Site settings → Our Taxi Service.">
+            <Toggle path={["taxiLinks"]} label="Show “Our Taxi Service” at the bottom of this page" fallback />
           </EditorSectionCard>
         </>
       )}

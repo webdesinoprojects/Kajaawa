@@ -408,3 +408,24 @@ only adds, so running it again changes nothing. Take a backup first (`scripts/ba
 src/content/cab-booking/data.json) and `cab_holds.area_id` once nothing reads them; the
 database also still has three unused `cab_order` columns (cab_routes, cab_transfers,
 cab_hourly_slabs) that the schema no longer lists.
+
+## Gallery "Replace photo" (21 Dec 2026)
+
+A photo's picture can be replaced at the same address (Gallery → photo → Replace photo, WebP
+only). **On the server, for it to work and show:**
+- The app's user must be able to create and write `/var/www/kajaawa-uploads-replaced/` (backups
+  of replaced files; or set `UPLOADS_BACKUP_DIR`). Not inside the folder nginx serves. Add it to
+  the backup too.
+- The app's user must be able to write the old site's files in `/var/www/kajaawa-uploads/`
+  (they were copied there by hand; check their owner).
+- nginx, in `location /wp-content/uploads/`: browsers now keep photos 30 days without asking
+  (`expires 30d` + `immutable`), so a replaced photo would reach returning visitors only after a
+  month. Change to a daily check (unchanged photos answer "304 not modified", no download):
+
+      expires 1d;
+      add_header Cache-Control "public, max-age=86400";   # no "immutable"
+
+To undo a replacement: copy the files from `/var/www/kajaawa-uploads-replaced/<time>/YYYY/MM/`
+back into `/var/www/kajaawa-uploads/YYYY/MM/`.
+On the laptop, old site photos are sent to /media (src/proxy.ts), so replacing one shows only on
+the server; photos uploaded in the admin show the new picture locally too.
