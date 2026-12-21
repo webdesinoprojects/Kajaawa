@@ -46,7 +46,7 @@ export async function LegacyPageView({ page: original }: { page: LegacyPage }) {
 
   return (
     <PhotoTextScope data={page}>
-    <SiteShell section={isCab ? "/cars/" : "/tours/"} dockAction={isCab ? null : undefined} taxiLinks>
+    <SiteShell section="" dockAction={isCab ? null : undefined} taxiLinks>
       <PageHero
         title={titleBlock?.text ?? null}
         titleTag={titleBlock && titleBlock.level === 1 ? "h1" : "h2"}

@@ -377,6 +377,34 @@ Gallery uploads are saved in `UPLOADS_DIR/YYYY/MM/<name>` and shown at
 - The `CLOUDINARY_*` values can be removed from `.env.local` (server and laptop); nothing reads them.
 The `media.public_id` column is no longer used; drop it in a later migration, after deploy.
 
+## New page and photo addresses (21 Dec 2026)
+
+New pages get the client's coded addresses (`delhi-d101`, `…-t101`, `/attractions/…-a101/`,
+`/cars/…-tp101/`); theme pages moved to `/destinations/<slug>/<theme>-tours/` and
+`…/<theme>-things-to-do/` (old addresses 301). New Gallery uploads are saved as WebP at
+`/images/<title>-i101.webp` (src/server/media/uploads.ts); earlier photos keep their addresses.
+**On the server, when deploying:**
+- `npm run db:deploy` (adds the `address_codes` table; already added to the shared database).
+- Make the photo folder, owned by the app's user (pm2), and put it in the server backup (it is
+  the only copy of new photos): `/var/www/kajaawa-uploads-images`. The app finds it on its own
+  (`<UPLOADS_DIR>-images`); set `IMAGES_DIR` in `.env.local` only to use another folder.
+- nginx serves it at `/images/`. Add this inside the site's `server {}` block, beside the
+  `/wp-content/uploads/` one, then `sudo nginx -t && sudo systemctl reload nginx`:
+
+  ```nginx
+  location /images/ {
+      alias /var/www/kajaawa-uploads-images/;
+      access_log off;
+      expires 30d;
+      add_header Cache-Control "public, max-age=2592000, immutable";
+      # Only images; never run or list anything here.
+      location ~* \.(php|phtml|phar|pl|py|cgi|sh)$ { deny all; }
+      autoindex off;
+      try_files $uri =404;
+  }
+  ```
+- The deploy's app restart picks up the proxy's new addresses (they are read at start-up).
+
 ## Remove the /media copies of old photos (after the photo switch)
 
 Only once the new code is deployed **and** `switch-old-photo-addresses.ts --db` has run, and

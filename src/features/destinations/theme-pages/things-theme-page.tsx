@@ -4,7 +4,7 @@ import { destinationReviews } from "@/features/destinations/server/hub-reviews";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { siteConfig } from "@/config/site";
-import { getDestination, listLiveExperienceThemePages } from "@/features/destinations/server/destinations.service";
+import { getDestination } from "@/features/destinations/server/destinations.service";
 import { destinationExperienceThemePath, destinationSectionPath } from "@/content/destinations/slugs";
 import { DestinationHero } from "@/features/destinations/components/destination-hero";
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
@@ -22,22 +22,8 @@ import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { sharePhoto } from "@/features/media/server/photo-text";
 
-/** Built from its address alone, prerendered per address (see the Things to do page). */
-export const instant = false;
-
-/** Static; an address with no fresh copy waits for its page (see the Things to do page). */
-export const ensureStatic = "navigation";
-
-export async function generateStaticParams() {
-  return (await listLiveExperienceThemePages()).map((pair) => {
-    const [slug, theme] = pair.split("/") as [string, string];
-    return { slug, theme };
-  });
-}
-
 /** The destination and the experience theme, with the Things to do page's cards that have it (in that page's order), or null. */
-async function load(params: PageProps<"/destinations/[slug]/experiences/[theme]">["params"]) {
-  const { slug, theme: themeId } = await params;
+async function load(slug: string, themeId: string) {
   const destination = await getDestination(slug);
   const theme = destination?.experienceThemes.find((t) => t.id === themeId);
   if (!destination || !theme) return null;
@@ -71,8 +57,8 @@ function themeContent(destination: Destination, theme: { id: string; label: stri
 /** The line above the intro: "9 adventure experiences in Meghalaya, run by our own local team." */
 const themeLine = (name: string, phrase: string, count: number) => `${count} ${phrase} ${count === 1 ? "experience" : "experiences"} in ${name}, run by our own local team.`;
 
-export async function generateMetadata({ params }: PageProps<"/destinations/[slug]/experiences/[theme]">): Promise<Metadata> {
-  const found = await load(params);
+export async function thingsThemeMetadata(slug: string, themeId: string): Promise<Metadata> {
+  const found = await load(slug, themeId);
   if (!found || found.off) return {};
   const { destination, theme, things } = found;
   const path = destinationExperienceThemePath(destination.slug, theme.id);
@@ -107,8 +93,8 @@ export async function generateMetadata({ params }: PageProps<"/destinations/[slu
  * that page with the theme, with no filter (decided 19 Dec 2026). The Things to do page's "See
  * all" links lead here. Its photo, title, tagline, intro, list heading, FAQs and SEO can be its own.
  */
-export default async function DestinationExperienceThemePage({ params }: PageProps<"/destinations/[slug]/experiences/[theme]">) {
-  const found = await load(params);
+export async function ThingsThemePage({ slug: destinationSlug, themeId }: { slug: string; themeId: string }) {
+  const found = await load(destinationSlug, themeId);
   if (!found) notFound();
   // Switched off: to the Things to do page, where the theme's things to do are (21 Dec 2026).
   if (found.off) redirect(destinationSectionPath(found.destination.slug, "experiences"));

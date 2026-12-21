@@ -4,10 +4,15 @@
  * Parameter names match the old plugin's, so its links keep working.
  */
 import type { When } from "./rules";
+import { hasAddressCode } from "@/content/address-codes";
 
 export const SEARCH_PATH = "/cab-search/";
 export const PACKAGES_PATH = "/taxi-packages/";
-export const packagePath = (slug: string) => `${PACKAGES_PATH}${slug}/`;
+/**
+ * A taxi package's page. One added in the client's address style (code "-tp101", 21 Dec 2026)
+ * lives with the cab pages at /cars/<slug>/; the earlier ones stay at /taxi-packages/<slug>/.
+ */
+export const packagePath = (slug: string) => (hasAddressCode(slug, "taxiPackage") ? `/cars/${slug}/` : `${PACKAGES_PATH}${slug}/`);
 
 export type OutstationSearch = { service: "outstation"; trip: "oneway" | "round"; from: string; to: string; pickup: When; ret: When | null; vehicle?: string };
 export type AirportSearch = { service: "airport"; dir: "from" | "to"; from: string; to: string; pickup: When };

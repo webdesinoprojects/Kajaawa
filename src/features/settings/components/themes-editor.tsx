@@ -49,7 +49,7 @@ const BOXES: readonly Box[] = [
     text: (
       <p>
         Who a tour is for: Family, Honeymoon, Adventure… Each tour ticks its themes in its own editor. On every destination, the filter chips above its Tours page are the themes
-        its tours use, and each of them gets its own page, such as /destinations/meghalaya/tours/family/.
+        its tours use, and each of them gets its own page, such as /destinations/meghalaya/family-tours/.
       </p>
     ),
   },

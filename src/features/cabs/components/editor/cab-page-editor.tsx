@@ -62,7 +62,7 @@ const INDEX_SECTIONS: readonly EditorSection[] = [
 /** A cab page also has its URL slug and what its cards on destination pages show. */
 const PAGE_SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "hero", title: "Top of the page", roots: ["title", "heroImage", "bookingBox"] },
-  { tab: "page", id: "fares", title: "Fares and cab options", roots: [] },
+  { tab: "page", id: "fares", title: "Fares and cab options", roots: ["onlineBooking"] },
   { tab: "page", id: "article", title: "Article", roots: ["blocks"] },
   { tab: "page", id: "reviews", title: "Reviews", roots: [] },
   { tab: "page", id: "card", title: "Destination card", roots: ["cardFare"] },
@@ -171,7 +171,14 @@ export function CabPageEditor({
                 ? `Filled in automatically from Cab fares: the distance, time, “from” price and each cab's fare for ${route}, then “Other services” at the bottom of the page. Change them in Cab fares → Routes.`
                 : "Filled in automatically: this page isn't a route in Cab fares, so it shows the cab types and fares overview from Cab fares. Change them in Cab fares."
             }
-          />
+          >
+            <Toggle
+              path={["onlineBooking"]}
+              label="Book online"
+              fallback
+              hint="On: the cab search form at the top and the cab cards lead to online booking. Off: this page only takes queries: a “Send query” box replaces the search form and every cab card opens the enquiry form."
+            />
+          </EditorSectionCard>
 
           <EditorSectionCard id="article" title="Article" text="Everything under the fares section, top to bottom. Fares come from Cab fares, not from here.">
             <CabBlocks path={["blocks"]} tours={tours} />

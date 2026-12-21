@@ -2,7 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_BASE, ADMIN_PATHS, ADMIN_SESSION_COOKIE } from "@/config/admin";
 import { legacyUrl } from "@/config/site";
 import { RESERVED_BLOG_SLUGS } from "@/content/blog/slugs";
-import { liveDestinationSections } from "@/content/destinations/slugs";
+import { oldSectionTarget, oldThemePageTarget, parseThemePageSegment, sectionAt } from "@/content/destinations/slugs";
+import { hasAddressCode } from "@/content/address-codes";
+import { packagePath } from "@/features/cab-booking/search";
 import { PAGE_PATH_PATTERN } from "@/content/pages/categories";
 import { accountPaths, isServedPath, servedPaths } from "@/content/served-paths";
 import { isLiveSlug, redirectFor, type RedirectTarget } from "@/server/content/live-slugs";
@@ -16,7 +18,6 @@ import wpIds from "@/content/wp-ids.json";
  *  - a real 404 status for unknown slugs (prerendered pages stream their shell
  *    before a page could call notFound(), which would leave a 200).
  */
-const liveSections = new Set<string>(liveDestinationSections);
 const lastPagedUrl = tourArchive.lastPagedUrl;
 
 /**
@@ -54,6 +55,15 @@ function wordpressTarget(pathname: string): string | null {
 async function redirectTarget(request: NextRequest, pathname: string): Promise<RedirectTarget | null> {
   const wp = wordpressTarget(pathname);
   if (wp) return { to: wp, status: 301 };
+  // Theme pages moved to the client's address style (21 Dec 2026): /destinations/x/tours/family/ → /destinations/x/family-tours/.
+  const theme = oldThemePageTarget(pathname);
+  if (theme) return { to: theme, status: 301 };
+  // New pages' other places in the client's style (21 Dec 2026): a new destination's sections under
+  // their new names, new attractions at /attractions/<slug>/, new taxi packages at /cars/<slug>/.
+  const section = oldSectionTarget(pathname);
+  if (section) return { to: section, status: 301 };
+  const pkg = pathname.match(/^\/taxi-packages\/([^/]+)\/?$/);
+  if (pkg && hasAddressCode(pkg[1]!, "taxiPackage")) return { to: packagePath(pkg[1]!), status: 301 };
   const stored = await redirectFor(pathname.endsWith("/") ? pathname : `${pathname}/`, internalOrigin(request));
   if (stored) return stored;
   const paged = pathname.match(/^\/tours\/page\/(\d+)\/?$/);
@@ -75,8 +85,12 @@ async function isKnown(request: NextRequest, pathname: string): Promise<boolean>
   // Experiences share this address style (/tours/<slug>/), so either kind counts.
   if (tour) return (await isLiveSlug("tours", tour[1]!, internalOrigin(request))) || isLiveSlug("experiences", tour[1]!, internalOrigin(request));
   const cab = pathname.match(/^\/cars\/([^/]+)\/?$/);
-  // Cab pages live in the database; the proxy asks the app which are published.
-  if (cab) return isLiveSlug("cabs", cab[1]!, internalOrigin(request));
+  // Cab pages live in the database; the proxy asks the app which are published. So do the taxi
+  // packages added in the client's address style ("…-tp101"), which live here too (21 Dec 2026).
+  if (cab) return hasAddressCode(cab[1]!, "taxiPackage") ? isLiveSlug("packages", cab[1]!, internalOrigin(request)) : isLiveSlug("cabs", cab[1]!, internalOrigin(request));
+  const newPlace = pathname.match(/^\/attractions\/([^/]+)\/?$/);
+  // Attractions added in the client's address style ("…-a101", 21 Dec 2026); no other attraction lives here.
+  if (newPlace) return hasAddressCode(newPlace[1]!, "attraction") && isLiveSlug("attractions", newPlace[1]!, internalOrigin(request));
   const experience = pathname.match(/^\/experiences\/([^/]+)\/?$/);
   // Experiences live in the database; the proxy asks the app which are published.
   // An experience is a tour since 18 Dec 2026 (one tour list); one not moved yet is in its own list.
@@ -87,12 +101,14 @@ async function isKnown(request: NextRequest, pathname: string): Promise<boolean>
   const place = pathname.match(/^\/destinations\/([^/]+)\/attractions\/([^/]+)\/?$/);
   // Destinations and their attractions live in the database too.
   if (place) return isLiveSlug("attractions", `${place[1]}/${place[2]}`, internalOrigin(request));
-  const theme = pathname.match(/^\/destinations\/([^/]+)\/tours\/([^/]+)\/?$/);
-  // A destination's theme page exists while one of its tours has that theme.
-  if (theme) return isLiveSlug("themes", `${theme[1]}/${theme[2]}`, internalOrigin(request));
-  const experienceTheme = pathname.match(/^\/destinations\/([^/]+)\/experiences\/([^/]+)\/?$/);
-  // An experience theme page exists while one of its things to do has that theme (19 Dec 2026).
-  if (experienceTheme) return isLiveSlug("experienceThemes", `${experienceTheme[1]}/${experienceTheme[2]}`, internalOrigin(request));
+  // A destination's theme page ("/destinations/x/family-tours/", "/destinations/x/adventure-things-to-do/", "…/waterfalls-places/",
+  // 21 Dec 2026) exists while its theme has tours (or things to do) and its own-page switch is on.
+  const themePage = pathname.match(/^\/destinations\/([^/]+)\/([^/]+)\/?$/);
+  const theme = themePage && !sectionAt(themePage[1]!, themePage[2]!) ? parseThemePageSegment(themePage[2]!) : null;
+  if (themePage && theme) {
+    const kind = theme.kind === "tours" ? "themes" : theme.kind === "things" ? "experienceThemes" : "attractionThemes";
+    return isLiveSlug(kind, `${themePage[1]}/${theme.theme}`, internalOrigin(request));
+  }
   const post = pathname.match(/^\/blog\/([^/]+)\/?$/);
   // Blog posts live in the database; the proxy asks the app which are published.
   // /blog/categories/ and /blog/destinations/ are the blog's own list pages (16 Dec 2026).
@@ -106,7 +122,8 @@ async function isKnown(request: NextRequest, pathname: string): Promise<boolean>
   }
   const destination = pathname.match(/^\/destinations\/([^/]+)(?:\/([^/]+))?\/?$/);
   if (destination) {
-    if (destination[2] && !liveSections.has(destination[2])) return false;
+    // Each section under its folder name for this destination ("things-to-do" for a new one, 21 Dec 2026).
+    if (destination[2] && !sectionAt(destination[1]!, destination[2])) return false;
     return isLiveSlug("destinations", destination[1]!, internalOrigin(request));
   }
   return true;
@@ -199,5 +216,5 @@ export const config = {
   // style patterns, `next dev` (16.4) never ran the proxy for those URLs and sent back an empty page.
   // The first two are the admin (ADMIN_BASE in src/config/admin.ts): Next needs them written out here.
   // /admin/ itself is no longer special: it is an unknown page (404) via "/:page".
-  matcher: ["/desk-7q4m9", "/desk-7q4m9/:path*", "/tours/:slug", "/tours/page/:n", "/cars/:slug", "/experiences/:slug", "/destinations/:slug", "/destinations/:slug/tours", "/destinations/:slug/tours/:theme", "/taxi-packages/:slug", "/destinations/:slug/experiences", "/destinations/:slug/attractions", "/destinations/:slug/cabs", "/destinations/:slug/attractions/:place", "/:page", "/places/:slug", "/blog/:slug", "/", "/cars/page/:n", "/wp-content/uploads/:path*", "/((?:[a-z]+-)?sitemap(?:_index)?\.xml)"],
+  matcher: ["/desk-7q4m9", "/desk-7q4m9/:path*", "/tours/:slug", "/tours/page/:n", "/cars/:slug", "/experiences/:slug", "/destinations/:slug", "/destinations/:slug/tours", "/destinations/:slug/tours/:theme", "/destinations/:slug/experiences/:theme", "/destinations/:slug/:section", "/taxi-packages/:slug", "/destinations/:slug/experiences", "/destinations/:slug/attractions", "/destinations/:slug/cabs", "/destinations/:slug/attractions/:place", "/attractions/:slug", "/:page", "/places/:slug", "/blog/:slug", "/", "/cars/page/:n", "/wp-content/uploads/:path*", "/((?:[a-z]+-)?sitemap(?:_index)?\.xml)"],
 };

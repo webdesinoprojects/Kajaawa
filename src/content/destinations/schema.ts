@@ -257,6 +257,8 @@ export const blankThemePage = (): DestinationThemePage => ({ intro: [], faqs: []
 export const hasThemePage = (d: { themePages?: Record<string, { ownPage?: boolean }> }, theme: string) => d.themePages?.[theme]?.ownPage === true;
 /** Whether a destination's experience theme has its own page (switched on in Theme pages). */
 export const hasExperienceThemePage = (d: { experienceThemePages?: Record<string, { ownPage?: boolean }> }, theme: string) => d.experienceThemePages?.[theme]?.ownPage === true;
+/** Whether an attraction theme has its own page in this destination (21 Dec 2026). */
+export const hasAttractionThemePage = (d: { attractionThemePages?: Record<string, { ownPage?: boolean }> }, theme: string) => d.attractionThemePages?.[theme]?.ownPage === true;
 export const blankSubPage = (): DestinationSubPage => ({ intro: [], reviews: [], guides: [], faqs: [], nearby: [], why: [], tagGroups: [], moreLinks: [], headings: {}, seo: {} });
 
 /**
@@ -441,6 +443,12 @@ export const destinationSchema = z.preprocess(
      * (client request 19 Dec 2026). Empty boxes fall back to the Things to do page's.
      */
     experienceThemePages: z.record(z.string().regex(SLUG), themePage).default({}),
+    /**
+     * Each attraction theme page's own content (/destinations/<slug>/waterfalls-places/, 21 Dec
+     * 2026), by attraction theme id; its own list like the other two. Every one starts without
+     * its own page (decided 21 Dec 2026). Empty boxes fall back to the Attractions page's.
+     */
+    attractionThemePages: z.record(z.string().regex(SLUG), themePage).default({}),
     /**
      * The Things to do page's own versions of the same parts (14 Dec 2026). Its intro, FAQs
      * and callback box moved here from the old `thingsToDo`, whose cover photo was never

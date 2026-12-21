@@ -373,3 +373,90 @@
   .photo-loading { animation: none; }
   .photo-in { animation: none; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Page loading screen (app/loading.tsx, 21 Dec 2026): fades in after   */
+/* a short wait, so quick pages never flash it; a cab drives the road.  */
+/* ------------------------------------------------------------------ */
+
+.page-loader {
+  opacity: 0;
+  animation: page-loader-in 0.35s ease-out 0.25s forwards;
+}
+
+@keyframes page-loader-in {
+  to {
+    opacity: 1;
+  }
+}
+
+.page-loader-cab {
+  animation: page-loader-drive 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes page-loader-drive {
+  from {
+    transform: translateX(-2.5rem);
+  }
+  to {
+    transform: translateX(min(20rem, 100vw));
+  }
+}
+
+.page-loader-dashes {
+  background: repeating-linear-gradient(90deg, var(--color-fog) 0 8px, transparent 8px 16px);
+  animation: page-loader-road 0.6s linear infinite;
+}
+
+@keyframes page-loader-road {
+  to {
+    background-position: -16px 0;
+  }
+}
+
+.page-loader-dots::after {
+  content: "";
+  display: inline-block;
+  width: 1.2em;
+  text-align: left;
+  animation: page-loader-dots 1.2s steps(4, end) infinite;
+}
+
+@keyframes page-loader-dots {
+  0% {
+    content: "";
+  }
+  25% {
+    content: ".";
+  }
+  50% {
+    content: "..";
+  }
+  75%,
+  100% {
+    content: "...";
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-loader {
+    opacity: 1;
+  }
+  .page-loader-cab {
+    left: 50%;
+    translate: -50% 0;
+    animation: none !important;
+  }
+}
+
+/* "Page not found" countdown bar (features/site-chrome/components/home-countdown.tsx). */
+.home-countdown-bar {
+  width: 100%;
+  animation: home-countdown 5s linear forwards;
+}
+
+@keyframes home-countdown {
+  to {
+    width: 0;
+  }
+}

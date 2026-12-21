@@ -12,6 +12,7 @@ import { RippleTile } from "@/features/tours/components/tour-card";
 import { ArrowUpRightIcon } from "@/ui/icons";
 import { formatInr } from "@/features/experiences/format";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
+import { Breadcrumbs } from "@/ui/breadcrumbs";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 export const metadata: Metadata = {
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
  */
 export default function TaxiPackagesPage({ searchParams }: PageProps<"/taxi-packages">) {
   return (
-    <SiteShell section="/cars/" dockAction={null}>
+    <SiteShell section="" dockAction={null}>
       <section aria-labelledby="pk-title" className="wrap flex flex-col gap-4 pt-[calc(var(--header-h)+1rem)] md:pt-[calc(var(--header-h)+1.75rem)]">
         <Suspense fallback={<Crumbs />}>
           <LocationCrumbs searchParams={searchParams} />
@@ -48,34 +49,11 @@ export default function TaxiPackagesPage({ searchParams }: PageProps<"/taxi-pack
  * Guwahati, the location as plain text, not a link (client request, 21 Dec 2026).
  */
 function Crumbs({ location }: { location?: string }) {
-  return (
-    <nav aria-label="Breadcrumb">
-      <ol className="flex flex-wrap items-center gap-2 text-[0.85rem] text-moss">
-        <li className="flex items-center gap-2">
-          <Link href="/" className="transition-colors hover:text-ink">
-            Home
-          </Link>
-          <span aria-hidden="true">/</span>
-        </li>
-        {location ? (
-          <>
-            <li className="flex items-center gap-2">
-              <Link href={PACKAGES_PATH} className="transition-colors hover:text-ink">
-                Taxi packages
-              </Link>
-              <span aria-hidden="true">/</span>
-            </li>
-            <li aria-current="page" className="text-ink">
-              {location}
-            </li>
-          </>
-        ) : (
-          <li aria-current="page" className="text-ink">
-            Taxi packages
-          </li>
-        )}
-      </ol>
-    </nav>
+  const home = { label: "Home", href: "/" };
+  return location ? (
+    <Breadcrumbs trail={[home, { label: "Taxi packages", href: PACKAGES_PATH }]} current={location} />
+  ) : (
+    <Breadcrumbs trail={[home]} current="Taxi packages" />
   );
 }
 

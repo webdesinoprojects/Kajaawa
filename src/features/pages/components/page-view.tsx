@@ -1,5 +1,4 @@
 import { taxiPageBox } from "@/content/cab-booking/taxi-pages";
-import { FIXED_PAGE_CATEGORIES } from "@/content/pages/categories";
 import type { Page, PageBlock } from "@/content/pages/schema";
 import { splitBadges } from "@/content/pages/taxi-badges";
 import { resolveSitePath } from "@/content/routes";
@@ -157,7 +156,9 @@ export async function PageView({ page }: { page: Page }) {
   // Photos the reworked look leaves on their own are stray on a taxi page (client, 20 Dec 2026).
   const blocks = reworked ? reworkBlocks(tidied, stacked).filter((b) => !(taxi && b.type === "image")) : tidied;
   // Company and legal pages belong to no part of the menu, so nothing is highlighted.
-  const section = taxi ? "/cars/" : FIXED_PAGE_CATEGORIES.includes(page.category) ? "" : "/tours/";
+  // No old-site page underlines anything in the header: only /tours/, /destinations/ and /cars/
+  // themselves do (client request, 21 Dec 2026).
+  const section = "";
   const faqs = page.blocks.flatMap((b) => (b.type === "faq" ? b.items : []));
 
   return (

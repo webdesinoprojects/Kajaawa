@@ -1326,3 +1326,14 @@ model BlogPost {
   @@index([status, publishedOn(sort: Desc)])
   @@map("blog_posts")
 }
+
+/// The last code number given to a new page of each kind (21 Dec 2026): "tour" at 145 means the
+/// newest tour address ends in "-t145". Only goes up, so a number is never reused, even when the
+/// page is deleted. Rows: destination (d), tour (t), attraction (a), taxiPackage (tp), image (i).
+/// Pages that existed before keep their addresses without a code. See src/content/address-codes.ts.
+model AddressCode {
+  kind String @id @db.VarChar(20)
+  last Int
+
+  @@map("address_codes")
+}

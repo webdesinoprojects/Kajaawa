@@ -34,17 +34,17 @@ export function RouteSummary({ distanceKm, duration, from }: { distanceKm: numbe
   );
 }
 
-export function RouteCabOptions({ from, to, quotes }: { from: string; to: string; quotes: CabQuote[] }) {
+/** `queryOnly`: the page takes queries only (its "Book online" off): each card opens the enquiry form. */
+export function RouteCabOptions({ from, to, quotes, queryOnly = false }: { from: string; to: string; quotes: CabQuote[]; queryOnly?: boolean }) {
   const router = useRouter();
+  const card = "group flex h-full w-full cursor-pointer flex-col gap-3 rounded-xl border border-ink/10 bg-fog p-4 text-left transition-[border-color,translate] duration-300 ease-out-expo hover:-translate-y-px hover:border-ink/30";
   return (
-    <ul className="scrollbar-none -mx-(--gutter-x) flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-(--gutter-x) px-(--gutter-x) pb-1 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 lg:grid-cols-6">
+    // From tablets up, rows of 3 (6 on wide screens) at a fixed width, centred, as on the taxi
+    // pages: any number of cabs sits in the middle (client request, 21 Dec 2026).
+    <ul className="scrollbar-none -mx-(--gutter-x) flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-(--gutter-x) px-(--gutter-x) pb-1 md:mx-0 md:flex-wrap md:justify-center md:gap-4 md:overflow-visible md:px-0">
       {quotes.map((q) => (
-        <li key={q.vehicle.id} className="w-[46vw] max-w-52 shrink-0 snap-start md:w-auto md:max-w-none">
-          <button
-            type="button"
-            onClick={() => router.push(routeSearchHref(from, to, q.vehicle.id))}
-            className="group flex h-full w-full cursor-pointer flex-col gap-3 rounded-xl border border-ink/10 bg-fog p-4 text-left transition-[border-color,translate] duration-300 ease-out-expo hover:-translate-y-px hover:border-ink/30"
-          >
+        <li key={q.vehicle.id} className="w-[46vw] max-w-52 shrink-0 snap-start md:w-[calc((100%-2rem)/3)] md:max-w-none lg:w-[calc((100%-5rem)/6)]">
+          <CardShell queryOnly={queryOnly} className={card} onBook={() => router.push(routeSearchHref(from, to, q.vehicle.id))}>
             <CabPicture vehicle={q.vehicle} className="aspect-4/3 overflow-hidden" />
             <span className="flex flex-col gap-1">
               <span className="font-display text-[0.98rem] leading-snug font-semibold">{q.vehicle.category}</span>
@@ -57,14 +57,31 @@ export function RouteCabOptions({ from, to, quotes }: { from: string; to: string
                 <span className="font-mono text-[1.1rem] font-semibold tabular-nums">{formatInr(q.fare)}</span>
                 <span className="text-[0.7rem] text-moss">{q.alt ? `Round trip ${formatInr(q.alt)}` : "one way"}</span>
               </span>
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-fog transition-colors group-hover:bg-mandarin">
-                <ArrowRightIcon />
-              </span>
+              {queryOnly ? (
+                <span className="shrink-0 rounded-full bg-mandarin px-3 py-1.5 font-display text-[0.78rem] font-semibold text-ink">Send query</span>
+              ) : (
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-fog transition-colors group-hover:bg-mandarin">
+                  <ArrowRightIcon />
+                </span>
+              )}
             </span>
-          </button>
+          </CardShell>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** A cab card: a button to its search, or (query only) a link that opens the enquiry popup. */
+function CardShell({ queryOnly, className, onBook, children }: { queryOnly: boolean; className: string; onBook: () => void; children: React.ReactNode }) {
+  return queryOnly ? (
+    <a href="#enquiry" className={className}>
+      {children}
+    </a>
+  ) : (
+    <button type="button" onClick={onBook} className={className}>
+      {children}
+    </button>
   );
 }
 

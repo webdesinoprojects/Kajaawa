@@ -16,7 +16,10 @@ export function advanceLine(tour: Pick<UnifiedTour, "payment">): string | null {
   return tour.payment.mode === "advance" && tour.payment.percent ? `Book with a ${tour.payment.percent}% advance` : null;
 }
 
-export function tourAsExperience(tour: UnifiedTour): Experience {
+export function tourAsExperience(source: UnifiedTour): Experience {
+  // The tour's own "Book online" off: every package takes queries only (21 Dec 2026). The page
+  // and the booking check both read packages from here, so both follow it.
+  const tour = source.onlineBooking === false ? { ...source, packages: source.packages.map((p) => ({ ...p, onlineBooking: false })) } : source;
   const advance = advanceLine(tour);
   const online = tour.packages.some((p) => p.onlineBooking && p.priceOptions.some((o) => o.price > 0));
   return {

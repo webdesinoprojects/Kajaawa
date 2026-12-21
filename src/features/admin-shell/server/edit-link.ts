@@ -1,4 +1,6 @@
 import "server-only";
+import { parseThemePageSegment, sectionAt } from "@/content/destinations/slugs";
+import { hasAddressCode } from "@/content/address-codes";
 import { ADMIN_PATHS } from "@/config/admin";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { hasPermission, type Permission } from "@/server/auth/permissions";
@@ -48,9 +50,11 @@ async function find(path: string): Promise<Found | null> {
         const attraction = await db.attraction.findUnique({ where: { slug: fourth }, select: { id: true } });
         return attraction ? { href: `${ADMIN_PATHS.attractions}${attraction.id}/`, label: "Edit this attraction", permission: "destinations:edit" } : null;
       }
-      // A theme page (…/tours/family/, …/experiences/adventure/): the Theme pages tab.
-      if ((third === "tours" || third === "experiences") && fourth) return destinationTab(second, "themes");
-      const tab = ({ tours: "tours", experiences: "things", attractions: "attractions", cabs: "cabs" } as Record<string, string>)[third];
+      // A theme page (…/family-tours/, …/adventure-things-to-do/, 21 Dec 2026): the Theme pages tab.
+      if (!fourth && parseThemePageSegment(third)) return destinationTab(second, "themes");
+      // The section at this folder ("things-to-do" for a new destination, 21 Dec 2026).
+      const section = sectionAt(second, third);
+      const tab = section && ({ tours: "tours", experiences: "things", attractions: "attractions", cabs: "cabs" } as const)[section];
       return tab ? destinationTab(second, tab) : null;
     }
     case "blog": {
@@ -61,8 +65,19 @@ async function find(path: string): Promise<Found | null> {
     }
     case "cars": {
       if (!second) return { href: `${ADMIN_PATHS.cabPages}cars-page/`, label: "Edit this page", permission: "cab_pages:edit" };
+      // A taxi package added in the client's address style lives here too (21 Dec 2026).
+      if (hasAddressCode(second, "taxiPackage")) {
+        const pkg = await db.taxiPackage.findUnique({ where: { slug: second }, select: { id: true } });
+        return pkg ? { href: `${ADMIN_PATHS.taxiPackages}${pkg.id}/`, label: "Edit this package", permission: "cab_fares:edit" } : null;
+      }
       const page = await db.cabPage.findUnique({ where: { slug: second }, select: { id: true } });
       return page ? { href: `${ADMIN_PATHS.cabPages}${page.id}/`, label: "Edit this page", permission: "cab_pages:edit" } : null;
+    }
+    case "attractions": {
+      // An attraction added in the client's address style: /attractions/<slug>/ (21 Dec 2026).
+      if (!second) return null;
+      const attraction = await db.attraction.findUnique({ where: { slug: second }, select: { id: true } });
+      return attraction ? { href: `${ADMIN_PATHS.attractions}${attraction.id}/`, label: "Edit this attraction", permission: "destinations:edit" } : null;
     }
     case "taxi-packages": {
       if (!second) return { href: ADMIN_PATHS.taxiPackages, label: "Edit taxi packages", permission: "cab_fares:edit" };

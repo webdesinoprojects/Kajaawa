@@ -56,7 +56,8 @@ export function ExperiencePageView({
 }) {
   const from = fromPrice(experience);
   return (
-    <SiteShell section={booking?.noun === "tour" ? "/tours/" : "/destinations/"} dockAction={<BookingDockButton />} enquiry={false} taxiLinks={taxiLinks ?? booking?.noun === "tour"}>
+    // No header underline on a tour or experience page: only the /tours/ list underlines Tours (client request, 21 Dec 2026).
+    <SiteShell section="" dockAction={<BookingDockButton />} enquiry={false} taxiLinks={taxiLinks ?? booking?.noun === "tour"}>
       <ExperienceHero experience={experience} crumbs={crumbs} badge={badge} />
       <ExperienceGallery photos={experience.gallery} title={experience.title} />
       <KeyFacts facts={experience.facts} />

@@ -5,6 +5,9 @@ import { cabPath } from "@/content/cabs/slugs";
 import { CabPageView } from "@/features/cabs/components/cab-page-view";
 import { getCabPage, listLiveCabSlugs } from "@/features/cabs/server/cab-pages.service";
 import { sharePhoto } from "@/features/media/server/photo-text";
+import { hasAddressCode } from "@/content/address-codes";
+import { listLivePackageSlugs } from "@/features/cab-booking/server/cab-fares.service";
+import { TaxiPackagePage, packageMetadata } from "@/features/cab-booking/package-page";
 
 /**
  * The whole page is built from its address (`params`), and each address is prerendered
@@ -22,13 +25,23 @@ export const instant = false;
  */
 export const ensureStatic = "navigation";
 
-/** Every published cab page is prerendered at build time; one published later renders on its first visit. */
+/**
+ * Every published cab page is prerendered at build time, and the taxi packages added in the
+ * client's address style (code "-tp101", 21 Dec 2026), which live here too; one published later
+ * renders on its first visit.
+ */
 export async function generateStaticParams() {
-  return (await listLiveCabSlugs()).map((slug) => ({ slug }));
+  const [cabs, packages] = await Promise.all([listLiveCabSlugs(), listLivePackageSlugs()]);
+  return [...cabs, ...packages.filter(isCodedPackage)].map((slug) => ({ slug }));
 }
 
+/** A taxi package's address ("5-days-delhi-tp101"); a cab page's address never ends in a package code. */
+const isCodedPackage = (slug: string) => hasAddressCode(slug, "taxiPackage");
+
 export async function generateMetadata({ params }: PageProps<"/cars/[slug]">): Promise<Metadata> {
-  const page = await getCabPage((await params).slug);
+  const { slug } = await params;
+  if (isCodedPackage(slug)) return packageMetadata(slug);
+  const page = await getCabPage(slug);
   if (!page) return {};
   const canonical = cabPath(page.slug);
   const share = page.seo.ogImage ?? page.heroImage;
@@ -49,7 +62,9 @@ export async function generateMetadata({ params }: PageProps<"/cars/[slug]">): P
 }
 
 export default async function CabPageRoute({ params }: PageProps<"/cars/[slug]">) {
-  const page = await getCabPage((await params).slug);
+  const { slug } = await params;
+  if (isCodedPackage(slug)) return <TaxiPackagePage slug={slug} />;
+  const page = await getCabPage(slug);
   if (!page) notFound();
   return <CabPageView page={page} slug={page.slug} destinations={page.destinations} locations={page.locations} />;
 }

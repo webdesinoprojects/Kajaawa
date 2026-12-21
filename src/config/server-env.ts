@@ -97,6 +97,10 @@ export function getEmailEnv(): EmailEnv | null {
  * Photo uploads (19 Dec 2026) no longer use Cloudinary: they are saved in UPLOADS_DIR, the
  * folder the web server serves at /wp-content/uploads/ (src/server/media/uploads.ts). Optional:
  * without it, uploads go to public/wp-content/uploads/ (npm run dev).
+ *
+ * Since 21 Dec 2026 new uploads go to IMAGES_DIR instead, the folder the web server serves at
+ * /images/ (/images/red-fort-i101.webp). Optional: without it, "<UPLOADS_DIR>-images" when
+ * UPLOADS_DIR is set, else public/images/ (npm run dev).
  */
 
 /**

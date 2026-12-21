@@ -43,6 +43,8 @@ export async function CabPageView({
   const crumbs = carsTrail(Boolean(slug));
   const current = slug ? title : CARS_CRUMB.label;
 
+  // A cab page's own "Book online" (21 Dec 2026); /cars/ itself always books online.
+  const online = !slug || !("onlineBooking" in page) || page.onlineBooking !== false;
   const fares = await getCabFares();
   const booking = fares.cabPageBooking(slug ?? "");
   // Reviews come from Admin → Reviews (17 Dec 2026); /cars/ itself has none.
@@ -50,7 +52,7 @@ export async function CabPageView({
 
   return (
     <PhotoTextScope data={[page, fares.catalog]}>
-    <SiteShell section="/cars/" dockAction={null} taxiLinks={page.taxiLinks ?? true}>
+    <SiteShell section={slug ? "" : "/cars/"} dockAction={null} taxiLinks={page.taxiLinks ?? true}>
       <section aria-labelledby={title ? "cab-title" : undefined} className="wrap pt-[calc(var(--header-h)+1.5rem)] md:pt-[calc(var(--header-h)+2.5rem)]">
         {/* Inset "window" (like the homepage panorama) so the header always sits on the light page. */}
         <div className={`relative isolate rounded-tl-[2.5rem] rounded-br-[2.5rem] bg-river-deep px-5 py-10 sm:px-8 md:px-12 md:py-10`}>
@@ -85,9 +87,22 @@ export async function CabPageView({
 
           {/* The booking box (Outstation, Sightseeing, Airport, Hourly), opened on this page's route. */}
           <div id="book" className="hero-pop scroll-mt-28 text-ink lg:col-span-12 [--delay:250ms]">
-            <Suspense fallback={<div className="h-48 rounded-2xl bg-fog/90" />}>
-              <SiteBookingBox initial={booking.initial} sticky />
-            </Suspense>
+            {online ? (
+              <Suspense fallback={<div className="h-48 rounded-2xl bg-fog/90" />}>
+                <SiteBookingBox initial={booking.initial} />
+              </Suspense>
+            ) : (
+              // "Book online" off for this page (21 Dec 2026): queries only, through the enquiry popup.
+              <div className="flex flex-col gap-4 rounded-2xl border border-ink/10 bg-fog p-5 shadow-[0_30px_80px_-40px_rgb(8_44_41/0.45)] sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                <div className="flex flex-col gap-1">
+                  <p className="font-display text-[1.25rem] font-bold tracking-[-0.02em]">Get a quote for this trip</p>
+                  <p className="text-[0.95rem] text-moss">Tell us your dates and the cab you need. We&apos;ll reply with the fare and confirm by phone or WhatsApp.</p>
+                </div>
+                <a href="#enquiry" className="inline-flex shrink-0 items-center justify-center rounded-full bg-mandarin px-6 py-3 font-display font-semibold text-ink transition-transform hover:-translate-y-px">
+                  Send query
+                </a>
+              </div>
+            )}
           </div>
         </div>
         </div>
@@ -101,7 +116,7 @@ export async function CabPageView({
           <h2 id="fares-title" className="font-display text-title font-bold tracking-[-0.03em]">
             {booking.route.from} to {booking.route.to} taxi fare & cab options
           </h2>
-          <RouteCabOptions from={booking.route.from} to={booking.route.to} quotes={fares.routeCard(booking.route)} />
+          <RouteCabOptions from={booking.route.from} to={booking.route.to} quotes={fares.routeCard(booking.route)} queryOnly={!online} />
         </section>
       ) : slug ? null : (
         <>

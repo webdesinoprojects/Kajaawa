@@ -16,7 +16,7 @@ import { attractionPath } from "@/content/destinations/slugs";
 import type { Label } from "@/content/labels/schema";
 import type { Theme } from "@/content/themes/schema";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
-import { Choices, ImageFields, Lines, List, LongText, Optional, Select, Text } from "@/features/admin-shell/components/form-kit";
+import { CodedAddress, Choices, ImageFields, Lines, List, LongText, Optional, Select, Text } from "@/features/admin-shell/components/form-kit";
 import { ThemePicker } from "@/features/settings/components/theme-picker";
 import { ArrangeList, type ArrangeItem } from "@/features/destinations/components/editor/arrange-list";
 import { issueFields } from "../attractions-admin.schema";
@@ -165,12 +165,7 @@ export function AttractionEditor({
             {isNew ? (
               <>
                 <Select path={["destination"]} label="Destination" options={destinations} hint="The one destination it belongs to. Can't be changed after adding." />
-                <Text path={["slug"]} label="Address" hint="The end of its page address. Small letters, numbers and dashes, e.g. “umiam-lake”. Unique across every destination. Can't be changed after adding." />
-                {data.destination && data.slug ? (
-                  <p className="text-[0.9rem] text-moss sm:col-span-2">
-                    Its page will be <span className="font-mono text-ink">{attractionPath(data.destination, data.slug)}</span>
-                  </p>
-                ) : null}
+                <CodedAddress path={["slug"]} titlePath={["name"]} folder="/attractions/" kind="attraction" />
               </>
             ) : (
               <p className="text-[0.9rem] text-moss sm:col-span-2">

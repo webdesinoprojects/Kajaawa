@@ -17,7 +17,7 @@
  */
 
 /** "pages" are full addresses ("/meghalaya-tour-packages/"), the rest slugs. */
-type Kind = "tours" | "experiences" | "destinations" | "attractions" | "themes" | "experienceThemes" | "cabs" | "pages" | "blog" | "packages";
+type Kind = "tours" | "experiences" | "destinations" | "attractions" | "themes" | "experienceThemes" | "attractionThemes" | "cabs" | "pages" | "blog" | "packages";
 type LiveSlugs = Record<Kind, ReadonlySet<string>>;
 
 /** Where an old address goes, and with which status (301 or 302). */
@@ -95,6 +95,7 @@ async function load(origin: string): Promise<void> {
       attractions: set("attractions"),
       themes: set("themes"),
       experienceThemes: set("experienceThemes"),
+      attractionThemes: set("attractionThemes"),
       cabs: set("cabs"),
       pages: set("pages"),
       blog: set("blog"),

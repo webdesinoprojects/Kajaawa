@@ -40,9 +40,17 @@ export function SectionNav({ links }: { links: SectionLink[] }) {
     };
   }, [links]);
 
+  // Slide the bar's own row so the active link sits in the middle. Only the row moves:
+  // scrollIntoView also scrolled the whole page down to this bar as a tour page opened, so the
+  // page started at the photos instead of the top (client report, 21 Dec 2026).
   useEffect(() => {
-    const link = listRef.current?.querySelector<HTMLElement>(`[data-id="${active}"]`);
-    link?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    const list = listRef.current;
+    const link = list?.querySelector<HTMLElement>(`[data-id="${active}"]`);
+    if (!list || !link) return;
+    const box = list.getBoundingClientRect();
+    const item = link.getBoundingClientRect();
+    const left = list.scrollLeft + item.left - box.left - (box.width - item.width) / 2;
+    list.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
   }, [active]);
 
   return (

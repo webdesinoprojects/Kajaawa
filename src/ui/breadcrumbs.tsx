@@ -1,5 +1,7 @@
 /**
  * The breadcrumb trail every page draws: its steps, "›" between them, then the page itself.
+ * One look everywhere: small capitals (the `label` style), as most pages had (client request,
+ * 21 Dec 2026); pages only change its colours to suit their background.
  * The steps come from features/breadcrumbs (built from how content is linked); each page
  * only styles it to sit on its own background.
  */
@@ -12,7 +14,7 @@ export function Breadcrumbs({
   trail,
   current,
   className,
-  listClassName = "flex flex-wrap items-center gap-2 text-[0.85rem] text-moss",
+  listClassName = "flex flex-wrap items-center gap-2 label text-moss",
   linkClassName = "transition-colors hover:text-ink",
   currentClassName = "text-ink",
 }: {

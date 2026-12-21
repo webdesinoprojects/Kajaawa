@@ -1,4 +1,5 @@
 import "server-only";
+import { codedAddress } from "@/server/content/address-code";
 import { linkStops, stayName } from "@/features/hotels/server/hotel-links";
 import { toUnifiedTour, unifiedTourSchema, type TourType, type UnifiedTour } from "@/content/tours/unified-schema";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
@@ -288,13 +289,15 @@ export async function getTourAdmin(user: SessionUser, id: string): Promise<Admin
   return toAdmin(await findById(id));
 }
 
-/** Adds a new tour as a draft, at the end of /tours/ unless a place is given. Its slug (address) can't be changed later. */
+/** Adds a new tour as a draft, at the end of /tours/ unless a place is given. Its slug (address, with its code) can't be changed later. */
 export async function createTour(user: SessionUser, raw: unknown): Promise<AdminTour> {
   if (!hasPermission(user, "tours:edit")) throw ApiError.forbidden();
   const body = createTourSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const tour = await checkForSave(body.data.tour);
-  const { slug, ...content } = tour;
+  const { slug: name, ...content } = tour;
+  // New tours get the client's address style: the name part staff wrote + "-t101" (21 Dec 2026).
+  const slug = await codedAddress("tour", name);
   await assertTourAddressFree(slug, "tour");
   const db = getDb();
   const sortOrder = body.data.sortOrder ?? ((await db.tour.aggregate({ _max: { sortOrder: true } }))._max.sortOrder ?? 0) + SORT_STEP;

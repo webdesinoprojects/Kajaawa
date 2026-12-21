@@ -11,8 +11,7 @@
  * the results page on the server, so the rules cannot be skipped.
  */
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import { useMemo, useState } from "react";
 import type { BoxConfig } from "../server/fare-engine";
 import type { Service } from "@/content/cab-booking/schema";
 import { ArrowRightIcon, BinocularsIcon, CarIcon, ClockIcon, DepartIcon, PhoneIcon } from "@/ui/icons";
@@ -47,7 +46,6 @@ export function BookingBox({
   initial = {},
   inPopup = false,
   stacked = false,
-  sticky = false,
 }: {
   config: BoxConfig;
   initial?: BoxInitial;
@@ -58,8 +56,6 @@ export function BookingBox({
   inPopup?: boolean;
   /** One column (inside a drawer). */
   stacked?: boolean;
-  /** Keep the four tabs in reach under the header once the box scrolls away. */
-  sticky?: boolean;
 }) {
   const router = useRouter();
   const navigate = (href: string) => (inPopup ? router.replace(href) : router.push(href));
@@ -67,31 +63,8 @@ export function BookingBox({
   const [tab, setTab] = useState<Service>(initial.tab ?? "outstation");
   const [callOpen, setCallOpen] = useState(false);
   const [msg, setMsg] = useState("");
-  const root = useRef<HTMLDivElement>(null);
-  const [away, setAway] = useState(false);
-  const inBrowser = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
-
-  // Sticky tabs: shown once the box has scrolled up past the header.
-  useEffect(() => {
-    const el = root.current;
-    if (!sticky || !el) return;
-    const io = new IntersectionObserver(([e]) => setAway(!!e && !e.isIntersecting && e.boundingClientRect.bottom < 200), { rootMargin: "-96px 0px 0px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [sticky]);
-
-  const jumpTo = (id: Service) => {
-    setTab(id);
-    setMsg("");
-    const el = root.current;
-    if (!el) return;
-    const top = el.getBoundingClientRect().top + window.scrollY - 120;
-    window.scrollTo({ top, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  };
+  // The sticky Outstation / Sightseeing / Airport / Hourly bar under the header was removed
+  // everywhere (client request, 21 Dec 2026).
 
   // Starting date/time: tomorrow at the default hour (as the plugin did), worked
   // out in the browser; until then the fields read "Tomorrow".
@@ -254,34 +227,7 @@ export function BookingBox({
   }
 
   return (
-    <div ref={root} className="flex flex-col gap-4 rounded-2xl border border-ink/10 bg-fog p-2 shadow-[0_30px_80px_-40px_rgb(8_44_41/0.45)] sm:p-3">
-      {sticky && inBrowser
-        ? createPortal(
-            <div
-              aria-hidden={!away}
-              inert={!away}
-              className={`fixed inset-x-0 top-[calc(var(--header-h)+env(safe-area-inset-top,0px))] z-40 justify-center border-b border-ink/10 bg-fog/75 px-3 py-1.5 backdrop-blur-xl backdrop-saturate-150 md:top-(--header-h) flex transition-[opacity,translate] duration-500 ease-out-expo ${
-                away ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-3 opacity-0"
-              }`}
-            >
-              <nav aria-label="Book a cab" className="scrollbar-none flex max-w-full gap-1 overflow-x-auto p-1">
-                {TABS.map(({ id, label }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => jumpTo(id)}
-                    className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-3 py-2 font-display text-[0.82rem] font-semibold whitespace-nowrap transition-colors sm:px-4 sm:py-2.5 sm:text-[0.92rem] md:px-6 md:py-3 md:text-[1rem] ${
-                      tab === id ? "bg-ink text-fog" : "text-ink/80 hover:bg-ink/8 hover:text-ink"
-                    }`}
-                  >
-                    {id === "sightseeing" ? <><span className="sm:hidden">Sightseeing</span><span className="hidden sm:inline">{label}</span></> : label}
-                  </button>
-                ))}
-              </nav>
-            </div>,
-            document.body,
-          )
-        : null}
+    <div className="flex flex-col gap-4 rounded-2xl border border-ink/10 bg-fog p-2 shadow-[0_30px_80px_-40px_rgb(8_44_41/0.45)] sm:p-3">
       <div role="tablist" aria-label="Booking type" className="grid grid-cols-4 gap-1 rounded-xl bg-cloud p-1">
         {TABS.map(({ id, label, Icon }) => (
           <button

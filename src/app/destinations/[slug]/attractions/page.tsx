@@ -1,4 +1,5 @@
 import { liveTitledGroups } from "@/features/links/server/live-links";
+import { hasAttractionThemePage } from "@/content/destinations/schema";
 import { breadcrumbLd, destinationSectionTrail, SECTION_CRUMB_LABEL } from "@/features/breadcrumbs/breadcrumbs";
 import type { Metadata } from "next";
 import { destinationReviews } from "@/features/destinations/server/hub-reviews";
@@ -93,7 +94,6 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
   const rows = attractionRowTitles(name, destination.attractionsPage.rows);
   const toursHref = destinationSectionPath(slug, "tours");
   const experiencesHref = destinationSectionPath(slug, "experiences");
-  const placesHref = destinationSectionPath(slug, "attractions");
   const reviews = await destinationReviews(destination, "all");
   const stats = hubStats(destination, reviews);
   // The first number under the photos counts the places; the rating, days and price are
@@ -167,7 +167,7 @@ export default async function DestinationAttractionsPage({ params }: PageProps<"
             {rows.places}
           </h2>
         </div>
-        <PlacesBrowser name={name} attractions={attractions} themes={destination.attractionThemes} placesBase={placesHref} />
+        <PlacesBrowser name={name} attractions={attractions} themes={destination.attractionThemes} destinationSlug={slug} themePages={destination.attractionThemes.filter((t) => hasAttractionThemePage(destination, t.id)).map((t) => t.id)} />
       </section>
 
       {/* Itineraries and travel guides from the blog (16 Dec 2026). */}

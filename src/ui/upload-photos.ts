@@ -11,12 +11,20 @@ import sizes from "@/content/upload-sizes.json";
 export const UPLOADS_PREFIX = "/wp-content/uploads/";
 
 /**
+ * Photos uploaded since 21 Dec 2026, in the client's address style: /images/red-fort-i101.webp
+ * (name from the photo's title, else its file name, plus the photo code; always WebP), with
+ * their smaller copies beside them (/images/red-fort-i101-768x480.webp). Earlier uploads keep
+ * their /wp-content/uploads/… addresses.
+ */
+export const IMAGES_PREFIX = "/images/";
+
+/**
  * A photo address the site accepts in content: our uploads (old site's and new, at
  * /wp-content/uploads/…) or the few files still in /media/ (our own video poster).
  * Cloudinary was dropped on 19 Dec 2026 (nothing had been uploaded there).
  */
-export const GALLERY_PHOTO_ADDRESS = /^(\/wp-content\/uploads\/|\/media\/)/;
-export const GALLERY_PHOTO_MESSAGE = "Choose a photo from the gallery, or use an address starting /wp-content/uploads/.";
+export const GALLERY_PHOTO_ADDRESS = /^(\/wp-content\/uploads\/|\/images\/|\/media\/)/;
+export const GALLERY_PHOTO_MESSAGE = "Choose a photo from the gallery, or use an address starting /images/ or /wp-content/uploads/.";
 
 type Copy = { width: number; src: string };
 
@@ -36,6 +44,7 @@ export function uploadCopySizes(width: number, height: number): { width: number;
 
 /** The old site's smaller copies of a photo (WordPress's, from the size list); none for admin uploads. */
 export function knownUploadCopies(src: string): { width: number; height: number }[] {
+  if (!src.startsWith(UPLOADS_PREFIX)) return [];
   const key = src.slice(UPLOADS_PREFIX.length).replace(/[?#].*$/, "");
   return (table[key] ?? []).map((size) => {
     const [width, height] = size.split("x").map(Number);
@@ -43,9 +52,9 @@ export function knownUploadCopies(src: string): { width: number; height: number 
   });
 }
 
-/** True for a photo stored at an old-style address on our own site. */
+/** True for a photo uploaded to our own site: at an old-style address, or under /images/ (21 Dec 2026). */
 export function isUploadPath(src: unknown): src is string {
-  return typeof src === "string" && src.startsWith(UPLOADS_PREFIX);
+  return typeof src === "string" && (src.startsWith(UPLOADS_PREFIX) || src.startsWith(IMAGES_PREFIX));
 }
 
 /** "x/Road-kaga-scaled.jpg" + "768x346" → "x/Road-kaga-768x346.jpg": copies are named after the full-size name. */
@@ -58,7 +67,8 @@ const copyName = (src: string, size: string) => src.replace(/(-scaled)?(\.[a-z0-
  */
 function copiesOf(src: string, size?: { width: number; height: number }): Copy[] {
   const key = src.slice(UPLOADS_PREFIX.length).replace(/[?#].*$/, "");
-  const known = table[key];
+  // WordPress's size list only knows the old addresses.
+  const known = src.startsWith(UPLOADS_PREFIX) ? table[key] : undefined;
   if (known) return known.map((s) => ({ width: Number(s.split("x")[0]), src: copyName(src, s) }));
   if (!size) return [];
   return uploadCopySizes(size.width, size.height).map((c) => ({ width: c.width, src: copyName(src, `${c.width}x${c.height}`) }));

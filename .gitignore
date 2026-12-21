@@ -51,4 +51,5 @@ next-env.d.ts
 
 # Photos uploaded in the admin during local work (npm run dev); on the server they are in UPLOADS_DIR.
 /public/wp-content/
+/public/images/
 /.uploads-replaced/
