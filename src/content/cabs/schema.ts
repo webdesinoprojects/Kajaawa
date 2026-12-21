@@ -135,6 +135,12 @@ export const cabPageSchema = z
      */
     cardFare: z.number().int().positive().max(10_000_000).optional(),
     /**
+     * "Book online" for this cab page (client request, 21 Dec 2026). Off: the page takes
+     * queries only: "Send query" in place of the search form, and its cab cards open the
+     * enquiry form. Unset = on.
+     */
+    onlineBooking: z.boolean().optional(),
+    /**
      * The older single cab type (one of the six fixed ones), for the live site's older code only;
      * since 17 Dec 2026 nothing here reads or edits it: see `cabTypes`. Empty = the older code
      * works it out from Cab fares (code since removed). TODO.md: remove after deploy.

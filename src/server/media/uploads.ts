@@ -3,12 +3,26 @@ import { copyFile, mkdir, open, readdir, rename, unlink } from "node:fs/promises
 import path from "node:path";
 import sharp, { type OutputInfo, type Sharp } from "sharp";
 import type { PhotoKind } from "@/server/media/image-file";
+import { withAddressCode } from "@/content/address-codes";
 import { ApiError } from "@/server/utils/api-error";
-import { UPLOADS_PREFIX, uploadCopySizes } from "@/ui/upload-photos";
+import { IMAGES_PREFIX, UPLOADS_PREFIX, uploadCopySizes } from "@/ui/upload-photos";
 
 /**
- * Photos uploaded in the admin, saved on our own server like WordPress did (dev/HANDOFF-images.md,
- * 19 Dec 2026), instead of Cloudinary:
+ * Photos uploaded in the admin, saved on our own server (dev/HANDOFF-images.md, 19 Dec 2026).
+ *
+ * Since 21 Dec 2026 a new upload is saved in the client's address style, always as WebP, named
+ * after its title (else its file name) plus the photo code:
+ *
+ *   <IMAGES_DIR>/red-fort-i101.webp            → /images/red-fort-i101.webp
+ *   <IMAGES_DIR>/red-fort-i101-768x480.webp      (smaller copies, see uploadCopySizes)
+ *
+ * IMAGES_DIR is the folder the web server serves at /images/; without it, "<UPLOADS_DIR>-images"
+ * (/var/www/kajaawa-uploads-images) when UPLOADS_DIR is set, else public/images/ (npm run dev,
+ * git-ignored). Like the uploads folder it is outside the app, so deploys never touch it, and it
+ * is the only copy of these photos: it must be in the server's backup.
+ *
+ * Earlier uploads, and the old site's photos, stay where they were (they can still be replaced
+ * and deleted):
  *
  *   <UPLOADS_DIR>/2026/12/umiam-lake.jpg        → /wp-content/uploads/2026/12/umiam-lake.jpg
  *   <UPLOADS_DIR>/2026/12/umiam-lake-768x512.jpg  (smaller copies, see uploadCopySizes)
@@ -34,6 +48,22 @@ export type SavedUpload = { url: string; width: number; height: number; bytes: n
 export function uploadsDir(): string {
   const configured = process.env.UPLOADS_DIR?.trim();
   return path.resolve(configured || path.join(process.cwd(), "public", "wp-content", "uploads"));
+}
+
+/** Where new uploads are saved (/images/…, 21 Dec 2026). */
+export function imagesDir(): string {
+  const own = process.env.IMAGES_DIR?.trim();
+  if (own) return path.resolve(own);
+  if (process.env.UPLOADS_DIR?.trim()) return `${uploadsDir()}-images`;
+  return path.resolve(process.cwd(), "public", "images");
+}
+
+/** The folder a photo address lives in, and its path inside it; null for any other address. */
+function located(url: string): { root: string; rel: string } | null {
+  const clean = (rest: string) => decodeURIComponent(rest).replace(/[?#].*$/, "");
+  if (url.startsWith(UPLOADS_PREFIX)) return { root: uploadsDir(), rel: clean(url.slice(UPLOADS_PREFIX.length)) };
+  if (url.startsWith(IMAGES_PREFIX)) return { root: imagesDir(), rel: clean(url.slice(IMAGES_PREFIX.length)) };
+  return null;
 }
 
 /** Refuses any path that would land outside the uploads folder. */
@@ -85,10 +115,13 @@ async function writeNew(file: string, data: Buffer): Promise<void> {
 
 const isTaken = (error: unknown) => (error as NodeJS.ErrnoException)?.code === "EEXIST";
 
-/** Saves an uploaded photo (already checked: its kind is from its bytes) and its smaller copies. */
-export async function saveUpload(input: Buffer, fileName: string, kind: PhotoKind, now = new Date()): Promise<SavedUpload> {
+/**
+ * Saves an uploaded photo (already checked: its kind is from its bytes) and its smaller copies
+ * at /images/<name>-i<number>.webp. `name` is the photo's title, else its file name; `number`
+ * is the next photo code (src/server/content/address-code.ts).
+ */
+export async function saveUpload(input: Buffer, name: string, kind: PhotoKind, number: number): Promise<SavedUpload> {
   let source = input;
-  let format: Format = kind === "png" ? "png" : kind === "webp" ? "webp" : "jpg";
   if (kind === "heic") {
     // sharp's build can't read iPhone HEIC; this converter can (WebAssembly, on the server only).
     const { default: convert } = await import("heic-convert");
@@ -98,9 +131,10 @@ export async function saveUpload(input: Buffer, fileName: string, kind: PhotoKin
       console.error("[media] HEIC conversion failed:", error);
       throw ApiError.validation({ file: "This HEIC photo couldn't be read. Save it as JPG and try again." });
     }
-    format = "jpg";
   }
 
+  // Every new upload is WebP (client's address style, 21 Dec 2026), whatever was uploaded.
+  const format: Format = "webp";
   let photo: { data: Buffer; info: OutputInfo };
   try {
     // rotate(): turns the photo the way the camera held it, before the camera data is dropped.
@@ -112,44 +146,30 @@ export async function saveUpload(input: Buffer, fileName: string, kind: PhotoKin
     throw ApiError.validation({ file: "This photo couldn't be read. It may be damaged; try another file." });
   }
 
-  const root = uploadsDir();
-  const year = String(now.getFullYear());
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const dir = inside(root, path.join(root, year, month));
-  await mkdir(dir, { recursive: true });
-
-  // The first free name: "umiam-lake", then "umiam-lake-1", "-2"…
-  const base = cleanUploadName(fileName);
+  const root = imagesDir();
+  await mkdir(root, { recursive: true });
+  // The code makes the name unique; a file is still never overwritten (writeNew).
+  const base = withAddressCode(cleanUploadName(name), "image", number);
   const copies = uploadCopySizes(photo.info.width, photo.info.height);
   const written: string[] = [];
-  let name = "";
-  for (let n = 0; n < 1000 && !name; n++) {
-    const candidate = n ? `${base}-${n}` : base;
-    try {
-      const file = inside(root, path.join(dir, `${candidate}.${format}`));
-      await writeNew(file, photo.data);
-      written.push(file);
-      name = candidate;
-    } catch (error) {
-      if (!isTaken(error)) throw error;
-    }
-  }
-  if (!name) throw ApiError.conflict("Too many photos with this name this month. Rename the file and try again.");
-
   try {
+    const file = inside(root, path.join(root, `${base}.${format}`));
+    await writeNew(file, photo.data);
+    written.push(file);
     for (const c of copies) {
       const data = await encode(sharp(source).rotate().resize({ width: c.width, height: c.height, fit: "fill" }), format).toBuffer();
-      const file = inside(root, path.join(dir, `${name}-${c.width}x${c.height}.${format}`));
-      await writeNew(file, data);
-      written.push(file);
+      const copy = inside(root, path.join(root, `${base}-${c.width}x${c.height}.${format}`));
+      await writeNew(copy, data);
+      written.push(copy);
     }
   } catch (error) {
     // All or nothing: a half-made photo is taken away again.
     await Promise.all(written.map((f) => unlink(f).catch(() => undefined)));
+    if (isTaken(error)) throw ApiError.conflict("A photo with this name is already there. Try again.");
     throw error;
   }
 
-  return { url: `${UPLOADS_PREFIX}${year}/${month}/${name}.${format}`, width: photo.info.width, height: photo.info.height, bytes: photo.data.length };
+  return { url: `${IMAGES_PREFIX}${base}.${format}`, width: photo.info.width, height: photo.info.height, bytes: photo.data.length };
 }
 
 /**
@@ -157,9 +177,10 @@ export async function saveUpload(input: Buffer, fileName: string, kind: PhotoKin
  * A file that is already gone counts as deleted.
  */
 export async function deleteUpload(url: string): Promise<void> {
-  if (!url.startsWith(UPLOADS_PREFIX)) throw new ApiError(400, "BAD_REQUEST", "That photo isn't in the uploads folder.");
-  const root = uploadsDir();
-  const file = inside(root, path.join(root, ...decodeURIComponent(url.slice(UPLOADS_PREFIX.length)).split("/")));
+  const where = located(url);
+  if (!where) throw new ApiError(400, "BAD_REQUEST", "That photo isn't in the uploads folder.");
+  const { root } = where;
+  const file = inside(root, path.join(root, ...where.rel.split("/")));
   const dir = path.dirname(file);
   const { name, ext } = path.parse(file);
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -200,7 +221,7 @@ function formatOf(file: string): Format | null {
 export type ReplacedUpload = SavedUpload & { copies: number; backup: string | null };
 
 /**
- * Puts a new picture at an existing photo's address (/wp-content/uploads/YYYY/MM/<name>.<ext>):
+ * Puts a new picture at an existing photo's address (/images/<name>.webp, or /wp-content/uploads/YYYY/MM/<name>.<ext>):
  * the address and its file name stay; only the picture changes. The file keeps its own kind
  * (a .jpg address stays a real JPG, whatever was uploaded), at most 2560 px, without camera data.
  *
@@ -213,9 +234,9 @@ export type ReplacedUpload = SavedUpload & { copies: number; backup: string | nu
  * old ones and only then moved into place, so a failure leaves the photo as it was.
  */
 export async function replaceUpload(url: string, input: Buffer, kind: PhotoKind, copies: readonly { width: number; height: number }[], ownSizes: boolean, now = new Date()): Promise<ReplacedUpload> {
-  if (!url.startsWith(UPLOADS_PREFIX)) throw ApiError.conflict("Only photos in the uploads folder (/wp-content/uploads/…) can be replaced.");
-  const root = uploadsDir();
-  const rel = decodeURIComponent(url.slice(UPLOADS_PREFIX.length)).replace(/[?#].*$/, "");
+  const where = located(url);
+  if (!where) throw ApiError.conflict("Only photos in the uploads folders (/images/… or /wp-content/uploads/…) can be replaced.");
+  const { root, rel } = where;
   const file = inside(root, path.join(root, ...rel.split("/")));
   const format = formatOf(file);
   if (!format) throw ApiError.conflict("This photo's address isn't a JPG, PNG or WebP file, so it can't be replaced here.");
@@ -252,7 +273,8 @@ export async function replaceUpload(url: string, input: Buffer, kind: PhotoKind,
   // The previous files, kept for undoing: <replacedDir>/<time>/YYYY/MM/<name>…
   const stamp = now.toISOString().replace(/[:.]/g, "-");
   const backupRoot = replacedDir();
-  const backup = path.join(backupRoot, stamp, path.dirname(rel));
+  // /images/ photos in their own folder there, apart from the uploads folder's YYYY/MM.
+  const backup = path.join(backupRoot, stamp, url.startsWith(IMAGES_PREFIX) ? "images" : "", path.dirname(rel));
   const previous = [path.basename(file), ...[...sizes.keys()].map((size) => `${name}-${size}${ext}`)].filter((f) => siblings.includes(f));
   if (previous.length) {
     await mkdir(backup, { recursive: true });

@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { BlurImage as Image } from "@/ui/blur-image";
 import type { Destination } from "@/content/destinations/schema";
+import { attractionPath, destinationPlacesThemePath } from "@/content/destinations/slugs";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, CrossIcon } from "@/ui/icons";
 import { PhotoDots } from "./photo-dots";
 
@@ -19,11 +20,13 @@ type Props = {
   name: string;
   attractions: Destination["attractions"];
   themes: Destination["attractionThemes"];
-  /** Path the attraction pages live under, e.g. "/destinations/meghalaya/attractions/". */
-  placesBase: string;
+  /** The destination's address: each card links to its attraction's page (attractionPath). */
+  destinationSlug: string;
+  /** The themes that have their own page here (Theme pages tab, 21 Dec 2026): picking them leads there. */
+  themePages?: readonly string[];
 };
 
-export function PlacesBrowser({ name, attractions, themes, placesBase }: Props) {
+export function PlacesBrowser({ name, attractions, themes, destinationSlug, themePages = [] }: Props) {
   const [picked, setPicked] = useState<string[]>([]);
   const [limit, setLimit] = useState(PAGE);
   const top = useRef<HTMLDivElement>(null);
@@ -35,6 +38,17 @@ export function PlacesBrowser({ name, attractions, themes, placesBase }: Props) 
   const chips = [...picked.map((id) => options.find((o) => o.id === id)!).filter(Boolean), ...options.filter((o) => !picked.includes(o.id))];
   const results = picked.length ? attractions.filter((a) => a.themes.some((t) => picked.includes(t))) : attractions;
   const shown = results.slice(0, limit);
+  // With themes picked that all have their own page, a link to each picked theme's page (in the
+  // order picked), like the Tours page (21 Dec 2026), in place of "See more". Unlike the Tours page
+  // it shows even when every place fits here, so the theme pages can always be reached.
+  const linked = picked.length > 0 && picked.every((id) => themePages.includes(id));
+  const seeAll =
+    linked
+      ? picked.flatMap((id) => {
+          const theme = options.find((o) => o.id === id);
+          return theme ? [{ id, count: theme.count, label: theme.label.toLowerCase(), href: destinationPlacesThemePath(destinationSlug, id) }] : [];
+        })
+      : [];
 
   const apply = (next: string[]) => {
     setPicked(next);
@@ -90,11 +104,27 @@ export function PlacesBrowser({ name, attractions, themes, placesBase }: Props) 
         <ol className="grid grid-cols-1 gap-x-3 gap-y-10 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4">
           {shown.map((a, i) => (
             <li key={a.name}>
-              <PlaceCard place={a} number={i + 1} href={`${placesBase}${a.slug}/`} />
+              <PlaceCard place={a} number={i + 1} href={attractionPath(destinationSlug, a.slug)} />
             </li>
           ))}
         </ol>
-        {results.length > shown.length ? (
+        {seeAll.length ? (
+          <ul className="flex flex-wrap justify-center gap-3">
+            {seeAll.map((t) => (
+              <li key={t.id}>
+                <Link
+                  href={t.href}
+                  className="group inline-flex items-center gap-3 rounded-full border border-ink/20 py-2 pr-2 pl-6 font-display font-semibold transition-colors hover:border-ink hover:bg-ink hover:text-fog"
+                >
+                  See all {t.count} {t.count === 1 ? "place" : "places"}: {t.label}
+                  <span className="grid size-8 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:bg-mandarin group-hover:text-ink">
+                    <ArrowRightIcon />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : results.length > shown.length ? (
           <button
             type="button"
             onClick={() => setLimit((n) => n + PAGE)}

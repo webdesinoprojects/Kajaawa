@@ -4,7 +4,7 @@
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
 import { ReviewsNote, type ReviewsNoteInfo } from "@/features/reviews/components/reviews-note";
-import { Choices, Lines, List, LongText, NumberField, PhotoField, SearchChoices, Select, Text, Toggle } from "@/features/admin-shell/components/form-kit";
+import { CodedAddress, Choices, Lines, List, LongText, NumberField, PhotoField, SearchChoices, Select, Text, Toggle } from "@/features/admin-shell/components/form-kit";
 import { issueFields, packageSlugSchema, taxiPackageSchema } from "../../cab-fares-admin.schema";
 import type { AdminTaxiPackage } from "../../cab-fares-admin.types";
 import { packagePath } from "../../search";
@@ -168,7 +168,7 @@ export function PackageEditor({
 
           <EditorSectionCard id="address" title="Page address" text="Not shown on the page.">
             {isNew ? (
-              <Text path={["slug"]} label="Address" wide placeholder="shillong-one-day-sightseeing" hint="The page becomes /taxi-packages/<this>/. It can't be changed later." />
+              <CodedAddress path={["slug"]} titlePath={["title"]} folder="/cars/" kind="taxiPackage" />
             ) : (
               <p className="text-[0.9rem] text-moss sm:col-span-2">
                 Address: <span className="font-mono text-ink">{packagePath(initial?.slug ?? "")}</span> (fixed)

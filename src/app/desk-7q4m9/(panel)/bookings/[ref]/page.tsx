@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { packagePath } from "@/features/cab-booking/search";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -90,7 +91,7 @@ async function BookingView({ params }: { params: Promise<{ ref: string }> }) {
               <Item label="Trip">{b.label}</Item>
               {d.package ? (
                 <Item label="Package" wide>
-                  <a href={`/taxi-packages/${d.package.slug}/`} target="_blank" rel="noopener noreferrer" className="text-river hover:underline">
+                  <a href={packagePath(d.package.slug)} target="_blank" rel="noopener noreferrer" className="text-river hover:underline">
                     {d.package.title}
                   </a>
                 </Item>

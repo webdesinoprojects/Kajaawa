@@ -1,12 +1,13 @@
 import "server-only";
+import { codedAddress } from "@/server/content/address-code";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { cabPath } from "@/content/cabs/slugs";
 import { LISTING_PAGES, pagesFromShowOn, type ListingPage } from "@/content/destinations/listing-pages";
-import { destinationSchema, hasExperienceThemePage, hasThemePage, type Destination, type DestinationData, type DestinationListing, type HubCabCard } from "@/content/destinations/schema";
+import { destinationSchema, hasAttractionThemePage, hasExperienceThemePage, hasThemePage, type Destination, type DestinationData, type DestinationListing, type HubCabCard } from "@/content/destinations/schema";
 import { knownThemes, type Theme } from "@/content/themes/schema";
 import { arrange } from "../arrange";
 import { experiencePath } from "@/content/experiences/slugs";
-import { attractionPath } from "@/content/destinations/slugs";
+import { attractionPath, placesThemeSegment } from "@/content/destinations/slugs";
 import { attractionItemSchema } from "@/content/attractions/schema";
 import type { Experience } from "@/content/experiences/schema";
 import type { UnifiedTour } from "@/content/tours/unified-schema";
@@ -440,6 +441,22 @@ export async function listLiveExperienceThemePages(): Promise<string[]> {
   return destinations.flatMap((d) => (d ? d.experienceThemes.filter((t) => hasExperienceThemePage(d, t.id)).map((t) => `${d.slug}/${t.id}`) : []));
 }
 
+/**
+ * Every attraction theme page that exists, as "<destination>/<address part>" ("meghalaya/waterfalls-places",
+ * 21 Dec 2026): a theme switched on in the Theme pages tab that at least one of the destination's
+ * published attractions has. Same use as the lists above.
+ */
+export async function listLiveAttractionThemePages(): Promise<string[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(DESTINATIONS_TAG, THEMES_TAG, ATTRACTIONS_TAG);
+  const slugs = await listLiveDestinationSlugs();
+  const destinations = await Promise.all(slugs.map((slug) => getDestination(slug)));
+  return destinations.flatMap((d) =>
+    d ? d.attractionThemes.filter((t) => hasAttractionThemePage(d, t.id) && d.attractions.some((a) => a.themes.includes(t.id))).map((t) => `${d.slug}/${placesThemeSegment(t.id)}`) : [],
+  );
+}
+
 /** A destination's card on /destinations/. */
 export type DestinationCard = {
   slug: string;
@@ -714,7 +731,9 @@ export async function createDestination(user: SessionUser, raw: unknown): Promis
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const destination = await checkForSave(body.data.destination);
   // Attractions are their own records (Admin → Attractions, 16 Dec 2026): a new destination starts with none.
-  const { slug, ...content } = { ...destination, attractions: [] };
+  const { slug: name, ...content } = { ...destination, attractions: [] };
+  // New destinations get the client's address style: the name part staff wrote + "-d101" (21 Dec 2026).
+  const slug = await codedAddress("destination", name);
 
   let row;
   try {

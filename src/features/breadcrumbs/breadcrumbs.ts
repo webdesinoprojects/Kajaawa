@@ -53,6 +53,8 @@ export function destinationSectionTrail(destination: { slug: string; name: strin
 export const themeCrumbLabel = (themeLabel: string) => `${themeLabel} Tours`;
 /** An experience theme page's own breadcrumb name: "Adventure Experiences" (19 Dec 2026). */
 export const experienceThemeCrumbLabel = (themeLabel: string) => `${themeLabel} Experiences`;
+/** A places theme page's own breadcrumb name: the theme's own name, "Waterfalls" (21 Dec 2026). */
+export const placesThemeCrumbLabel = (themeLabel: string) => themeLabel;
 
 /**
  * The destination a tour or experience belongs to in its breadcrumb: its main destination

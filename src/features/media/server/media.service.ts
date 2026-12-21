@@ -1,4 +1,6 @@
 import "server-only";
+import { isUploadPath } from "@/ui/upload-photos";
+import { nextAddressNumber } from "@/server/content/address-code";
 import { recordAudit, diffFields } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
@@ -83,7 +85,7 @@ export async function getMedia(id: string): Promise<AdminMediaDetail> {
 
 /**
  * Adds one photo with its description (required) and title: checks those, its size and
- * its real type (from its bytes), saves it and its smaller copies in the uploads folder
+ * its real type (from its bytes), saves it and its smaller copies as WebP at /images/
  * (src/server/media/uploads.ts), then saves the row. If saving the row fails the files are
  * removed again.
  */
@@ -101,7 +103,9 @@ export async function uploadMedia(user: SessionUser, file: File, rawText: unknow
   // The Gallery screen's upload box: WebP only, by the file's bytes (20 Dec 2026).
   if (webpOnly && kind !== "webp") throw refuse(GALLERY_WEBP_ONLY);
 
-  const stored = await saveUpload(Buffer.from(await file.arrayBuffer()), file.name || "photo", kind);
+  // Named after its title, else its file name, plus the next photo code: /images/red-fort-i101.webp (21 Dec 2026).
+  const name = text.data.title?.trim() || file.name || "photo";
+  const stored = await saveUpload(Buffer.from(await file.arrayBuffer()), name, kind, await nextAddressNumber("image"));
   let row: StoredMedia;
   try {
     row = await getDb().media.create({
@@ -192,7 +196,7 @@ export async function deleteMedia(user: SessionUser, id: string): Promise<void> 
   if (!hasPermission(user, "gallery:edit")) throw ApiError.forbidden();
   const row = await findById(id);
   if (row.kind === "old_site") throw ApiError.conflict("Old site photos can't be deleted.");
-  if (!row.url.startsWith("/wp-content/uploads/")) throw ApiError.conflict("This photo isn't in the uploads folder, so it can't be deleted here.");
+  if (!isUploadPath(row.url)) throw ApiError.conflict("This photo isn't in the uploads folders, so it can't be deleted here.");
   const uses = (await findPhotoUses()).get(row.url) ?? [];
   if (uses.length) {
     throw ApiError.conflict(`This photo is used in ${uses.length === 1 ? "1 place" : `${uses.length} places`}: ${uses.map((u) => u.label).join(", ")}. Take it out of there first.`);

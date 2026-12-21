@@ -1,4 +1,5 @@
 import "server-only";
+import { packagePath } from "@/features/cab-booking/search";
 import { cacheLife } from "next/cache";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import { blogPath } from "@/content/blog/slugs";
@@ -98,7 +99,7 @@ async function buildSearchIndex(): Promise<SearchEntry[]> {
   // Taxi packages live in the database too.
   try {
     for (const p of (await getCabFares()).catalog.packages) {
-      entries.push({ t: p.title, u: `/taxi-packages/${p.slug}/`, k: "Taxi package", x: `${slugWords(p.slug)} taxi cab` });
+      entries.push({ t: p.title, u: packagePath(p.slug), k: "Taxi package", x: `${slugWords(p.slug)} taxi cab` });
     }
   } catch (error) {
     console.error("[search] Could not read taxi packages for the search index:", error);

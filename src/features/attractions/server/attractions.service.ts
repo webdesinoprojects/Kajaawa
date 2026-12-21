@@ -1,4 +1,5 @@
 import "server-only";
+import { codedAddress } from "@/server/content/address-code";
 import { revalidateTag } from "next/cache";
 import type { Attraction } from "@/content/attractions/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
@@ -117,11 +118,13 @@ export async function createAttraction(user: SessionUser, raw: unknown): Promise
   if (!hasPermission(user, "destinations:edit")) throw ApiError.forbidden();
   const body = createAttractionSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
-  const { slug, destination, content } = await checkForSave(body.data.attraction);
+  const { slug: name, destination, content } = await checkForSave(body.data.attraction);
   const db = getDb();
   if (!(await db.destination.findUnique({ where: { slug: destination }, select: { id: true } }))) {
     throw ApiError.validation({ destination: "This destination doesn't exist. Choose another." });
   }
+  // New attractions get the client's address style: the name part staff wrote + "-a101" (21 Dec 2026).
+  const slug = await codedAddress("attraction", name);
 
   let doc;
   try {

@@ -5,6 +5,7 @@
  * same address (21 Dec 2026), and deleting it. Saving is refused if someone else saved in
  * between (`version`); deleting is refused while it is used.
  */
+import { isUploadPath } from "@/ui/upload-photos";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ADMIN_PATHS } from "@/config/admin";
@@ -38,7 +39,7 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
   const busy = status.kind === "busy";
   const disabled = !canEdit || busy;
   const deletable = initial.kind === "upload" && initial.uses.length === 0;
-  const replaceable = initial.url.startsWith("/wp-content/uploads/");
+  const replaceable = isUploadPath(initial.url);
   const picker = useRef<HTMLInputElement>(null);
 
   async function send(method: string, body?: unknown): Promise<ApiBody<AdminMediaDetail> | null> {

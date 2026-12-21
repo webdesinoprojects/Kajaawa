@@ -22,12 +22,12 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import type { BlogRowOption } from "@/features/blog/blog-admin.types";
 import { PostRowCards } from "./post-row-cards";
 import { headingsFor, type HeadingKey } from "@/content/destinations/headings";
-import { destinationExperienceThemePath, destinationPath, destinationSectionPath, destinationThemePath } from "@/content/destinations/slugs";
+import { destinationExperienceThemePath, destinationPath, destinationPlacesThemePath, destinationSectionPath, destinationThemePath } from "@/content/destinations/slugs";
 import { PanelSwitcher } from "@/features/admin-shell/components/panel-switcher";
-import type { ExperienceThemePageChoice, ThemePageChoice } from "../../server/theme-pages";
+import type { AttractionThemePageChoice, ExperienceThemePageChoice, ThemePageChoice } from "../../server/theme-pages";
 import { destinationSchema, TRAVEL_TAB_TITLES, type DestinationData as Destination } from "@/content/destinations/schema";
 import { ContentEditor, EditorSectionCard, EditorSubsection, useEditorTabs, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
-import { ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Select, SharePhotoField, Text, Toggle, describedBy, getAt, pathKey, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { CodedAddress, ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Select, SharePhotoField, Text, Toggle, describedBy, getAt, pathKey, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { POPULAR, RECOMMENDED, TOP_RATED, type Label } from "@/content/labels/schema";
 import { inputClass } from "@/features/admin-shell/components/ui";
 import { issueFields } from "../../destinations-admin.schema";
@@ -51,7 +51,7 @@ const TABS: readonly EditorTab[] = [
   {
     id: "themes",
     label: "Theme pages",
-    text: "The pages for one theme: the Tours page's, such as …/tours/family/, and the Things to do page's, such as …/experiences/adventure/ (their “See all” buttons open them). Their cards fill themselves; the words and photo can be their own.",
+    text: "The pages for one theme: the Tours page's, such as …/family-tours/, the Things to do page's, such as …/adventure-things-to-do/, and the Attractions page's, such as …/waterfalls-places/ (their “See all” buttons open them). Their cards fill themselves; the words and photo can be their own.",
   },
   { id: "settings", label: "Settings", text: "The page address and what Google shows." },
 ];
@@ -124,6 +124,7 @@ const SECTIONS: readonly EditorSection[] = [
   // Settings.
   { tab: "themes", id: "theme-pages", title: "Tour theme pages", roots: ["themePages"] },
   { tab: "themes", id: "experience-theme-pages", title: "Experience theme pages", roots: ["experienceThemePages"] },
+  { tab: "themes", id: "places-theme-pages", title: "Places theme pages", roots: ["attractionThemePages"] },
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
@@ -160,6 +161,7 @@ export function DestinationEditor({
   linkPages,
   themePages,
   experienceThemePages,
+  attractionThemePages,
   rowChoices,
 }: {
   /** null = adding a new destination. */
@@ -185,6 +187,8 @@ export function DestinationEditor({
   themePages: ThemePageChoice[];
   /** The experience themes that have a page here (published Things to do cards carry them), 19 Dec 2026. */
   experienceThemePages: ExperienceThemePageChoice[];
+  /** The attraction themes its published attractions have, for the places theme pages (21 Dec 2026). */
+  attractionThemePages: AttractionThemePageChoice[];
   /** What the Attractions page rows can pick by search: published tours, experiences, attractions (21 Dec 2026). */
   rowChoices: { choices: RowChoice[]; destinations: { value: string; label: string }[] };
 }) {
@@ -704,12 +708,13 @@ export function DestinationEditor({
 
             <ThemePagesCard kind="tours" choices={themePages.map((c) => ({ id: c.id, name: c.name, title: c.title, count: c.tours }))} slug={data.slug} tagline={data.toursPage?.tagline || data.hero.tagline} />
             <ThemePagesCard kind="things" choices={experienceThemePages.map((c) => ({ id: c.id, name: c.name, title: c.title, count: c.things }))} slug={data.slug} tagline={data.thingsPage?.tagline || data.hero.tagline} />
+            <ThemePagesCard kind="places" choices={attractionThemePages.map((c) => ({ id: c.id, name: c.name, title: c.title, count: c.places }))} slug={data.slug} tagline={data.attractionsPage?.tagline || data.hero.tagline} />
 
             {/* ------------------------------------------------ Settings */}
 
             <EditorSectionCard id="address" title="Page address">
               {isNew ? (
-                <Text path={["slug"]} label="Address" wide hint="The end of the page address: /destinations/<this>/. Small letters, numbers and dashes. Can't be changed after adding." />
+                <CodedAddress path={["slug"]} titlePath={["name"]} folder="/destinations/" kind="destination" />
               ) : (
                 <p className="text-[0.9rem] text-moss sm:col-span-2">
                   Address: <span className="font-mono text-ink">/destinations/{data.slug}/</span> (fixed)
@@ -1106,7 +1111,7 @@ function SubPagePhotoCard({ kind, hasPhoto, firstPlace }: { kind: SubPageKind; h
   const { field: f, prefix: p, page } = SUB[kind];
   const text =
     kind === "tours"
-      ? "The one photo behind the title at the top of the Tours page and its theme pages (such as …/tours/family/). No film or slideshow here: those stay on the main page."
+      ? "The one photo behind the title at the top of the Tours page and its theme pages (such as …/family-tours/). No film or slideshow here: those stay on the main page."
       : `The one photo behind the title at the top of the ${page}, instead of the main page's photos and film.`;
   return (
     <EditorSectionCard id={`${p}-photo`} title="Background photo" text={text}>
@@ -1139,7 +1144,7 @@ function SubPageCards({ kind, name, postRows, children }: { kind: SubPageKind; n
         <HubReviewsNote
           shows={{ tours: "the tours and experiences on this Tours page", things: "the things to do on this page", attractions: "every tour and experience that ticks this destination", cabs: "the cab pages and taxi packages that tick this destination" }[kind]}
           general={kind !== "cabs"}
-          also={kind === "tours" ? "Its theme pages (such as …/tours/family/) show the same reviews." : undefined}
+          also={kind === "tours" ? "Its theme pages (such as …/family-tours/) show the same reviews." : undefined}
         />
       </EditorSectionCard>
 
@@ -1211,7 +1216,7 @@ function SubPageCards({ kind, name, postRows, children }: { kind: SubPageKind; n
                 : "Leave empty to use the main page's description (Settings tab)."
           }
         />
-        <SharePhotoField path={[f, "seo", "image"]} fallback={`it uses the main page's share photo (Settings tab → Search engines)${kind === "tours" ? ". Its theme pages, such as …/tours/family/, use this one too" : ""}`} />
+        <SharePhotoField path={[f, "seo", "image"]} fallback={`it uses the main page's share photo (Settings tab → Search engines)${kind === "tours" ? ". Its theme pages, such as …/family-tours/, use this one too" : ""}`} />
       </EditorSectionCard>
     </>
   );
@@ -1293,7 +1298,7 @@ const THEME_PAGE_KIND = {
     page: "Tours page",
     path: destinationThemePath,
     count: (n: number) => `${n} ${n === 1 ? "tour" : "tours"}`,
-    text: "The pages the Tours page's “See all … tours” buttons open, e.g. /destinations/meghalaya/tours/family/. Pick a theme and decide whether it gets its own page; if it does, fill in only what should differ from the automatic page. The tour cards, filter, reviews and numbers fill themselves. A theme gets a button here once a published tour on the Tours page has it.",
+    text: "The pages the Tours page's “See all … tours” buttons open, e.g. /destinations/meghalaya/family-tours/. Pick a theme and decide whether it gets its own page; if it does, fill in only what should differ from the automatic page. The tour cards, filter, reviews and numbers fill themselves. A theme gets a button here once a published tour on the Tours page has it.",
     off: "Picking this theme on the Tours page shows its tours there, with “Show more” for the rest. Its page's address opens the Tours page.",
     empty: "No tour theme pages yet: no published tour on this destination's Tours page has a theme. Tick themes on the tours (Admin → Tours → Settings → Where it shows).",
     line: "The line “57 family tours in …, from day trips to …” stays automatic, above this text.",
@@ -1309,7 +1314,7 @@ const THEME_PAGE_KIND = {
     page: "Things to do page",
     path: destinationExperienceThemePath,
     count: (n: number) => `${n} ${n === 1 ? "thing" : "things"} to do`,
-    text: "The pages the Things to do page's “See all … experiences” buttons open, e.g. /destinations/meghalaya/experiences/adventure/. Pick a theme and decide whether it gets its own page; if it does, fill in only what should differ from the automatic page. The cards, reviews and numbers fill themselves. A theme gets a button here once a published tour or experience on the Things to do page has it as a Things to do theme.",
+    text: "The pages the Things to do page's “See all … experiences” buttons open, e.g. /destinations/meghalaya/adventure-things-to-do/. Pick a theme and decide whether it gets its own page; if it does, fill in only what should differ from the automatic page. The cards, reviews and numbers fill themselves. A theme gets a button here once a published tour or experience on the Things to do page has it as a Things to do theme.",
     off: "Picking this theme on the Things to do page shows its things to do there, with “Show more” for the rest. Its page's address opens the Things to do page.",
     empty: "No experience theme pages yet: nothing published on this destination's Things to do page has a theme. Tick Things to do themes on the tours and experiences (Admin → Tours → Settings → Where it shows).",
     line: "The line “9 adventure experiences in …, run by our own local team.” stays automatic, above this text.",
@@ -1317,6 +1322,22 @@ const THEME_PAGE_KIND = {
     cardsText: "The things to do with this theme fill themselves. Only the heading above them can be changed.",
     seoTitle: "e.g. “Adventure Experiences in Meghalaya”",
     seoText: "“9 adventure experiences in Meghalaya. Compare prices…”",
+  },
+  places: {
+    id: "places-theme-pages",
+    title: "Places theme pages",
+    root: "attractionThemePages",
+    page: "Attractions page",
+    path: destinationPlacesThemePath,
+    count: (n: number) => `${n} ${n === 1 ? "place" : "places"}`,
+    text: "The pages the Attractions page's “See all” buttons open, e.g. /destinations/meghalaya/waterfalls-places/ (a theme whose name ends in “places” adds nothing: …/historical-places/). Every one starts without a page: switch it on once its texts are ready. Fill in only what should differ from the automatic page; the place cards, reviews and numbers fill themselves. A theme gets a button here once a published attraction of this destination has it (Admin → Attractions).",
+    off: "Picking this theme on the Attractions page shows its places there, with “See more” for the rest. Its page's address opens the Attractions page.",
+    empty: "No places theme pages yet: no published attraction of this destination has a theme. Tick themes on the attractions (Admin → Attractions).",
+    line: "The line “6 places to visit in … for waterfalls.” stays automatic, above this text.",
+    cards: "Place cards",
+    cardsText: "The places with this theme fill themselves. Only the heading above them can be changed.",
+    seoTitle: "the page title, e.g. “Waterfalls in Meghalaya”",
+    seoText: "“6 places to visit in Meghalaya for waterfalls. Timings, entry fees…”",
   },
 } as const;
 

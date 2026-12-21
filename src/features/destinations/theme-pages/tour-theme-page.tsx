@@ -4,7 +4,7 @@ import { destinationReviews } from "@/features/destinations/server/hub-reviews";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { siteConfig } from "@/config/site";
-import { getDestination, listLiveThemePages } from "@/features/destinations/server/destinations.service";
+import { getDestination } from "@/features/destinations/server/destinations.service";
 import { destinationSectionPath, destinationThemePath } from "@/content/destinations/slugs";
 import { DestinationHero, type HubStats } from "@/features/destinations/components/destination-hero";
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
@@ -22,22 +22,8 @@ import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { sharePhoto } from "@/features/media/server/photo-text";
 
-/** Built from its address alone, prerendered per address (see the Tours page). */
-export const instant = false;
-
-/** Static; an address with no fresh copy waits for its page (see the Tours page). */
-export const ensureStatic = "navigation";
-
-export async function generateStaticParams() {
-  return (await listLiveThemePages()).map((pair) => {
-    const [slug, theme] = pair.split("/") as [string, string];
-    return { slug, theme };
-  });
-}
-
 /** The destination and the theme, with the Tours page's tours that have it (in that page's order), or null. */
-async function load(params: PageProps<"/destinations/[slug]/tours/[theme]">["params"]) {
-  const { slug, theme: themeId } = await params;
+async function load(slug: string, themeId: string) {
   const destination = await getDestination(slug);
   const theme = destination?.categories.find((c) => c.id === themeId);
   if (!destination || !theme) return null;
@@ -91,8 +77,8 @@ const SMALL = new Set(["a", "an", "and", "&", "at", "by", "for", "in", "of", "on
 const titleCase = (text: string) =>
   text.replace(/\S+/g, (w, i: number) => (i > 0 && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1)));
 
-export async function generateMetadata({ params }: PageProps<"/destinations/[slug]/tours/[theme]">): Promise<Metadata> {
-  const found = await load(params);
+export async function tourThemeMetadata(slug: string, themeId: string): Promise<Metadata> {
+  const found = await load(slug, themeId);
   if (!found || found.off) return {};
   const { destination, theme, tours } = found;
   const path = destinationThemePath(destination.slug, theme.id);
@@ -128,8 +114,8 @@ export async function generateMetadata({ params }: PageProps<"/destinations/[slu
  * (15 Dec 2026). The Tours page's "See all" links lead here. Its photo, title, tagline,
  * intro, list heading, FAQs and SEO can be its own (themeContent, 19 Dec 2026).
  */
-export default async function DestinationThemePage({ params }: PageProps<"/destinations/[slug]/tours/[theme]">) {
-  const found = await load(params);
+export async function TourThemePage({ slug: destinationSlug, themeId }: { slug: string; themeId: string }) {
+  const found = await load(destinationSlug, themeId);
   if (!found) notFound();
   // Switched off: to the Tours page, where the theme's tours are (21 Dec 2026).
   if (found.off) redirect(destinationSectionPath(found.destination.slug, "tours"));

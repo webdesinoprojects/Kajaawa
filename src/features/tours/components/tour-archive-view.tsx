@@ -2,6 +2,8 @@ import { siteConfig } from "@/config/site";
 import { resolveSitePath } from "@/content/routes";
 import { archiveLabels, tourArchive } from "@/content/tour-archive";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
+import { HOME_CRUMB } from "@/features/breadcrumbs/breadcrumbs";
+import { Breadcrumbs } from "@/ui/breadcrumbs";
 import { JsonLd } from "@/ui/json-ld";
 import { getToursIndexSettings } from "@/features/settings/server/settings.service";
 import { ArchiveCard } from "./archive-card";
@@ -26,12 +28,14 @@ export async function TourArchiveView() {
     <SiteShell section="/tours/" taxiLinks={taxiLinks ?? true}>
       {/* The destination cards row lays out its own page margins (Rail), so it sits outside the
           section below; with it, its title is the page's heading. */}
+      {/* Home › Tours (client request, 21 Dec 2026). */}
+      <Breadcrumbs trail={[HOME_CRUMB]} current="Tours" className="wrap pt-[calc(var(--header-h)+1.5rem)] pb-4 md:pt-[calc(var(--header-h)+2.5rem)] md:pb-5" />
       {destinationCards.length ? (
-        <div className="pt-[calc(var(--header-h)+1.5rem)] md:pt-[calc(var(--header-h)+2.5rem)]">
+        <div>
           <TourDestinationsRow cards={destinationCards} title={destinations.title} text={destinations.text || undefined} />
         </div>
       ) : null}
-      <section className={`wrap pb-14 md:pb-18 ${destinationCards.length ? "" : "pt-[calc(var(--header-h)+1.5rem)] md:pt-[calc(var(--header-h)+2.5rem)]"}`}>
+      <section className="wrap pb-14 md:pb-18">
         {/* With destination cards, their title is the page's heading and "OUR TOURS" isn't shown
             (client request, 16 Dec 2026); without them, the page keeps its own heading. */}
         {destinationCards.length ? null : (

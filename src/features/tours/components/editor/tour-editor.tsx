@@ -24,7 +24,7 @@ import { lengthGroupOf, pagesForType, unifiedTourSchema, type TourType, type Uni
 import { tourPath } from "@/content/tours/slugs";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
-import { Choices, describedBy, FieldShell, fieldId, getAt, ImageFields, Lines, List, LongText, NumberField, Optional, Row, SearchChoices, Select, SharePhotoField, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { CodedAddress, Choices, describedBy, FieldShell, fieldId, getAt, ImageFields, Lines, List, LongText, NumberField, Optional, Row, SearchChoices, Select, SharePhotoField, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import { DEFAULT_PEOPLE_TILES, PER_UNIT_MAX } from "@/features/experiences/pricing";
 import type { Label } from "@/content/labels/schema";
@@ -62,7 +62,7 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "faqs", title: "FAQs", roots: ["faqs"] },
   { tab: "page", id: "links", title: "Related & links", roots: ["relatedTitle", "related", "tagGroups"] },
   // Settings.
-  { tab: "settings", id: "type", title: "Type & payment", roots: ["type", "payment"] },
+  { tab: "settings", id: "type", title: "Type & payment", roots: ["type", "payment", "onlineBooking"] },
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
   { tab: "settings", id: "where", title: "Where it shows", roots: ["destinations", "mainDestination", "pages", "showOn", "themes", "thingsThemes", "labels"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
@@ -336,13 +336,19 @@ export function TourEditor({
             {/* ------------------------------------------------ Settings */}
 
             <EditorSectionCard id="type" title="Type & payment" text="What it's called in the admin, and how customers pay when they book online.">
+              <Toggle
+                path={["onlineBooking"]}
+                label="Book online for this tour"
+                fallback
+                hint="Off: every package shows “Send query” instead of “Book now”, and the tour can't be booked online. On: each package's own “Book online” (Page content → Packages) decides."
+              />
               <TypeSelect />
               <PaymentFields />
             </EditorSectionCard>
 
             <EditorSectionCard id="address" title="Page address" text="Every tour lives at /tours/<address>/.">
               {isNew ? (
-                <Text path={["slug"]} label="Address" wide hint="The end of the page address: /tours/<this>/. Small letters, numbers and dashes. Can't be changed after adding." />
+                <CodedAddress path={["slug"]} titlePath={["title"]} folder="/tours/" kind="tour" />
               ) : (
                 <p className="text-[0.9rem] text-moss sm:col-span-2">
                   Address: <span className="font-mono text-ink">{tourPath(data.slug)}</span> (fixed)
@@ -368,7 +374,7 @@ export function TourEditor({
                 Listed on each ticked destination&apos;s {data.pages?.includes("tours") && data.pages?.includes("things") ? "Tours and Things to do pages" : data.pages?.includes("things") ? "Things to do page" : "Tours page"}, as its Type (above) says. To put it on a destination&apos;s Attractions page, add it there: Admin → Destinations → Attractions page.
               </p>
               {data.pages?.includes("tours") ? (
-                <ThemePicker path={["themes"]} kind="tours" label="Themes on the Tours page" themes={themes.tours} hint="The filter chips it shows under on the Tours page and its theme pages (such as …/tours/family/). From the tour themes on Admin → Themes." />
+                <ThemePicker path={["themes"]} kind="tours" label="Themes on the Tours page" themes={themes.tours} hint="The filter chips it shows under on the Tours page and its theme pages (such as …/family-tours/). From the tour themes on Admin → Themes." />
               ) : null}
               {data.pages?.includes("things") ? (
                 <ThemePicker path={["thingsThemes"]} kind="experiences" label="Themes on the Things to do page" themes={themes.experiences} hint="The filter chips it shows under on the Things to do page. From the experience themes on Admin → Themes." />
@@ -533,7 +539,11 @@ function PackageFields({ path }: { path: Path }) {
           {perPerson ? <PeopleTilesField path={[...path, "peopleTiles"]} maxPath={[...path, "maxTravellers"]} /> : null}
         </>
       ) : null}
-      <Toggle path={[...path, "onlineBooking"]} label="Book online" hint="On: customers pay online with “Book now”. Off: the button becomes “Send query” and only sends an enquiry (for packages you quote by hand)." />
+      {getAt(data, ["onlineBooking"]) === false ? (
+        <Toggle path={[...path, "onlineBooking"]} label="Book online" off hint="The whole tour is on “Send query” (Settings → Type & payment → Book online for this tour). Turn that back on to choose package by package." />
+      ) : (
+        <Toggle path={[...path, "onlineBooking"]} label="Book online" hint="On: customers pay online with “Book now”. Off: the button becomes “Send query” and only sends an enquiry (for packages you quote by hand)." />
+      )}
       <List
         path={[...path, "priceOptions"]}
         label="Prices"

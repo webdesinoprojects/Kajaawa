@@ -3,6 +3,8 @@ import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { destinationPath, destinationToursPath } from "@/content/destinations/slugs";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
+import { HOME_CRUMB } from "@/features/breadcrumbs/breadcrumbs";
+import { Breadcrumbs } from "@/ui/breadcrumbs";
 import { ArrowRightIcon, ArrowUpRightIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
 import type { DestinationCard } from "../server/destinations.service";
@@ -18,6 +20,7 @@ export function DestinationIndex({ cards, taxiLinks = true }: { cards: Destinati
     <PhotoTextScope data={cards}>
     <SiteShell section="/destinations/" taxiLinks={taxiLinks}>
       <section className="wrap pt-[calc(var(--header-h)+2rem)] pb-14 md:pt-[calc(var(--header-h)+2.5rem)] md:pb-18">
+        <Breadcrumbs trail={[HOME_CRUMB]} current={DESTINATIONS_HEADING} className="mb-4 md:mb-5" />
         <div className="relative mb-8 md:mb-10">
           <div
             aria-hidden="true"

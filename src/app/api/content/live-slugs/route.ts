@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { listLiveBlogSlugs } from "@/features/blog/server/blog.service";
 import { listLivePackageSlugs } from "@/features/cab-booking/server/cab-fares.service";
 import { listLiveCabSlugs } from "@/features/cabs/server/cab-pages.service";
-import { listLiveDestinations, listLiveExperienceThemePages, listLiveThemePages } from "@/features/destinations/server/destinations.service";
+import { listLiveAttractionThemePages, listLiveDestinations, listLiveExperienceThemePages, listLiveThemePages } from "@/features/destinations/server/destinations.service";
 import { listLiveExperienceSlugs } from "@/features/experiences/server/experiences.service";
 import { listLivePagePaths } from "@/features/pages/server/pages.service";
 import { listRedirects } from "@/features/redirects/server/redirects.service";
@@ -20,7 +20,7 @@ import { listLiveTourSlugs } from "@/features/tours/server/tours.service";
 export async function GET(): Promise<Response> {
   // Always answer at request time; never frozen into the build.
   await connection();
-  const [tours, experiences, live, cabs, pages, redirects, blog, packages, themes, experienceThemes] = await Promise.all([
+  const [tours, experiences, live, cabs, pages, redirects, blog, packages, themes, experienceThemes, attractionThemes] = await Promise.all([
     listLiveTourSlugs(),
     listLiveExperienceSlugs(),
     listLiveDestinations(),
@@ -29,13 +29,17 @@ export async function GET(): Promise<Response> {
     listRedirects(),
     listLiveBlogSlugs(),
     listLivePackageSlugs(),
-    // Theme pages as "<destination>/<theme>" (/destinations/<destination>/tours/<theme>/).
+    // Theme pages as "<destination>/<theme>" (/destinations/<destination>/<theme>-tours/).
     listLiveThemePages(),
-    // Experience theme pages the same way (/destinations/<destination>/experiences/<theme>/).
+    // Experience theme pages the same way (/destinations/<destination>/<theme>-things-to-do/).
     listLiveExperienceThemePages(),
+    // Attraction theme pages as "<destination>/<address part>" (/destinations/<destination>/waterfalls-places/, 21 Dec 2026).
+    listLiveAttractionThemePages(),
   ]);
   const destinations = live.map((d) => d.slug);
   // Attractions as "<destination>/<attraction>", the way their URLs pair them.
-  const attractions = live.flatMap((d) => d.attractions.map((a) => `${d.slug}/${a}`));
-  return Response.json({ tours, experiences, destinations, attractions, themes, experienceThemes, cabs, pages, blog, packages, redirects }, { headers: { "Cache-Control": "no-store" } });
+  // Their addresses are unique across every destination, so each is listed bare too, for
+  // /attractions/<attraction>/ (new attractions, 21 Dec 2026).
+  const attractions = live.flatMap((d) => d.attractions.flatMap((a) => [`${d.slug}/${a}`, a]));
+  return Response.json({ tours, experiences, destinations, attractions, themes, experienceThemes, attractionThemes, cabs, pages, blog, packages, redirects }, { headers: { "Cache-Control": "no-store" } });
 }

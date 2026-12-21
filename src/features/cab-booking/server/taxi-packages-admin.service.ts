@@ -1,4 +1,5 @@
 import { existingDestinations } from "@/features/destinations/server/where-it-shows";
+import { codedAddress } from "@/server/content/address-code";
 import "server-only";
 import { bookingSettingsSchema, CAB_FARE_SETTING_KEYS, taxiPackageContentSchema } from "@/content/cab-booking/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
@@ -96,9 +97,10 @@ export async function createTaxiPackage(user: SessionUser, raw: unknown): Promis
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const address = packageSlugSchema.safeParse(body.data.package);
   if (!address.success) throw ApiError.validation(issueFields(address.error));
-  const { slug } = address.data;
   const pkg = await check(body.data.package);
   const db = getDb();
+  // New packages get the client's address style: the name part staff wrote + "-tp101" (21 Dec 2026).
+  const slug = await codedAddress("taxiPackage", address.data.slug);
 
   // A redirect from this address would win over the page (the proxy redirects first).
   const redirect = await db.redirect.findUnique({ where: { fromPath: packagePath(slug) }, select: { toPath: true } });

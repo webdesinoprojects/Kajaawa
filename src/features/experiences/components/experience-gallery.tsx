@@ -312,8 +312,14 @@ export function Lightbox({ photos, title, open, onOpenChange, index, setIndex }:
   // Keep active thumbnail centered in the bottom strip.
   useEffect(() => {
     if (!open) return;
-    const btn = thumbsRef.current?.children[index] as HTMLElement | undefined;
-    btn?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    // Only the strip slides (scrollIntoView could also move the page behind the viewer).
+    const strip = thumbsRef.current;
+    const btn = strip?.children[index] as HTMLElement | undefined;
+    if (strip && btn) {
+      const box = strip.getBoundingClientRect();
+      const item = btn.getBoundingClientRect();
+      strip.scrollTo({ left: Math.max(0, strip.scrollLeft + item.left - box.left - (box.width - item.width) / 2), behavior: "smooth" });
+    }
   }, [open, index]);
 
   useEffect(() => {

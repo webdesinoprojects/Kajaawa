@@ -117,6 +117,12 @@ const unifiedObject = z
       .min(1)
       .refine((list) => new Set(list.map((p) => p.id)).size === list.length, { message: "Package ids must be unique" }),
     payment,
+    /**
+     * "Book online" for the whole tour (client request, 21 Dec 2026). Off: every package shows
+     * "Send query" and online booking is refused, whatever each package's own "Book online"
+     * says. On or unset: each package's own tick decides.
+     */
+    onlineBooking: z.boolean().optional(),
     /** Every attraction any package's days pick, once each (`withVisitedAttractions`; never edited directly). */
     attractions: z.array(z.string()).default([]),
     faqs: z.array(z.object({ question: z.string(), answer: z.string() })).default([]),

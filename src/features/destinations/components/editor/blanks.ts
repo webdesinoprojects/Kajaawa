@@ -45,6 +45,7 @@ export function blankDestination(): Destination {
     toursPage: blankSubPage(),
     themePages: {},
     experienceThemePages: {},
+    attractionThemePages: {},
     thingsPage: blankSubPage(),
     attractionsPage: blankAttractionsPage(),
     cabsPage: blankCabsPage(),

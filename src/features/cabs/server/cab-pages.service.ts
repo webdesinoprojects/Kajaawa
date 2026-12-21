@@ -1,4 +1,5 @@
 import { checkCabShows } from "@/features/destinations/server/where-it-shows";
+import { hasAddressCode } from "@/content/address-codes";
 import "server-only";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import {
@@ -215,6 +216,9 @@ export async function createCabPage(user: SessionUser, raw: unknown): Promise<Ad
   const box = readBookingBox(body.data.page);
   const { slug, ...content } = page;
   const db = getDb();
+
+  // /cars/<…-tp101>/ belongs to the new taxi packages (21 Dec 2026): a cab page can't end like one.
+  if (hasAddressCode(slug, "taxiPackage")) throw ApiError.validation({ slug: "Addresses ending in -tp and a number are kept for taxi packages. Choose another." });
 
   // A redirect from this address would win over the page (the proxy redirects first).
   const redirect = await db.redirect.findUnique({ where: { fromPath: cabPath(slug) }, select: { toPath: true } });

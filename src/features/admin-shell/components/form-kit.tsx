@@ -9,7 +9,8 @@
  * keyed by the same path joined with dots ("packages.0.priceOptions.1.price"), so
  * each field finds its own message.
  */
-import { createContext, use, useId, useRef, useState } from "react";
+import { createContext, use, useEffect, useId, useRef, useState } from "react";
+import { ADDRESS_CODE_LETTERS, addressNameFromTitle, type AddressCodeKind } from "@/content/address-codes";
 import { inputClass, labelClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import { useConfirm } from "./confirm-dialog";
 import { PhotoButtons } from "@/features/media/components/photo-buttons";
@@ -137,6 +138,58 @@ export function Text({
   );
 }
 
+/**
+ * The address box of a NEW page in the client's address style (src/content/address-codes.ts):
+ * staff write the name part, filled in from the title until they type in it themselves; the
+ * code ("-t101") is added on the first save. `folder` is the address before it ("/tours/").
+ */
+export function CodedAddress({ path, titlePath, folder, kind, label = "Address" }: { path: Path; titlePath: Path; folder: string; kind: AddressCodeKind; label?: string }) {
+  const { data, set } = useEditor();
+  const f = useField<string | null>(path);
+  const value = f.value ?? "";
+  const title = String(getAt(data, titlePath) ?? "");
+  const fromTitle = addressNameFromTitle(title);
+  // Follows the title until staff type in the box (a box already filled counts as theirs).
+  const [own, setOwn] = useState(() => Boolean(value));
+  const key = pathKey(path);
+  useEffect(() => {
+    if (!own && value !== fromTitle) set(key.split("."), fromTitle);
+  }, [own, value, fromTitle, set, key]);
+  const hint = `Small letters, numbers and dashes, filled in from the title. The code is added when you first save, and the address can't be changed after that.`;
+  return (
+    <FieldShell id={f.id} label={label} hint={hint} error={f.error} wide>
+      <input
+        id={f.id}
+        value={value}
+        disabled={f.disabled}
+        onChange={(e) => {
+          setOwn(true);
+          f.set(e.target.value.toLowerCase());
+        }}
+        aria-invalid={Boolean(f.error)}
+        aria-describedby={describedBy(f.id, f.error, hint)}
+        className={inputClass(Boolean(f.error))}
+      />
+      <p className="mt-2 text-[0.85rem] text-moss">
+        Its page will be{" "}
+        <span className="font-mono text-ink">
+          {folder}
+          {value || "…"}-{ADDRESS_CODE_LETTERS[kind]}
+          <span title="The number is given when you save">___</span>/
+        </span>
+        {own && fromTitle && value !== fromTitle ? (
+          <>
+            {" "}
+            <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={() => setOwn(false)}>
+              Fill from title again
+            </button>
+          </>
+        ) : null}
+      </p>
+    </FieldShell>
+  );
+}
+
 export const textareaClass = (invalid: boolean) => `${inputClass(invalid)} h-auto min-h-24 py-3 leading-relaxed`;
 
 /** Several lines of text, kept as one value. */
@@ -254,11 +307,12 @@ export function Select<V extends string>({
 }
 
 /** `fallback`: what an unset value means (shown ticked or not until someone changes it). */
-export function Toggle({ path, label, hint, fallback = false }: { path: Path; label: string; hint?: string; fallback?: boolean }) {
+/** `off`: shown but not changeable here (e.g. a tour-wide switch overrides it). */
+export function Toggle({ path, label, hint, fallback = false, off = false }: { path: Path; label: string; hint?: string; fallback?: boolean; off?: boolean }) {
   const f = useField<boolean>(path);
   return (
     <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-ink/10 bg-fog/40 p-4 has-[:disabled]:cursor-not-allowed sm:col-span-2">
-      <input id={f.id} type="checkbox" checked={f.value ?? fallback} disabled={f.disabled} onChange={(e) => f.set(e.target.checked)} className="mt-1 size-4 accent-river" />
+      <input id={f.id} type="checkbox" checked={f.value ?? fallback} disabled={f.disabled || off} onChange={(e) => f.set(e.target.checked)} className="mt-1 size-4 accent-river" />
       <span>
         <span className="block font-medium">{label}</span>
         {hint ? <span className="block text-[0.85rem] text-moss">{hint}</span> : null}
@@ -482,7 +536,7 @@ function PhotoRow({ src, children }: { src: string | null | undefined; children:
   );
 }
 
-const PHOTO_HINT = "Choose or upload a photo, or type an address such as /wp-content/uploads/2026/12/…jpg.";
+const PHOTO_HINT = "Choose or upload a photo, or type an address such as /images/…webp.";
 const PAGE_ALT_HINT = "Leave empty to use the photo's description from the Gallery (edit it there and every page using the photo follows). Type here only to say something different on this page.";
 
 /**
