@@ -181,6 +181,8 @@ export function describeAction(entry: AuditEntry): string {
       return `added the photo ${t} to the gallery`;
     case "media.update":
       return `edited the photo ${t}`;
+    case "media.replace":
+      return `replaced the picture of the photo ${t} (same address)`;
     case "media.delete":
       return `deleted the photo ${t} from the gallery`;
     case "experience.create":

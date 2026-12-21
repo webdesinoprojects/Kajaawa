@@ -59,55 +59,6 @@
       "type": "p",
       "content": [
         {
-          "text": "On-time airport pickup/ drop"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Verified local drivers"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Fixed & transparent fares"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "24×7 cab availability"
-        }
-      ]
-    },
-    {
-      "type": "p",
-      "content": [
-        {
-          "text": "Book Airport Taxi "
-        },
-        {
-          "text": " Call Us ",
-          "href": "tel:+916033114867"
-        }
-      ]
-    },
-    {
-      "type": "image",
-      "src": "/wp-content/uploads/2026/01/Taxi-route-kaga-scaled.jpg",
-      "alt": "Shillong Airport Taxi Service"
-    },
-    {
-      "type": "p",
-      "content": [
-        {
           "text": "We offer affordable and reliable Shillong Airport taxi services with experienced local drivers and smooth travel. Our team has a good understanding of local road conditions, routes inside out and weather. We aim to ensure safe, punctual and smooth journeys that travellers can rely on."
         }
       ]
@@ -197,12 +148,6 @@
           "cta": "Book Now"
         }
       ]
-    },
-    {
-      "type": "image",
-      "src": "/wp-content/uploads/2026/06/Shillong-Airport-kaga-scaled.jpg",
-      "alt": "",
-      "caption": "Shillong Airport"
     },
     {
       "type": "heading",
@@ -971,16 +916,6 @@
           }
         ]
       ]
-    },
-    {
-      "type": "heading",
-      "level": 2,
-      "text": "Refund Policy"
-    },
-    {
-      "type": "heading",
-      "level": 2,
-      "text": "Cancellation Policy"
     },
     {
       "type": "p",

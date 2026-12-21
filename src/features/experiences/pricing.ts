@@ -5,7 +5,8 @@
 import type { Experience, ExperienceCard, ExperiencePackage, PriceOption } from "@/content/experiences/schema";
 
 export type Selection =
-  | { mode: "group"; travellers: number }
+  /** children: how many of the travellers are children (priced by "Children pay"; "per-person-by-size" only). */
+  | { mode: "group"; travellers: number; children?: number }
   | { mode: "per-unit"; counts: Record<string, number> };
 
 export type Quote = {
@@ -55,6 +56,27 @@ export function quote(pkg: ExperiencePackage, selection: Selection): Quote {
   if (selection.mode === "group") {
     const option = optionFor(pkg, selection.travellers);
     if (!option) return { travellers: selection.travellers, total: null, compareAt: null, lines: [] };
+    if (pkg.pricingMode === "per-person-by-size") {
+      // Everyone (children too) picks the row; its price is each adult's, children pay by "Children pay".
+      const people = selection.travellers;
+      const children = Math.min(people, Math.max(0, selection.children ?? 0));
+      const adults = people - children;
+      const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+      const childPricing = pkg.childPricing ?? "adult";
+      const childRate = childPricing === "free" ? 0 : childPricing === "own" ? (option.childPrice ?? option.price) : option.price;
+      const lines =
+        childPricing === "adult" || children === 0
+          ? [{ label: `${inr(option.price)} per person`, qty: people, amount: option.price * people }]
+          : [
+              ...(adults ? [{ label: `${inr(option.price)} per adult`, qty: adults, amount: option.price * adults }] : []),
+              { label: childRate ? `${inr(childRate)} per child` : "child (free)", qty: children, amount: childRate * children },
+            ];
+      const total = lines.reduce((sum, l) => sum + l.amount, 0);
+      // The "was" price only applies to the adults' (or everyone's) share.
+      const payingAtRate = childPricing === "adult" ? people : adults;
+      const compare = option.compareAt && option.compareAt > option.price ? total + (option.compareAt - option.price) * payingAtRate : null;
+      return { travellers: people, total, compareAt: compare && compare > total ? compare : null, lines };
+    }
     return {
       travellers: selection.travellers,
       total: option.price,
@@ -92,7 +114,7 @@ export function guestOptions(pkg: ExperiencePackage): { adult: PriceOption; chil
 
 /** The selection for this many adults and children: a group size, or a count per price. */
 export function guestSelection(pkg: ExperiencePackage, adults: number, children: number): Selection {
-  if (pkg.pricingMode === "group") return { mode: "group", travellers: adults + children };
+  if (pkg.pricingMode !== "per-unit") return { mode: "group", travellers: adults + children, children };
   const { adult, child } = guestOptions(pkg);
   const counts: Record<string, number> = { [adult.id]: adults };
   counts[child.id] = (counts[child.id] ?? 0) + children;
@@ -101,7 +123,10 @@ export function guestSelection(pkg: ExperiencePackage, adults: number, children:
 
 /** Adults and children in a selection made on the page (to fill in the booking form). */
 export function guestsOf(pkg: ExperiencePackage, selection: Selection): { adults: number; children: number } {
-  if (selection.mode === "group") return { adults: selection.travellers, children: 0 };
+  if (selection.mode === "group") {
+    const children = Math.min(selection.travellers, selection.children ?? 0);
+    return { adults: selection.travellers - children, children };
+  }
   const { adult, child } = guestOptions(pkg);
   const children = child.id === adult.id ? 0 : (selection.counts[child.id] ?? 0);
   const adults = pkg.priceOptions.reduce((sum, o) => (o.id === child.id && child.id !== adult.id ? sum : sum + (selection.counts[o.id] ?? 0) * o.guests.min), 0);
@@ -113,7 +138,7 @@ export function guestsOf(pkg: ExperiencePackage, selection: Selection): { adults
  * total must fit one of its group sizes. Per-person: up to its most travellers of each.
  */
 export function guestProblem(pkg: ExperiencePackage, adults: number, children: number): { field: "adults" | "children"; message: string } | null {
-  if (pkg.pricingMode === "group") {
+  if (pkg.pricingMode !== "per-unit") {
     const { min, max } = groupRange(pkg);
     const people = adults + children;
     if (people < min) return { field: "adults", message: `This package is for at least ${min} people.` };
@@ -137,7 +162,7 @@ export function fromPrice(experience: Pick<Experience, "packages">): FromPrice {
     for (const option of pkg.priceOptions) {
       // An option with no price never becomes the "from" price.
       if (option.price <= 0 || (best && option.price >= best.price)) continue;
-      const unit = pkg.pricingMode === "per-unit" || option.guests.max === 1 ? "per person" : "per group";
+      const unit = pkg.pricingMode !== "group" || option.guests.max === 1 ? "per person" : "per group";
       best = { price: option.price, compareAt: option.compareAt, unit };
     }
   }

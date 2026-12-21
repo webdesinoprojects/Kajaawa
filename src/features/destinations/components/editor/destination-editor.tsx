@@ -13,6 +13,8 @@
  * and cab cards pick theirs from those lists. Tour listings pick their experience
  * page, and cab cards their /cars/ page, from the pages that exist.
  */
+import { RowCardsPicker } from "./row-cards-picker";
+import type { RowChoice } from "../../row-choice.types";
 import { useState } from "react";
 import { LinkPagesProvider, PageLinkPicker, useLinkPages } from "@/features/links/components/page-link-picker";
 import type { LinkablePage } from "@/features/links/link-page.types";
@@ -25,7 +27,7 @@ import { PanelSwitcher } from "@/features/admin-shell/components/panel-switcher"
 import type { ExperienceThemePageChoice, ThemePageChoice } from "../../server/theme-pages";
 import { destinationSchema, TRAVEL_TAB_TITLES, type DestinationData as Destination } from "@/content/destinations/schema";
 import { ContentEditor, EditorSectionCard, EditorSubsection, useEditorTabs, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
-import { ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Select, SharePhotoField, Text, describedBy, getAt, pathKey, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Select, SharePhotoField, Text, Toggle, describedBy, getAt, pathKey, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { POPULAR, RECOMMENDED, TOP_RATED, type Label } from "@/content/labels/schema";
 import { inputClass } from "@/features/admin-shell/components/ui";
 import { issueFields } from "../../destinations-admin.schema";
@@ -105,12 +107,12 @@ const SECTIONS: readonly EditorSection[] = [
   ], [{ id: "things-recommended", title: "Recommended things to do", roots: ["sectionLabels.recommendedThings"] }]),
   // Attractions page: the same shared parts as the other two (Phase 1, 14 Dec 2026).
   ...subPageSections("attractions", [
-    { id: "ap-things", title: "Top experiences", roots: ["attractionsPage.rows.topThings", "sectionLabels.attractionsThings"] },
-    { id: "ap-popular", title: "Popular tours", roots: ["attractionsPage.rows.popular", "sectionLabels.attractionsPopular"] },
+    { id: "ap-things", title: "Top experiences", roots: ["attractionsPage.rows.topThings", "attractionsPage.picks.topThings"] },
+    { id: "ap-popular", title: "Popular tours", roots: ["attractionsPage.rows.popular", "attractionsPage.picks.popular"] },
     { id: "attractions", title: "Attractions", roots: ["attractionOrder", "attractions", "attractionsPage.rows.places", "attractionsPage.rows.morePlaces", "attractionsPage.rows.placeFaqs"] },
     { id: "ap-post-itineraries", title: "Itineraries", roots: ["attractionsPage.rows.itineraries", "postRows.attractions.itinerariesTitle", "postRows.attractions.itineraries"] },
     { id: "ap-post-guides", title: "Travel guides (blog)", roots: ["postRows.attractions.guidesTitle", "postRows.attractions.guides"] },
-  ], [{ id: "ap-more-tours", title: "More tours", roots: ["sectionLabels.attractionsTours", "attractionsPage.rows.moreTours"] }]),
+  ], [{ id: "ap-more-tours", title: "More tours", roots: ["attractionsPage.rows.moreTours", "attractionsPage.picks.moreTours"] }]),
   // Cabs page: the same shared parts as the other pages, without travel information and guides (16 Dec 2026).
   ...subPageSections("cabs", [
     { id: "cp-book", title: "Booking box", roots: ["cabsPage.rows.book"] },
@@ -158,6 +160,7 @@ export function DestinationEditor({
   linkPages,
   themePages,
   experienceThemePages,
+  rowChoices,
 }: {
   /** null = adding a new destination. */
   initial: AdminDestination | null;
@@ -182,6 +185,8 @@ export function DestinationEditor({
   themePages: ThemePageChoice[];
   /** The experience themes that have a page here (published Things to do cards carry them), 19 Dec 2026. */
   experienceThemePages: ExperienceThemePageChoice[];
+  /** What the Attractions page rows can pick by search: published tours, experiences, attractions (21 Dec 2026). */
+  rowChoices: { choices: RowChoice[]; destinations: { value: string; label: string }[] };
 }) {
   return (
     <LinkPagesProvider pages={linkPages}>
@@ -240,7 +245,8 @@ export function DestinationEditor({
         const mine: Ticked[] = [...tours.filter(ticks).map((t) => ({ ...t, kind: "tour" as const })), ...experiences.filter(ticks).map((e) => ({ ...e, kind: "experience" as const }))];
         const pageName = { tours: "Tours", things: "Things to do", attractions: "Attractions" } as const;
         const item = (o: Ticked, key: string, kindNote: boolean, list: "tours" | "things"): ArrangeItem & { option: Ticked } => {
-          const others = o.pages.filter((p) => p !== list).map((p) => pageName[p]);
+          // The Attractions page no longer takes ticks (its rows are picked there, 21 Dec 2026).
+          const others = o.pages.filter((p) => p !== list && p !== "attractions").map((p) => pageName[p]);
           return {
           key,
           title: o.title,
@@ -253,10 +259,6 @@ export function DestinationEditor({
         // Tours page keys are addresses (tours and experiences share them); Things to do: "kind:slug".
         const tourItems = mine.filter((o) => o.pages.includes("tours")).map((o) => item(o, o.slug, o.kind === "experience", "tours"));
         const thingItems = mine.filter((o) => o.pages.includes("things")).map((o) => item(o, `${o.kind}:${o.slug}`, true, "things"));
-        // The Attractions page's rows take only items ticking it (16 Dec 2026); those ticking
-        // only that page are on neither list above and join its rows at the end.
-        const onAttractions = (o: Ticked) => !o.draft && o.pages.includes("attractions");
-        const attractionsOnlyTours = mine.filter((o) => o.kind === "tour" && onAttractions(o) && !o.pages.includes("tours") && !o.pages.includes("things"));
         const liveTours = arrange(tourItems, data.tourOrder ?? []).filter((i) => !i.option.draft);
         // "Top tours" takes every tour and experience here with its label, whichever page it's on.
         const topTours = mine.filter((o) => !o.draft && o.labels.includes(sections.tours)).length;
@@ -272,22 +274,6 @@ export function DestinationEditor({
         const thingsToursLabel = data.sectionLabels?.thingsTours ?? data.sectionLabels?.tours ?? POPULAR;
         const thingsToursRow = popularFor(thingsToursLabel);
         const liveMine = mine.filter((o) => !o.draft).length;
-        // The Attractions page's two rows under the photo, each with its own label (18 Dec 2026),
-        // as the website orders them. Those ticking only that page join at the end.
-        const onlyAttractions = (o: Ticked) => onAttractions(o) && !o.pages.includes("tours") && !o.pages.includes("things");
-        const asRow = (options: Ticked[]) =>
-          options
-            .filter((o, n, all) => all.findIndex((x) => x.kind === o.kind && x.slug === o.slug) === n)
-            .map((o) => ({ key: `${o.kind}:${o.slug}`, title: o.title, note: o.kind === "experience" ? "experience" : undefined, href: `${o.kind === "tour" ? ADMIN_PATHS.tours : ADMIN_PATHS.experiences}${o.id}/` }));
-        const liveThingOptions = arrange(thingItems, data.thingOrder ?? []).filter((i) => !i.option.draft).map((i) => i.option);
-        const attractionsThingsLabel = data.sectionLabels?.attractionsThings ?? data.sectionLabels?.topThings ?? TOP_RATED;
-        const attractionsThingsRow = asRow(
-          [...liveThingOptions, ...mine.filter((o) => o.kind === "experience" && onlyAttractions(o))].filter((o) => onAttractions(o) && o.labels.includes(attractionsThingsLabel)),
-        );
-        const attractionsPopularLabel = data.sectionLabels?.attractionsPopular ?? data.sectionLabels?.tours ?? POPULAR;
-        const attractionsPopularRow = asRow(
-          [...liveTours.map((i) => i.option), ...liveThingOptions, ...mine.filter(onlyAttractions)].filter((o) => onAttractions(o) && o.labels.includes(attractionsPopularLabel)),
-        );
         const topAttractions = data.attractions.filter((a) => (a.labels ?? []).includes(sections.attractions)).length;
         const liveThings = thingItems.filter((i) => !i.option.draft);
         const topThings = liveThings.filter((i) => i.option.labels.includes(sections.things)).length;
@@ -613,28 +599,24 @@ export function DestinationEditor({
 
             <SubPagePhotoCard kind="attractions" hasPhoto={Boolean(data.attractionsPage?.photo)} />
 
-{/* The two rows under the photo, each with its own label like the Tours page's (18 Dec 2026). */}
-            <AutoCard
+{/* The two rows under the photo, picked by search (client decisions, 21 Dec 2026). */}
+            <EditorSectionCard
               id="ap-things"
               title="Top experiences"
-              text={`The first row under the photo: the things to do that tick “Attractions page” in their own editor (Settings → Where this shows) and are labelled “${nameOf(attractionsThingsLabel)}” (${attractionsThingsRow.length} now), in the Things to do page tab's order, then experiences shown only on this page. Its label is its own. With none, the row is hidden. Its title follows the label unless you type one.`}
-              tab="things"
-              button="Edit things to do"
+              text="The first row under the photo. Find tours, experiences or attractions with the search and add them; the row shows exactly these, in this order. With none, the row is hidden."
             >
-              <Select path={["sectionLabels", "attractionsThings"]} label="Show things to do labelled" options={labelOptions} hint="Labels are ticked in each experience's or tour's own editor, or for many at once on Admin → Labels." />
-              <PageHeading path={["attractionsPage", "rows", "topThings"]} standard={toursThingsStandard(data.name || "…", labelOf(attractionsThingsLabel))} />
-              <RowPreview items={attractionsThingsRow} empty="No published thing to do on this page has this label yet." />
-            </AutoCard>
+              <PageHeading path={["attractionsPage", "rows", "topThings"]} standard={rowStandard.topThings} />
+              <RowCardsPicker path={["attractionsPage", "picks", "topThings"]} label="Cards in this row" choices={rowChoices.choices} destinations={rowChoices.destinations} destination={data.slug} />
+            </EditorSectionCard>
 
-            <AutoCard
+            <EditorSectionCard
               id="ap-popular"
               title="Popular tours"
-              text={`The second row under the photo: the tours and experiences that tick “Attractions page” and are labelled “${nameOf(attractionsPopularLabel)}” (${attractionsPopularRow.length} now), the Tours page's first in its order. Its label is its own: the main page's Top tours row doesn't change it. With none, the row is hidden. Its title follows the label unless you type one.`}
+              text="The second row under the photo. Find tours, experiences or attractions with the search and add them; the row shows exactly these, in this order. With none, the row is hidden."
             >
-              <Select path={["sectionLabels", "attractionsPopular"]} label="Show tours labelled" options={labelOptions} hint="e.g. “New” for a row of new tours. Labels are ticked in each tour's or experience's own editor, or for many at once on Admin → Labels." />
-              <PageHeading path={["attractionsPage", "rows", "popular"]} standard={popularToursStandard(data.name || "…", labelOf(attractionsPopularLabel))} />
-              <RowPreview items={attractionsPopularRow} empty="No published tour or experience on this page has this label yet." />
-            </AutoCard>
+              <PageHeading path={["attractionsPage", "rows", "popular"]} standard={rowStandard.popular} />
+              <RowCardsPicker path={["attractionsPage", "picks", "popular"]} label="Cards in this row" choices={rowChoices.choices} destinations={rowChoices.destinations} destination={data.slug} />
+            </EditorSectionCard>
 
             <EditorSectionCard
               id="attractions"
@@ -669,16 +651,14 @@ export function DestinationEditor({
             <PostRowCards page="attractions" idPrefix="ap" name={data.name} slug={data.slug} posts={blogPosts} legacyItinerariesTitle={data.attractionsPage.rows.itineraries} />
 
             <SubPageCards kind="attractions" name={data.name}>
-              <AutoCard
+              <EditorSectionCard
                 id="ap-more-tours"
                 title="More tours"
-                text={`The “More … tours” row near the bottom: the tours on the Tours page that also tick “Attractions page” and are labelled “${nameOf(sections.attractionsTours ?? RECOMMENDED)}”, in that page's order, then tours ticking only the Attractions page (${[...liveTours.map((i) => i.option), ...attractionsOnlyTours].filter((o) => onAttractions(o) && o.labels.includes(sections.attractionsTours ?? RECOMMENDED)).length} now). With none, the row is hidden.`}
-                tab="tours"
-                button="Edit tours"
+                text="The “More … tours” row near the bottom. Find tours, experiences or attractions with the search and add them; the row shows exactly these, in this order. With none, the row is hidden."
               >
                 <PageHeading path={["attractionsPage", "rows", "moreTours"]} standard={rowStandard.moreTours} />
-                <Select path={["sectionLabels", "attractionsTours"]} label="Show tours labelled" options={labelOptions} hint="Labels are ticked in each tour's own editor, or for many at once on Admin → Labels." />
-              </AutoCard>
+                <RowCardsPicker path={["attractionsPage", "picks", "moreTours"]} label="Cards in this row" choices={rowChoices.choices} destinations={rowChoices.destinations} destination={data.slug} />
+              </EditorSectionCard>
             </SubPageCards>
 
             {/* ------------------------------------------------ Cabs page */}
@@ -1313,7 +1293,8 @@ const THEME_PAGE_KIND = {
     page: "Tours page",
     path: destinationThemePath,
     count: (n: number) => `${n} ${n === 1 ? "tour" : "tours"}`,
-    text: "The pages the Tours page's “See all … tours” buttons open, e.g. /destinations/meghalaya/tours/family/. Pick a theme, then fill in only what should differ from the automatic page. The tour cards, filter, reviews and numbers fill themselves. A theme gets a page (and a button here) once a published tour on the Tours page has it.",
+    text: "The pages the Tours page's “See all … tours” buttons open, e.g. /destinations/meghalaya/tours/family/. Pick a theme and decide whether it gets its own page; if it does, fill in only what should differ from the automatic page. The tour cards, filter, reviews and numbers fill themselves. A theme gets a button here once a published tour on the Tours page has it.",
+    off: "Picking this theme on the Tours page shows its tours there, with “Show more” for the rest. Its page's address opens the Tours page.",
     empty: "No tour theme pages yet: no published tour on this destination's Tours page has a theme. Tick themes on the tours (Admin → Tours → Settings → Where it shows).",
     line: "The line “57 family tours in …, from day trips to …” stays automatic, above this text.",
     cards: "Tour cards",
@@ -1328,7 +1309,8 @@ const THEME_PAGE_KIND = {
     page: "Things to do page",
     path: destinationExperienceThemePath,
     count: (n: number) => `${n} ${n === 1 ? "thing" : "things"} to do`,
-    text: "The pages the Things to do page's “See all … experiences” buttons open, e.g. /destinations/meghalaya/experiences/adventure/. Pick a theme, then fill in only what should differ from the automatic page. The cards, reviews and numbers fill themselves. A theme gets a page (and a button here) once a published tour or experience on the Things to do page has it as a Things to do theme.",
+    text: "The pages the Things to do page's “See all … experiences” buttons open, e.g. /destinations/meghalaya/experiences/adventure/. Pick a theme and decide whether it gets its own page; if it does, fill in only what should differ from the automatic page. The cards, reviews and numbers fill themselves. A theme gets a button here once a published tour or experience on the Things to do page has it as a Things to do theme.",
+    off: "Picking this theme on the Things to do page shows its things to do there, with “Show more” for the rest. Its page's address opens the Things to do page.",
     empty: "No experience theme pages yet: nothing published on this destination's Things to do page has a theme. Tick Things to do themes on the tours and experiences (Admin → Tours → Settings → Where it shows).",
     line: "The line “9 adventure experiences in …, run by our own local team.” stays automatic, above this text.",
     cards: "Experience cards",
@@ -1348,15 +1330,35 @@ type ThemePageItem = { id: string; name: string; title: string; count: number };
  */
 function ThemePagesCard({ kind, choices, slug, tagline }: { kind: keyof typeof THEME_PAGE_KIND; choices: ThemePageItem[]; slug: string; tagline: string }) {
   const k = THEME_PAGE_KIND[kind];
-  const items = choices.map((c) => ({ key: c.id, label: c.name, note: k.count(c.count) }));
+  const { data } = useEditor();
+  // Whether each theme has its own page ("Give this theme its own page", 21 Dec 2026).
+  const pages = (getAt(data, [k.root]) ?? {}) as Record<string, { ownPage?: boolean } | undefined>;
+  const own = (id: string) => pages[id]?.ownPage === true;
+  const items = choices.map((c) => ({ key: c.id, label: c.name, note: `${k.count(c.count)} · ${own(c.id) ? "own page" : "no page"}` }));
   return (
     <EditorSectionCard id={k.id} title={k.title} text={k.text}>
       <PanelSwitcher items={items} what="the page for" empty={k.empty}>
         {(item) => {
           const choice = choices.find((c) => c.id === item.key)!;
           const p = [k.root, item.key];
+          const toggle = (
+            <Toggle
+              path={[...p, "ownPage"]}
+              label="Give this theme its own page"
+              hint={`On: a page of its own (${k.path(slug, item.key)}), opened by the “See all” button, with the texts below. Off: no page.`}
+            />
+          );
+          if (!own(item.key)) {
+            return (
+              <>
+                {toggle}
+                <p className="rounded-xl border border-ink/10 bg-fog/60 p-4 text-[0.9rem] text-moss sm:col-span-2">{k.off}</p>
+              </>
+            );
+          }
           return (
             <>
+              {toggle}
               <p className="text-[0.88rem] sm:col-span-2">
                 <a href={k.path(slug, item.key)} target="_blank" rel="noopener noreferrer" className="font-medium text-river underline underline-offset-4">
                   View the {item.label} page ↗

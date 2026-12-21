@@ -107,6 +107,8 @@ const pageFields = {
   /** Hero photo, also the link-preview photo; null shows the plain hero. */
   heroImage: z.string().max(500).nullable(),
   blocks: z.array(block),
+  /** The "Our Taxi Service" strip above the footer (21 Dec 2026). Unset = shown, as before. */
+  taxiLinks: z.boolean().optional(),
 };
 
 /** A tour can be in the same rail only once. */

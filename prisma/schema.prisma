@@ -539,6 +539,8 @@ model CabVehicle {
   packagePrices TaxiPackagePrice[]
   stock         CabAreaStock[]
   tripStock     CabStock[]
+  cityStock     CabCityStock[]
+  cityChanges   CabCityStockChange[]
   holds         CabHold[]
 
   @@map("cab_vehicles")
@@ -715,8 +717,9 @@ model CabServiceArea {
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  stock CabAreaStock[]
-  holds CabHold[]
+  stock       CabAreaStock[]
+  holds       CabHold[]
+  stockCities CabStockCity[]
 
   @@map("cab_service_areas")
 }
@@ -756,6 +759,70 @@ model CabStock {
   @@unique([pool, vehicleId])
   @@index([vehicleId])
   @@map("cab_stock")
+}
+
+/// A city whose cabs are counted together (Cab inventory by city, 21 Dec 2026), inside a state
+/// (service area). `places` are the pickup places that use its cabs, e.g. Guwahati covers
+/// "Guwahati", "Guwahati Airport", "Guwahati City" and "Guwahati hotel". A place is in one
+/// city at most.
+model CabStockCity {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  areaId        String   @map("area_id") @db.Uuid
+  name          String   @unique @db.VarChar(100)
+  places        String[]
+  sortOrder     Int      @default(0) @map("sort_order")
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+  updatedByName String?  @map("updated_by_name") @db.VarChar(80)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  area    CabServiceArea       @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  stock   CabCityStock[]
+  changes CabCityStockChange[]
+  holds   CabHold[]
+
+  @@index([areaId])
+  @@map("cab_stock_cities")
+}
+
+/// A city's normal number of cabs of one type, used on every date without its own change.
+/// No row for a cab = none of it.
+model CabCityStock {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  cityId        String   @map("city_id") @db.Uuid
+  vehicleId     String   @map("vehicle_id") @db.Uuid
+  count         Int
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+  updatedByName String?  @map("updated_by_name") @db.VarChar(80)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  city    CabStockCity @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  vehicle CabVehicle   @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+
+  @@unique([cityId, vehicleId])
+  @@index([vehicleId])
+  @@map("cab_city_stock")
+}
+
+/// A city's number of cabs of one type on one date, instead of its normal number (e.g. 25 Dec:
+/// 3 Dzires). A range of dates is saved as one row per date.
+model CabCityStockChange {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  cityId        String   @map("city_id") @db.Uuid
+  vehicleId     String   @map("vehicle_id") @db.Uuid
+  /// YYYY-MM-DD (India time).
+  date          String   @db.VarChar(10)
+  count         Int
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+  updatedByName String?  @map("updated_by_name") @db.VarChar(80)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  city    CabStockCity @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  vehicle CabVehicle   @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+
+  @@unique([cityId, vehicleId, date])
+  @@index([vehicleId])
+  @@map("cab_city_stock_changes")
 }
 
 // ─── Bookings ────────────────────────────────────────────────────────────────
@@ -868,14 +935,19 @@ model CabHold {
   /// The trip's stock it takes from (CabStock.pool, 20 Dec 2026). Empty on holds made before
   /// Cab inventory, until the deploy-day script fills them.
   pool      String? @db.VarChar(200)
+  /// The city whose cabs it takes (Cab inventory by city, 21 Dec 2026): its pickup place's city.
+  /// Empty on holds made before, until the deploy-day script fills them.
+  cityId    String? @map("city_id") @db.Uuid
 
   booking Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   vehicle CabVehicle     @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
   area    CabServiceArea @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  city    CabStockCity?  @relation(fields: [cityId], references: [id], onDelete: Restrict)
 
   @@unique([bookingId, date])
   @@index([vehicleId, areaId, date])
   @@index([pool, vehicleId, date])
+  @@index([cityId, vehicleId, date])
   @@index([areaId])
   @@map("cab_holds")
 }

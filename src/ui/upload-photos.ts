@@ -34,6 +34,15 @@ export function uploadCopySizes(width: number, height: number): { width: number;
   return UPLOAD_COPY_WIDTHS.filter((w) => w < width).map((w) => ({ width: w, height: Math.max(1, Math.round((height * w) / width)) }));
 }
 
+/** The old site's smaller copies of a photo (WordPress's, from the size list); none for admin uploads. */
+export function knownUploadCopies(src: string): { width: number; height: number }[] {
+  const key = src.slice(UPLOADS_PREFIX.length).replace(/[?#].*$/, "");
+  return (table[key] ?? []).map((size) => {
+    const [width, height] = size.split("x").map(Number);
+    return { width: width!, height: height! };
+  });
+}
+
 /** True for a photo stored at an old-style address on our own site. */
 export function isUploadPath(src: unknown): src is string {
   return typeof src === "string" && src.startsWith(UPLOADS_PREFIX);

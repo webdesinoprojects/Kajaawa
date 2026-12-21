@@ -47,7 +47,7 @@ export function GuideHero({ destination, crumbs }: { destination: Destination; c
           <div className="flex flex-1 flex-col items-center justify-center gap-5 md:gap-7">
             <h1
               id="destination-title"
-              className="font-display text-[clamp(3.6rem,14vw,13rem)] leading-[0.82] font-bold tracking-[-0.05em] [font-variation-settings:'opsz'_96]"
+              className="font-display text-[clamp(2.4rem,6vw,5rem)] leading-[0.82] font-bold tracking-[-0.05em] [font-variation-settings:'opsz'_96]"
             >
               <span className="hero-line">
                 <span>{name}</span>
@@ -239,7 +239,7 @@ export function ThingsToDo({
               {l.title}
             </Link>
           </h3>
-          <p className="line-clamp-2 min-h-[2lh] text-[0.9rem] leading-relaxed text-moss max-sm:hidden">{l.summary}</p>
+          {/* No summary text on these cards (client request, 21 Dec 2026). */}
           <span className="truncate text-[0.84rem] text-moss">{l.durationLabel}</span>
           <span className="flex items-center gap-x-3 text-[0.84rem] whitespace-nowrap text-moss">
             <span className="font-mono font-semibold text-ink tabular-nums">{formatPrice(l.price.from)}</span>

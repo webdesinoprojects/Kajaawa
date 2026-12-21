@@ -6,7 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { getDestination, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
-import type { Destination } from "@/content/destinations/schema";
+import { hasThemePage, type Destination } from "@/content/destinations/schema";
 import { destinationSectionPath } from "@/content/destinations/slugs";
 import { DestinationHero } from "@/features/destinations/components/destination-hero";
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
@@ -127,7 +127,7 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
 
   return (
     <PhotoTextScope data={destination}>
-    <SiteShell section="/destinations/" enquiry={false}>
+    <SiteShell section="" enquiry={false}>
       <DestinationHero
         destination={destination}
         crumbs={crumbs}
@@ -164,7 +164,7 @@ export default async function DestinationToursPage({ params }: PageProps<"/desti
             {name} tour packages
           </h2>
         </div>
-        <HubBrowser name={name} slug={destination.slug} categories={destination.categories} listings={listings} interlude={destination.interlude} />
+        <HubBrowser name={name} slug={destination.slug} categories={destination.categories} listings={listings} interlude={destination.interlude} themePages={destination.categories.filter((c) => hasThemePage(destination, c.id)).map((c) => c.id)} />
       </section>
 
 

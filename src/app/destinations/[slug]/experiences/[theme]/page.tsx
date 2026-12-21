@@ -2,7 +2,7 @@ import { breadcrumbLd, destinationSectionTrail, experienceThemeCrumbLabel } from
 import type { Metadata } from "next";
 import { destinationReviews } from "@/features/destinations/server/hub-reviews";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { getDestination, listLiveExperienceThemePages } from "@/features/destinations/server/destinations.service";
 import { destinationExperienceThemePath, destinationSectionPath } from "@/content/destinations/slugs";
@@ -16,7 +16,7 @@ import { experienceThemeTitle } from "@/features/destinations/experience-theme";
 import { EnquiryDialog } from "@/features/enquiry/components/enquiry-dialog";
 import { EnquirySection } from "@/features/enquiry/components/enquiry-section";
 import { JsonLd } from "@/ui/json-ld";
-import { blankThemePage, type Destination, type DestinationListing } from "@/content/destinations/schema";
+import { blankThemePage, hasExperienceThemePage, type Destination, type DestinationListing } from "@/content/destinations/schema";
 import { subPageContent } from "@/features/destinations/sub-page";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
@@ -42,7 +42,8 @@ async function load(params: PageProps<"/destinations/[slug]/experiences/[theme]"
   const theme = destination?.experienceThemes.find((t) => t.id === themeId);
   if (!destination || !theme) return null;
   const things = destination.outings.filter((l) => l.experienceThemes.includes(theme.id));
-  return things.length ? { destination, theme, things } : null;
+  // Only a theme switched on in Theme pages has its own page (21 Dec 2026); `off`: it has things to do but no page.
+  return things.length ? { destination, theme, things, off: !hasExperienceThemePage(destination, theme.id) } : null;
 }
 
 /**
@@ -72,7 +73,7 @@ const themeLine = (name: string, phrase: string, count: number) => `${count} ${p
 
 export async function generateMetadata({ params }: PageProps<"/destinations/[slug]/experiences/[theme]">): Promise<Metadata> {
   const found = await load(params);
-  if (!found) return {};
+  if (!found || found.off) return {};
   const { destination, theme, things } = found;
   const path = destinationExperienceThemePath(destination.slug, theme.id);
   const content = themeContent(destination, theme);
@@ -109,6 +110,8 @@ export async function generateMetadata({ params }: PageProps<"/destinations/[slu
 export default async function DestinationExperienceThemePage({ params }: PageProps<"/destinations/[slug]/experiences/[theme]">) {
   const found = await load(params);
   if (!found) notFound();
+  // Switched off: to the Things to do page, where the theme's things to do are (21 Dec 2026).
+  if (found.off) redirect(destinationSectionPath(found.destination.slug, "experiences"));
   const { destination, theme, things } = found;
   const { name, slug } = destination;
   const content = themeContent(destination, theme);
@@ -121,7 +124,7 @@ export default async function DestinationExperienceThemePage({ params }: PagePro
 
   return (
     <PhotoTextScope data={destination}>
-      <SiteShell section="/destinations/" enquiry={false}>
+      <SiteShell section="" enquiry={false}>
         <DestinationHero
           destination={destination}
           crumbs={crumbs}

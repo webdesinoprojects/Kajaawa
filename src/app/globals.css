@@ -29,9 +29,9 @@
   --font-mono: var(--font-martian), ui-monospace, "Cascadia Mono", Menlo, monospace;
 
   /* 10.2vw keeps the longest line ("Service Provider") inside a 343px phone column. */
-  --text-hero: clamp(2rem, 8.6vw, 8rem);
+  --text-hero: clamp(2.2rem, 5vw, 4.75rem);
   --text-hero--line-height: 0.88;
-  --text-display: clamp(2rem, 4.8vw, 4.25rem);
+  --text-display: clamp(1.85rem, 3.8vw, 3.4rem);
   --text-display--line-height: 0.95;
   --text-title: clamp(1.4rem, 2.3vw, 2.1rem);
   --text-title--line-height: 1.05;
@@ -343,4 +343,33 @@
   to {
     transform: translateX(0);
   }
+}
+
+/*
+ * Photos still on their way (BlurImage, client request 21 Dec 2026): the site's mist
+ * colours with a soft light sweeping across, so a slow page shows it is loading rather
+ * than blank boxes. Once the photo arrives it fades in over the same colours.
+ */
+.photo-loading {
+  background-color: #dbe3de;
+  background-image:
+    linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%),
+    linear-gradient(135deg, #b8c9c1 0%, #dbe3de 55%, #9cb5aa 100%);
+  background-size: 250% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  animation: photo-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes photo-shimmer {
+  from { background-position: 120% 0, 0 0; }
+  to { background-position: -20% 0, 0 0; }
+}
+.photo-in {
+  animation: photo-fade 0.5s ease-out;
+}
+@keyframes photo-fade {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo-loading { animation: none; }
+  .photo-in { animation: none; }
 }

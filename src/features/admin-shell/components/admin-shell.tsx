@@ -9,8 +9,8 @@ import * as Dialog from "@radix-ui/react-dialog";
 import * as Popover from "@radix-ui/react-popover";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { ADMIN_PATHS } from "@/config/admin";
+import { useEffect, useState } from "react";
+import { ADMIN_PATHS, STAFF_HINT_COOKIE } from "@/config/admin";
 import { ArrowRightIcon, BedIcon, BinocularsIcon, CalendarCheckIcon, CarIcon, ChevronDownIcon, ClockIcon, CrossIcon, DepartIcon, FlagIcon, GridIcon, HomeIcon, SlidersIcon, PinIcon, KeyIcon, StarIcon, LogoutIcon, MailIcon, MenuIcon, PageIcon, PenIcon, PhotoIcon, RupeeCheckIcon, ShieldCheckIcon, SteeringIcon, StockIcon, UsersIcon, WalletIcon } from "@/ui/icons";
 import type { NavId, NavItem, ShellUser } from "../admin-nav";
 import { ADMIN_API } from "@/config/admin";
@@ -46,6 +46,11 @@ const ICONS: Record<NavId, (p: { className?: string }) => React.JSX.Element> = {
 export function AdminShell({ user, nav, locked, children }: { user: ShellUser; nav: NavItem[]; locked: boolean; children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
+  // The website's "Edit this page" button looks for this note (set at login too); this also
+  // gives it to logins made before the button existed. A week, like a login.
+  useEffect(() => {
+    document.cookie = `${STAFF_HINT_COOKIE}=1; path=/; max-age=${7 * 24 * 60 * 60}; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
+  }, []);
   const current = pathname.startsWith(ADMIN_PATHS.account) ? { label: "Account" } : nav.find((item) => (item.href === ADMIN_PATHS.home ? pathname === item.href : pathname.startsWith(item.href)));
 
   return (

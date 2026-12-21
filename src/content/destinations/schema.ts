@@ -228,6 +228,13 @@ export type DestinationSubPage = z.infer<typeof subPage>;
  * and numbers stay automatic.
  */
 const themePage = z.object({
+  /**
+   * Whether the theme has its own page (Admin → Destinations → Theme pages, "Give this theme
+   * its own page", client request 21 Dec 2026). Off or absent: no page; picking the theme on
+   * the Tours (or Things to do) page shows more there with "Show more", and the page's address
+   * sends visitors to that page. The pages that existed then were switched on.
+   */
+  ownPage: z.boolean().optional(),
   /** The background photo at the top; empty = the Tours page's. */
   photo: image.optional(),
   /** The big title; empty = "Meghalaya family tour packages". */
@@ -245,6 +252,11 @@ const themePage = z.object({
 });
 export type DestinationThemePage = z.infer<typeof themePage>;
 export const blankThemePage = (): DestinationThemePage => ({ intro: [], faqs: [], seo: {} });
+
+/** Whether a destination's tour theme has its own page (switched on in Theme pages). */
+export const hasThemePage = (d: { themePages?: Record<string, { ownPage?: boolean }> }, theme: string) => d.themePages?.[theme]?.ownPage === true;
+/** Whether a destination's experience theme has its own page (switched on in Theme pages). */
+export const hasExperienceThemePage = (d: { experienceThemePages?: Record<string, { ownPage?: boolean }> }, theme: string) => d.experienceThemePages?.[theme]?.ownPage === true;
 export const blankSubPage = (): DestinationSubPage => ({ intro: [], reviews: [], guides: [], faqs: [], nearby: [], why: [], tagGroups: [], moreLinks: [], headings: {}, seo: {} });
 
 /**
@@ -252,11 +264,22 @@ export const blankSubPage = (): DestinationSubPage => ({ intro: [], reviews: [],
  * standard title (`attractionRowTitles`). The last two show on each attraction's own page.
  */
 export const ATTRACTION_ROW_KEYS = ["topThings", "popular", "places", "itineraries", "moreTours", "morePlaces", "placeFaqs"] as const;
+/**
+ * The Attractions page's three card rows, each picked by search in its Attractions page tab
+ * (client decisions, 21 Dec 2026): any mix of tours, experiences ("tour:<address>", both live
+ * at /tours/<address>/) and attractions ("attraction:<address>"), in this order. Empty or
+ * absent: the row is hidden. Labels and the tours' "Attractions page" tick no longer decide them.
+ */
+export const ATTRACTION_PICK_ROWS = ["topThings", "popular", "moreTours"] as const;
+export type AttractionPickRow = (typeof ATTRACTION_PICK_ROWS)[number];
+export const ATTRACTION_PICK = /^(?:tour|attraction):[a-z0-9-]+$/;
+const pickList = z.array(z.string().regex(ATTRACTION_PICK)).max(40, "At most 40 cards in a row.");
 const attractionsSubPage = subPage.extend({
   rows: z.object(Object.fromEntries(ATTRACTION_ROW_KEYS.map((k) => [k, pageHeading])) as Record<(typeof ATTRACTION_ROW_KEYS)[number], typeof pageHeading>).default({}),
+  picks: z.object({ topThings: pickList.default([]), popular: pickList.default([]), moreTours: pickList.default([]) }).partial().default({}),
 });
 export type AttractionsSubPage = z.infer<typeof attractionsSubPage>;
-export const blankAttractionsPage = (): AttractionsSubPage => ({ ...blankSubPage(), rows: {} });
+export const blankAttractionsPage = (): AttractionsSubPage => ({ ...blankSubPage(), rows: {}, picks: {} });
 
 /**
  * The Cabs page's section titles that can be typed (client request, 16 Dec 2026); empty = the

@@ -12,6 +12,8 @@ export type AdminTourRow = {
   status: AdminTourStatus;
   /** Tour or experience (18 Dec 2026). */
   type: TourType;
+  /** Type "Both" (20 Dec 2026): under both filters, tagged Tour & Experience. */
+  both: boolean;
   /** "5 Days / 4 Nights", or empty. */
   duration: string;
   /** The first price as text ("38,750"), or empty. */

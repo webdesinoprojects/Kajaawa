@@ -4,7 +4,7 @@
  * shape for tours and experiences since 18 Dec 2026.
  */
 import { z } from "zod";
-import { TOUR_TYPES, unifiedTourSchema, type TourType, type UnifiedTour } from "@/content/tours/unified-schema";
+import { pagesForType, TOUR_TYPES, unifiedTourSchema, type TourType, type UnifiedTour } from "@/content/tours/unified-schema";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 
 export const TOUR_STATUS_LIST = ["published", "draft"] as const;
@@ -41,7 +41,11 @@ export const tourStatusSchema = z.object({ status: z.enum(TOUR_STATUS_LIST) });
  */
 export function checkTour(raw: unknown): { ok: true; tour: UnifiedTour } | { ok: false; fields: Record<string, string> } {
   const parsed = unifiedTourSchema.safeParse(raw);
-  if (parsed.success) return { ok: true, tour: parsed.data };
+  if (parsed.success) {
+    // Type decides where it is listed (21 Dec 2026): the pages always follow it.
+    const pages = pagesForType(parsed.data);
+    return { ok: true, tour: { ...parsed.data, pages, showOn: pages.length === 2 ? "both" : pages[0]! } };
+  }
   return { ok: false, fields: issueFields(parsed.error) };
 }
 

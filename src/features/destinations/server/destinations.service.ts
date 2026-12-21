@@ -2,10 +2,12 @@ import "server-only";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { cabPath } from "@/content/cabs/slugs";
 import { LISTING_PAGES, pagesFromShowOn, type ListingPage } from "@/content/destinations/listing-pages";
-import { destinationSchema, type Destination, type DestinationData, type DestinationListing, type HubCabCard } from "@/content/destinations/schema";
+import { destinationSchema, hasExperienceThemePage, hasThemePage, type Destination, type DestinationData, type DestinationListing, type HubCabCard } from "@/content/destinations/schema";
 import { knownThemes, type Theme } from "@/content/themes/schema";
 import { arrange } from "../arrange";
 import { experiencePath } from "@/content/experiences/slugs";
+import { attractionPath } from "@/content/destinations/slugs";
+import { attractionItemSchema } from "@/content/attractions/schema";
 import type { Experience } from "@/content/experiences/schema";
 import type { UnifiedTour } from "@/content/tours/unified-schema";
 import { tourAsExperience } from "@/features/tours/tour-as-experience";
@@ -281,6 +283,46 @@ export async function relatedListings(slugs: readonly string[]): Promise<Destina
   return items.flatMap((i) => (i?.tour ? [fromTour(i.tour, labels)] : i?.experience ? [fromExperience(i.experience, labels)] : []));
 }
 
+/** An attraction as a card in an Attractions page row (21 Dec 2026): photo, name, its short line, its page. */
+export type PlaceRowCard = { slug: string; name: string; text: string; image: { src: string; alt: string }; href: string };
+/** One card of an Attractions page row: a tour or experience, or an attraction. */
+export type PickedCard = { kind: "listing"; listing: DestinationListing } | { kind: "place"; place: PlaceRowCard };
+
+/**
+ * An Attractions page row's cards (client decisions, 21 Dec 2026), in the picked order: tours and
+ * experiences ("tour:<address>") as on every destination page, attractions ("attraction:<address>",
+ * from any destination) with the same card shape. One that isn't published is left out.
+ */
+export async function pickedCards(picks: readonly string[]): Promise<PickedCard[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(TOURS_TAG, EXPERIENCES_TAG, LABELS_TAG, ATTRACTIONS_TAG, REVIEWS_TAG);
+  if (!picks.length) return [];
+  const slugOf = (kind: string) => picks.filter((p) => p.startsWith(`${kind}:`)).map((p) => p.slice(kind.length + 1));
+  const [listings, placeRows] = await Promise.all([
+    relatedListings(slugOf("tour")),
+    getDb().attraction.findMany({ where: { slug: { in: slugOf("attraction") }, status: "published" }, select: { slug: true, destinationSlug: true, content: true } }),
+  ]);
+  const places = new Map(
+    placeRows.flatMap((r) => {
+      const parsed = attractionItemSchema.safeParse({ ...(r.content as object), slug: r.slug });
+      return parsed.success
+        ? [[r.slug, { slug: r.slug, name: parsed.data.name, text: parsed.data.text, image: parsed.data.image, href: attractionPath(r.destinationSlug, r.slug) }] as const]
+        : [];
+    }),
+  );
+  const bySlug = new Map(listings.map((l) => [l.slug, l]));
+  return picks.flatMap<PickedCard>((p) => {
+    const [kind, slug] = p.split(":") as [string, string];
+    if (kind === "tour") {
+      const listing = bySlug.get(slug);
+      return listing ? [{ kind: "listing", listing }] : [];
+    }
+    const place = places.get(slug);
+    return place ? [{ kind: "place", place }] : [];
+  });
+}
+
 /**
  * What a tour's card shows (one shape for tours and experiences, 18 Dec 2026): as an experience's
  * card, with its route and card summary, under its type's key ("tour:<slug>" or "experience:<slug>").
@@ -380,7 +422,8 @@ export async function listLiveThemePages(): Promise<string[]> {
   cacheTag(DESTINATIONS_TAG, TOURS_TAG, EXPERIENCES_TAG, THEMES_TAG);
   const slugs = await listLiveDestinationSlugs();
   const destinations = await Promise.all(slugs.map((slug) => getDestination(slug)));
-  return destinations.flatMap((d) => (d ? d.categories.map((c) => `${d.slug}/${c.id}`) : []));
+  // Only the themes switched on in Theme pages (21 Dec 2026).
+  return destinations.flatMap((d) => (d ? d.categories.filter((c) => hasThemePage(d, c.id)).map((c) => `${d.slug}/${c.id}`) : []));
 }
 
 /**
@@ -394,7 +437,7 @@ export async function listLiveExperienceThemePages(): Promise<string[]> {
   cacheTag(DESTINATIONS_TAG, TOURS_TAG, EXPERIENCES_TAG, THEMES_TAG);
   const slugs = await listLiveDestinationSlugs();
   const destinations = await Promise.all(slugs.map((slug) => getDestination(slug)));
-  return destinations.flatMap((d) => (d ? d.experienceThemes.map((t) => `${d.slug}/${t.id}`) : []));
+  return destinations.flatMap((d) => (d ? d.experienceThemes.filter((t) => hasExperienceThemePage(d, t.id)).map((t) => `${d.slug}/${t.id}`) : []));
 }
 
 /** A destination's card on /destinations/. */

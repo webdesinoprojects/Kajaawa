@@ -129,6 +129,7 @@ export default async function TourPage({ params }: PageProps<"/tours/[slug]">) {
       badge={badgeOf(tour.labels, await getLabels())}
       tagGroups={tagGroups}
       booking={{ advancePercent: tour.payment.mode === "advance" ? (tour.payment.percent ?? null) : null, noun: tour.type }}
+      taxiLinks={tour.taxiLinks ?? tour.type === "tour"}
       enquiry={{
         title: enquiryTitle,
         context: {

@@ -1,4 +1,5 @@
 import "server-only";
+import { hasExperienceThemePage, hasThemePage } from "@/content/destinations/schema";
 import { cacheLife, cacheTag } from "next/cache";
 import { blogPath } from "@/content/blog/slugs";
 import { cabPath } from "@/content/cabs/slugs";
@@ -60,8 +61,8 @@ export async function pagePhotos(): Promise<Map<string, Photo>> {
       add(destinationSectionPath(slug, "experiences"), d.thingsPage.photo ?? first);
       add(destinationSectionPath(slug, "attractions"), d.attractionsPage.photo ?? first);
       add(destinationSectionPath(slug, "cabs"), d.cabsPage.photo ?? first);
-      for (const c of d.categories) add(destinationThemePath(slug, c.id), d.themePages?.[c.id]?.photo ?? d.toursPage.photo ?? first);
-      for (const t of d.experienceThemes) add(destinationExperienceThemePath(slug, t.id), d.experienceThemePages?.[t.id]?.photo ?? d.thingsPage.photo ?? first);
+      for (const c of d.categories.filter((c) => hasThemePage(d, c.id))) add(destinationThemePath(slug, c.id), d.themePages?.[c.id]?.photo ?? d.toursPage.photo ?? first);
+      for (const t of d.experienceThemes.filter((t) => hasExperienceThemePage(d, t.id))) add(destinationExperienceThemePath(slug, t.id), d.experienceThemePages?.[t.id]?.photo ?? d.thingsPage.photo ?? first);
       for (const a of d.attractions) add(attractionPath(slug, a.slug), a.image);
     }
   });

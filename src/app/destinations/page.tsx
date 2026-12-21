@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { siteConfig } from "@/config/site";
-import { getShareImage } from "@/features/settings/server/settings.service";
+import { getShareImage, getSiteSettings } from "@/features/settings/server/settings.service";
 import { DESTINATIONS_HEADING, DESTINATIONS_INTRO, DestinationIndex } from "@/features/destinations/components/destination-index";
 import { listDestinationCards, type DestinationCard } from "@/features/destinations/server/destinations.service";
 
@@ -36,5 +36,6 @@ export default async function DestinationsPage() {
     // The page still answers (with a link to the tours) if the database can't be read.
     console.error("[destinations] Could not read destinations for /destinations/:", error);
   }
-  return <DestinationIndex cards={cards} />;
+  const { destinationsTaxiLinks } = await getSiteSettings();
+  return <DestinationIndex cards={cards} taxiLinks={destinationsTaxiLinks ?? true} />;
 }

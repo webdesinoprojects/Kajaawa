@@ -2,10 +2,11 @@ import { redirect } from "next/navigation";
 import { ADMIN_PATHS } from "@/config/admin";
 
 /**
- * The old Cab fares → Availability tab moved to Cab inventory → All stock (20 Dec 2026): stock is
- * now per trip. Old links and bookmarks land there, on the same day.
+ * The old Cab fares → Availability tab: stock is set and seen in Cab inventory (by city and date
+ * since 21 Dec 2026). Old links and bookmarks land there.
  */
 export default async function OldAvailabilityPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const date = (await searchParams).date;
-  redirect(`${ADMIN_PATHS.cabInventory}all/${typeof date === "string" ? `?date=${encodeURIComponent(date)}` : ""}`);
+  // Reading the request first keeps the page per request (a redirect during prerendering fails).
+  await searchParams;
+  redirect(ADMIN_PATHS.cabInventory);
 }

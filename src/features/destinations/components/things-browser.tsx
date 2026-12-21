@@ -31,11 +31,13 @@ type Props = {
   themes: Destination["experienceThemes"];
   /** The destination's slug: picked themes then link to their own pages ("See all …"). */
   slug?: string;
+  /** The themes with their own page (switched on in Theme pages, 21 Dec 2026). */
+  themePages?: readonly string[];
   /** On an experience theme page: how the theme reads ("adventure"), for the count line. */
   phrase?: string;
 };
 
-export function ThingsBrowser({ name, experiences, themes, slug, phrase }: Props) {
+export function ThingsBrowser({ name, experiences, themes, slug, phrase, themePages = [] }: Props) {
   const [picked, setPicked] = useState<string[]>([]);
   const [limit, setLimit] = useState(PAGE);
   const top = useRef<HTMLDivElement>(null);
@@ -59,13 +61,15 @@ export function ThingsBrowser({ name, experiences, themes, slug, phrase }: Props
   const shown = results.slice(0, fullRows(limit, results.length, cols));
   const remaining = results.length - shown.length;
   // With themes picked, the rest is on each theme's own page: one link per picked theme (in the
-  // order picked), counting the things to do with it. "#all": straight to the list.
+  // order picked), counting the things to do with it. Straight to the list (no "#" in the address).
+  // Only when every picked theme has its own page (21 Dec 2026); otherwise "Show more" here.
+  const linked = Boolean(slug) && picked.length > 0 && picked.every((id) => themePages.includes(id));
   const seeAll =
-    slug && picked.length && remaining > 0
+    slug && linked && remaining > 0
       ? picked.flatMap((id) => {
           const theme = options.find((o) => o.id === id);
           const count = experiences.filter((e) => e.experienceThemes.includes(id)).length;
-          return theme && count ? [{ id, count, label: theme.label.toLowerCase(), href: `${destinationExperienceThemePath(slug, id)}#all` }] : [];
+          return theme && count ? [{ id, count, label: theme.label.toLowerCase(), href: destinationExperienceThemePath(slug, id) }] : [];
         })
       : [];
 
@@ -150,6 +154,7 @@ export function ThingsBrowser({ name, experiences, themes, slug, phrase }: Props
               <li key={t.id}>
                 <Link
                   href={t.href}
+                  data-scroll-to="all"
                   className="group inline-flex items-center gap-3 rounded-full border border-ink/20 py-2 pr-2 pl-6 font-display font-semibold transition-colors hover:border-ink hover:bg-ink hover:text-fog"
                 >
                   See all {t.count} {t.label} {t.count === 1 ? "experience" : "experiences"}
@@ -160,7 +165,7 @@ export function ThingsBrowser({ name, experiences, themes, slug, phrase }: Props
               </li>
             ))}
           </ul>
-        ) : remaining > 0 && !(slug && picked.length) ? (
+        ) : remaining > 0 && !linked ? (
           <button
             type="button"
             onClick={() => setLimit((n) => n + PAGE)}

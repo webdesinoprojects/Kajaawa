@@ -82,6 +82,35 @@
       "cta": "Get a callback",
       "text": "Our travel experts will help you plan a trip around the places you want to see.",
       "title": "Couldn't find what you're looking for? Don't worry!"
+    },
+    "picks": {
+      "topThings": [
+        "tour:shillong-cherrapunji-dawki-escape"
+      ],
+      "popular": [
+        "tour:6-days-magical-meghalaya-tour",
+        "tour:5-days-shillong-cherrapunji-tour-package",
+        "tour:meghalaya-tour-package-with-dawki",
+        "tour:majestic-cherrapunji-dawki-mawlynnong-tour",
+        "tour:adorable-meghalaya-honeymoon-tour",
+        "tour:double-decker-root-bridge-trek-with-david-scott-trail",
+        "tour:8-days-meghalaya-holiday-tour",
+        "tour:camping-in-nongriat"
+      ],
+      "moreTours": [
+        "tour:scuba-diving-in-meghalaya",
+        "tour:zip-lining-in-dawki-meghalaya",
+        "tour:snorkeling-in-dawki-shnongpdeng-meghalaya",
+        "tour:cliff-jumping-in-dawki-shnongpdeng",
+        "tour:kayaking-in-dawki-shnongpdeng-meghalaya",
+        "tour:paragliding-in-nongjrong",
+        "tour:bungee-jumping-in-meghalaya",
+        "tour:shillong-one-day-tour",
+        "tour:shillong-sightseeing-tour",
+        "tour:enchanting-shillong-day-trip",
+        "tour:splendid-meghalaya-day-trip-from-guwahati",
+        "tour:shillong-lum-er-pyngngad-one-day-sightseeing-tour"
+      ]
     }
   },
   "itineraries": [
@@ -1473,5 +1502,60 @@
     "things": "recommended",
     "attractions": "popular"
   },
-  "headings": {}
+  "headings": {},
+  "themePages": {
+    "waterfalls": {
+      "ownPage": true
+    },
+    "trekking": {
+      "ownPage": true
+    },
+    "honeymoon": {
+      "ownPage": true
+    },
+    "family": {
+      "ownPage": true
+    },
+    "adventure": {
+      "ownPage": true
+    },
+    "camping": {
+      "ownPage": true
+    },
+    "culture": {
+      "ownPage": true
+    },
+    "water": {
+      "ownPage": true
+    },
+    "views": {
+      "ownPage": true
+    },
+    "village": {
+      "ownPage": true
+    }
+  },
+  "experienceThemePages": {
+    "family": {
+      "ownPage": true
+    },
+    "adventure": {
+      "ownPage": true
+    },
+    "water": {
+      "ownPage": true
+    },
+    "views": {
+      "ownPage": true
+    },
+    "village": {
+      "ownPage": true
+    },
+    "food": {
+      "ownPage": true
+    },
+    "night": {
+      "ownPage": true
+    }
+  }
 }

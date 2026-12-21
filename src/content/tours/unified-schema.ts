@@ -31,6 +31,17 @@ import { tourSchema, withVisitedAttractions, type ContentBlock, type InlineRun, 
 export const TOUR_TYPES = ["tour", "experience"] as const;
 export type TourType = (typeof TOUR_TYPES)[number];
 
+/**
+ * The destination pages a tour is listed on, from its Type (client decision, 21 Dec 2026): Tour →
+ * the Tours page, Experience → the Things to do page, Both → both. Type is the one setting; the
+ * stored `pages` (and the older `showOn`) follow it on every save, for the website and the live
+ * site's older code.
+ */
+export function pagesForType(tour: { type: TourType; bothTypes?: boolean }): ("tours" | "things")[] {
+  if (tour.bothTypes) return ["tours", "things"];
+  return tour.type === "experience" ? ["things"] : ["tours"];
+}
+
 /** The advance a former tour took online before payment was set per tour (TOUR_PART_PERCENT). */
 export const DEFAULT_ADVANCE_PERCENT = 30;
 
@@ -51,6 +62,12 @@ const unifiedObject = z
   .object({
     slug: z.string().regex(/^[a-z0-9-]+$/),
     type: z.enum(TOUR_TYPES),
+    /**
+     * Type "Both" in the admin (client, 20 Dec 2026): listed under both the Tours and the
+     * Experiences filter. `type` stays what it was, so its page wording, reviews and listings don't
+     * change (and the live site's older code, which knows only tour / experience, still reads it).
+     */
+    bothTypes: z.literal(true).optional(),
     title: z.string().trim().min(1).max(200),
     seo: z.object({ title: z.string().min(1), description: z.string(), image: experienceImageSchema.optional() }),
     /** The place in the hero ("Shillong, Meghalaya"); empty leaves it out. */
@@ -66,6 +83,11 @@ const unifiedObject = z
     pages: listingPagesSchema,
     /** For the live site's older code only (listing-pages.ts). */
     showOn: z.enum(["tours", "things", "both"]).default("tours"),
+    /**
+     * The "Our Taxi Service" strip above the footer (client request, 21 Dec 2026). Unset = as
+     * before: shown on a tour, not on an experience.
+     */
+    taxiLinks: z.boolean().optional(),
     /** "multi" (2 days or more), "day" (one day), "hourly" (a few hours); `label` as shown ("5 Days / 4 Nights"). */
     duration: z.object({ type: z.enum(["multi", "day", "hourly"]), label: z.string() }),
     /**
@@ -246,6 +268,7 @@ export function tourToUnified(tour: Tour): UnifiedTour {
                 ...(t.description?.trim() ? { summary: t.description.trim() } : {}),
                 chips: [],
                 pricingMode: "per-unit" as const,
+          childPricing: "adult" as const,
                 askGroupSize: true,
                 maxTravellers: 15,
                 onlineBooking: online,
@@ -261,6 +284,7 @@ export function tourToUnified(tour: Tour): UnifiedTour {
           name: tour.price.tiers[0]?.name?.trim() || "Custom quote",
           chips: [],
           pricingMode: "per-unit" as const,
+          childPricing: "adult" as const,
           askGroupSize: true,
           maxTravellers: 15,
           onlineBooking: false,

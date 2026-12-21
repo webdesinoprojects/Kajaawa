@@ -1,6 +1,7 @@
 import { taxiPageBox } from "@/content/cab-booking/taxi-pages";
 import { FIXED_PAGE_CATEGORIES } from "@/content/pages/categories";
 import type { Page, PageBlock } from "@/content/pages/schema";
+import { splitBadges } from "@/content/pages/taxi-badges";
 import { resolveSitePath } from "@/content/routes";
 import { shortDuration } from "@/content/tours/slugs";
 import { PostBody } from "@/features/blog/components/post-body";
@@ -10,7 +11,7 @@ import { TourCard } from "@/features/tours/components/tour-card";
 import { liveTourCardsBySlug, type TourListCard } from "@/features/tours/server/tours.service";
 import { JsonLd } from "@/ui/json-ld";
 import { Rail } from "@/ui/rail";
-import { BlockView, CardRail, CarCards, Heading, hiddenPagePaths, isHiddenLinkItem, PACKAGE_LIST, PackageCardItem, PageBlocks, PageHero, pageStructuredData, PROSE } from "./legacy-page-view";
+import { BlockView, CardRail, CarCards, Heading, hiddenPagePaths, isHiddenLinkItem, PACKAGE_LIST, PackageCardItem, PageBadges, PageBlocks, PageHero, pageStructuredData, PROSE } from "./legacy-page-view";
 import { ReadMore } from "@/features/experiences/components/read-more";
 import { Inline } from "@/features/tours/components/content-blocks";
 import { BlurImage as Image } from "@/ui/blur-image";
@@ -21,6 +22,8 @@ import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import type { TaxiCabCard } from "@/features/cab-booking/server/fare-engine";
 import { TaxiCabCards } from "@/features/cab-booking/components/taxi-cab-cards";
+import { HubReviews } from "@/features/destinations/components/hub-sections";
+import type { HubReview } from "@/features/reviews/reviews.types";
 
 /** A block as shown: a tour block carries its published tours' cards. */
 type ShownBlock =
@@ -30,22 +33,92 @@ type ShownBlock =
   | { type: "place"; heading: Extract<PageBlock, { type: "heading" }>; paragraphs: Extract<PageBlock, { type: "p" }>[]; images: Extract<PageBlock, { type: "image" }>[] }
   /** A paragraph made only of links, shown as tags (reworked pages). */
   | { type: "chips"; links: { text: string; href: string }[] }
-  /** Taxi pages: the cab cards from Admin → Cab fares, in place of the old vehicle cards (20 Dec 2026). */
-  | { type: "cabOptions"; title: string; cards: TaxiCabCard[]; heading: boolean };
+  /** Taxi pages: the cab cards from Admin → Cab fares, in place of the old vehicle cards (20 Dec 2026), with the old cards' intro. */
+  | { type: "cabOptions"; title: string; cards: TaxiCabCard[] }
+  /** Taxi pages: the old site's reviews, typed as lines of text, shown as review cards (20 Dec 2026). */
+  | { type: "reviews"; title?: string; reviews: HubReview[] };
+
+type Paragraph = Extract<PageBlock, { type: "p" }>;
+const plainText = (p: Paragraph) => p.content.map((r) => r.text).join("").replace(/\s+/g, " ").trim();
 
 /**
- * Puts a taxi page's live cab cards where its first old vehicle cards were (at the top when it
- * has none), and leaves every old vehicle-cards block out (client request, 20 Dec 2026).
+ * A taxi page's blocks, tidied (client request, 20 Dec 2026), so the three taxi pages look alike:
+ * - (its labels, "No Hidden Charges"…, were already taken off the top: taxi-badges.ts)
+ * - the old hero's leftovers between them and the first heading go: short lines ("Verified local
+ *   drivers"), button lines ("Call Now ₹ Get Instant Fare"), lines of phrases split by " · ",
+ *   photos. Real paragraphs and tables stay;
+ * - the live cab cards open the page, under the old cards' heading (its lines move under the cards)
+ *   (else the old cards' own title, else the cards' title); the old vehicle cards are left out;
+ * - the reviews typed as lines (text, "View Full Review", name, ★★★★★) become review cards;
+ * - headings left with nothing under them (the old site's empty "Refund Policy") go;
+ * - stray photos (not part of a heading's section) go.
+ * Nothing saved changes: the page's text in Admin → Pages is as it was.
  */
-function withCabCards(blocks: ShownBlock[], cab: { title: string; cards: TaxiCabCard[] } | null): ShownBlock[] {
-  if (!cab) return blocks;
-  const at = blocks.findIndex((b) => b.type === "vehicles");
-  const rest = blocks.filter((b) => b.type !== "vehicles");
-  const before = at < 0 ? 0 : blocks.slice(0, at).filter((b) => b.type !== "vehicles").length;
-  // Old cards without a heading of their own sat under the page's heading and intro: none added there.
-  const old = at < 0 ? null : blocks[at];
-  const block: ShownBlock = { type: "cabOptions", ...cab, heading: !old || (old.type === "vehicles" && Boolean(old.title)) };
-  return [...rest.slice(0, before), block, ...rest.slice(before)];
+function taxiBlocks(blocks: ShownBlock[], cab: { title: string | null; cards: TaxiCabCard[] } | null, fallbackTitle: string | null): ShownBlock[] {
+  const firstHeading = blocks.findIndex((b) => b.type === "heading" || b.type === "vehicles");
+  const heroEnd = firstHeading < 0 ? blocks.length : firstHeading;
+  const isRealText = (p: Paragraph) => {
+    const text = plainText(p);
+    return text.split(" ").length >= 12 && !text.includes(" · ");
+  };
+  let out: ShownBlock[] = [
+    ...blocks.slice(0, heroEnd).filter((b) => (b.type === "p" ? isRealText(b) : b.type !== "image")),
+    ...blocks.slice(heroEnd),
+  ];
+
+  // The cab cards first; the old cards' heading and intro go up with them.
+  if (cab) {
+    const at = out.findIndex((b) => b.type === "vehicles");
+    const old = at < 0 ? null : (out[at] as Extract<ShownBlock, { type: "vehicles" }>);
+    let title = cab.title || old?.title || "";
+    let intro: Paragraph[] = [];
+    if (old && !old.title && !title) {
+      let h = at - 1;
+      while (h >= 0 && out[h]!.type === "p") h--;
+      const heading = out[h];
+      if (heading?.type === "heading" && heading.level <= 2) {
+        title = heading.text;
+        intro = out.slice(h + 1, at) as Paragraph[];
+        out = [...out.slice(0, h), ...out.slice(at)];
+      }
+    }
+    // Only the heading above the cards; its lines start under them (client, 20 Dec 2026).
+    out = [{ type: "cabOptions", title: title || fallbackTitle || "", cards: cab.cards }, ...intro, ...out.filter((b) => b.type !== "vehicles")];
+  }
+
+  // Reviews typed as lines: text, "View Full Review", name, stars.
+  const reviewAt = (j: number) => {
+    const [text, more, name, stars] = out.slice(j, j + 4);
+    return text?.type === "p" && more?.type === "p" && name?.type === "p" && stars?.type === "p" && /^view full review$/i.test(plainText(more)) && /^★{1,5}$/.test(plainText(stars)) && plainText(name).length <= 60;
+  };
+  const withReviews: ShownBlock[] = [];
+  for (let j = 0; j < out.length; j++) {
+    if (!reviewAt(j)) {
+      withReviews.push(out[j]!);
+      continue;
+    }
+    const reviews: HubReview[] = [];
+    for (; reviewAt(j); j += 4) {
+      const [text, , name, stars] = out.slice(j, j + 4) as Paragraph[];
+      reviews.push({ id: `typed-${j}`, name: plainText(name!), from: "", date: "", rating: plainText(stars!).length, text: plainText(text!) });
+    }
+    j--;
+    // A short line right before them is their title ("Hear From Our Happy Travellers").
+    const prev = withReviews.at(-1);
+    const title = prev?.type === "p" && plainText(prev).length <= 60 ? plainText(prev) : undefined;
+    if (title) withReviews.pop();
+    withReviews.push({ type: "reviews", ...(title && { title }), reviews });
+  }
+
+  // Headings with nothing under them, and stray photos.
+  const level = (b: ShownBlock | undefined) => (b?.type === "heading" ? b.level : b === undefined || b.type === "reviews" ? 0 : null);
+  const kept = withReviews.filter((b, j) => {
+    if (b.type === "image") return false;
+    if (b.type !== "heading") return true;
+    const next = level(withReviews[j + 1]);
+    return next === null || next > b.level;
+  });
+  return kept;
 }
 
 /**
@@ -76,15 +149,20 @@ export async function PageView({ page }: { page: Page }) {
   const box = taxi ? (page.bookingBox ?? taxiPageBox(page.path)) : undefined;
   // Taxi pages: the cab cards for what the Cabs search form opens on, unless switched off in Admin → Pages.
   const found = box && page.cabCards?.show !== false ? (await getCabFares()).taxiPageCards(box) : null;
-  const cab = found ? { title: page.cabCards?.title || found.title, cards: found.cards } : null;
-  const blocks = withCabCards(reworked ? reworkBlocks(shownBlocks(page.blocks, live, hidden), stacked) : shownBlocks(page.blocks, live, hidden), cab);
+  // Taxi pages: their labels (saved, or the first short lines of a page saved before they had a box).
+  const split = taxi && !page.badges ? splitBadges(page.blocks) : null;
+  const badges = taxi ? (page.badges ?? split!.badges) : [];
+  const shown = shownBlocks(split ? split.blocks : page.blocks, live, hidden);
+  const tidied = taxi ? taxiBlocks(shown, found ? { title: page.cabCards?.title || null, cards: found.cards } : null, found?.title ?? null) : shown;
+  // Photos the reworked look leaves on their own are stray on a taxi page (client, 20 Dec 2026).
+  const blocks = reworked ? reworkBlocks(tidied, stacked).filter((b) => !(taxi && b.type === "image")) : tidied;
   // Company and legal pages belong to no part of the menu, so nothing is highlighted.
   const section = taxi ? "/cars/" : FIXED_PAGE_CATEGORIES.includes(page.category) ? "" : "/tours/";
   const faqs = page.blocks.flatMap((b) => (b.type === "faq" ? b.items : []));
 
   return (
     <PhotoTextScope data={[page, live]}>
-    <SiteShell section={section} dockAction={taxi ? null : undefined} taxiLinks>
+    <SiteShell section={section} dockAction={taxi ? null : undefined} taxiLinks={page.taxiLinks ?? true}>
       <PageHero
         title={page.title}
         crumb={page.title}
@@ -96,11 +174,23 @@ export async function PageView({ page }: { page: Page }) {
 
       <article className="wrap flex flex-col gap-6 py-10 md:py-12">
         {/* Company and legal pages are written in the Word-style editor; the others in blocks. */}
+        <PageBadges badges={badges} />
         {page.body ? <PostBody doc={page.body} tableWidth={PROSE} /> : null}
-        <PageBlocks
-          blocks={blocks}
-          render={(slice, offset) => slice.map((block, i) => <Block key={offset + i} block={block} index={offset + i} reworked={reworked} stacked={stacked} />)}
-        />
+        {taxi ? (
+          // Taxi pages: one spacing rhythm, as on the cab pages (client request, 20 Dec 2026).
+          <div className="flex flex-col">
+            {blocks.map((block, i) => (
+              <div key={i} className={`${i ? taxiSpaceBefore(blocks[i - 1]!, block) : ""} [&>*]:mt-0!`}>
+                <Block block={block} index={i} reworked={reworked} stacked={stacked} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <PageBlocks
+            blocks={blocks}
+            render={(slice, offset) => slice.map((block, i) => <Block key={offset + i} block={block} index={offset + i} reworked={reworked} stacked={stacked} />)}
+          />
+        )}
         {page.path === "/contact-us/" ? <ContactDetails /> : null}
       </article>
 
@@ -108,6 +198,26 @@ export async function PageView({ page }: { page: Page }) {
     </SiteShell>
     </PhotoTextScope>
   );
+}
+
+/** Blocks that stand apart from the text on a taxi page: tables, photos, cards, FAQs, reviews. */
+const isTaxiBox = (b: ShownBlock) => !["heading", "p", "list", "chips", "place"].includes(b.type);
+
+/**
+ * The space above a block on a taxi page, by what comes before it: the cab pages' rhythm
+ * (cab-blocks.tsx). 48px above a main heading; 32px above a sub-heading or a place row (16px
+ * right under a heading, 24px between place rows); a heading's text 12px under it; 16px between
+ * paragraphs and lists; 24px around tables, cards and reviews.
+ */
+function taxiSpaceBefore(prev: ShownBlock, block: ShownBlock): string {
+  if (block.type === "heading" || block.type === "place") {
+    if (prev.type === "heading") return "mt-4";
+    if (block.type === "place") return prev.type === "place" ? "mt-6" : "mt-8";
+    return block.level <= 2 ? "mt-12" : block.level === 3 ? "mt-8" : "mt-6";
+  }
+  if (prev.type === "heading") return isTaxiBox(block) ? "mt-4" : "mt-3";
+  if (isTaxiBox(block) || isTaxiBox(prev)) return "mt-6";
+  return "mt-4";
 }
 
 /** "2025-03-20" → "March 20, 2025", as the old legal pages wrote it. */
@@ -271,11 +381,21 @@ function Block({ block, index, reworked = false, stacked = false }: { block: Sho
       );
     case "cabOptions":
       return (
-        <section className="flex flex-col gap-6 py-4">
-          {block.heading ? <Heading level={2} text={block.title} /> : null}
-          <TaxiCabCards cards={block.cards} />
+        <section className="flex flex-col gap-4">
+          {block.title ? <Heading level={2} text={block.title} /> : null}
+          <div className="mt-2">
+            <TaxiCabCards cards={block.cards} />
+          </div>
         </section>
       );
+    case "reviews": {
+      const rating = Math.round((block.reviews.reduce((n, r) => n + r.rating, 0) / block.reviews.length) * 10) / 10;
+      return (
+        <div className="overflow-clip rounded-2xl">
+          <HubReviews name="Kajaawa" rating={rating} reviewCount={block.reviews.length} reviews={block.reviews} title={block.title} />
+        </div>
+      );
+    }
     case "vehicles":
       return (
         <>

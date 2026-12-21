@@ -96,7 +96,7 @@ export default async function DestinationCabsPage({ params }: PageProps<"/destin
 
   return (
     <PhotoTextScope data={[destination, cabs]}>
-    <SiteShell section="/destinations/" dockAction={null} enquiry={false}>
+    <SiteShell section="" dockAction={null} enquiry={false}>
       <DestinationHero
         destination={destination}
         crumbs={destinationSectionTrail(destination)}

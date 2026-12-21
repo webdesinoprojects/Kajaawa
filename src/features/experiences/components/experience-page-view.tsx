@@ -35,8 +35,11 @@ export function ExperiencePageView({
   badge,
   hotels,
   attractions,
+  taxiLinks,
 }: {
   experience: Experience;
+  /** The "Our Taxi Service" strip above the footer; unset = on a tour's page only. */
+  taxiLinks?: boolean;
   crumbs: { label: string; href: string }[];
   /** The rail of similar tours / experiences under the page, already built. */
   related?: ReactNode;
@@ -53,7 +56,7 @@ export function ExperiencePageView({
 }) {
   const from = fromPrice(experience);
   return (
-    <SiteShell section={booking?.noun === "tour" ? "/tours/" : "/destinations/"} dockAction={<BookingDockButton />} enquiry={false} taxiLinks={booking?.noun === "tour"}>
+    <SiteShell section={booking?.noun === "tour" ? "/tours/" : "/destinations/"} dockAction={<BookingDockButton />} enquiry={false} taxiLinks={taxiLinks ?? booking?.noun === "tour"}>
       <ExperienceHero experience={experience} crumbs={crumbs} badge={badge} />
       <ExperienceGallery photos={experience.gallery} title={experience.title} />
       <KeyFacts facts={experience.facts} />

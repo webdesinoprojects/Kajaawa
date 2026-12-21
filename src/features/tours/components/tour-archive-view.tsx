@@ -18,12 +18,12 @@ import { TourDestinationsRow } from "./tour-destinations-row";
  */
 export async function TourArchiveView() {
   const { perPage, loadMoreLabel } = tourArchive;
-  const { heading, destinations } = await getToursIndexSettings();
+  const { heading, destinations, taxiLinks } = await getToursIndexSettings();
   const [cards, destinationCards] = await Promise.all([listTourCards(), listTourDestinationCards(destinations.order)]);
 
   return (
     <PhotoTextScope data={[cards, destinationCards]}>
-    <SiteShell section="/tours/" taxiLinks>
+    <SiteShell section="/tours/" taxiLinks={taxiLinks ?? true}>
       {/* The destination cards row lays out its own page margins (Rail), so it sits outside the
           section below; with it, its title is the page's heading. */}
       {destinationCards.length ? (
@@ -44,7 +44,7 @@ export async function TourArchiveView() {
                 <span className="absolute top-[14.6%] left-[14.6%] size-2.5 -translate-1/2 rounded-full bg-mandarin" />
               </div>
             </div>
-            <h1 className="hero-line relative font-display text-[clamp(2rem,5.5vw,4.25rem)] leading-[0.95] font-bold tracking-[-0.045em] uppercase [font-variation-settings:'opsz'_96]">
+            <h1 className="hero-line relative font-display text-[clamp(1.9rem,3.8vw,3.5rem)] leading-[0.95] font-bold tracking-[-0.045em] uppercase [font-variation-settings:'opsz'_96]">
               <span>{heading}</span>
             </h1>
           </div>

@@ -19,7 +19,7 @@ export const GET = withErrorHandler(async (request: Request) => {
 /**
  * POST multipart form with one photo in `file`, its description in `alt` (required) and
  * its title in `title` (optional): adds it to the gallery. Several photos = several
- * requests. Any staff member.
+ * requests. `only=webp` (the Gallery screen's upload box): WebP photos only. Any staff member.
  */
 export const POST = withErrorHandler(async (request: Request) => {
   const user = await requireUserApi(request);
@@ -30,5 +30,5 @@ export const POST = withErrorHandler(async (request: Request) => {
   const file = form?.get("file");
   if (!(file instanceof File)) throw ApiError.badRequest("Send one photo as the form field \"file\".");
   const text = { alt: String(form?.get("alt") ?? ""), title: String(form?.get("title") ?? "") };
-  return apiCreated(await uploadMedia(user, file, text), "Added to the gallery.");
+  return apiCreated(await uploadMedia(user, file, text, { webpOnly: form?.get("only") === "webp" }), "Added to the gallery.");
 });

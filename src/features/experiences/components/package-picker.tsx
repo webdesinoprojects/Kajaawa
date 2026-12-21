@@ -190,7 +190,7 @@ type PackageOptionProps = {
 function PackageOption({ pkg, name, checked, onChange, bookHref, onBook, bookOnline }: PackageOptionProps) {
   const priced = pkg.priceOptions.filter((o) => o.price > 0);
   const cheapest = (priced.length ? priced : pkg.priceOptions).reduce((a, b) => (b.price < a.price ? b : a));
-  const from = pkg.pricingMode === "per-unit" ? "per person" : `for ${cheapest.label}`;
+  const from = pkg.pricingMode !== "group" ? "per person" : `for ${cheapest.label}`;
   return (
     <label className="group relative flex w-[84%] shrink-0 cursor-pointer snap-start flex-col gap-3 rounded-2xl border border-ink/12 bg-fog p-5 transition-[background-color,border-color,color] duration-300 hover:border-ink/40 has-checked:border-ink has-checked:bg-ink has-checked:text-fog has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-mandarin md:w-auto md:p-6">
       <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
@@ -265,7 +265,7 @@ function GroupStepper({ pkg, label, travellers, onChange }: { pkg: ExperiencePac
                   className="flex w-full flex-col gap-1 rounded-xl border border-ink/12 px-2 py-2.5 text-left transition-colors hover:border-ink/40 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-fog"
                 >
                   <span className="truncate font-mono text-[0.7rem] tabular-nums opacity-70">{o.label}</span>
-                  <span className="truncate font-mono text-[0.85rem] font-semibold tabular-nums">{formatInr(o.price)}</span>
+                  <span className="truncate font-mono text-[0.85rem] font-semibold tabular-nums">{formatInr(o.price)}{pkg.pricingMode === "per-person-by-size" ? <span className="font-normal opacity-70"> /person</span> : null}</span>
                 </button>
               </li>
             );

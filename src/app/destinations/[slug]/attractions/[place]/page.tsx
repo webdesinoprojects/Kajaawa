@@ -107,7 +107,7 @@ export default async function AttractionPage({ params }: PageProps<"/destination
 
   return (
     <PhotoTextScope data={found}>
-    <SiteShell section="/destinations/" enquiry={false}>
+    <SiteShell section="" enquiry={false}>
       <div className="wrap flex flex-col gap-4 pt-[calc(var(--header-h)+1rem)] md:pt-[calc(var(--header-h)+2rem)]">
         <Breadcrumbs
           trail={trail}
@@ -117,7 +117,7 @@ export default async function AttractionPage({ params }: PageProps<"/destination
           currentClassName="truncate"
         />
         <div className="flex flex-col gap-2">
-          <h1 className="font-display text-[clamp(2.2rem,5vw,4.25rem)] leading-[0.95] font-bold tracking-[-0.04em]">{a.name}</h1>
+          <h1 className="font-display text-[clamp(1.9rem,3.8vw,3.5rem)] leading-[0.95] font-bold tracking-[-0.04em]">{a.name}</h1>
           <p className="text-[1rem] text-moss">
             {a.place}, {name}
           </p>

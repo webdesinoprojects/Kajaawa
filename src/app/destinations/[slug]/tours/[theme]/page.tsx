@@ -2,7 +2,7 @@ import { breadcrumbLd, destinationSectionTrail, themeCrumbLabel } from "@/featur
 import type { Metadata } from "next";
 import { destinationReviews } from "@/features/destinations/server/hub-reviews";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { getDestination, listLiveThemePages } from "@/features/destinations/server/destinations.service";
 import { destinationSectionPath, destinationThemePath } from "@/content/destinations/slugs";
@@ -16,7 +16,7 @@ import { FaqWithCallback, HubReviews } from "@/features/destinations/components/
 import { EnquiryDialog } from "@/features/enquiry/components/enquiry-dialog";
 import { EnquirySection } from "@/features/enquiry/components/enquiry-section";
 import { JsonLd } from "@/ui/json-ld";
-import { blankThemePage, type Destination, type DestinationListing } from "@/content/destinations/schema";
+import { blankThemePage, hasThemePage, type Destination, type DestinationListing } from "@/content/destinations/schema";
 import { toursPageContent, toursPagePhoto } from "@/features/destinations/sub-page";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
@@ -42,7 +42,8 @@ async function load(params: PageProps<"/destinations/[slug]/tours/[theme]">["par
   const theme = destination?.categories.find((c) => c.id === themeId);
   if (!destination || !theme) return null;
   const tours = destination.listings.filter((l) => l.categories.includes(theme.id));
-  return tours.length ? { destination, theme, tours } : null;
+  // Only a theme switched on in Theme pages has its own page (21 Dec 2026); `off`: it has tours but no page.
+  return tours.length ? { destination, theme, tours, off: !hasThemePage(destination, theme.id) } : null;
 }
 
 /** "Meghalaya family tour packages". */
@@ -92,7 +93,7 @@ const titleCase = (text: string) =>
 
 export async function generateMetadata({ params }: PageProps<"/destinations/[slug]/tours/[theme]">): Promise<Metadata> {
   const found = await load(params);
-  if (!found) return {};
+  if (!found || found.off) return {};
   const { destination, theme, tours } = found;
   const path = destinationThemePath(destination.slug, theme.id);
   const content = themeContent(destination, theme);
@@ -130,6 +131,8 @@ export async function generateMetadata({ params }: PageProps<"/destinations/[slu
 export default async function DestinationThemePage({ params }: PageProps<"/destinations/[slug]/tours/[theme]">) {
   const found = await load(params);
   if (!found) notFound();
+  // Switched off: to the Tours page, where the theme's tours are (21 Dec 2026).
+  if (found.off) redirect(destinationSectionPath(found.destination.slug, "tours"));
   const { destination, theme, tours } = found;
   const { name, slug } = destination;
   const content = themeContent(destination, theme);
@@ -144,7 +147,7 @@ export default async function DestinationThemePage({ params }: PageProps<"/desti
 
   return (
     <PhotoTextScope data={destination}>
-      <SiteShell section="/destinations/" enquiry={false}>
+      <SiteShell section="" enquiry={false}>
         <DestinationHero
           destination={destination}
           crumbs={crumbs}

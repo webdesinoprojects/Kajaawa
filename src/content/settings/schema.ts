@@ -67,6 +67,11 @@ export const siteSchema = z.object({
         .max(20, "At most 20 links."),
     })
     .optional(),
+  /**
+   * The strip on /destinations/, which has no editor of its own (21 Dec 2026). Every other
+   * page has its own switch in its editor. Unset = shown, as before.
+   */
+  destinationsTaxiLinks: z.boolean().optional(),
 });
 export type SiteSettings = z.infer<typeof siteSchema>;
 
@@ -199,6 +204,8 @@ function withRowIds(value: unknown) {
 
 export const homeSchema = z.preprocess(withRowIds, z.object({
   seo,
+  /** The "Our Taxi Service" strip above the footer (21 Dec 2026). Unset = shown, as before. */
+  taxiLinks: z.boolean().optional(),
   /** The big heading, four short lines, each drawn its own way. */
   headline: z.array(z.string().trim().min(1).max(18, "At most 18 letters, so the line fits.")).length(4),
   /** The first sits under the heading, the second is the large statement, the rest follow it. */
@@ -290,5 +297,11 @@ const toursDestinations = z
   })
   .default({ ...TOURS_DESTINATIONS_DEFAULTS, text: "", order: [] });
 
-export const toursIndexSchema = z.object({ seo, heading: title, destinations: toursDestinations });
+export const toursIndexSchema = z.object({
+  seo,
+  heading: title,
+  destinations: toursDestinations,
+  /** The "Our Taxi Service" strip above the footer (21 Dec 2026). Unset = shown, as before. */
+  taxiLinks: z.boolean().optional(),
+});
 export type ToursIndexSettings = z.infer<typeof toursIndexSchema>;

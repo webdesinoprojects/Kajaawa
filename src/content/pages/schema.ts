@@ -12,6 +12,7 @@ import { blogDocSchema } from "@/content/blog/schema";
 import { TOUR_SLUG_PATTERN } from "@/content/tours/schema";
 import { SERVICES } from "@/content/cab-booking/schema";
 import { FIXED_PAGE_CATEGORIES, GUIDE_CATEGORIES, PAGE_CATEGORIES, PAGE_LAYOUTS, PAGE_PATH_PATTERN } from "./categories";
+import { BADGE_ICONS, MAX_BADGES } from "./taxi-badges";
 
 export { PAGE_PATH_PATTERN };
 
@@ -140,6 +141,8 @@ export const pageSchema = z
     body: blogDocSchema.optional(),
     /** Legal pages: "Last updated", as YYYY-MM-DD. */
     lastUpdated: z.iso.date().optional(),
+    /** The "Our Taxi Service" strip above the footer (21 Dec 2026). Unset = shown, as before. */
+    taxiLinks: z.boolean().optional(),
     /**
      * The home page's photo-card rows this page is in ("Our Camping Tours"), by row id
      * (Admin → Home page), and its card there: its own title and hero photo unless these
@@ -182,6 +185,15 @@ export const pageSchema = z
         title: z.string().trim().min(1).max(200).optional(),
       })
       .optional(),
+    /**
+     * Taxi pages: the labels above the first heading ("No Hidden Charges", with an icon),
+     * edited in Top of the page (client request, 20 Dec 2026). Absent: taken from the
+     * content's first short lines, as pages saved before then have them (taxi-badges.ts).
+     */
+    badges: z
+      .array(z.object({ text: z.string().trim().min(1, "Type the label.").max(60, "At most 60 characters."), icon: z.enum(BADGE_ICONS) }))
+      .max(MAX_BADGES, `At most ${MAX_BADGES} labels.`)
+      .optional(),
   })
   .superRefine((page, ctx) => {
     if (page.body && !FIXED_PAGE_CATEGORIES.includes(page.category)) {
@@ -190,6 +202,9 @@ export const pageSchema = z
     if (page.body && page.blocks.length) ctx.addIssue({ code: "custom", path: ["blocks"], message: "This page's text is in the Word-style editor." });
     if ((page.layout === "taxi") !== (page.category === "taxi")) {
       ctx.addIssue({ code: "custom", path: ["layout"], message: "Taxi pages, and only they, use the taxi layout." });
+    }
+    if (page.badges?.length && page.layout !== "taxi") {
+      ctx.addIssue({ code: "custom", path: ["badges"], message: "Labels are for taxi pages only." });
     }
     if (GUIDE_CATEGORIES.includes(page.category) && !page.hero) {
       ctx.addIssue({ code: "custom", path: ["hero"], message: "Guides need a hero photo: it is their card on the home page." });

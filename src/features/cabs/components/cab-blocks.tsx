@@ -19,18 +19,49 @@ import { PhotoCaption } from "@/ui/photo-text";
 export async function CabBlocks({ blocks }: { blocks: CabBlock[] }) {
   const shown = await withLiveTours(blocks);
   const views: React.ReactNode[] = [];
+  let prev: ShownBlock | null = null;
   for (let i = 0; i < shown.length; i++) {
     const block = shown[i]!;
     const next = shown[i + 1];
+    const space = prev ? spaceBefore(prev, block) : "";
     // A photo and the paragraph (or list) right after it sit side by side (client decision, 17 Dec 2026).
     if (block.type === "image" && next && (next.type === "p" || next.type === "list")) {
-      views.push(<PhotoWithText key={i} image={block} text={next} />);
+      views.push(
+        <div key={i} className={space}>
+          <PhotoWithText image={block} text={next} />
+        </div>,
+      );
+      prev = next;
       i++;
     } else {
-      views.push(<BlockView key={i} block={block} />);
+      views.push(
+        <div key={i} className={space}>
+          <BlockView block={block} />
+        </div>,
+      );
+      prev = block;
     }
   }
-  return <div className="flex flex-col gap-6">{views}</div>;
+  return <div className="flex flex-col">{views}</div>;
+}
+
+/** Blocks that stand apart from the text: tables, photos, cards, link lists, FAQs. */
+const isBox = (b: ShownBlock) => !["heading", "p", "list"].includes(b.type);
+
+/**
+ * The space above a block, by what comes before it (client request, 20 Dec 2026: the gaps were
+ * uneven). One rhythm on every cab page: 48px above a main heading; 32px above a sub-heading
+ * (16px right under a heading); a heading's text 12px under it; 16px between paragraphs and
+ * lists; 24px around tables, photos and cards.
+ */
+function spaceBefore(prev: ShownBlock, block: ShownBlock): string {
+  if (block.type === "heading") {
+    if (prev.type === "heading") return "mt-4";
+    return block.level <= 2 ? "mt-12" : block.level === 3 ? "mt-8" : "mt-6";
+  }
+  if (prev.type === "heading") return isBox(block) ? "mt-4" : "mt-3";
+  if (isBox(block) || isBox(prev)) return "mt-6";
+  return "mt-4";
 }
 
 /**
@@ -78,12 +109,12 @@ function BlockView({ block }: { block: ShownBlock }) {
     case "heading": {
       if (block.level <= 2)
         return (
-          <h2 data-motion="lines" className={`${PROSE} mt-10 font-display text-title font-semibold tracking-[-0.02em] first:mt-0`}>
+          <h2 data-motion="lines" className={`${PROSE} font-display text-title font-semibold tracking-[-0.02em]`}>
             {block.text}
           </h2>
         );
       if (block.level === 3)
-        return <h3 className={`${PROSE} mt-4 font-display text-[1.4rem] leading-tight font-semibold tracking-[-0.01em]`}>{block.text}</h3>;
+        return <h3 className={`${PROSE} font-display text-[1.4rem] leading-tight font-semibold tracking-[-0.01em]`}>{block.text}</h3>;
       return <h4 className={`${PROSE} font-display text-[1.15rem] font-semibold`}>{block.text}</h4>;
     }
     case "p":
@@ -97,7 +128,7 @@ function BlockView({ block }: { block: ShownBlock }) {
       if (links) return <LinkChips links={links} className={PROSE} />;
       const List = block.ordered ? "ol" : "ul";
       return (
-        <List className={`${PROSE} flex flex-col gap-2.5`}>
+        <List className={`${PROSE} flex flex-col gap-2`}>
           {block.items.map((item, i) => (
             <li key={i} className="flex gap-3 text-[1.0625rem] leading-relaxed text-moss">
               {block.ordered ? (
@@ -159,7 +190,7 @@ function BlockView({ block }: { block: ShownBlock }) {
       );
     case "tourCards":
       return (
-        <div className="-mx-[max(var(--gutter-x),env(safe-area-inset-left,0px))] flex flex-col gap-8 py-6">
+        <div className="-mx-[max(var(--gutter-x),env(safe-area-inset-left,0px))] flex flex-col gap-6">
           {block.title ? (
             <div className="wrap">
               <h2 className={`${WIDE} font-display text-title font-semibold tracking-[-0.02em]`}>{block.title}</h2>
@@ -250,8 +281,9 @@ function CabTable({ caption, ...table }: { caption?: string; head: CabTableCell[
   );
 
   return (
-    <div className={`${WIDE} overflow-x-auto rounded-tl-2xl rounded-br-2xl border border-ink/10`}>
-      <table className="w-full min-w-[34rem] border-collapse">
+    // The text's width (client request, 20 Dec 2026: they ran much wider); many columns scroll on phones.
+    <div className={`${PROSE} overflow-x-auto rounded-tl-2xl rounded-br-2xl border border-ink/10`}>
+      <table className={`w-full border-collapse ${Math.max(...[...head, ...rows].map((r) => r.length)) > 3 ? "min-w-[34rem]" : "min-w-[20rem]"}`}>
         {caption ? <caption className="bg-ink px-4 py-3 text-left font-display font-semibold text-fog">{caption}</caption> : null}
         {head.length ? (
           <thead className={TABLE_HEAD}>

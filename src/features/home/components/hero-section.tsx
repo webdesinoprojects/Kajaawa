@@ -40,7 +40,7 @@ export async function HeroSection() {
           <h1
             id="hero-title"
             // Full width on phones/tablets; shares the row with the gallery from lg up.
-            className="font-display text-hero font-bold tracking-[-0.045em] uppercase [font-variation-settings:'opsz'_96] lg:text-[clamp(3rem,5vw,5.75rem)]"
+            className="font-display text-hero font-bold tracking-[-0.045em] uppercase [font-variation-settings:'opsz'_96] lg:text-[clamp(2.25rem,3.6vw,4rem)]"
           >
             {headline.map((text, i) => (
               <span

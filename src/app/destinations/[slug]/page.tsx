@@ -129,7 +129,7 @@ export default async function DestinationPage({ params }: PageProps<"/destinatio
 
   return (
     <PhotoTextScope data={[destination, cabs]}>
-    <SiteShell section="/destinations/" enquiry={false}>
+    <SiteShell section="" enquiry={false}>
       <GuideHero destination={destination} crumbs={crumbs} />
 
       <MustVisit destination={destination} title={titles.mustVisit} />

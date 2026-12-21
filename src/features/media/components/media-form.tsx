@@ -1,22 +1,22 @@
 "use client";
 
 /**
- * A photo's name, description (alt text, required) and title, and deleting it. Saving
- * is refused if someone else saved in between (`version`); deleting is refused while it
- * is used.
+ * A photo's name, description (alt text, required) and title, replacing its picture at the
+ * same address (21 Dec 2026), and deleting it. Saving is refused if someone else saved in
+ * between (`version`); deleting is refused while it is used.
  */
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ADMIN_PATHS } from "@/config/admin";
 import { ConfirmProvider, useConfirm } from "@/features/admin-shell/components/confirm-dialog";
-import { dangerButton, errorBox, inputClass, labelClass, primaryButton, spinner, successBox } from "@/features/admin-shell/components/ui";
+import { dangerButton, errorBox, inputClass, labelClass, primaryButton, secondaryButton, spinner, successBox } from "@/features/admin-shell/components/ui";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import type { ApiBody } from "@/server/utils/api-response";
-import { ALT_HINT, ALT_MAX, saveMediaSchema, TITLE_HINT, TITLE_MAX } from "../media-admin.schema";
+import { ALT_HINT, ALT_MAX, GALLERY_ACCEPT, GALLERY_WEBP_ONLY, looksWebp, MAX_PHOTO_BYTES, saveMediaSchema, TITLE_HINT, TITLE_MAX } from "../media-admin.schema";
 import type { AdminMediaDetail } from "../media-admin.types";
 import { MEDIA_API } from "../upload-photo";
 
-type Status = { kind: "idle" } | { kind: "busy" } | { kind: "failed"; message: string } | { kind: "saved" };
+type Status = { kind: "idle" } | { kind: "busy" } | { kind: "failed"; message: string } | { kind: "saved" } | { kind: "replaced" };
 
 export function MediaForm(props: { initial: AdminMediaDetail; canEdit: boolean }) {
   return (
@@ -38,6 +38,8 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
   const busy = status.kind === "busy";
   const disabled = !canEdit || busy;
   const deletable = initial.kind === "upload" && initial.uses.length === 0;
+  const replaceable = initial.url.startsWith("/wp-content/uploads/");
+  const picker = useRef<HTMLInputElement>(null);
 
   async function send(method: string, body?: unknown): Promise<ApiBody<AdminMediaDetail> | null> {
     try {
@@ -90,6 +92,36 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
     router.refresh();
   }
 
+  /** Puts a new picture (WebP) at this photo's address; the address stays the same. */
+  async function replace(file: File) {
+    if (busy) return;
+    if (!looksWebp(file)) return setStatus({ kind: "failed", message: GALLERY_WEBP_ONLY });
+    if (file.size > MAX_PHOTO_BYTES) return setStatus({ kind: "failed", message: `Over ${MAX_PHOTO_BYTES / 1024 / 1024} MB. Make the photo smaller and try again.` });
+    const uses = initial.uses.length;
+    const yes = await confirm({
+      title: "Replace this photo?",
+      text: `“${file.name}” takes the place of “${initial.fileName}”${uses ? ` on the ${uses === 1 ? "page" : `${uses} places`} using it` : ""}. Its address stays the same: ${initial.url}. Its smaller copies are made again (cropped from the middle if the shape differs). The previous picture is kept on the server, so this can be undone.`,
+      confirmLabel: "Replace photo",
+    });
+    if (!yes) return;
+    setStatus({ kind: "busy" });
+    const form = new FormData();
+    form.append("file", file);
+    try {
+      const res = await fetch(`${MEDIA_API}${initial.id}/replace/`, { method: "POST", body: form, signal: AbortSignal.timeout(120_000) });
+      const reply = (await res.json()) as ApiBody<AdminMediaDetail>;
+      if (!reply.ok) {
+        if (reply.error.code === "UNAUTHORIZED") window.location.assign(ADMIN_PATHS.login);
+        return setStatus({ kind: "failed", message: reply.error.message });
+      }
+      setVersion(reply.data!.version);
+      setStatus({ kind: "replaced" });
+      router.refresh();
+    } catch {
+      setStatus({ kind: "failed", message: "Couldn't reach the server. Try again." });
+    }
+  }
+
   const field = (name: "fileName" | "alt" | "title", label: string, hint: string, value: string, set: (v: string) => void, max = 200) => (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={`m-${name}`} className={labelClass}>
@@ -126,6 +158,9 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
       <div role="status" aria-live="polite" className="empty:hidden">
         {status.kind === "failed" ? <p className={errorBox}>{status.message}</p> : null}
         {status.kind === "saved" ? <p className={successBox}>Saved.</p> : null}
+        {status.kind === "replaced" ? (
+          <p className={successBox}>Photo replaced. Its address is the same; every page using it shows the new picture. Visitors who saw it before may see the old one until their browser checks again.</p>
+        ) : null}
       </div>
 
       {canEdit ? (
@@ -134,6 +169,26 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
             {busy ? <span aria-hidden="true" className={spinner} /> : null}
             Save
           </button>
+          {replaceable ? (
+            <>
+              <button type="button" onClick={() => picker.current?.click()} disabled={busy} className={secondaryButton} aria-describedby="m-replace-note">
+                Replace photo
+              </button>
+              <input
+                ref={picker}
+                type="file"
+                accept={GALLERY_ACCEPT}
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void replace(file);
+                }}
+              />
+            </>
+          ) : null}
           {deletable ? (
             <button type="button" onClick={() => void remove()} disabled={busy} className={`${dangerButton} sm:ml-auto`}>
               Delete photo
@@ -142,6 +197,11 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
             <p className="text-[0.85rem] text-moss sm:ml-auto">{initial.kind === "old_site" ? "Old site photos can't be deleted." : "Can't be deleted while it is used."}</p>
           )}
         </div>
+      ) : null}
+      {canEdit && replaceable ? (
+        <p id="m-replace-note" className="text-[0.82rem] text-moss">
+          Replace photo: choose a new picture (WebP) to show at this same address, on every page that uses it. The address never changes, so links and Google keep working.
+        </p>
       ) : null}
     </form>
   );

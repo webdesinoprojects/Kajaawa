@@ -10,7 +10,7 @@ import { CARS_LOCATIONS_TITLE, CARS_SECTION_TITLES, cabIndexSchema, cabPageSchem
 import { cabPath } from "@/content/cabs/slugs";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { ReviewsNote, type ReviewsNoteInfo } from "@/features/reviews/components/reviews-note";
-import { Choices, List, LongText, NumberField, PhotoField, SearchChoices, Select, Text, useEditor } from "@/features/admin-shell/components/form-kit";
+import { Choices, List, LongText, NumberField, PhotoField, SearchChoices, Select, Text, Toggle, useEditor } from "@/features/admin-shell/components/form-kit";
 import type { Theme } from "@/content/themes/schema";
 import { ThemePicker } from "@/features/settings/components/theme-picker";
 import { inputClass, labelClass } from "@/features/admin-shell/components/ui";
@@ -56,6 +56,7 @@ const INDEX_SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "fares", title: "Booking sections", roots: ["sectionTitles"] },
   { tab: "page", id: "article", title: "Article", roots: ["blocks"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
+  { tab: "settings", id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks"] },
 ];
 
 /** A cab page also has its URL slug and what its cards on destination pages show. */
@@ -68,6 +69,7 @@ const PAGE_SECTIONS: readonly EditorSection[] = [
   { tab: "settings", id: "where", title: "Where this cab shows", roots: ["destinations", "cabTypes", "locations"] },
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
+  { tab: "settings", id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks"] },
 ];
 
 /** The price the cab price list gives this page's cards, if any (fare-engine.ts cardFare). */
@@ -88,6 +90,15 @@ function SeoSection() {
       <Text path={["seo", "title"]} label="Page title" wide maxLength={70} hint="About 60 characters show in Google." />
       <LongText path={["seo", "description"]} label="Description" rows={3} maxLength={160} hint="About 160 characters at most." />
       <PhotoField path={["seo", "ogImage"]} label="Share photo" nullable hint="Shown when the link is shared (WhatsApp, Facebook…). Empty uses the hero photo." />
+    </EditorSectionCard>
+  );
+}
+
+/** The "Our Taxi Service" strip above the footer: on unless unticked (21 Dec 2026). */
+function TaxiLinksSection() {
+  return (
+    <EditorSectionCard id="taxi-links" title="Our Taxi Service" text="The row of taxi links just above the footer. Its title and links are the same on every page: Admin → Site settings → Our Taxi Service.">
+      <Toggle path={["taxiLinks"]} label="Show “Our Taxi Service” at the bottom of this page" fallback />
     </EditorSectionCard>
   );
 }
@@ -211,6 +222,7 @@ export function CabPageEditor({
           </EditorSectionCard>
 
           <SeoSection />
+          <TaxiLinksSection />
         </>
       )}
     </ContentEditor>
@@ -333,6 +345,7 @@ export function CabIndexEditor({ initial, canEdit, tours }: { initial: AdminCabI
           </EditorSectionCard>
 
           <SeoSection />
+          <TaxiLinksSection />
         </>
       )}
     </ContentEditor>

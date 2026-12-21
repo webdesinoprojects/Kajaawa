@@ -12,12 +12,13 @@ export const DESTINATIONS_HEADING = "Destinations";
 export const DESTINATIONS_INTRO = "Pick a region to see its tours, things to do, attractions and cabs.";
 
 /** /destinations/: every published destination as a card (same layout as the /tours/ list). */
-export function DestinationIndex({ cards }: { cards: DestinationCard[] }) {
+/** `taxiLinks`: the "Our Taxi Service" strip (Admin → Site settings, 21 Dec 2026). */
+export function DestinationIndex({ cards, taxiLinks = true }: { cards: DestinationCard[]; taxiLinks?: boolean }) {
   return (
     <PhotoTextScope data={cards}>
-    <SiteShell section="/destinations/" taxiLinks>
-      <section className="wrap pt-[calc(var(--header-h)+3rem)] pb-14 md:pt-[calc(var(--header-h)+5rem)] md:pb-18">
-        <div className="relative mb-10 md:mb-12">
+    <SiteShell section="/destinations/" taxiLinks={taxiLinks}>
+      <section className="wrap pt-[calc(var(--header-h)+2rem)] pb-14 md:pt-[calc(var(--header-h)+2.5rem)] md:pb-18">
+        <div className="relative mb-8 md:mb-10">
           <div
             aria-hidden="true"
             className="hero-fade pointer-events-none absolute -top-10 right-0 hidden aspect-square w-[min(36vw,420px)] overflow-clip rounded-full [--delay:200ms] md:block"
@@ -33,7 +34,7 @@ export function DestinationIndex({ cards }: { cards: DestinationCard[] }) {
         </div>
 
         {cards.length ? (
-          <ul className="grid w-full gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid w-full gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {cards.map((card) => (
               <li key={card.slug} data-motion="rise" className="min-w-0">
                 <Card card={card} />

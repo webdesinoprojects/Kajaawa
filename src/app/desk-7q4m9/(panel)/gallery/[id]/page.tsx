@@ -45,8 +45,9 @@ async function PhotoView({ params }: { params: Promise<{ id: string }> }) {
 
       <div className={`${card} overflow-clip`}>
         {/* The stored file itself, whole: the admin is checking what it is. */}
+        {/* "?v=": after "Replace photo" the browser shows the new picture here at once, not the one it kept (admin only). */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photo.url} alt={photo.alt} className="max-h-[28rem] w-full bg-fog object-contain" />
+        <img src={`${photo.url}?v=${encodeURIComponent(photo.version)}`} alt={photo.alt} className="max-h-[28rem] w-full bg-fog object-contain" />
         <p className="border-t border-ink/10 px-5 py-3 font-mono text-[0.78rem] break-all text-moss select-all">{photo.url}</p>
       </div>
 

@@ -253,11 +253,12 @@ export function Select<V extends string>({
   );
 }
 
-export function Toggle({ path, label, hint }: { path: Path; label: string; hint?: string }) {
+/** `fallback`: what an unset value means (shown ticked or not until someone changes it). */
+export function Toggle({ path, label, hint, fallback = false }: { path: Path; label: string; hint?: string; fallback?: boolean }) {
   const f = useField<boolean>(path);
   return (
     <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-ink/10 bg-fog/40 p-4 has-[:disabled]:cursor-not-allowed sm:col-span-2">
-      <input id={f.id} type="checkbox" checked={Boolean(f.value)} disabled={f.disabled} onChange={(e) => f.set(e.target.checked)} className="mt-1 size-4 accent-river" />
+      <input id={f.id} type="checkbox" checked={f.value ?? fallback} disabled={f.disabled} onChange={(e) => f.set(e.target.checked)} className="mt-1 size-4 accent-river" />
       <span>
         <span className="block font-medium">{label}</span>
         {hint ? <span className="block text-[0.85rem] text-moss">{hint}</span> : null}

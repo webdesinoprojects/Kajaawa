@@ -1,56 +1,68 @@
 /**
- * Admin → Cab inventory (20 Dec 2026): every trip that has its own cab stock, as the Set stock
- * screen lists it. Safe for the browser.
+ * Admin → Cab inventory (stock by city and date, client decisions 21 Dec 2026): a city's normal
+ * number of each cab type, the dates that have their own number, and what bookings take, over
+ * 14 days. Safe for the browser.
  */
 
-/** The filter buttons, in screen order: a route one way or round trip, an airport direction, a package, an hourly city. */
-export const INVENTORY_KINDS = [
-  { id: "oneway", label: "One way" },
-  { id: "round", label: "Round trip" },
-  { id: "from", label: "From airport" },
-  { id: "to", label: "To airport" },
-  { id: "package", label: "Taxi packages" },
-  { id: "hourly", label: "Hourly" },
-] as const;
-export type InventoryKind = (typeof INVENTORY_KINDS)[number]["id"];
+/** How many days the table shows (decision 21 Dec 2026: a 14-day table). */
+export const INVENTORY_DAYS = 14;
 
-/** One cab a trip has a price for, with how many of it the trip has (0 = sold out). */
-export type InventoryCab = { key: string; name: string; hidden: boolean; count: number };
+/** The longest date range one change may cover. */
+export const MAX_RANGE_DAYS = 366;
 
-/** One trip's stock: "Guwahati → Shillong" · One way. */
-export type InventoryTrip = {
-  /** Its stock's stored name (stock-pools.ts). */
-  pool: string;
-  kind: InventoryKind;
-  title: string;
-  /** "One way", "From the airport", "Taxi package · starts in Shillong"… */
-  detail: string;
-  /** A draft taxi package (not on the website yet). */
-  draft: boolean;
-  /** The cabs it has a price for, in Cab types order. */
-  cabs: InventoryCab[];
-  /** The destinations (addresses) whose Cabs page lists it, for the destination filter. */
-  destinations: string[];
+/** The most cabs of a type one city may have. */
+export const MAX_CABS = 999;
+
+export type InventoryCity = { id: string; name: string; state: string };
+
+/** One cab type on one day: its number that day, booked (waiting = held, not paid yet) and free (below 0 = overbooked). */
+export type CityDayCab = {
+  count: number;
+  /** The date has its own number (instead of the normal one). */
+  changed: boolean;
+  booked: number;
+  waiting: number;
+  free: number;
 };
 
-export type InventoryList = { trips: InventoryTrip[]; canEdit: boolean };
+/** One row of the table. */
+export type CityCabRow = {
+  key: string;
+  name: string;
+  /** Left off the website (Cab types → Show on the website off). */
+  hidden: boolean;
+  normal: number;
+  /** One per day shown, in order. */
+  days: CityDayCab[];
+};
 
-/** One booking that takes a cab on the day shown. Only sent to staff who can open Cab enquiries & bookings. */
-export type DayBooking = { ref: string; name: string; cab: string; pickupDate: string; pickupTime: string; waiting: boolean };
-
-/** A cab on the day shown: its count, how many are booked (waiting = held, not paid yet), and free (below 0 = overbooked). */
-export type DayCab = InventoryCab & { booked: number; waiting: number; free: number };
-
-export type DayTrip = Omit<InventoryTrip, "cabs"> & { cabs: DayCab[]; booked: number; bookings: DayBooking[] | null };
-
-/** Admin → Cab inventory → All stock for one day (20 Dec 2026; replaced Cab fares → Availability). */
-export type StockDay = {
-  /** YYYY-MM-DD. */
+/** A booking that takes one of the city's cabs on a day shown. Only for staff who can open Cab enquiries & bookings. */
+export type CityBooking = {
+  ref: string;
+  name: string;
+  /** The cab type key. */
+  cab: string;
+  /** The day it takes the cab (YYYY-MM-DD). */
   date: string;
+  trip: string;
+  pickupDate: string;
+  pickupTime: string;
+  waiting: boolean;
+};
+
+export type CityStock = {
+  /** Every stock city, by state. */
+  cities: InventoryCity[];
+  /** The city shown; null when there are none yet. */
+  city: (InventoryCity & { places: string[] }) | null;
+  /** First day shown and today (YYYY-MM-DD). */
+  from: string;
   today: string;
-  trips: DayTrip[];
-  /** Destinations some trip is listed on, A–Z. */
-  destinations: { slug: string; name: string }[];
-  canSeeBookings: boolean;
+  days: string[];
+  cabs: CityCabRow[];
+  /** Null without Cab enquiries & bookings access. */
+  bookings: CityBooking[] | null;
+  /** Pickup points no city covers: trips from them show Sold out. */
+  noCity: string[];
   canEdit: boolean;
 };

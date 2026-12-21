@@ -7,7 +7,7 @@ import { packageFrom } from "@/features/cab-booking/server/fare-engine";
 import { PackageCard } from "@/features/cab-booking/components/package-card";
 import { PackageFilters } from "@/features/cab-booking/components/package-filters";
 import { PackageSearchBar } from "@/features/cab-booking/components/package-search-bar";
-import { packagesHref } from "@/features/cab-booking/search";
+import { PACKAGES_PATH, packagesHref } from "@/features/cab-booking/search";
 import { RippleTile } from "@/features/tours/components/tour-card";
 import { ArrowUpRightIcon } from "@/ui/icons";
 import { formatInr } from "@/features/experiences/format";
@@ -29,19 +29,9 @@ export default function TaxiPackagesPage({ searchParams }: PageProps<"/taxi-pack
   return (
     <SiteShell section="/cars/" dockAction={null}>
       <section aria-labelledby="pk-title" className="wrap flex flex-col gap-4 pt-[calc(var(--header-h)+1rem)] md:pt-[calc(var(--header-h)+1.75rem)]">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-2 text-[0.85rem] text-moss">
-            <li className="flex items-center gap-2">
-              <Link href="/" className="transition-colors hover:text-ink">
-                Home
-              </Link>
-              <span aria-hidden="true">/</span>
-            </li>
-            <li aria-current="page" className="text-ink">
-              Taxi packages
-            </li>
-          </ol>
-        </nav>
+        <Suspense fallback={<Crumbs />}>
+          <LocationCrumbs searchParams={searchParams} />
+        </Suspense>
         <h1 id="pk-title" className="font-display text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.02] font-bold tracking-[-0.03em]">
           Sightseeing taxi packages
         </h1>
@@ -51,6 +41,50 @@ export default function TaxiPackagesPage({ searchParams }: PageProps<"/taxi-pack
       </Suspense>
     </SiteShell>
   );
+}
+
+/**
+ * Home / Taxi packages; with a location picked (?loc=guwahati), Home / Taxi packages /
+ * Guwahati, the location as plain text, not a link (client request, 21 Dec 2026).
+ */
+function Crumbs({ location }: { location?: string }) {
+  return (
+    <nav aria-label="Breadcrumb">
+      <ol className="flex flex-wrap items-center gap-2 text-[0.85rem] text-moss">
+        <li className="flex items-center gap-2">
+          <Link href="/" className="transition-colors hover:text-ink">
+            Home
+          </Link>
+          <span aria-hidden="true">/</span>
+        </li>
+        {location ? (
+          <>
+            <li className="flex items-center gap-2">
+              <Link href={PACKAGES_PATH} className="transition-colors hover:text-ink">
+                Taxi packages
+              </Link>
+              <span aria-hidden="true">/</span>
+            </li>
+            <li aria-current="page" className="text-ink">
+              {location}
+            </li>
+          </>
+        ) : (
+          <li aria-current="page" className="text-ink">
+            Taxi packages
+          </li>
+        )}
+      </ol>
+    </nav>
+  );
+}
+
+async function LocationCrumbs({ searchParams }: { searchParams: PageProps<"/taxi-packages">["searchParams"] }) {
+  const sp = await searchParams;
+  const loc = typeof sp.loc === "string" ? sp.loc : "";
+  if (!loc) return <Crumbs />;
+  const location = (await getCabFares()).packageLocations().find((l) => l.id === loc);
+  return <Crumbs location={location?.name} />;
 }
 
 async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages">["searchParams"] }) {
@@ -103,7 +137,7 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
                 return (
                   <li key={l.id}>
                     <PlaceTile
-                      href={`${packagesHref(l.id, days || null)}#pk-results`}
+                      href={packagesHref(l.id, days || null)}
                       name={l.name}
                       // The location's own photo (Admin → Cab fares → Settings), else its first package's cover.
                       image={l.image || l.here.find((p) => p.cover)?.cover || null}
@@ -152,7 +186,8 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
                 return (
                   <li key={l.id}>
                     <Link
-                      href={`${packagesHref(l.id, null)}#pk-results`}
+                      href={packagesHref(l.id, null)}
+                      data-scroll-to="pk-results"
                       className="group relative block aspect-square overflow-clip rounded-xl bg-river"
                     >
                       {image ? (
@@ -197,6 +232,7 @@ function PlaceTile({ href, name, image, count, from }: { href: string; name: str
   return (
     <Link
       href={href}
+      data-scroll-to="pk-results"
       className="group relative flex aspect-[4/3] flex-col justify-end overflow-clip rounded-2xl bg-river text-fog transition-[translate,box-shadow] duration-500 ease-out-expo hover:-translate-y-1 hover:shadow-[0_22px_40px_-20px_rgb(8_44_41/0.65)] sm:aspect-[4/5]"
     >
       {image ? (

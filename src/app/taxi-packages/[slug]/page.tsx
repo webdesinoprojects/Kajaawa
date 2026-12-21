@@ -55,7 +55,7 @@ export default async function TaxiPackagePage({ params }: PageProps<"/taxi-packa
   const options = fares.packageOptions(p);
   const more = fares.catalog.packages.filter((o) => o.slug !== p.slug && o.locations.some((l) => p.locations.includes(l)));
   const home = fares.locationName(p.locations[0]!);
-  // Home > Destinations > Delhi > Taxi Packages, from the destination picked on the package (15 Dec 2026).
+  // Home > Destinations > Delhi > Cabs, from the destination picked on the package (15 Dec 2026).
   const trail = await packageTrail(p.destination);
   // Reviews come from Admin → Reviews (17 Dec 2026).
   const reviews = await getPageReviews("taxi", p.slug);
@@ -67,7 +67,7 @@ export default async function TaxiPackagePage({ params }: PageProps<"/taxi-packa
         <Breadcrumbs trail={trail} current={p.title} />
 
         <div className="flex flex-col gap-4">
-          <h1 className="font-display text-[clamp(2.2rem,5vw,4.25rem)] leading-[0.95] font-bold tracking-[-0.04em]">{p.title}</h1>
+          <h1 className="font-display text-[clamp(1.9rem,3.8vw,3.5rem)] leading-[0.95] font-bold tracking-[-0.04em]">{p.title}</h1>
           <ul className="flex flex-wrap gap-2 text-[0.88rem]">
             <li className="rounded-full bg-ink px-3 py-1 font-mono font-semibold text-fog">{durationBadge(p)}</li>
             <li className="rounded-full border border-ink/15 px-3 py-1">Pickup: {p.start}</li>

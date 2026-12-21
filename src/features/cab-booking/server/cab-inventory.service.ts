@@ -1,262 +1,237 @@
 import "server-only";
 
 /**
- * Admin → Cab inventory → Set stock (client decisions, 20 Dec 2026): how many cabs of each type
- * every trip has. A trip is a route one way or round trip, one direction of an airport transfer,
- * a taxi package or an hourly-rental city; its cabs are the ones it has a price for. The numbers
- * are the same every day; bookings take from them (stock-pools.ts).
+ * Admin → Cab inventory (stock by city and date, client decisions 21 Dec 2026): each stock city's
+ * normal number of every cab type, and dates with their own number (one date or a range). Every
+ * trip starting at one of a city's pickup points takes its cabs from these (stock-pools.ts); a
+ * round trip or taxi package takes one on every day of the trip.
  *
- * Needs cab_inventory:view to read, cab_inventory:edit to save.
+ * Needs cab_inventory:view to read, cab_inventory:edit to save. Who booked: cab_enquiries:view.
+ * Changes are filed in Activity under the city's state (Cab fares → Service areas).
  */
 import { z } from "zod";
-import { CAB_FARE_SETTING_KEYS } from "@/content/cab-booking/schema";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { recordAudit } from "@/features/audit/server/audit.service";
-import type { AuditTargetType } from "@/features/audit/audit.types";
+import { holdingAt } from "@/features/bookings/server/holds";
 import { hasPermission } from "@/server/auth/permissions";
 import { getDb } from "@/server/db/prisma";
 import { ApiError } from "@/server/utils/api-error";
-import { holdingAt } from "@/features/bookings/server/holds";
-import { businessToday, isRealIsoDate } from "@/ui/business-date";
-import type { DayTrip, InventoryList, InventoryTrip, StockDay } from "../cab-inventory.types";
-import { poolKey } from "../stock-pools";
-import { getStockCounts } from "./cab-stock.service";
-
-/** The most cabs one trip may have of a type. */
-const MAX_CABS = 999;
-
-/** Where a trip's stock change is filed in Activity (its own record: route, transfer, package, or the hourly settings). */
-type AuditTarget = { type: AuditTargetType; id: string };
+import { businessToday, isRealIsoDate, shiftIsoDate } from "@/ui/business-date";
+import { INVENTORY_DAYS, MAX_CABS, MAX_RANGE_DAYS, type CityBooking, type CityStock, type InventoryCity } from "../cab-inventory.types";
+import { norm } from "../rules";
+import { pickupsInUse } from "./cab-fares-admin.shared";
 
 function allow(user: SessionUser, access: "view" | "edit"): void {
   if (!hasPermission(user, `cab_inventory:${access}`)) throw ApiError.forbidden();
 }
 
-/** Every trip with its cabs and counts, plus where each one's changes are filed. */
-async function loadTrips(): Promise<{ trips: InventoryTrip[]; targets: Map<string, AuditTarget> }> {
-  const db = getDb();
-  const cab = { select: { key: true, name: true, active: true, sortOrder: true } };
-  const [routes, transfers, packages, hourly, settings, counts] = await Promise.all([
-    db.cabRoute.findMany({ select: { id: true, key: true, fromCity: true, toCity: true, destinations: true, fares: { select: { round: true, vehicle: cab } } }, orderBy: [{ sortOrder: "asc" }, { key: "asc" }] }),
-    db.cabTransfer.findMany({ select: { id: true, key: true, airport: true, area: true, destinations: true, fares: { select: { pickup: true, drop: true, vehicle: cab } } }, orderBy: [{ sortOrder: "asc" }, { key: "asc" }] }),
-    db.taxiPackage.findMany({ select: { id: true, slug: true, title: true, status: true, content: true, prices: { select: { vehicle: cab } } }, orderBy: [{ sortOrder: "asc" }, { slug: "asc" }] }),
-    db.cabHourlyFare.findMany({ select: { vehicle: cab }, distinct: ["vehicleId"] }),
-    db.contentSetting.findUnique({ where: { key: CAB_FARE_SETTING_KEYS.booking }, select: { id: true, content: true } }),
-    getStockCounts(),
-  ]);
+const stampOf = (user: SessionUser) => ({ updatedById: user.id, updatedByName: user.name.slice(0, 80) });
+const daysFrom = (from: string, n: number) => Array.from({ length: n }, (_, i) => shiftIsoDate(from, { days: i }));
+const shortDate = (iso: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
-  type Cab = { key: string; name: string; active: boolean; sortOrder: number };
-  const trips: InventoryTrip[] = [];
-  const targets = new Map<string, AuditTarget>();
-  const add = (trip: Omit<InventoryTrip, "cabs">, cabs: Cab[], target: AuditTarget | null) => {
-    const have = counts.get(trip.pool) ?? {};
-    trips.push({
-      ...trip,
-      cabs: [...cabs].sort((a, b) => a.sortOrder - b.sortOrder).map((c) => ({ key: c.key, name: c.name, hidden: !c.active, count: have[c.key] ?? 0 })),
-    });
-    if (target) targets.set(trip.pool, target);
-  };
-
-  for (const r of routes) {
-    const title = `${r.fromCity} → ${r.toCity}`;
-    const target = { type: "cab_fare" as const, id: r.id };
-    const destinations = r.destinations;
-    add({ pool: poolKey({ kind: "route", key: r.key, trip: "oneway" }), kind: "oneway", title, detail: "One way", draft: false, destinations }, r.fares.map((f) => f.vehicle), target);
-    const round = r.fares.filter((f) => f.round).map((f) => f.vehicle);
-    if (round.length) add({ pool: poolKey({ kind: "route", key: r.key, trip: "round" }), kind: "round", title, detail: "Round trip", draft: false, destinations }, round, target);
-  }
-  for (const t of transfers) {
-    const target = { type: "cab_fare" as const, id: t.id };
-    const from = t.fares.filter((f) => f.pickup).map((f) => f.vehicle);
-    const to = t.fares.filter((f) => f.drop).map((f) => f.vehicle);
-    if (from.length) add({ pool: poolKey({ kind: "transfer", key: t.key, dir: "from" }), kind: "from", title: `${t.airport} → ${t.area}`, detail: "From the airport", draft: false, destinations: t.destinations }, from, target);
-    if (to.length) add({ pool: poolKey({ kind: "transfer", key: t.key, dir: "to" }), kind: "to", title: `${t.area} → ${t.airport}`, detail: "To the airport", draft: false, destinations: t.destinations }, to, target);
-  }
-  for (const p of packages) {
-    if (!p.prices.length) continue; // "Price on request": nothing to book online
-    const content = p.content as { start?: unknown; destinations?: unknown };
-    const start = content.start;
-    const destinations = Array.isArray(content.destinations) ? content.destinations.filter((d): d is string => typeof d === "string") : [];
-    const detail = typeof start === "string" && start ? `Taxi package · starts in ${start}` : "Taxi package";
-    add({ pool: poolKey({ kind: "package", slug: p.slug }), kind: "package", title: p.title, detail, draft: p.status !== "published", destinations }, p.prices.map((x) => x.vehicle), { type: "taxi_package", id: p.id });
-  }
-  const stored = settings?.content as { hourlyCities?: unknown; hourlyDestinations?: Record<string, unknown> } | undefined;
-  const cities = stored?.hourlyCities;
-  const hourlyTicks = (city: string) => {
-    const ticks = Object.entries(stored?.hourlyDestinations ?? {}).find(([c]) => c.trim().toLowerCase() === city.trim().toLowerCase())?.[1];
-    return Array.isArray(ticks) ? ticks.filter((d): d is string => typeof d === "string") : [];
-  };
-  for (const city of Array.isArray(cities) ? cities.filter((c): c is string => typeof c === "string" && !!c.trim()) : []) {
-    add(
-      { pool: poolKey({ kind: "hourly", city }), kind: "hourly", title: city, detail: "Hourly rental (every package length)", draft: false, destinations: hourlyTicks(city) },
-      hourly.map((h) => h.vehicle),
-      settings ? { type: "content_setting", id: settings.id } : null,
-    );
-  }
-  return { trips, targets };
+function invalid(error: z.ZodError): never {
+  throw ApiError.validation(Object.fromEntries(error.issues.map((i) => [i.path.join("."), i.message])));
 }
 
-/** Every trip and its counts, read fresh. */
-export async function listInventory(user: SessionUser): Promise<InventoryList> {
-  allow(user, "view");
-  return { trips: (await loadTrips()).trips, canEdit: hasPermission(user, "cab_inventory:edit") };
+async function findCity(id: string) {
+  const city = z.string().uuid().safeParse(id).success ? await getDb().cabStockCity.findUnique({ where: { id }, include: { area: { select: { name: true } } } }) : null;
+  if (!city) throw ApiError.notFound("This city no longer exists. Reload the page.");
+  return city;
 }
 
-const count = z.number({ error: "Enter a number." }).int("Whole numbers only.").min(0, "At least 0.").max(MAX_CABS, `At most ${MAX_CABS}.`);
-export const saveStockSchema = z.object({
-  pool: z.string().min(1).max(200),
-  /** cab type key → cabs. */
-  counts: z.record(z.string(), count),
-  /** The counts the screen showed, to refuse a save over someone else's. */
-  before: z.record(z.string(), z.number().int()),
-});
-
-/**
- * Saves one trip's counts. Only its own cabs are taken; a count of 0 removes the row (none = sold
- * out). 409 when someone changed them since the screen read them. Returns the trip as saved.
- */
-export async function saveStock(user: SessionUser, body: unknown): Promise<InventoryTrip> {
-  allow(user, "edit");
-  const parsed = saveStockSchema.safeParse(body);
-  if (!parsed.success) {
-    const fields = Object.fromEntries(parsed.error.issues.map((i) => [i.path.join("."), i.message]));
-    throw ApiError.validation(fields);
-  }
-  const { pool, counts, before } = parsed.data;
-  const { trips, targets } = await loadTrips();
-  const trip = trips.find((t) => t.pool === pool);
-  if (!trip) throw ApiError.notFound("This trip no longer exists or has no prices. Reload the page.");
-  const unknown = Object.keys(counts).filter((k) => !trip.cabs.some((c) => c.key === k));
-  if (unknown.length) throw ApiError.validation({ counts: `Not offered on this trip: ${unknown.join(", ")}.` }, "Reload the page: this trip's cabs changed.");
-  const changedMeanwhile = trip.cabs.some((c) => (before[c.key] ?? 0) !== c.count);
-  if (changedMeanwhile) throw ApiError.conflict("Someone changed this trip's stock while you were editing. Reload the page to see the new numbers, then try again.");
-
-  const db = getDb();
-  const vehicles = new Map((await db.cabVehicle.findMany({ where: { key: { in: trip.cabs.map((c) => c.key) } }, select: { id: true, key: true } })).map((v) => [v.key, v.id]));
-  const changes = trip.cabs.flatMap((c) => {
-    const next = counts[c.key] ?? c.count;
-    return next === c.count ? [] : [{ cab: c, next }];
-  });
-  if (changes.length) {
-    const stamp = { updatedById: user.id, updatedByName: user.name.slice(0, 80) };
-    await db.$transaction(
-      changes.map(({ cab, next }) => {
-        const vehicleId = vehicles.get(cab.key)!;
-        return next > 0
-          ? db.cabStock.upsert({ where: { pool_vehicleId: { pool, vehicleId } }, create: { pool, vehicleId, count: next, ...stamp }, update: { count: next, ...stamp } })
-          : db.cabStock.deleteMany({ where: { pool, vehicleId } });
-      }),
-    );
-    const target = targets.get(pool);
-    if (target) {
-      await recordAudit(user, {
-        action: target.type === "taxi_package" ? "taxi_package.update" : target.type === "content_setting" ? "content_setting.update" : "cab_fare.update",
-        target: { ...target, label: `cab stock of ${trip.title} · ${trip.detail}` },
-        changes: changes.map(({ cab, next }) => ({ field: `${cab.name} cabs`, before: String(cab.count), after: String(next) })),
-      });
-    }
-  }
-  return { ...trip, cabs: trip.cabs.map((c) => ({ ...c, count: counts[c.key] ?? c.count })) };
-}
-
-export const bulkStockSchema = z.object({
-  /** The trips shown on the screen (search and filter); those without a price for the cab are skipped. */
-  pools: z.array(z.string().min(1).max(200)).min(1).max(500),
-  vehicle: z.string().min(1).max(60),
-  count,
-  /** pool → that cab's count as the screen showed it, to refuse a save over someone else's. */
-  before: z.record(z.string(), z.number().int()),
-});
-
-/**
- * Bulk edit (client request, 20 Dec 2026): one cab's count on many trips at once, e.g. 6 Dzires on
- * every Guwahati trip. All or nothing: 409 when any of them changed meanwhile. Each trip's change
- * is filed in Activity on its own. Returns the trips as saved.
- */
-export async function saveStockBulk(user: SessionUser, body: unknown): Promise<InventoryTrip[]> {
-  allow(user, "edit");
-  const parsed = bulkStockSchema.safeParse(body);
-  if (!parsed.success) {
-    const fields = Object.fromEntries(parsed.error.issues.map((i) => [i.path.join("."), i.message]));
-    throw ApiError.validation(fields);
-  }
-  const { pools, vehicle, count: next, before } = parsed.data;
-  const { trips, targets } = await loadTrips();
-  const wanted = new Set(pools);
-  const chosen = trips.filter((t) => wanted.has(t.pool));
-  if (chosen.length !== wanted.size) throw ApiError.notFound("Some of these trips no longer exist or have no prices. Reload the page.");
-  const offering = chosen.filter((t) => t.cabs.some((c) => c.key === vehicle));
-  if (!offering.length) throw ApiError.validation({ vehicle: "None of these trips has a price for this cab." });
-  const stale = offering.filter((t) => (before[t.pool] ?? 0) !== t.cabs.find((c) => c.key === vehicle)!.count);
-  if (stale.length) throw ApiError.conflict(`Someone changed the stock of ${stale[0]!.title} · ${stale[0]!.detail} while you were editing. Reload the page, then try again.`);
-
-  const db = getDb();
-  const row = await db.cabVehicle.findUnique({ where: { key: vehicle }, select: { id: true, name: true } });
-  if (!row) throw ApiError.notFound("This cab type no longer exists. Reload the page.");
-  const changing = offering.filter((t) => t.cabs.find((c) => c.key === vehicle)!.count !== next);
-  const stamp = { updatedById: user.id, updatedByName: user.name.slice(0, 80) };
-  if (changing.length) {
-    await db.$transaction(
-      changing.map((t) =>
-        next > 0
-          ? db.cabStock.upsert({ where: { pool_vehicleId: { pool: t.pool, vehicleId: row.id } }, create: { pool: t.pool, vehicleId: row.id, count: next, ...stamp }, update: { count: next, ...stamp } })
-          : db.cabStock.deleteMany({ where: { pool: t.pool, vehicleId: row.id } }),
-      ),
-    );
-    for (const t of changing) {
-      const target = targets.get(t.pool);
-      if (!target) continue;
-      await recordAudit(user, {
-        action: target.type === "taxi_package" ? "taxi_package.update" : target.type === "content_setting" ? "content_setting.update" : "cab_fare.update",
-        target: { ...target, label: `cab stock of ${t.title} · ${t.detail}` },
-        changes: [{ field: `${row.name} cabs`, before: String(t.cabs.find((c) => c.key === vehicle)!.count), after: String(next) }],
-      });
-    }
-  }
-  return offering.map((t) => ({ ...t, cabs: t.cabs.map((c) => (c.key === vehicle ? { ...c, count: next } : c)) }));
+/** Pickup points in use that no stock city ticks (trips from them show Sold out). */
+async function pickupsWithoutCity(cities: { places: string[] }[]): Promise<string[]> {
+  const ticked = new Set(cities.flatMap((c) => c.places.map(norm)));
+  const out = new Map<string, string>();
+  for (const p of await pickupsInUse()) if (!ticked.has(norm(p.place)) && !out.has(norm(p.place))) out.set(norm(p.place), p.place.trim());
+  return [...out.values()].sort((a, b) => a.localeCompare(b));
 }
 
 /**
- * Admin → Cab inventory → All stock (decision 3, 20 Dec 2026): every trip on one day, each cab
- * with its count, booked (confirmed, or waiting for payment inside its hold: the website's own
- * rule) and free. A trip of several days counts on each of them. Customer names and references
- * only with cab_enquiries:view. Read fresh every time.
+ * One city's 14 days from `from` (default today): every cab type shown on the website (and any
+ * hidden one that has cabs or bookings here), its normal number, and each day's number, booked
+ * (confirmed, or waiting for payment inside its hold: the website's own rule) and free.
  */
-export async function getStockDay(user: SessionUser, input: { date?: string } = {}): Promise<StockDay> {
+export async function getCityStock(user: SessionUser, input: { city?: string; from?: string } = {}): Promise<CityStock> {
   allow(user, "view");
   const db = getDb();
   const today = businessToday();
-  const date = input.date && isRealIsoDate(input.date) ? input.date : today;
+  const from = input.from && isRealIsoDate(input.from) ? input.from : today;
+  const days = daysFrom(from, INVENTORY_DAYS);
   const canSeeBookings = hasPermission(user, "cab_enquiries:view");
-  const [{ trips }, holds] = await Promise.all([
-    loadTrips(),
+  const canEdit = hasPermission(user, "cab_inventory:edit");
+
+  const rows = await db.cabStockCity.findMany({
+    select: { id: true, name: true, places: true, area: { select: { name: true, sortOrder: true } }, sortOrder: true },
+    orderBy: [{ area: { sortOrder: "asc" } }, { sortOrder: "asc" }, { name: "asc" }],
+  });
+  const cities: InventoryCity[] = rows.map((c) => ({ id: c.id, name: c.name, state: c.area.name }));
+  const noCity = await pickupsWithoutCity(rows);
+  const chosen = rows.find((c) => c.id === input.city) ?? rows[0];
+  if (!chosen) return { cities, city: null, from, today, days, cabs: [], bookings: canSeeBookings ? [] : null, noCity, canEdit };
+
+  const [vehicles, normal, changes, holds] = await Promise.all([
+    db.cabVehicle.findMany({ select: { id: true, key: true, name: true, active: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
+    db.cabCityStock.findMany({ where: { cityId: chosen.id }, select: { vehicleId: true, count: true } }),
+    db.cabCityStockChange.findMany({ where: { cityId: chosen.id, date: { in: days } }, select: { vehicleId: true, date: true, count: true } }),
     db.cabHold.findMany({
-      where: { date, pool: { not: null }, booking: holdingAt(new Date()) },
+      where: { cityId: chosen.id, date: { in: days }, booking: holdingAt(new Date()) },
       select: {
-        pool: true,
-        vehicle: { select: { key: true, name: true } },
-        booking: { select: { ref: true, name: true, status: true, pickupDate: true, pickupTime: true } },
+        date: true,
+        vehicleId: true,
+        booking: { select: { ref: true, name: true, status: true, pickupDate: true, pickupTime: true, fromPlace: true, toPlace: true } },
       },
-      orderBy: [{ booking: { pickupDate: "asc" } }, { booking: { pickupTime: "asc" } }, { booking: { ref: "asc" } }],
+      orderBy: [{ date: "asc" }, { booking: { pickupTime: "asc" } }, { booking: { ref: "asc" } }],
     }),
   ]);
+  const normalOf = new Map(normal.map((n) => [n.vehicleId, n.count]));
+  const changeOf = new Map(changes.map((c) => [`${c.vehicleId}|${c.date}`, c.count]));
+  const used = new Set([...normal.map((n) => n.vehicleId), ...changes.map((c) => c.vehicleId), ...holds.map((h) => h.vehicleId)]);
 
-  const dayTrips: DayTrip[] = trips.map((t) => {
-    const own = holds.filter((h) => h.pool === t.pool);
-    const cabs = t.cabs.map((c) => {
-      const mine = own.filter((h) => h.vehicle.key === c.key);
-      const waiting = mine.filter((h) => h.booking.status === "pending_payment").length;
-      return { ...c, booked: mine.length, waiting, free: c.count - mine.length };
-    });
-    const bookings = canSeeBookings
-      ? own.map((h) => ({ ref: h.booking.ref, name: h.booking.name, cab: h.vehicle.name, pickupDate: h.booking.pickupDate, pickupTime: h.booking.pickupTime, waiting: h.booking.status === "pending_payment" }))
-      : null;
-    return { ...t, cabs, booked: own.length, bookings };
+  const cabs = vehicles
+    .filter((v) => v.active || used.has(v.id))
+    .map((v) => ({
+      key: v.key,
+      name: v.name,
+      hidden: !v.active,
+      normal: normalOf.get(v.id) ?? 0,
+      days: days.map((date) => {
+        const changed = changeOf.has(`${v.id}|${date}`);
+        const count = changed ? changeOf.get(`${v.id}|${date}`)! : (normalOf.get(v.id) ?? 0);
+        const mine = holds.filter((h) => h.vehicleId === v.id && h.date === date);
+        const waiting = mine.filter((h) => h.booking.status === "pending_payment").length;
+        return { count, changed, booked: mine.length, waiting, free: count - mine.length };
+      }),
+    }));
+
+  const keyOf = new Map(vehicles.map((v) => [v.id, v.key]));
+  const bookings: CityBooking[] | null = canSeeBookings
+    ? holds.map((h) => ({
+        ref: h.booking.ref,
+        name: h.booking.name,
+        cab: keyOf.get(h.vehicleId) ?? "",
+        date: h.date,
+        trip: `${h.booking.fromPlace} → ${h.booking.toPlace}`,
+        pickupDate: h.booking.pickupDate,
+        pickupTime: h.booking.pickupTime,
+        waiting: h.booking.status === "pending_payment",
+      }))
+    : null;
+
+  return {
+    cities,
+    city: { id: chosen.id, name: chosen.name, state: chosen.area.name, places: chosen.places },
+    from,
+    today,
+    days,
+    cabs,
+    bookings,
+    noCity,
+    canEdit,
+  };
+}
+
+const count = z.number({ error: "Enter a number." }).int("Whole numbers only.").min(0, "At least 0.").max(MAX_CABS, `At most ${MAX_CABS}.`);
+
+export const saveNormalSchema = z.object({
+  city: z.string().min(1),
+  /** cab type key → cabs. */
+  normal: z.record(z.string(), count),
+  /** The normal numbers the screen showed, to refuse a save over someone else's. */
+  before: z.record(z.string(), z.number().int()),
+});
+
+/**
+ * Saves a city's normal numbers (used on every date without its own number). 0 removes the row
+ * (none). 409 when someone changed them since the screen read them.
+ */
+export async function saveCityNormal(user: SessionUser, body: unknown): Promise<{ saved: number }> {
+  allow(user, "edit");
+  const parsed = saveNormalSchema.safeParse(body);
+  if (!parsed.success) invalid(parsed.error);
+  const { normal, before } = parsed.data;
+  const city = await findCity(parsed.data.city);
+  const db = getDb();
+  const vehicles = await db.cabVehicle.findMany({ where: { key: { in: Object.keys(normal) } }, select: { id: true, key: true, name: true } });
+  const unknown = Object.keys(normal).filter((k) => !vehicles.some((v) => v.key === k));
+  if (unknown.length) throw ApiError.validation({ normal: `No cab type ${unknown.join(", ")}.` }, "Reload the page: the cab types changed.");
+  const current = new Map((await db.cabCityStock.findMany({ where: { cityId: city.id }, select: { vehicleId: true, count: true } })).map((r) => [r.vehicleId, r.count]));
+  if (vehicles.some((v) => (before[v.key] ?? 0) !== (current.get(v.id) ?? 0))) {
+    throw ApiError.conflict(`Someone changed ${city.name}'s numbers while you were editing. Reload the page to see them, then try again.`);
+  }
+  const changes = vehicles.flatMap((v) => (normal[v.key]! === (current.get(v.id) ?? 0) ? [] : [{ v, before: current.get(v.id) ?? 0, next: normal[v.key]! }]));
+  if (!changes.length) return { saved: 0 };
+  const stamp = stampOf(user);
+  await db.$transaction(
+    changes.map(({ v, next }) =>
+      next > 0
+        ? db.cabCityStock.upsert({ where: { cityId_vehicleId: { cityId: city.id, vehicleId: v.id } }, create: { cityId: city.id, vehicleId: v.id, count: next, ...stamp }, update: { count: next, ...stamp } })
+        : db.cabCityStock.deleteMany({ where: { cityId: city.id, vehicleId: v.id } }),
+    ),
+  );
+  await recordAudit(user, {
+    action: "cab_fare.update",
+    target: { type: "cab_fare", id: city.areaId, label: `cab stock of ${city.name}` },
+    changes: changes.map(({ v, before: was, next }) => ({ field: `${v.name} normal number`, before: String(was), after: String(next) })),
+  });
+  return { saved: changes.length };
+}
+
+export const saveDatesSchema = z
+  .object({
+    city: z.string().min(1),
+    vehicle: z.string().min(1).max(60),
+    from: z.string().refine(isRealIsoDate, "Choose a date."),
+    to: z.string().refine(isRealIsoDate, "Choose a date."),
+    /** The number on these dates; null = back to the normal number. */
+    count: count.nullable(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.to < v.from) ctx.addIssue({ code: "custom", path: ["to"], message: "The last date can't be before the first." });
   });
 
-  const slugs = [...new Set(trips.flatMap((t) => t.destinations))];
-  const names = slugs.length ? await db.destination.findMany({ where: { slug: { in: slugs } }, select: { slug: true, name: true } }) : [];
-  const destinations = slugs.map((slug) => ({ slug, name: names.find((n) => n.slug === slug)?.name || slug })).sort((a, b) => a.name.localeCompare(b.name));
-
-  return { date, today, trips: dayTrips, destinations, canSeeBookings, canEdit: hasPermission(user, "cab_inventory:edit") };
+/**
+ * One cab's number on one date or a range (e.g. 25–31 Dec: 3 Dzires), saved as one row per date;
+ * `count: null` puts those dates back to the normal number. Dates before today can't be changed.
+ */
+export async function saveCityDates(user: SessionUser, body: unknown): Promise<{ dates: number }> {
+  allow(user, "edit");
+  const parsed = saveDatesSchema.safeParse(body);
+  if (!parsed.success) invalid(parsed.error);
+  const { vehicle, from, to, count: next } = parsed.data;
+  const today = businessToday();
+  if (from < today) throw ApiError.validation({ from: "Dates before today can't be changed." });
+  const dates: string[] = [];
+  for (let d = from; d <= to; d = shiftIsoDate(d, { days: 1 })) {
+    dates.push(d);
+    if (dates.length > MAX_RANGE_DAYS) throw ApiError.validation({ to: `At most ${MAX_RANGE_DAYS} days at once.` });
+  }
+  const city = await findCity(parsed.data.city);
+  const db = getDb();
+  const cab = await db.cabVehicle.findUnique({ where: { key: vehicle }, select: { id: true, name: true } });
+  if (!cab) throw ApiError.notFound("This cab type no longer exists. Reload the page.");
+  // What these dates had before, for the history ("2 → 3"; "different numbers" when they differed).
+  const [prior, normalRow] = await Promise.all([
+    db.cabCityStockChange.findMany({ where: { cityId: city.id, vehicleId: cab.id, date: { in: dates } }, select: { date: true, count: true } }),
+    db.cabCityStock.findUnique({ where: { cityId_vehicleId: { cityId: city.id, vehicleId: cab.id } }, select: { count: true } }),
+  ]);
+  const normal = normalRow?.count ?? 0;
+  const priorOf = new Map(prior.map((p) => [p.date, p.count]));
+  const was = [...new Set(dates.map((d) => priorOf.get(d) ?? normal))];
+  const stamp = stampOf(user);
+  if (next === null) {
+    await db.cabCityStockChange.deleteMany({ where: { cityId: city.id, vehicleId: cab.id, date: { in: dates } } });
+  } else {
+    await db.$transaction([
+      db.cabCityStockChange.deleteMany({ where: { cityId: city.id, vehicleId: cab.id, date: { in: dates } } }),
+      db.cabCityStockChange.createMany({ data: dates.map((date) => ({ cityId: city.id, vehicleId: cab.id, date, count: next, ...stamp })) }),
+    ]);
+  }
+  const when = from === to ? shortDate(from) : `${shortDate(from)} – ${shortDate(to)}`;
+  await recordAudit(user, {
+    action: "cab_fare.update",
+    target: { type: "cab_fare", id: city.areaId, label: `cab stock of ${city.name}` },
+    changes: [{ field: `${cab.name} on ${when}`, before: was.length === 1 ? String(was[0]) : "different numbers", after: next === null ? `${normal} (back to the normal number)` : String(next) }],
+  });
+  return { dates: dates.length };
 }

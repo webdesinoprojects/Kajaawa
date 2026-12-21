@@ -1,5 +1,5 @@
 import "server-only";
-import { mkdir, open, readdir, unlink } from "node:fs/promises";
+import { copyFile, mkdir, open, readdir, rename, unlink } from "node:fs/promises";
 import path from "node:path";
 import sharp, { type OutputInfo, type Sharp } from "sharp";
 import type { PhotoKind } from "@/server/media/image-file";
@@ -171,4 +171,114 @@ export async function deleteUpload(url: string): Promise<void> {
       if (error.code !== "ENOENT") throw error;
     });
   }
+}
+
+// ─── Replacing a photo, keeping its address (client request, 21 Dec 2026) ─────────
+
+/**
+ * Where a replaced photo's previous files are kept, so a wrong replacement can be undone by
+ * copying them back: outside the folder the web server shows. UPLOADS_BACKUP_DIR, else
+ * "<UPLOADS_DIR>-replaced" (/var/www/kajaawa-uploads-replaced), else .uploads-replaced in the
+ * project (npm run dev; git-ignored).
+ */
+export function replacedDir(): string {
+  const own = process.env.UPLOADS_BACKUP_DIR?.trim();
+  if (own) return path.resolve(own);
+  if (process.env.UPLOADS_DIR?.trim()) return `${uploadsDir()}-replaced`;
+  return path.resolve(process.cwd(), ".uploads-replaced");
+}
+
+/** The kind of file an address is, from its extension; the new photo is saved as that kind. */
+function formatOf(file: string): Format | null {
+  const ext = path.extname(file).toLowerCase();
+  if (ext === ".jpg" || ext === ".jpeg") return "jpg";
+  if (ext === ".png") return "png";
+  if (ext === ".webp") return "webp";
+  return null;
+}
+
+export type ReplacedUpload = SavedUpload & { copies: number; backup: string | null };
+
+/**
+ * Puts a new picture at an existing photo's address (/wp-content/uploads/YYYY/MM/<name>.<ext>):
+ * the address and its file name stay; only the picture changes. The file keeps its own kind
+ * (a .jpg address stays a real JPG, whatever was uploaded), at most 2560 px, without camera data.
+ *
+ * Every smaller copy is made again under the same name: each "<name>-<w>x<h>" beside it
+ * (WordPress's too) and those in `copies`, filled exactly at its size, cropped from the middle
+ * when the new picture has another shape (user's decision). `ownSizes`: also the copies the
+ * pages expect for the new picture's own size (photos uploaded in the admin, upload-photos.ts).
+ *
+ * The previous files are copied to replacedDir() first. The new files are written beside the
+ * old ones and only then moved into place, so a failure leaves the photo as it was.
+ */
+export async function replaceUpload(url: string, input: Buffer, kind: PhotoKind, copies: readonly { width: number; height: number }[], ownSizes: boolean, now = new Date()): Promise<ReplacedUpload> {
+  if (!url.startsWith(UPLOADS_PREFIX)) throw ApiError.conflict("Only photos in the uploads folder (/wp-content/uploads/…) can be replaced.");
+  const root = uploadsDir();
+  const rel = decodeURIComponent(url.slice(UPLOADS_PREFIX.length)).replace(/[?#].*$/, "");
+  const file = inside(root, path.join(root, ...rel.split("/")));
+  const format = formatOf(file);
+  if (!format) throw ApiError.conflict("This photo's address isn't a JPG, PNG or WebP file, so it can't be replaced here.");
+  const dir = path.dirname(file);
+  const { name, ext } = path.parse(file);
+
+  let source = input;
+  if (kind === "heic") {
+    const { default: convert } = await import("heic-convert");
+    source = Buffer.from(await convert({ buffer: input, format: "JPEG", quality: 0.92 }));
+  }
+  let photo: { data: Buffer; info: OutputInfo };
+  try {
+    photo = await encode(sharp(source, { failOn: "error" }).rotate().resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true }), format).toBuffer({
+      resolveWithObject: true,
+    });
+  } catch (error) {
+    console.error("[media] Couldn't read the new photo:", error);
+    throw ApiError.validation({ file: "This photo couldn't be read. It may be damaged; try another file." });
+  }
+
+  // The copies to make: those already beside it, those the pages expect, and (admin uploads) the new size's own.
+  const copyPattern = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-(\\d+)x(\\d+)${ext.replace(".", "\\.")}$`, "i");
+  const siblings = await readdir(dir).catch(() => [] as string[]);
+  const sizes = new Map<string, { width: number; height: number }>();
+  const add = (c: { width: number; height: number }) => sizes.set(`${c.width}x${c.height}`, c);
+  for (const f of siblings) {
+    const m = copyPattern.exec(f);
+    if (m) add({ width: Number(m[1]), height: Number(m[2]) });
+  }
+  copies.forEach(add);
+  if (ownSizes) uploadCopySizes(photo.info.width, photo.info.height).forEach(add);
+
+  // The previous files, kept for undoing: <replacedDir>/<time>/YYYY/MM/<name>…
+  const stamp = now.toISOString().replace(/[:.]/g, "-");
+  const backupRoot = replacedDir();
+  const backup = path.join(backupRoot, stamp, path.dirname(rel));
+  const previous = [path.basename(file), ...[...sizes.keys()].map((size) => `${name}-${size}${ext}`)].filter((f) => siblings.includes(f));
+  if (previous.length) {
+    await mkdir(backup, { recursive: true });
+    for (const f of previous) await copyFile(path.join(dir, f), path.join(backup, f));
+  }
+
+  // New files beside the old ones first (hidden names), then moved into place.
+  await mkdir(dir, { recursive: true });
+  const temp = (target: string) => path.join(dir, `.${path.basename(target)}.${stamp}.new`);
+  const written: { temp: string; target: string }[] = [];
+  try {
+    const put = async (target: string, data: Buffer) => {
+      const t = inside(root, temp(target));
+      await writeNew(t, data);
+      written.push({ temp: t, target: inside(root, target) });
+    };
+    await put(file, photo.data);
+    for (const c of sizes.values()) {
+      const data = await encode(sharp(source).rotate().resize({ width: c.width, height: c.height, fit: "cover", position: "centre" }), format).toBuffer();
+      await put(path.join(dir, `${name}-${c.width}x${c.height}${ext}`), data);
+    }
+  } catch (error) {
+    await Promise.all(written.map((w) => unlink(w.temp).catch(() => undefined)));
+    throw error;
+  }
+  for (const w of written) await rename(w.temp, w.target);
+
+  return { url, width: photo.info.width, height: photo.info.height, bytes: photo.data.length, copies: sizes.size, backup: previous.length ? backup : null };
 }

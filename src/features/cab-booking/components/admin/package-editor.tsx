@@ -161,7 +161,7 @@ export function PackageEditor({
               label="Destination"
               optional
               options={destinations}
-              hint="The destination in this page's breadcrumb: Home › Destinations › Delhi › Taxi Packages › this package. None shows Home › Taxi packages › this package. A draft destination counts as none until it is published."
+              hint="The destination in this page's breadcrumb: Home › Destinations › Delhi › Cabs › this package. None shows Home › Taxi packages › this package. A draft destination counts as none until it is published."
             />
             <NumberField path={["sortOrder"]} label="Position in lists" optional hint="Smaller comes first. Empty keeps the current place." />
           </EditorSectionCard>

@@ -58,7 +58,7 @@ export function SectionHeader({
 
         <div className="grid items-end gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="flex flex-col gap-8 lg:col-span-7">
-            <h1 id="section-title" className="-ml-[0.03em] font-display text-[clamp(2.6rem,7.2vw,6.25rem)] leading-[0.9] font-bold tracking-[-0.045em]">
+            <h1 id="section-title" className="-ml-[0.03em] font-display text-[clamp(2rem,4vw,3.5rem)] leading-[0.9] font-bold tracking-[-0.045em]">
               {title}
             </h1>
             <dl className="flex flex-wrap gap-x-10 gap-y-5">

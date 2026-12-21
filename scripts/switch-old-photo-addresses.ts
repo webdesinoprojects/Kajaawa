@@ -189,11 +189,32 @@ async function main(): Promise<void> {
     const file = path.join(".switch-backups", `old-photo-addresses-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
     writeFileSync(file, JSON.stringify({ content: backup, media: mediaChanges }, null, 1));
     console.log(`Backup of the rows before the change: ${file}`);
-    // Plain updates, so each row keeps its "last saved" (updated_at); all or nothing.
-    await db.$transaction([
-      ...changes.map((c) => db.$executeRawUnsafe(`update "${c.table}" set content = $1::jsonb where id::text = $2`, JSON.stringify(c.content), c.id)),
-      ...mediaChanges.map((m) => db.$executeRawUnsafe(`update media set url = $1 where id::text = $2`, m.to, m.id)),
-    ]);
+    // Plain updates, so each row keeps its "last saved" (updated_at); all or nothing. One
+    // statement per table (all its rows at once), so the whole change is a few round trips
+    // to the database: one per row took over Prisma's 5-second limit (21 Dec 2026).
+    await db.$transaction(
+      async (tx) => {
+        for (const table of CONTENT_TABLES) {
+          const rows = changes.filter((c) => c.table === table);
+          if (!rows.length) continue;
+          const done = await tx.$executeRawUnsafe(
+            `update "${table}" as t set content = v.content::jsonb from unnest($1::text[], $2::text[]) as v(id, content) where t.id::text = v.id`,
+            rows.map((r) => r.id),
+            rows.map((r) => JSON.stringify(r.content)),
+          );
+          if (done !== rows.length) throw new Error(`${table}: changed ${done} rows, expected ${rows.length}. Nothing was changed.`);
+        }
+        if (mediaChanges.length) {
+          const done = await tx.$executeRawUnsafe(
+            `update media as m set url = v.url from unnest($1::text[], $2::text[]) as v(id, url) where m.id::text = v.id`,
+            mediaChanges.map((m) => m.id),
+            mediaChanges.map((m) => m.to),
+          );
+          if (done !== mediaChanges.length) throw new Error(`media: changed ${done} rows, expected ${mediaChanges.length}. Nothing was changed.`);
+        }
+      },
+      { maxWait: 20_000, timeout: 120_000 },
+    );
     console.log("Database changed. Restart npm run dev (cached pages keep the old addresses until then).");
   }
 

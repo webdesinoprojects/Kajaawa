@@ -22,7 +22,7 @@ import { BookingEmail, bookingEmailProblem, ConfirmationLine, useBookingAccount,
 import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
 import { formatInr } from "@/features/experiences/format";
 import { CheckIcon, ClockIcon, CrossIcon } from "@/ui/icons";
-import { CarArt } from "./car-art";
+import { CabPicture } from "./cab-picture";
 import { vehicleMeta } from "./cab-rows";
 import { Drawer, DRAWER_BODY } from "./drawer";
 import type { CabQuote, ReviewTrip } from "../cab-booking.types";
@@ -195,9 +195,7 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
                   <p className="text-[0.85rem] text-moss">{trip.when}</p>
                 </div>
                 <div className="flex items-center gap-3 border-t border-ink/10 pt-2">
-                  <span className="grid aspect-[4/3] w-16 shrink-0 place-items-center rounded-lg bg-cloud px-1.5">
-                    <CarArt shape={quote.vehicle.shape} className="w-full" />
-                  </span>
+                  <CabPicture vehicle={quote.vehicle} className="aspect-[4/3] w-16 shrink-0 overflow-hidden" />
                   <div className="flex min-w-0 flex-col">
                     <p>
                       <strong className="font-display text-[1rem] font-semibold">{quote.vehicle.name}</strong> <span className="text-[0.8rem] text-moss">or similar</span>
