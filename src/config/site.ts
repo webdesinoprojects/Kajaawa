@@ -15,6 +15,13 @@ export const siteConfig = {
   legacyOrigin,
 } as const;
 
+/**
+ * The sitemap's public address (client's choice, 22 Dec 2026). next.config.ts serves the
+ * sitemap here (a rewrite to app/sitemap.ts, which Next.js only builds at /sitemap.xml);
+ * /sitemap.xml and the old Yoast sitemaps 301 here (src/proxy.ts). Keep the three in step.
+ */
+export const SITEMAP_PATH = "/urlmiftah.xml";
+
 /** Absolute URL of an original path on the WordPress site. */
 export function legacyUrl(path: string): string {
   return `${siteConfig.legacyOrigin}${path}`;

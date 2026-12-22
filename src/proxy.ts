@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_BASE, ADMIN_PATHS, ADMIN_SESSION_COOKIE } from "@/config/admin";
-import { legacyUrl } from "@/config/site";
+import { legacyUrl, SITEMAP_PATH } from "@/config/site";
 import { RESERVED_BLOG_SLUGS } from "@/content/blog/slugs";
 import { oldSectionTarget, oldThemePageTarget, parseThemePageSegment, sectionAt } from "@/content/destinations/slugs";
 import { hasAddressCode } from "@/content/address-codes";
@@ -44,7 +44,10 @@ function wordpressTarget(pathname: string): string | null {
     return oldPhotos[key] ?? oldPhotos[plain] ?? oldPhotos[plain.replace(/(\.[a-z0-9]+)$/i, "-scaled$1")] ?? null;
   }
   if (/^\/cars\/page\/\d+\/?$/.test(pathname)) return "/cars/";
-  if (/^\/(?:[a-z]+-)?sitemap(?:_index)?\.xml$/.test(pathname) && pathname !== "/sitemap.xml") return "/sitemap.xml";
+  // The sitemap lives at SITEMAP_PATH (/urlmiftah.xml, 22 Dec 2026); /sitemap.xml and the old Yoast
+  // sitemaps go there. (next.config.ts rewrites SITEMAP_PATH to /sitemap.xml inside the app; this
+  // proxy runs only on the address asked for, so that rewrite is never sent back here.)
+  if (/^\/(?:[a-z]+-)?sitemap(?:_index)?\.xml$/.test(pathname)) return SITEMAP_PATH;
   return null;
 }
 

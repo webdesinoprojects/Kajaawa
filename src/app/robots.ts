@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
-import { siteConfig } from "@/config/site";
+import { SITEMAP_PATH, siteConfig } from "@/config/site";
 
 /** /robots.txt: everything open to crawlers except internal endpoints. The admin is
  * deliberately not listed (that would advertise its address); its pages send noindex. */
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [{ userAgent: "*", allow: "/", disallow: ["/api/", "/cab-search/", "/wp-admin/"] }],
-    sitemap: `${siteConfig.url}/sitemap.xml`,
+    sitemap: `${siteConfig.url}${SITEMAP_PATH}`,
   };
 }

@@ -12,20 +12,75 @@ import { getLegacyPage } from "@/content/pages";
 import { getBlogPost, listLiveBlogSlugs } from "@/features/blog/server/blog.service";
 import { photoUrlsIn } from "@/features/media/server/photo-text";
 import { getHomeSettings } from "@/features/settings/server/settings.service";
+import {
+  listLiveAttractionThemePages,
+  listLiveDestinations,
+  listLiveExperienceThemePages,
+  listLiveThemePages,
+} from "@/features/destinations/server/destinations.service";
+import { listLivePackageSlugs } from "@/features/cab-booking/server/cab-fares.service";
+import { listLiveExperienceSlugs } from "@/features/experiences/server/experiences.service";
+import {
+  attractionPath,
+  destinationExperienceThemePath,
+  destinationPath,
+  destinationPlacesThemePath,
+  destinationSectionPath,
+  destinationSections,
+  destinationThemePath,
+} from "@/content/destinations/slugs";
+import { experiencePath } from "@/content/experiences/slugs";
+import { PACKAGES_PATH, packagePath } from "@/features/cab-booking/search";
 
 /**
- * /sitemap.xml: every page the old site listed, at the same URLs. The old Yoast
- * sitemaps (/sitemap_index.xml, /page-sitemap.xml, …) 301 here (src/proxy.ts).
- * Sample pages that are not indexed yet (destinations, experiences, the cab
- * search and taxi packages) are left out. Tours, cab pages and the old-site pages
- * that moved into the database (the package lists) come from the database: every
- * published one is listed.
+ * The sitemap, served at SITEMAP_PATH (/urlmiftah.xml; next.config.ts rewrites it here). Every
+ * page the old site listed, at the same URLs. /sitemap.xml and the old Yoast sitemaps
+ * (/sitemap_index.xml, /page-sitemap.xml, …) 301 to SITEMAP_PATH (src/proxy.ts).
+ * Tours, cab pages, the old-site pages that moved into the database (the package lists), blog
+ * posts, and since 22 Dec 2026 destinations (with their tabs and theme pages), attractions, taxi
+ * packages and experiences come from the database: every published one is listed, and an admin
+ * save refreshes the list (their lists are cache-tagged).
+ *
+ * The fixed list (servedPaths) still holds the old sample destinations and taxi packages from
+ * JSON, so its entries under those folders are dropped (NOT_INDEXED); the database ones replace them.
+ * The cab search is never listed (robots.txt keeps crawlers out of it).
  *
  * Image sitemap: each page lists its own photos (`<image:image>`), so search engines find
  * them even where they load late. List pages (/tours/, /blog/…) list none: their photos
  * belong to the pages they link to.
  */
 const NOT_INDEXED = /^\/(destinations|experiences|cab-search|taxi-packages)\//;
+const NEVER_LISTED = /^\/cab-search\//;
+
+/** Every published destination's pages, its attractions and theme pages, the taxi packages and experiences. */
+async function destinationAndPackagePaths(): Promise<string[]> {
+  const [destinations, themes, experienceThemes, attractionThemes, packages, experiences] = await Promise.all([
+    listLiveDestinations(),
+    listLiveThemePages(),
+    listLiveExperienceThemePages(),
+    listLiveAttractionThemePages(),
+    listLivePackageSlugs(),
+    listLiveExperienceSlugs(),
+  ]);
+  const pair = (value: string) => {
+    const cut = value.indexOf("/");
+    return [value.slice(0, cut), value.slice(cut + 1)] as const;
+  };
+  return [
+    ...(destinations.length ? ["/destinations/"] : []),
+    ...destinations.flatMap((d) => [
+      destinationPath(d.slug),
+      ...destinationSections.map((section) => destinationSectionPath(d.slug, section)),
+      ...d.attractions.map((a) => attractionPath(d.slug, a)),
+    ]),
+    ...themes.map((t) => destinationThemePath(...pair(t))),
+    ...experienceThemes.map((t) => destinationExperienceThemePath(...pair(t))),
+    ...attractionThemes.map((t) => destinationPlacesThemePath(...pair(t))),
+    ...(packages.length ? [PACKAGES_PATH] : []),
+    ...packages.map(packagePath),
+    ...experiences.map(experiencePath),
+  ];
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let tours: string[] = [];
@@ -68,7 +123,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch (error) {
     console.error("[sitemap] Could not read the blog's category and destination pages:", error);
   }
-  const paths = [...new Set([...servedPaths, ...tours, ...cabs, ...pages, ...posts, ...blogLists])].filter((path) => !NOT_INDEXED.test(path)).sort();
+  // Destinations, attractions, taxi packages and experiences from the database (22 Dec 2026): only
+  // what is published, so a section the client hasn't filled in yet simply isn't listed.
+  let places: string[] = [];
+  try {
+    places = await destinationAndPackagePaths();
+  } catch (error) {
+    console.error("[sitemap] Could not read destinations, attractions or taxi packages:", error);
+  }
+  const fixed = [...servedPaths].filter((path) => !NOT_INDEXED.test(path));
+  const paths = [...new Set([...fixed, ...tours, ...cabs, ...pages, ...posts, ...blogLists, ...places])].filter((path) => !NEVER_LISTED.test(path)).sort();
   const images = await Promise.all(paths.map(photosOf));
   return paths.map((path, i) => ({ url: `${siteConfig.url}${path}`, ...(images[i]!.length && { images: images[i] }) }));
 }
