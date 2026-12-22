@@ -17,7 +17,10 @@ import { TaxiPackagePage, packageMetadata } from "@/features/cab-booking/package
 export const instant = false;
 
 export async function generateStaticParams() {
-  return (await listLivePackageSlugs()).filter((slug) => !hasAddressCode(slug, "taxiPackage")).map((slug) => ({ slug }));
+  const slugs = (await listLivePackageSlugs()).filter((slug) => !hasAddressCode(slug, "taxiPackage"));
+  // Next needs at least one address to build the route; with none, one that is "not found"
+  // (the page answers 404 for it, as the blog routes do; 22 Dec 2026).
+  return (slugs.length ? slugs : ["none-yet"]).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/taxi-packages/[slug]">): Promise<Metadata> {

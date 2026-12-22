@@ -5,6 +5,23 @@ const nextConfig: NextConfig = {
   // The WordPress site uses trailing slashes everywhere (/tours/x/); keep URLs identical for SEO.
   trailingSlash: true,
   poweredByHeader: false,
+  // Basic security headers on every response (21 Dec 2026: the test showed none). No
+  // Content-Security-Policy yet: Cashfree's checkout and the page scripts would need a tested list.
+  // HSTS only counts over https, and leaves subdomains alone.
+  headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+        ],
+      },
+    ];
+  },
   // The job queue (BOOKING_AND_PAYMENT.md 7c) loads its Lua scripts and Redis driver at run time,
   // so it runs as plain Node packages instead of being bundled.
   // heic-convert (iPhone photos in admin uploads) loads WebAssembly at run time, so it isn't bundled either.

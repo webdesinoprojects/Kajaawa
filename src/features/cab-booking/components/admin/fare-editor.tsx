@@ -8,11 +8,12 @@
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
 import { useState } from "react";
-import { Choices, getAt, Lines, List, NumberField, PhotoField, SearchChoices, SearchPick, Select, Text, Toggle, useEditor } from "@/features/admin-shell/components/form-kit";
+import { getAt, Lines, List, NumberField, PhotoField, SearchChoices, SearchPick, Select, Text, Toggle, useEditor } from "@/features/admin-shell/components/form-kit";
 import { errorBox } from "@/features/admin-shell/components/ui";
 import { FARE_SCHEMAS, issueFields, type FareItems, type FareKind } from "../../cab-fares-admin.schema";
 import type { AdminFare } from "../../cab-fares-admin.types";
 import { areaOfPlace, norm } from "../../rules";
+import { cityOfPlace, placesWithoutCity } from "../../stock-pools";
 import { CabGrid, type CabOption } from "./cab-grid";
 
 export type FareOptions = {
@@ -22,7 +23,7 @@ export type FareOptions = {
   /** Every pickup place routes, transfers, packages and hourly rentals use. */
   pickups: string[];
   /** Every state's saved stock cities (the edited state's own are left out on its page). */
-  stockCities: { areaId: string; area: string; name: string; places: string[] }[];
+  stockCities: { areaId: string; area: string; name: string }[];
 };
 
 const BLANK: { [K in FareKind]: () => FareItems[K] } = {
@@ -37,7 +38,7 @@ const NAMES: Record<string, string> = {
   name: "Name", category: "Category", seats: "Seats", extraKm: "Extra km", extraHour: "Extra hour", waiting: "Waiting", perExtraDay: "Extra day",
   image: "Photo", from: "Pickup", to: "Drop", distanceKm: "Distance", duration: "Duration", page: "Cab page", fares: "Fare", airport: "Airport",
   area: "Area", hours: "Hours", km: "Km", cities: "City", stock: "Cab count", sortOrder: "Position",
-  stockCities: "Stock city", places: "Pickup points",
+  stockCities: "Stock city",
   destinations: "Destination", oneWay: "One way", round: "Round trip", pickup: "From the airport", drop: "To the airport", fare: "Fare", count: "Cabs",
 };
 
@@ -211,7 +212,7 @@ export function FareEditor({ kind, initial, canEdit, options }: { kind: FareKind
             <EditorSectionCard
               id="stock-cities"
               title="Stock cities"
-              text="Cabs are counted per city: every trip that starts at one of a city's pickup points uses that city's cabs. How many cabs each city has, on each date, is set in Cab inventory."
+              text="Cabs are counted per city: a trip uses the cabs of the city whose name is in its start place (Guwahati Airport and Guwahati hotel use Guwahati's). How many cabs each city has, on each date, is set in Cab inventory."
             >
               <StockCities areaId={initial?.id ?? null} options={options} />
             </EditorSectionCard>
@@ -222,58 +223,37 @@ export function FareEditor({ kind, initial, canEdit, options }: { kind: FareKind
   );
 }
 
-type StockCityRow = { id?: string; name: string; places: string[] };
+type StockCityRow = { id?: string; name: string };
 
 /**
- * A state's stock cities: a name and ticks for the pickup points that use its cabs. The ticks
- * offer the pickup points in this state (by its "Cities and airports"); a point ticked in another
- * state's city isn't offered. Points with no city get a warning: trips from them show Sold out
- * (client decision, 21 Dec 2026: allowed, with a warning).
+ * A state's stock cities: just names (client decision, 21 Dec 2026: no pickup-point lists). A trip
+ * uses the city whose name is in its start place. Start places in this state with no city's name
+ * get a warning: trips from them show Sold out.
  */
 function StockCities({ areaId, options }: { areaId: string | null; options: FareOptions }) {
   const { data } = useEditor();
   const towns = ((getAt(data, ["cities"]) as string[] | undefined) ?? []).filter((c) => c.trim());
   const cities = (getAt(data, ["stockCities"]) as StockCityRow[] | undefined) ?? [];
   const elsewhere = options.stockCities.filter((c) => c.areaId !== areaId);
-  const inOtherState = (place: string) => elsewhere.find((c) => c.places.some((p) => norm(p) === norm(place)));
-  const here = options.pickups.filter((place) => areaOfPlace([{ cities: towns }], place) && !inOtherState(place));
-  const ticked = new Set(cities.flatMap((c) => c.places.map(norm)));
-  const missing = here.filter((place) => !ticked.has(norm(place)));
+  const here = options.pickups.filter((place) => areaOfPlace([{ cities: towns }], place) && !cityOfPlace(elsewhere, place));
+  const missing = placesWithoutCity(here, cities);
   return (
     <>
       {missing.length ? (
         <div role="status" className="rounded-xl border border-[#d9a400]/50 bg-[#fff6d6] p-4 text-[0.9rem] sm:col-span-2">
-          <p className="font-semibold">Pickup points with no stock city</p>
-          <p className="mt-1 text-moss">Trips starting here show “Sold out” until a city below ticks them: {missing.join(", ")}.</p>
+          <p className="font-semibold">Trips with no city</p>
+          <p className="mt-1 text-moss">Trips starting at {missing.join(", ")} show “Sold out”: no city below is in that name. Add the city below.</p>
         </div>
       ) : null}
       <List<StockCityRow>
         path={["stockCities"]}
         label="Cities"
-        hint="One pickup point can be in one city only. Cab numbers stay with a city when you rename it."
-        make={() => ({ name: "", places: [] })}
-        title={(c) => (c.name ? `${c.name} · ${c.places.length} pickup point${c.places.length === 1 ? "" : "s"}` : "New city")}
+        hint="e.g. Guwahati: bookings from Guwahati, Guwahati Airport, Guwahati City and any Guwahati hotel all use Guwahati's cabs. Cab numbers stay with a city when you rename it."
+        make={() => ({ name: "" })}
+        title={(c) => c.name || "New city"}
         addLabel="Add city"
       >
-        {(path, city) => {
-          const own = new Set(city.places.map(norm));
-          const takenHere = (place: string) => cities.find((c) => c !== city && c.places.some((p) => norm(p) === norm(place)));
-          const choices = here.map((place) => {
-            const other = own.has(norm(place)) ? undefined : takenHere(place);
-            return { value: place, label: other ? `${place} (in ${other.name || "another city"})` : place };
-          });
-          return (
-            <>
-              <Text path={[...path, "name"]} label="City name" placeholder="Guwahati" />
-              <Choices
-                path={[...path, "places"]}
-                label="Pickup points that use its cabs"
-                hint={here.length ? "e.g. Guwahati: Guwahati, Guwahati Airport, Guwahati City, Guwahati hotel." : "No pickup points in this state yet: add its towns above, or add routes, transfers or packages that start here."}
-                options={choices}
-              />
-            </>
-          );
-        }}
+        {(path) => <Text path={[...path, "name"]} label="City name" placeholder="Guwahati" />}
       </List>
     </>
   );

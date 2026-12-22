@@ -1,10 +1,11 @@
 import "server-only";
-import { legacyUrl } from "@/config/site";
-import { isServedPath } from "./served-paths";
 
-/** Resolves an original site path to where that page lives today. External links pass through. */
+/**
+ * Resolves an original site path to where that page lives today. External links pass through.
+ * Every old address stays on this site (21 Dec 2026): this site replaces the WordPress one at
+ * launch, so an address it doesn't serve itself (an old one that moved, like
+ * /guwahati-to-shillong-cabs/) is sent on by the site's own redirects, never to another domain.
+ */
 export function resolveSitePath(path: string): string {
-  // A link to a place on the same page ("#book") stays as it is.
-  if (/^(https?:|mailto:|tel:|#)/.test(path)) return path;
-  return isServedPath(path) ? path : legacyUrl(path);
+  return path;
 }

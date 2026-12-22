@@ -79,7 +79,9 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
   const list = current ? packages.filter((p) => p.locations.includes(current.id) && (!chosen || p.days === days)) : [];
 
   /** "All locations": every place that has a package of the chosen length (any length if none chosen). */
-  const everywhere = !loc;
+  // No packages at all: the "everywhere" list with its own message, whatever was searched (22 Dec 2026).
+  const none = !packages.length;
+  const everywhere = !loc || none;
   const places = locations
     .map((l) => ({ ...l, here: packages.filter((p) => p.locations.includes(l.id) && (!days || p.days === days)) }))
     .filter((l) => l.here.length);
@@ -104,7 +106,9 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
                 Choose where to go
               </h2>
               <p className="text-[0.95rem] text-moss">
-                {!places.length
+                {none
+                  ? "No taxi packages yet. Call or WhatsApp us and we'll plan a sightseeing cab for you."
+                  : !places.length
                   ? "No packages for that duration yet."
                   : `Pick a place to see its ${days ? `${days} day ` : ""}sightseeing taxi packages.`}
               </p>

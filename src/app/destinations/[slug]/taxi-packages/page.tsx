@@ -19,6 +19,8 @@ export async function generateStaticParams() {
   const slugs = await listLiveDestinationSlugs();
   const coded = slugs.filter(isCodedDestination);
   // Next needs at least one address to build; until a new destination is published, an earlier
-  // one stands in (never reachable: the proxy answers 404 for it here).
-  return (coded.length ? coded : slugs.slice(0, 1)).map((slug) => ({ slug }));
+  // one stands in (never reachable: the proxy answers 404 for it here), and with none at all a
+  // made-up one, "not found" (22 Dec 2026).
+  const built = coded.length ? coded : slugs.slice(0, 1);
+  return (built.length ? built : ["none-yet"]).map((slug) => ({ slug }));
 }

@@ -93,8 +93,8 @@ async function FareList({ params }: { params: Promise<{ kind: string }> }) {
       />
       {noCity.length ? (
         <div role="status" className="mb-4 rounded-xl border border-[#d9a400]/50 bg-[#fff6d6] p-4 text-[0.9rem]">
-          <p className="font-semibold">Pickup points with no stock city</p>
-          <p className="mt-1 text-moss">Trips starting here show “Sold out” until a stock city in their state ticks them: {noCity.join(", ")}.</p>
+          <p className="font-semibold">Trips with no city</p>
+          <p className="mt-1 text-moss">Trips starting at {noCity.join(", ")} show “Sold out”: no stock city&apos;s name is in that name. Add the city under its state.</p>
         </div>
       ) : null}
       {items.length ? (

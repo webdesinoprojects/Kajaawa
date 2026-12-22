@@ -3,7 +3,7 @@ import "server-only";
 /**
  * Admin → Cab inventory (stock by city and date, client decisions 21 Dec 2026): each stock city's
  * normal number of every cab type, and dates with their own number (one date or a range). Every
- * trip starting at one of a city's pickup points takes its cabs from these (stock-pools.ts); a
+ * trip whose start place has the city's name in it takes its cabs from these (stock-pools.ts); a
  * round trip or taxi package takes one on every day of the trip.
  *
  * Needs cab_inventory:view to read, cab_inventory:edit to save. Who booked: cab_enquiries:view.
@@ -18,7 +18,7 @@ import { getDb } from "@/server/db/prisma";
 import { ApiError } from "@/server/utils/api-error";
 import { businessToday, isRealIsoDate, shiftIsoDate } from "@/ui/business-date";
 import { INVENTORY_DAYS, MAX_CABS, MAX_RANGE_DAYS, type CityBooking, type CityStock, type InventoryCity } from "../cab-inventory.types";
-import { norm } from "../rules";
+import { placesWithoutCity } from "../stock-pools";
 import { pickupsInUse } from "./cab-fares-admin.shared";
 
 function allow(user: SessionUser, access: "view" | "edit"): void {
@@ -39,12 +39,9 @@ async function findCity(id: string) {
   return city;
 }
 
-/** Pickup points in use that no stock city ticks (trips from them show Sold out). */
-async function pickupsWithoutCity(cities: { places: string[] }[]): Promise<string[]> {
-  const ticked = new Set(cities.flatMap((c) => c.places.map(norm)));
-  const out = new Map<string, string>();
-  for (const p of await pickupsInUse()) if (!ticked.has(norm(p.place)) && !out.has(norm(p.place))) out.set(norm(p.place), p.place.trim());
-  return [...out.values()].sort((a, b) => a.localeCompare(b));
+/** Start places in use with no stock city's name in them (trips from them show Sold out). */
+async function pickupsWithoutCity(cities: { name: string }[]): Promise<string[]> {
+  return placesWithoutCity((await pickupsInUse()).map((p) => p.place), cities);
 }
 
 /**
@@ -62,7 +59,7 @@ export async function getCityStock(user: SessionUser, input: { city?: string; fr
   const canEdit = hasPermission(user, "cab_inventory:edit");
 
   const rows = await db.cabStockCity.findMany({
-    select: { id: true, name: true, places: true, area: { select: { name: true, sortOrder: true } }, sortOrder: true },
+    select: { id: true, name: true, area: { select: { name: true, sortOrder: true } }, sortOrder: true },
     orderBy: [{ area: { sortOrder: "asc" } }, { sortOrder: "asc" }, { name: "asc" }],
   });
   const cities: InventoryCity[] = rows.map((c) => ({ id: c.id, name: c.name, state: c.area.name }));
@@ -120,7 +117,7 @@ export async function getCityStock(user: SessionUser, input: { city?: string; fr
 
   return {
     cities,
-    city: { id: chosen.id, name: chosen.name, state: chosen.area.name, places: chosen.places },
+    city: { id: chosen.id, name: chosen.name, state: chosen.area.name },
     from,
     today,
     days,

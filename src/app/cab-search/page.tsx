@@ -164,7 +164,12 @@ const POLICY_LABEL = { inclusions: "Inclusions", exclusions: "Exclusions", cab: 
 function reviewTrip(fares: CabFares, base: { kind: TravellerKind; booking: CabTrip; label: string; from: string; to: string; dropNote?: string }, pickup: When, when: string): ReviewTrip {
   const { settings: s, terms } = fares.catalog;
   const at = instant(pickup);
-  const cancel = s.freeCancelHours && at ? toWhen(new Date(at.getTime() - s.freeCancelHours * 3_600_000)) : null;
+  // Free cancellation only while its deadline is still ahead: a pickup sooner than
+  // `freeCancelHours` away has none (21 Dec 2026: a ride tomorrow 9 AM, searched at 9 PM, promised
+  // "Free cancellation until today, 9:00 AM"). Then the cards, Review sheet and policies leave it out.
+  const deadline = s.freeCancelHours && at ? at.getTime() - s.freeCancelHours * 3_600_000 : null;
+  const freeCancelHours = deadline !== null && deadline > Date.now() ? s.freeCancelHours : 0;
+  const cancel = freeCancelHours && deadline !== null ? toWhen(new Date(deadline)) : null;
   const cancelLabel = cancel ? whenLabel(cancel, false) : "";
   const policies = (Object.keys(POLICY_LABEL) as (keyof typeof POLICY_LABEL)[])
     .map((id) => {
@@ -181,7 +186,7 @@ function reviewTrip(fares: CabFares, base: { kind: TravellerKind; booking: CabTr
     to: base.to,
     when,
     cancelUntil: cancel ? `Free cancellation until ${cancelLabel}` : null,
-    freeCancelHours: s.freeCancelHours,
+    freeCancelHours,
     notices: terms.notices,
     inclusions: terms.sections.inclusions,
     policies,

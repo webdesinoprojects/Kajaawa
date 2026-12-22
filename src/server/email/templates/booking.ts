@@ -123,7 +123,7 @@ export function bookingConfirmedEmail(b: BookingEmailData, office: OfficeContact
     ...tripRows(b),
     ...moneyRows(b, d.tour ? "Balance, to pay before the trip" : "To pay the driver"),
     ...(extras.length ? [row("Extra charges", `${extras.join(", ")}, paid to the driver if used`)] : []),
-    ...(d.experience || d.tour ? [] : [row("Free cancellation", `Up to ${d.freeCancelHours} hours before pickup. Call us to cancel.`)]),
+    ...(d.experience || d.tour || !d.freeCancelHours ? [] : [row("Free cancellation", `Up to ${d.freeCancelHours} hours before pickup. Call us to cancel.`)]),
     linkRow("Call us", office.phone, call.tel),
     linkRow("WhatsApp", office.whatsapp, chat.whatsapp),
     // Booking needs no email code since 18 Dec 2026: this is where the customer learns how to

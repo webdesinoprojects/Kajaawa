@@ -22,9 +22,9 @@ export async function getStockCounts(): Promise<StockCounts> {
   return counts;
 }
 
-/** The stock cities and the pickup places each covers, read fresh. */
+/** The stock cities, read fresh. */
 export async function getStockCities() {
-  return getDb().cabStockCity.findMany({ select: { id: true, name: true, areaId: true, places: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
+  return getDb().cabStockCity.findMany({ select: { id: true, name: true, areaId: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
 }
 
 /**

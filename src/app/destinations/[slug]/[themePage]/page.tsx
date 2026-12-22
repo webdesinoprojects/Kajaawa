@@ -29,7 +29,7 @@ const toParams = (pair: string, path: (slug: string, theme: string) => string) =
 
 export async function generateStaticParams() {
   const [tours, things, places] = await Promise.all([listLiveThemePages(), listLiveExperienceThemePages(), listLiveAttractionThemePages()]);
-  return [
+  const params = [
     ...tours.map((p) => toParams(p, destinationThemePath)),
     ...things.map((p) => toParams(p, destinationExperienceThemePath)),
     // Already "<destination>/<address part>".
@@ -38,6 +38,9 @@ export async function generateStaticParams() {
       return { slug, themePage };
     }),
   ];
+  // Next needs at least one address to build the route; with none, one that is "not found"
+  // (not a theme page address, so the page answers 404; 22 Dec 2026).
+  return params.length ? params : [{ slug: "none-yet", themePage: "none-yet" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/destinations/[slug]/[themePage]">): Promise<Metadata> {

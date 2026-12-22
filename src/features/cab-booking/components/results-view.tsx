@@ -50,7 +50,8 @@ export function ResultsView({ summary, box, errors, missing, banner, daysNote, q
       <div className="flex items-center justify-between gap-3 rounded-xl border border-ink/10 bg-fog px-4 py-3 md:px-5 md:py-4">
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-            <strong className="truncate font-display text-[1.05rem] font-semibold tracking-[-0.01em] md:text-[1.3rem]">{summary.title}</strong>
+            {/* Wraps, never cut ("Shillong → Guw…" on a phone, 21 Dec 2026 test). */}
+            <strong className="min-w-0 font-display text-[1.05rem] leading-tight font-semibold tracking-[-0.01em] [overflow-wrap:anywhere] md:text-[1.3rem]">{summary.title}</strong>
             <span className="rounded-full bg-jade/60 px-2.5 py-0.5 text-[0.72rem] font-semibold text-river-deep">{summary.chip}</span>
           </p>
           <p className="text-[0.82rem] text-moss md:text-[0.92rem]">{summary.when}</p>

@@ -198,7 +198,9 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
                   <CabPicture vehicle={quote.vehicle} className="aspect-[4/3] w-16 shrink-0 overflow-hidden" />
                   <div className="flex min-w-0 flex-col">
                     <p>
-                      <strong className="font-display text-[1rem] font-semibold">{quote.vehicle.name}</strong> <span className="text-[0.8rem] text-moss">or similar</span>
+                      <strong className="font-display text-[1rem] font-semibold">{quote.vehicle.name}</strong>
+                      {/* Not twice when the name says it already ("Swift / Similar"). */}
+                      {/similar/i.test(quote.vehicle.name) ? null : <> <span className="text-[0.8rem] text-moss">or similar</span></>}
                     </p>
                     <p className="text-[0.82rem] text-moss">{vehicleMeta(quote).join(" · ")}</p>
                   </div>
