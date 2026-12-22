@@ -26,6 +26,11 @@ const nextConfig: NextConfig = {
   // so it runs as plain Node packages instead of being bundled.
   // heic-convert (iPhone photos in admin uploads) loads WebAssembly at run time, so it isn't bundled either.
   serverExternalPackages: ["bullmq", "ioredis", "heic-convert"],
+  // The sitemap's public address is /urlmiftah.xml (SITEMAP_PATH in src/config/site.ts, client's
+  // choice, 22 Dec 2026). Next.js builds app/sitemap.ts only at /sitemap.xml, so serve it here too.
+  rewrites() {
+    return { beforeFiles: [{ source: "/urlmiftah.xml", destination: "/sitemap.xml" }], afterFiles: [], fallback: [] };
+  },
   partialPrefetching: true,
   // Optional cap on build workers for low-memory machines: NEXT_BUILD_CPUS=2 npm run build.
   ...(process.env.NEXT_BUILD_CPUS ? { experimental: { cpus: Number(process.env.NEXT_BUILD_CPUS) } } : {}),
