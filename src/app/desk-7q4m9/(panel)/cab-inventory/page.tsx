@@ -41,9 +41,9 @@ async function View({ searchParams }: { searchParams: Promise<Record<string, str
 
       {data.noCity.length ? (
         <div role="status" className="mb-5 rounded-xl border border-[#d9a400]/50 bg-[#fff6d6] p-4 text-[0.9rem]">
-          <p className="font-semibold">Pickup points with no stock city</p>
+          <p className="font-semibold">Trips with no city</p>
           <p className="mt-1 text-moss">
-            Trips starting here show “Sold out”: {data.noCity.join(", ")}. Tick them under a city in{" "}
+            Trips starting at {data.noCity.join(", ")} show “Sold out”: none of the cities below is in that name. Add the city in{" "}
             <Link href={`${ADMIN_PATHS.cabFares}areas/`} className="text-river underline underline-offset-4">
               Cab fares → Service areas
             </Link>
@@ -109,7 +109,7 @@ async function View({ searchParams }: { searchParams: Promise<Record<string, str
             <Link href={`${ADMIN_PATHS.cabFares}areas/`} className="text-river underline underline-offset-4">
               Cab fares → Service areas
             </Link>
-            : open a state, add a city and tick its pickup points.
+            : open a state and add a city.
           </p>
         </div>
       )}

@@ -428,14 +428,14 @@ async function priceTrip(trip: CabTrip, vehicle: string, now: number) {
     extraKm: quote.vehicle.extraKm,
     extraHour: quote.vehicle.extraHour,
     partPercent: s.partPercent,
-    freeCancelHours: s.freeCancelHours,
+    freeCancelHours: freeCancelFor(trip.pickup, s.freeCancelHours),
   };
   return { quote, settings: s, details, days, vehicleId: vehicleRow.id, areaId: city.areaId, cityId: city.id };
 }
 
 /** The stock city whose cabs a trip from `place` uses (with its state), or none. */
 async function pickupCity(place: string) {
-  const cities = await getDb().cabStockCity.findMany({ select: { id: true, areaId: true, places: true, area: { select: { name: true } } } });
+  const cities = await getDb().cabStockCity.findMany({ select: { id: true, areaId: true, name: true, area: { select: { name: true } } } });
   return cityOfPlace(cities, place) ?? null;
 }
 
@@ -487,7 +487,7 @@ async function pricePackage(input: CreatePackageBooking, now: number) {
     extraKm: 0,
     extraHour: 0,
     partPercent: s.packagePartPercent,
-    freeCancelHours: s.freeCancelHours,
+    freeCancelHours: freeCancelFor(input.pickup, s.freeCancelHours),
     package: { slug: pkg.slug, title: pkg.title, days: pkg.days, nights: pkg.nights },
     travellers: { adults: input.adults, children: input.children },
   };
@@ -569,3 +569,13 @@ async function priceExperience(input: CreateExperienceBooking, now: number) {
   return { quote: { fare: q.total, part: percent ? partAmount(q.total, percent) : q.total }, settings: s, details, days: [] as string[], vehicleId: "", areaId: "", cityId: "", payMode };
 }
 
+
+/**
+ * The free-cancellation hours a cab booking keeps: none when the pickup is already closer than
+ * that (21 Dec 2026), so the email, My bookings and the admin never promise a deadline that has
+ * passed. Same rule as the Review sheet (app/cab-search/page.tsx).
+ */
+function freeCancelFor(pickup: When, hours: number): number {
+  const at = instant(pickup);
+  return hours && at && at.getTime() - hours * 3_600_000 > Date.now() ? hours : 0;
+}

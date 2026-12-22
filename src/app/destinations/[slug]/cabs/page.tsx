@@ -46,7 +46,10 @@ export const ensureStatic = "navigation";
 
 export async function generateStaticParams() {
   // Published destinations are built ahead; one published later renders on its first visit.
-  return (await listLiveDestinationSlugs()).map((slug) => ({ slug }));
+  const slugs = await listLiveDestinationSlugs();
+  // Next needs at least one address to build the route; with none, one that is "not found"
+  // (the page answers 404 for it, as the blog routes do; 22 Dec 2026).
+  return (slugs.length ? slugs : ["none-yet"]).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/destinations/[slug]/cabs">): Promise<Metadata> {

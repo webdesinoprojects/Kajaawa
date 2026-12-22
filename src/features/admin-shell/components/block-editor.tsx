@@ -17,7 +17,7 @@ import { labelClass, secondaryButton } from "@/features/admin-shell/components/u
 import { ChevronDownIcon, CrossIcon, PlusIcon } from "@/ui/icons";
 import { markupToRuns, runsToMarkup, type Run } from "../inline-markup";
 import { useConfirm } from "./confirm-dialog";
-import { describedBy, FieldShell, fieldId, getAt, IconButton, pathKey, textareaClass, useEditor, type Path } from "./form-kit";
+import { describedBy, FieldShell, fieldId, getAt, HeldDetails, IconButton, pathKey, textareaClass, useEditor, type Path } from "./form-kit";
 
 /** One kind of block the editor can add. */
 export type BlockKind = {
@@ -175,7 +175,7 @@ export function BlockList({
             const isHeading = Boolean(outline?.(block));
             return (
               <li key={i} id={itemId(i)} className="scroll-mt-28">
-                <details open={opened.has(i) || errorCount > 0 || undefined} className="group/block rounded-xl border border-ink/12 bg-white">
+                <HeldDetails openWhen={opened.has(i) || errorCount > 0} className="group/block rounded-xl border border-ink/12 bg-white">
                   <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-2.5 select-none hover:bg-fog/50 [&::-webkit-details-marker]:hidden">
                     <ChevronDownIcon className="shrink-0 text-moss transition-transform group-open/block:rotate-180" />
                     <span className="shrink-0 rounded-md bg-fog px-2 py-0.5 text-[0.75rem] font-medium text-river">{name}</span>
@@ -199,7 +199,7 @@ export function BlockList({
                     {kind ? kind.fields(blockPath) : <p className="text-[0.9rem] text-alert sm:col-span-2">This {noun} can&apos;t be edited here. Remove it or ask for help.</p>}
                     {!disabled ? <AddBlock kinds={kinds} label="Add after this" onAdd={(k) => insert(i + 1, k)} subtle /> : null}
                   </div>
-                </details>
+                </HeldDetails>
               </li>
             );
           })}

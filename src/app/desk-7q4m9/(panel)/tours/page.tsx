@@ -24,8 +24,8 @@ const TABS = [{ id: "all", label: "All" }, ...TOUR_STATUS_LIST.map((s) => ({ id:
 
 /**
  * <ADMIN_BASE>/tours/: every tour, published or draft, in the order of the website's /tours/ list.
- * Tours and experiences are one list since 18 Dec 2026; "All · Tours · Experiences" filters it by
- * type (`?type=`). Needs tours:view.
+ * Tours and experiences are one list since 18 Dec 2026; "All · Tours · Experiences · Both" filters
+ * it by type (`?type=`). Needs tours:view.
  */
 export default function ToursPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
@@ -39,7 +39,7 @@ async function TourList({ searchParams }: { searchParams: Promise<Record<string,
   const user = await requirePermission("tours:view");
   const params = await searchParams;
   const query = parseListQuery(params, TOUR_STATUS_LIST, DEFAULT_STATUS);
-  const type = isTourType(params.type) ? params.type : null;
+  const type = params.type === "both" || isTourType(params.type) ? params.type : null;
   const keep = { type: type ?? "" };
   const list = await listToursAdmin(user, query, type);
 
@@ -63,7 +63,7 @@ async function TourList({ searchParams }: { searchParams: Promise<Record<string,
       </div>
 
       <nav aria-label="Filter by type" className="mt-8 flex flex-wrap gap-2">
-        {[null, ...TOUR_TYPES].map((value) => {
+        {[null, ...TOUR_TYPES, "both" as const].map((value) => {
           const active = value === type;
           return (
             <Link
@@ -74,7 +74,7 @@ async function TourList({ searchParams }: { searchParams: Promise<Record<string,
                 active ? "border-ink bg-ink font-medium text-fog" : "border-ink/15 bg-white text-moss hover:border-ink/35 hover:text-ink"
               }`}
             >
-              {value ? TOUR_TYPE_PLURALS[value] : "All"}
+              {value === "both" ? "Both" : value ? TOUR_TYPE_PLURALS[value] : "All"}
               <span className="font-mono text-[0.72rem] tabular-nums opacity-70">{list.types[value ?? "all"]}</span>
             </Link>
           );
@@ -91,7 +91,7 @@ async function TourList({ searchParams }: { searchParams: Promise<Record<string,
           <Rows items={list.items} />
         ) : (
           <EmptyList
-            title={query.q ? "No matches" : type === "experience" ? "No experiences here" : "No tours here"}
+            title={query.q ? "No matches" : type === "experience" ? "No experiences here" : type === "both" ? "Nothing marked Both here" : "No tours here"}
             text={query.q ? `Nothing matches “${query.q}” here.` : "Run npm run content:import to load the tours from the JSON files, or add one."}
             clearHref={query.q ? listHref(BASE, { status: query.status, q: "" }, DEFAULT_STATUS, keep) : undefined}
           />

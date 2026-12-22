@@ -26,7 +26,8 @@ export const servedPaths: ReadonlySet<string> = new Set<string>([
   "/destinations/",
   // Every published blog post as a card (app/blog/page.tsx).
   "/blog/",
-  ...cabBooking.packages.map((p) => `/taxi-packages/${p.slug}/`),
+  // Typed here: the file may list none (22 Dec 2026), and an empty list reads as "never".
+  ...(cabBooking.packages as { slug: string }[]).map((p) => `/taxi-packages/${p.slug}/`),
   // Every remaining page of the old site still read from JSON (/places/). Pages of a moved
   // category and the blog are in the database.
   ...pageIndex.pages.filter((p) => !movedLegacyPaths.has(p.url) && !p.url.startsWith("/blog/")).map((p) => p.url),

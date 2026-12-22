@@ -232,7 +232,7 @@ async function BookingView({ params }: { params: Promise<{ ref: string }> }) {
                   : b.status === "cancelled"
                     ? `Cancelled ${formatDateTime(b.cancelledAt)}.`
                     : "Not paid in time; the cab was released."}{" "}
-              {d.experience || d.tour ? "" : `Free cancellation up to ${d.freeCancelHours} hours before pickup.`}
+              {d.experience || d.tour || !d.freeCancelHours ? "" : `Free cancellation up to ${d.freeCancelHours} hours before pickup.`}
             </p>
           </Section>
 

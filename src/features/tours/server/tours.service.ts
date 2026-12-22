@@ -218,41 +218,47 @@ const statusOf = (s: string): AdminTourStatus => ((TOUR_STATUS_LIST as readonly 
 /** Gap left between tours added at the end, so one can later be placed between two. */
 const SORT_STEP = 10;
 
+/** Marked Type "Both": a tour and an experience at once. */
+const ofBoth: Prisma.TourWhereInput = { content: { path: ["bothTypes"], equals: true } };
+
 /**
- * A tour of this type: stored as `content.type`; one saved before 18 Dec 2026 (no type) is a tour.
+ * A tour of this type only: stored as `content.type`; one saved before 18 Dec 2026 (no type) is a
+ * tour. One marked "Both" is under neither, only under Both (client decision, 21 Dec 2026).
  * (A NOT on a missing key would leave those out: SQL compares it as unknown.)
  */
 const ofType = (type: TourType): Prisma.TourWhereInput => ({
-  OR: [
-    ...(type === "experience"
-      ? [{ content: { path: ["type"], equals: "experience" } }]
-      : [{ content: { path: ["type"], equals: "tour" } }, { content: { path: ["type"], equals: PrismaNamespace.AnyNull } }]),
-    // Type "Both" (20 Dec 2026) is under either filter.
-    { content: { path: ["bothTypes"], equals: true } },
+  AND: [
+    type === "experience"
+      ? { content: { path: ["type"], equals: "experience" } }
+      : { OR: [{ content: { path: ["type"], equals: "tour" } }, { content: { path: ["type"], equals: PrismaNamespace.AnyNull } }] },
+    { OR: [{ content: { path: ["bothTypes"], equals: false } }, { content: { path: ["bothTypes"], equals: PrismaNamespace.AnyNull } }] },
   ],
 });
+
+const ofFilter = (type: TourType | "both"): Prisma.TourWhereInput => (type === "both" ? ofBoth : ofType(type));
 
 /**
  * One page of tours for the admin list, in /tours/ order (drafts sit where they will
  * appear once published), with a count per status and per type. Search: address or title.
- * `type` narrows it to tours or experiences (client decision, 18 Dec 2026).
+ * `type` narrows it to tours or experiences (client decision, 18 Dec 2026), or to the ones
+ * marked "Both" (21 Dec 2026).
  */
 export async function listToursAdmin(
   user: SessionUser,
   query: ListQuery<AdminTourStatus>,
-  type: TourType | null = null,
-): Promise<Paged<AdminTourRow> & { types: Record<TourType | "all", number> }> {
+  type: TourType | "both" | null = null,
+): Promise<Paged<AdminTourRow> & { types: Record<TourType | "both" | "all", number> }> {
   if (!hasPermission(user, "tours:view")) throw ApiError.forbidden();
   const db = getDb();
   const where: Prisma.TourWhereInput = {
     ...(query.status !== "all" ? { status: query.status } : {}),
     ...containsAny(query.q, ["slug", "title"]),
-    ...(type ? ofType(type) : {}),
+    ...(type ? ofFilter(type) : {}),
   };
   // The status tabs count within the chosen type. Declared on its own: Prisma's groupBy types
   // can't be inferred from pagedList's parameter.
-  const countByStatus = () => db.tour.groupBy({ by: ["status"], where: type ? ofType(type) : {}, _count: { _all: true } });
-  const [paged, all, experiences, tours] = await Promise.all([
+  const countByStatus = () => db.tour.groupBy({ by: ["status"], where: type ? ofFilter(type) : {}, _count: { _all: true } });
+  const [paged, all, experiences, tours, both] = await Promise.all([
     pagedList({
       query,
       statuses: TOUR_STATUS_LIST,
@@ -264,8 +270,9 @@ export async function listToursAdmin(
     db.tour.count(),
     db.tour.count({ where: ofType("experience") }),
     db.tour.count({ where: ofType("tour") }),
+    db.tour.count({ where: ofBoth }),
   ]);
-  return { ...paged, types: { all, tour: tours, experience: experiences } };
+  return { ...paged, types: { all, tour: tours, experience: experiences, both } };
 }
 
 /** How many tours are published and how many are drafts, for the dashboard. */

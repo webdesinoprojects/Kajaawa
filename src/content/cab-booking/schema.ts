@@ -156,7 +156,8 @@ export const catalogSchema = z
       hourlyDestinations: z.record(z.string(), rowDestinationsSchema).default({}),
       dropNote: z.string(),
     }),
-    vehicles: z.array(vehicle).min(1),
+    // May be empty: the client enters its own cab types in the admin (22 Dec 2026).
+    vehicles: z.array(vehicle),
     routes: z.array(route),
     transfers: z.array(transfer),
     hourly: z.array(hourly),

@@ -1,7 +1,7 @@
 /**
  * Cab stock. Since 21 Dec 2026 (client decisions) stock is kept per CITY and cab type: a normal
- * daily number plus changes on single dates. Each pickup place belongs to one city (Guwahati
- * covers Guwahati Airport, Guwahati City and Guwahati hotel too), and every booking takes one cab
+ * daily number plus changes on single dates. A trip uses the city whose name is in its start
+ * place (Guwahati covers Guwahati Airport, Guwahati City and Guwahati hotel too), and every booking takes one cab
  * from its pickup city for each day of the trip: a one-way trip only its pickup day, a round trip
  * or taxi package every day. Safe for the browser.
  *
@@ -92,10 +92,30 @@ export type StockCounts = ReadonlyMap<string, Readonly<Record<string, number>>>;
 
 /* ------------------------------------------------------------ City stock */
 
-/** The city whose cabs a pickup place uses (names match without regard to case or spaces). */
-export function cityOfPlace<C extends { places: readonly string[] }>(cities: readonly C[], place: string): C | undefined {
-  const p = norm(place);
-  return cities.find((c) => c.places.some((x) => norm(x) === p));
+/** Words only, padded: "Shillong Airport (Umroi)" → " shillong airport umroi ". */
+const words = (s: string) => ` ${norm(s).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+
+/**
+ * The city whose cabs a trip starting at `place` uses: the one whose name is in the place's name
+ * (client decision, 21 Dec 2026: no pickup-point lists). "Guwahati Airport" and "Guwahati hotel"
+ * use Guwahati's cabs. Whole words only, case and spaces ignored; when two names fit, the longer
+ * one wins ("Shillong Peak" over "Shillong").
+ */
+export function cityOfPlace<C extends { name: string }>(cities: readonly C[], place: string): C | undefined {
+  const p = words(place);
+  let best: C | undefined;
+  for (const c of cities) {
+    const n = words(c.name);
+    if (n.trim() && p.includes(n) && (!best || n.length > words(best.name).length)) best = c;
+  }
+  return best;
+}
+
+/** Start places (each once, A–Z) with no city's name in them: trips from them show Sold out. */
+export function placesWithoutCity(places: readonly string[], cities: readonly { name: string }[]): string[] {
+  const out = new Map<string, string>();
+  for (const p of places) if (!cityOfPlace(cities, p) && !out.has(norm(p))) out.set(norm(p), p.trim());
+  return [...out.values()].sort((a, b) => a.localeCompare(b));
 }
 
 /**

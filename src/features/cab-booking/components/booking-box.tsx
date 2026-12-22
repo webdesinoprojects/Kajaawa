@@ -34,6 +34,9 @@ export type BoxInitial = {
   days?: number;
 };
 
+/** Tab row columns by how many tabs show (written out so Tailwind finds each class). */
+const GRID_COLS: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4" };
+
 const TABS: { id: Service; label: string; Icon: typeof CarIcon }[] = [
   { id: "outstation", label: "Outstation", Icon: CarIcon },
   { id: "sightseeing", label: "Sightseeing Taxi", Icon: BinocularsIcon },
@@ -60,7 +63,17 @@ export function BookingBox({
   const router = useRouter();
   const navigate = (href: string) => (inPopup ? router.replace(href) : router.push(href));
   const s = config.settings;
-  const [tab, setTab] = useState<Service>(initial.tab ?? "outstation");
+  // A tab with nothing to offer is left out (22 Dec 2026): Sightseeing with no taxi packages,
+  // Airport with no transfers, Hourly with no cities or packages. Outstation always stays (a
+  // route with no fare ends in "call us for a quote").
+  const offered: Record<Service, boolean> = {
+    outstation: true,
+    sightseeing: config.sightseeing.durations.length > 0,
+    airport: config.airport.pairs.length > 0,
+    hourly: config.hourly.cities.length > 0 && config.hourly.slabs.length > 0,
+  };
+  const tabs = TABS.filter((t) => offered[t.id]);
+  const [tab, setTab] = useState<Service>(tabs.some((t) => t.id === initial.tab) ? initial.tab! : "outstation");
   const [callOpen, setCallOpen] = useState(false);
   const [msg, setMsg] = useState("");
   // The sticky Outstation / Sightseeing / Airport / Hourly bar under the header was removed
@@ -228,8 +241,8 @@ export function BookingBox({
 
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-ink/10 bg-fog p-2 shadow-[0_30px_80px_-40px_rgb(8_44_41/0.45)] sm:p-3">
-      <div role="tablist" aria-label="Booking type" className="grid grid-cols-4 gap-1 rounded-xl bg-cloud p-1">
-        {TABS.map(({ id, label, Icon }) => (
+      <div role="tablist" aria-label="Booking type" className={`grid ${GRID_COLS[tabs.length] ?? "grid-cols-4"} gap-1 rounded-xl bg-cloud p-1`}>
+        {tabs.map(({ id, label, Icon }) => (
           <button
             key={id}
             type="button"

@@ -54,7 +54,7 @@ export type CityStock = {
   /** Every stock city, by state. */
   cities: InventoryCity[];
   /** The city shown; null when there are none yet. */
-  city: (InventoryCity & { places: string[] }) | null;
+  city: InventoryCity | null;
   /** First day shown and today (YYYY-MM-DD). */
   from: string;
   today: string;
@@ -62,7 +62,7 @@ export type CityStock = {
   cabs: CityCabRow[];
   /** Null without Cab enquiries & bookings access. */
   bookings: CityBooking[] | null;
-  /** Pickup points no city covers: trips from them show Sold out. */
+  /** Start places with no city's name in them: trips from them show Sold out. */
   noCity: string[];
   canEdit: boolean;
 };

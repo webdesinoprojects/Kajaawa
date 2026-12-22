@@ -252,8 +252,8 @@ function GroupStepper({ pkg, label, travellers, onChange }: { pkg: ExperiencePac
         <Counter label={label} hint={`${min} – ${max} people`} value={travellers} min={min} max={max} onChange={onChange} />
       </div>
       {pkg.priceOptions.length > 1 ? (
-        // Bracket scale: shows which price band the group falls into.
-        <ol aria-label="Price by group size" className="grid gap-2" style={{ gridTemplateColumns: `repeat(${pkg.priceOptions.length}, minmax(0, 1fr))` }}>
+        // Bracket scale: shows which price band the group falls into. Wraps on phones so no price is cut off.
+        <ol aria-label="Price by group size" className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-2">
           {pkg.priceOptions.map((o) => {
             const on = o.id === option?.id;
             return (
@@ -264,8 +264,8 @@ function GroupStepper({ pkg, label, travellers, onChange }: { pkg: ExperiencePac
                   aria-pressed={on}
                   className="flex w-full flex-col gap-1 rounded-xl border border-ink/12 px-2 py-2.5 text-left transition-colors hover:border-ink/40 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-fog"
                 >
-                  <span className="truncate font-mono text-[0.7rem] tabular-nums opacity-70">{o.label}</span>
-                  <span className="truncate font-mono text-[0.85rem] font-semibold tabular-nums">{formatInr(o.price)}{pkg.pricingMode === "per-person-by-size" ? <span className="font-normal opacity-70"> /person</span> : null}</span>
+                  <span className="font-mono text-[0.7rem] tabular-nums opacity-70">{o.label}</span>
+                  <span className="font-mono text-[0.85rem] font-semibold whitespace-nowrap tabular-nums">{formatInr(o.price)}{pkg.pricingMode === "per-person-by-size" ? <span className="font-normal opacity-70"> /person</span> : null}</span>
                 </button>
               </li>
             );
@@ -284,7 +284,8 @@ function PerPersonStepper({ option, max, tiles, label, travellers, onChange }: {
         <Counter label={label} hint={max === 1 ? "1 person" : `1 – ${max} people`} value={travellers} min={1} max={max} onChange={onChange} />
       </div>
       {option.price > 0 && tiles.length ? (
-        <ol aria-label="Price by group size" className="grid gap-2" style={{ gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
+        // Tiles wrap to a new row when a price would not fit (phones), so it is never cut off.
+        <ol aria-label="Price by group size" className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-2">
           {tiles.map((n) => (
             <li key={n}>
               <button
@@ -293,8 +294,8 @@ function PerPersonStepper({ option, max, tiles, label, travellers, onChange }: {
                 aria-pressed={n === travellers}
                 className="flex w-full flex-col gap-1 rounded-xl border border-ink/12 px-2 py-2.5 text-left transition-colors hover:border-ink/40 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-fog"
               >
-                <span className="truncate font-mono text-[0.7rem] tabular-nums opacity-70">{plural(n, "person", "people")}</span>
-                <span className="truncate font-mono text-[0.85rem] font-semibold tabular-nums">{formatInr(option.price * n)}</span>
+                <span className="font-mono text-[0.7rem] tabular-nums opacity-70">{plural(n, "person", "people")}</span>
+                <span className="font-mono text-[0.85rem] font-semibold whitespace-nowrap tabular-nums">{formatInr(option.price * n)}</span>
               </button>
             </li>
           ))}

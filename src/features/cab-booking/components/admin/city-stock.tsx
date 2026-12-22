@@ -95,7 +95,7 @@ export function CityStockEditor({ data }: { data: CityStock }) {
           </table>
         </div>
         <p className="text-[0.8rem] text-moss">
-          Pickup points using {city.name}&apos;s cabs: {city.places.length ? city.places.join(", ") : "none ticked yet"}. Phone bookings are not counted.
+          Every online booking starting anywhere in {city.name} (e.g. {city.name} Airport, a {city.name} hotel) takes one of these cabs. Phone bookings are not counted.
         </p>
       </section>
 

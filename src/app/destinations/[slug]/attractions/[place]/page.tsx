@@ -26,7 +26,9 @@ export const ensureStatic = "navigation";
 
 export async function generateStaticParams() {
   const pairs = (await listLiveAttractionPairs()).filter((p) => !hasAddressCode(p.place, "attraction"));
-  return pairs.map(({ destination, place }) => ({ slug: destination, place }));
+  // Next needs at least one address to build the route; with none, one that is "not found"
+  // (the page answers 404 for it, as the blog routes do; 22 Dec 2026).
+  return pairs.length ? pairs.map(({ destination, place }) => ({ slug: destination, place })) : [{ slug: "none-yet", place: "none-yet" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/destinations/[slug]/attractions/[place]">): Promise<Metadata> {

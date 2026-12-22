@@ -363,6 +363,18 @@ export function Row({ children }: { children: React.ReactNode }) {
 }
 
 /**
+ * A collapsible card that opens itself when `openWhen` turns true (a new item, a failed save) and
+ * then stays open: fixing the last error must not shut it under the person typing.
+ */
+export function HeldDetails({ openWhen, ...props }: { openWhen: boolean } & Omit<React.ComponentProps<"details">, "open" | "ref">) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (openWhen && ref.current) ref.current.open = true;
+  }, [openWhen]);
+  return <details ref={ref} {...props} />;
+}
+
+/**
  * A list of records (packages, days, reviews…): add, remove, move up/down.
  * Each item is a collapsible card. `title` names an item in its header.
  */
@@ -429,7 +441,7 @@ export function List<T>({
         const errorCount = Object.keys(errors).filter((k) => k === itemKey || k.startsWith(`${itemKey}.`)).length;
         const isNew = openNew && i >= items.length - added;
         return (
-          <details key={i} open={isNew || errorCount > 0 || undefined} className="rounded-xl border border-ink/12 bg-white open:shadow-[0_1px_0_rgb(0_0_0/0.02)]">
+          <HeldDetails key={i} openWhen={isNew || errorCount > 0} className="rounded-xl border border-ink/12 bg-white open:shadow-[0_1px_0_rgb(0_0_0/0.02)]">
             <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 select-none hover:bg-fog/50 [&::-webkit-details-marker]:hidden">
               <ChevronDownIcon className="shrink-0 text-moss transition-transform [details[open]>summary>&]:rotate-180" />
               <span className="min-w-0 flex-1 truncate font-medium">
@@ -465,7 +477,7 @@ export function List<T>({
               ) : null}
             </summary>
             <div className="grid gap-5 border-t border-ink/10 p-4 sm:grid-cols-2 sm:p-5">{children(itemPath, item, i)}</div>
-          </details>
+          </HeldDetails>
         );
       })}
 

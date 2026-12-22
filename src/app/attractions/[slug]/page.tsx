@@ -21,7 +21,9 @@ export async function generateStaticParams() {
   const coded = pairs.filter((p) => hasAddressCode(p.place, "attraction"));
   // Next needs at least one address to build; until a new attraction is published, an earlier
   // one stands in (never reachable: the proxy answers 404 for it here).
-  return (coded.length ? coded : pairs.slice(0, 1)).map(({ place }) => ({ slug: place }));
+  // With none at all, a made-up address that is "not found" (22 Dec 2026).
+  const built = coded.length ? coded : pairs.slice(0, 1);
+  return built.length ? built.map(({ place }) => ({ slug: place })) : [{ slug: "none-yet" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/attractions/[slug]">): Promise<Metadata> {

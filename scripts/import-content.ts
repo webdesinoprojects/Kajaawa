@@ -328,7 +328,7 @@ async function blogImporter(): Promise<Importer> {
    * a Meghalaya travel guide on every destination page (16 Dec 2026).
    */
   const POSTS: Record<string, { publishedOn: string; author: string; category?: string; destinations?: string[] }> = {
-    "blog__shillong-trip-a-complete-guide-before-you-go": { publishedOn: "2026-10-07", author: "Kajaawa", category: "travel-guides", destinations: ["meghalaya"] },
+    "blog__shillong-trip-a-complete-guide-before-you-go": { publishedOn: "2026-10-07", author: "Kajaawa", category: "travel-guides", destinations: [] },
   };
 
   /**
@@ -1314,7 +1314,8 @@ async function pagesImporter(): Promise<Importer> {
         linked++;
         return { ...b, content: runs.map((r) => (r.text.includes("Get Instant Fare") && !r.href ? { ...r, href: "#book" } : r)) };
       });
-      if (linked !== 1) throw new Error(`${file}: expected one "Get Instant Fare" line, found ${linked}.`);
+      // The line was taken out of the page on 20 Dec 2026 (the taxi page rework): none is fine now.
+      if (linked > 1) throw new Error(`${file}: expected at most one "Get Instant Fare" line, found ${linked}.`);
     }
     return rest;
   }

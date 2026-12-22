@@ -100,9 +100,9 @@ export function flat(item: object): Record<string, string> {
       for (const { vehicle, ...values } of v as ({ vehicle: string } & Record<string, unknown>)[]) {
         for (const [name, value] of Object.entries(values)) put(`${vehicle} ${words(name)}`, value);
       }
-    } else if (Array.isArray(v) && v.every((x) => x && typeof x === "object" && "places" in x)) {
-      // A state's stock cities: "city Guwahati: Guwahati, Guwahati Airport".
-      for (const { name, places } of v as { name: string; places: string[] }[]) out[`city ${name}`] = places.join(", ") || "(no pickup points)";
+    } else if (field === "stockCities" && Array.isArray(v)) {
+      // A state's stock cities: "Guwahati, Kaziranga, Jorhat".
+      out["stock cities"] = (v as { name: string }[]).map((c) => c.name).join(", ") || "(none)";
     } else out[field] = JSON.stringify(v);
   };
   for (const [field, v] of Object.entries(item)) put(field, v);
