@@ -49,6 +49,8 @@ export const AUDIT_ACTIONS = [
   "hotel.update",
   /** A photo added to the gallery (uploaded in the Gallery or from a form). */
   "media.upload",
+  /** A background film uploaded in an editor (24 Dec 2026); its label is its address. */
+  "media.film_upload",
   /** A photo's name or description changed. */
   "media.update",
   /** A photo's picture replaced, keeping its address (21 Dec 2026). */

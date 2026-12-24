@@ -15,6 +15,7 @@ import { HandleProblem, ResendEmail, StatusActions, TeamNote } from "@/features/
 import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { hasPermission } from "@/server/auth/permissions";
 import { ContactActions } from "@/features/enquiry/components/contact-actions";
+import { cabsText } from "@/features/bookings/bookings.schema";
 import { formatInr } from "@/features/experiences/format";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
@@ -122,6 +123,7 @@ async function BookingView({ params }: { params: Promise<{ ref: string }> }) {
                   </Item>
                   <Item label="Package">{d.experience.packageName}</Item>
                   <Item label="People">{d.experience.people}</Item>
+                  {d.experience.cabs ? <Item label="Cabs">{cabsText(d.experience.cabs)}</Item> : null}
                   {d.experience.lines.length > 1 ? (
                     <Item label="Tickets" wide>
                       {d.experience.lines.map((l) => `${l.qty} × ${l.label}`).join(", ")}

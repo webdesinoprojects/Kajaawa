@@ -142,14 +142,14 @@ export function Pagination({
 }
 
 /** Shown when a list (or a search) has nothing. */
-export function EmptyList({ title, text, clearHref }: { title: string; text: string; clearHref?: string }) {
+export function EmptyList({ title, text, clearHref, clearLabel = "Clear the search" }: { title: string; text: string; clearHref?: string; clearLabel?: string }) {
   return (
     <div className="rounded-2xl border border-dashed border-ink/15 px-6 py-14 text-center">
       <p className="font-display text-[1.15rem] font-semibold">{title}</p>
       <p className="mx-auto mt-1 max-w-md text-moss">{text}</p>
       {clearHref ? (
         <Link href={clearHref} className="mt-4 inline-flex text-[0.92rem] font-medium text-river hover:underline">
-          Clear the search
+          {clearLabel}
         </Link>
       ) : null}
     </div>

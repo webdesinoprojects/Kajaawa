@@ -44,8 +44,8 @@ export const accountPaths: ReadonlySet<string> = new Set<string>(["/account/", "
  * at any time, so every /tours/<slug>/, /experiences/<slug>/, destination page and
  * /cars/<slug>/ path counts as served (the proxy 404s the ones that aren't published).
  * So do the old-site pages that moved into the database (the proxy asks which are
- * published). The sitemap lists the published tours, cab pages and moved pages itself and
- * leaves experiences and destinations out for now (sample content).
+ * published). The sitemaps read what is published from the database themselves
+ * (server/content/sitemap-pages.ts).
  */
 export const isServedPath = (path: string) =>
   servedPaths.has(path) ||

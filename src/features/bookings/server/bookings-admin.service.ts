@@ -217,7 +217,7 @@ export async function getBooking(user: SessionUser, rawRef: string): Promise<Adm
       package: d.package ?? null,
       travellers: d.travellers ?? null,
       tour: d.tour ?? null,
-      experience: d.experience ? { slug: d.experience.slug, title: d.experience.title, packageName: d.experience.packageName, people: d.experience.people, lines: d.experience.lines } : null,
+      experience: d.experience ? { slug: d.experience.slug, title: d.experience.title, packageName: d.experience.packageName, people: d.experience.people, lines: d.experience.lines, cabs: d.experience.cabs ?? null } : null,
     },
     holdUntil: b.holdUntil.toISOString(),
     confirmedAt: b.confirmedAt?.toISOString() ?? null,

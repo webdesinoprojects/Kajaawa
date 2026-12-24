@@ -46,7 +46,6 @@ const common = {
     /** Pickup address (for airport pickups: where to drop after landing is `dropAddress`). */
     pickupAddress: z.string().trim().min(1, "Please enter the address.").max(300, "At most 300 characters."),
     dropAddress: optionalText(300),
-    flight: optionalText(12),
     notes: optionalText(1000),
   }),
 };
@@ -123,10 +122,14 @@ export type CabBookingDetails = {
   package?: { slug: string; title: string; days: number; nights: number };
   travellers?: { adults: number; children: number };
   /** Experiences only: what was sold, with the picker's price lines. */
-  experience?: { slug: string; title: string; packageId: string; packageName: string; people: number; lines: { label: string; qty: number; amount: number }[] };
+  experience?: { slug: string; title: string; packageId: string; packageName: string; people: number; lines: { label: string; qty: number; amount: number }[]; /** Priced per cab (24 Dec 2026): how many, and what one takes. */ cabs?: { count: number; seats: number; models?: string } };
   /** Tours only: what was sold. `tier` is the price's name ("" when it has none); `unitPrice` is per person. */
   tour?: { slug: string; title: string; duration: string | null; tier: string; unitPrice: number; people: number };
 };
+
+/** "2 cabs, up to 4 people each (Swift Dzire or similar)", for a package priced per cab. */
+export const cabsText = (c: { count: number; seats: number; models?: string }) =>
+  `${c.count} ${c.count === 1 ? "cab" : "cabs"}, up to ${c.seats} ${c.seats === 1 ? "person" : "people"}${c.count === 1 ? "" : " each"}${c.models ? ` (${c.models})` : ""}`;
 
 /** What was booked, in a few words: the cab, the experience's package, or the tour's price tier. */
 export const itemName = (d: Pick<CabBookingDetails, "vehicle" | "experience" | "tour">) => d.vehicle?.name ?? d.experience?.packageName ?? d.tour?.tier ?? "";

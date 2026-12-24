@@ -9,6 +9,7 @@
  * The shared frame (action bar, save / publish, tabs, section menu, error list, leave
  * warning) is ContentEditor. People with view access only see it read-only.
  */
+import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { LISTING_PAGE_LABELS, LISTING_PAGES } from "@/content/destinations/listing-pages";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { attractionSchema, attractionSeoDescription, attractionSeoTitle, attractionVisitTitle, type Attraction } from "@/content/attractions/schema";
@@ -42,6 +43,14 @@ const NAMES: Record<string, string> = {
   details: "Visiting details", about: "About", timings: "Timings", entry: "Entry fee", bestTime: "Best time", duration: "Time to spend",
   fromShillong: "From Shillong", tips: "Tips", visitTitle: "Section title", visitOrder: "Tours that visit it", slug: "Address", destination: "Destination", themes: "Themes",
   labels: "Labels", pages: "Show on", seo: "Search engines", title: "Page title", description: "Description",
+};
+
+/** Which part of the page each section edits, for the live preview beside the form. */
+const LIVE_PREVIEW: LivePreviewConfig<Attraction> = {
+  kind: "attraction",
+  targets: { top: "top", photos: 'section[aria-label="Photos"]', details: '[aria-labelledby="about-title"]', visits: "#visit-title" },
+  // A new attraction gets its address when it is added.
+  prepare: (a) => (a.slug ? a : { ...a, slug: "new-attraction" }),
 };
 
 const blankAttraction = (): Attraction => ({
@@ -106,6 +115,7 @@ export function AttractionEditor({
       tabs={TABS}
       sections={SECTIONS}
       names={NAMES}
+      livePreview={LIVE_PREVIEW}
     >
       {({ data, isNew }) => (
         <>

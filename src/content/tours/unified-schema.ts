@@ -118,9 +118,9 @@ const unifiedObject = z
       .refine((list) => new Set(list.map((p) => p.id)).size === list.length, { message: "Package ids must be unique" }),
     payment,
     /**
-     * "Book online" for the whole tour (client request, 21 Dec 2026). Off: every package shows
-     * "Send query" and online booking is refused, whatever each package's own "Book online"
-     * says. On or unset: each package's own tick decides.
+     * "Book online" for the whole tour (client request, 21 Dec 2026), the only such switch since
+     * 24 Dec 2026 (packages had their own too, see `withOneBookingSwitch`). Off: every package
+     * shows "Send query" and online booking is refused. On or unset: every priced package books online.
      */
     onlineBooking: z.boolean().optional(),
     /** Every attraction any package's days pick, once each (`withVisitedAttractions`; never edited directly). */
@@ -131,10 +131,13 @@ const unifiedObject = z
     /** Its heading; empty = "You might also like". */
     relatedTitle: z.string().trim().max(120, "At most 120 characters").optional(),
     tagGroups: z.array(z.object({ title: z.string().min(1), links: z.array(linkBlockLinkSchema).min(1) })).default([]),
-    /** The enquiry form on the page. */
+    /**
+     * The enquiry form on the page. Its "Most adults / Most children" went on 24 Dec 2026 (client
+     * request): how many can book online is each package's own limit (`guestProblem`, pricing.ts).
+     */
     enquiry: z
-      .object({ formTitle: z.string().max(200), adultsMax: z.number().int().min(1).max(100).nullable(), childrenMax: z.number().int().min(1).max(100).nullable() })
-      .default({ formTitle: "", adultsMax: null, childrenMax: null }),
+      .object({ formTitle: z.string().max(200) })
+      .default({ formTitle: "" }),
     /** What only the big cards of the old package-list pages show. */
     card: z
       .object({
@@ -171,6 +174,28 @@ export type UnifiedTour = z.infer<typeof unifiedTourSchema>;
  * anything that fails its own older check are returned as they are.
  */
 export function toUnifiedTour(raw: unknown): unknown {
+  return withOneBookingSwitch(inOneShape(raw));
+}
+
+/**
+ * Packages lost their own "Book online" tick on 24 Dec 2026 (client request): only the tour's
+ * counts. A tour saved before then with every package off keeps taking queries only: its own
+ * switch reads as off. The packages' old ticks are cleared, so turning the tour's switch on in
+ * the admin really turns it on; the tour's next save stores it this way.
+ */
+function withOneBookingSwitch(raw: unknown): unknown {
+  const packages = (raw as { packages?: unknown } | null)?.packages;
+  if (!Array.isArray(packages)) return raw;
+  const isOff = (p: unknown) => (p as { onlineBooking?: unknown } | null)?.onlineBooking === false;
+  if (!packages.some(isOff)) return raw;
+  return {
+    ...(raw as object),
+    ...(packages.every(isOff) ? { onlineBooking: false } : {}),
+    packages: packages.map((p) => (isOff(p) ? { ...(p as object), onlineBooking: true } : p)),
+  };
+}
+
+function inOneShape(raw: unknown): unknown {
   if (!raw || typeof raw !== "object" || Array.isArray(raw) || "type" in raw) return raw;
   if ("price" in raw || "main" in raw) {
     const tour = tourSchema.safeParse(raw);
@@ -372,7 +397,7 @@ export function experienceToUnified(experience: Experience): UnifiedTour {
     themes: toursThemes,
     thingsThemes: themes,
     payment: { mode: "full" },
-    enquiry: { formTitle: "Request to book", adultsMax: null, childrenMax: null },
+    enquiry: { formTitle: "Request to book" },
     card: { includes: [] },
   };
 }

@@ -39,7 +39,7 @@ export function blankTour(type: TourType): UnifiedTour {
     faqs: [],
     related: [],
     tagGroups: [],
-    enquiry: { formTitle: "", adultsMax: null, childrenMax: null },
+    enquiry: { formTitle: "" },
     card: { includes: [] },
   };
 }

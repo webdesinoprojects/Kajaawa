@@ -1,5 +1,5 @@
 import "server-only";
-import { itemName, type CabBookingDetails } from "@/features/bookings/bookings.schema";
+import { cabsText, itemName, type CabBookingDetails } from "@/features/bookings/bookings.schema";
 import { siteConfig } from "@/config/site";
 import type { EmailMessage } from "../send-email";
 import { ACCOUNT_PATHS, loginPath } from "@/config/account";
@@ -84,6 +84,7 @@ function tripRows(b: BookingEmailData): Row[] {
       row("Package", e.packageName),
       row("Date", formatDay(b.pickupDate)),
       row("People", String(e.people)),
+      ...(e.cabs ? [row("Cabs", cabsText(e.cabs))] : []),
     ];
   }
   return [

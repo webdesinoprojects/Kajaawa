@@ -43,7 +43,8 @@ export async function CabPageView({
   const crumbs = carsTrail(Boolean(slug));
   const current = slug ? title : CARS_CRUMB.label;
 
-  // A cab page's own "Book online" (21 Dec 2026); /cars/ itself always books online.
+  // A cab page's own "Book online" (21 Dec 2026). With the site-wide "Book cabs online" off, the
+  // search box stays (it shows the fares) and choosing a cab sends a query.
   const online = !slug || !("onlineBooking" in page) || page.onlineBooking !== false;
   const fares = await getCabFares();
   const booking = fares.cabPageBooking(slug ?? "");
@@ -116,7 +117,7 @@ export async function CabPageView({
           <h2 id="fares-title" className="font-display text-title font-bold tracking-[-0.03em]">
             {booking.route.from} to {booking.route.to} taxi fare & cab options
           </h2>
-          <RouteCabOptions from={booking.route.from} to={booking.route.to} quotes={fares.routeCard(booking.route)} queryOnly={!online} />
+          <RouteCabOptions from={booking.route.from} to={booking.route.to} quotes={fares.routeCard(booking.route)} queryOnly={!online || !fares.settings.onlineBooking} />
         </section>
       ) : slug ? null : (
         <>

@@ -44,10 +44,8 @@ function wordpressTarget(pathname: string): string | null {
     return oldPhotos[key] ?? oldPhotos[plain] ?? oldPhotos[plain.replace(/(\.[a-z0-9]+)$/i, "-scaled$1")] ?? null;
   }
   if (/^\/cars\/page\/\d+\/?$/.test(pathname)) return "/cars/";
-  // The sitemap lives at SITEMAP_PATH (/urlmiftah.xml, 22 Dec 2026); /sitemap.xml and the old Yoast
-  // sitemaps go there. (next.config.ts rewrites SITEMAP_PATH to /sitemap.xml inside the app; this
-  // proxy runs only on the address asked for, so that rewrite is never sent back here.)
-  if (/^\/(?:[a-z]+-)?sitemap(?:_index)?\.xml$/.test(pathname)) return SITEMAP_PATH;
+  // The old Yoast sitemaps go to /sitemap.xml, which lists the same old pages (24 Dec 2026).
+  if (/^\/(?:[a-z]+-)?sitemap(?:_index)?\.xml$/.test(pathname) && pathname !== SITEMAP_PATH) return SITEMAP_PATH;
   return null;
 }
 

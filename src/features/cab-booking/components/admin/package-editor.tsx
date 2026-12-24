@@ -110,7 +110,7 @@ export function PackageEditor({
               })}
               empty="Give at least one cab a price above to arrange them."
             />
-            <Toggle path={["onlineBooking"]} label="Book online" hint="On: customers pay online with “Book now”. Off: the page only takes queries (“Send query”), for custom packages you quote by hand." />
+            <Toggle path={["onlineBooking"]} label="Book online" hint="On: customers pay online with “Book now”. Off: the page only takes queries (“Send query”), for custom packages you quote by hand. Needs “Book cabs online” in Cab fares → Settings to be on too." />
           </EditorSectionCard>
 
           <EditorSectionCard id="about" title="About this package">

@@ -47,14 +47,15 @@ export function PostRowCards({
         href: `${ADMIN_PATHS.blog}${p.id}/`,
         createdAt: p.publishedOn,
       }));
+  // Words only: the list puts them in its own paragraph.
   const empty = (category: string) => (
-    <p className="text-[0.9rem] text-moss sm:col-span-2">
+    <>
       No {category} post shows here yet. In{" "}
       <a href={ADMIN_PATHS.blog} className="font-medium text-river underline underline-offset-4">
         Admin → Blog
       </a>
       , open a post and, under Settings → Where this post shows, choose the {category} category, tick {name || "this destination"} and “{where}”.
-    </p>
+    </>
   );
   const note = (category: string) =>
     `The ${category} blog posts that tick this destination and “${where}” in their own editor (Admin → Blog → Settings → Where this post shows). Here you only arrange the order; to add or remove one, change that post. New ones show first until arranged. With none, the row is hidden.`;

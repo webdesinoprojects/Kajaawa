@@ -33,6 +33,8 @@ export function refreshPhotoText(): void {
 
 /** A photo address as content stores it: an upload at /wp-content/uploads/… (or a /media/ file). */
 const PHOTO = GALLERY_PHOTO_ADDRESS;
+/** Background films are saved beside the photos (/images/….mp4) but aren't photos. */
+const FILM = /\.(mp4|webm)$/i;
 
 /**
  * Every photo address found anywhere in `data` (any mix of objects, lists, maps and
@@ -43,7 +45,7 @@ export function photoUrlsIn(data: unknown): string[] {
   const seen = new Set<object>();
   const walk = (value: unknown, depth: number) => {
     if (typeof value === "string") {
-      if (PHOTO.test(value)) urls.add(value);
+      if (PHOTO.test(value) && !FILM.test(value)) urls.add(value);
       return;
     }
     if (!value || typeof value !== "object" || depth > 30 || seen.has(value)) return;

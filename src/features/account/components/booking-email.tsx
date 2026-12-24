@@ -104,12 +104,14 @@ export function BookingEmail({ account, error, wide = true }: { account: Booking
           onChange={(e) => setTyped(e.target.value)}
           placeholder="Your email *"
           aria-invalid={!!shownError || undefined}
-          aria-describedby={`${uid}-email-note`}
+          aria-describedby={shownError ? `${uid}-email-note` : undefined}
           className={INPUT}
         />
-        <span id={`${uid}-email-note`} className={`text-[0.76rem] ${shownError ? "text-alert" : "text-moss"}`}>
-          {shownError ?? "Your confirmation goes here. To see your booking later, log in with this email."}
-        </span>
+        {shownError ? (
+          <span id={`${uid}-email-note`} className="text-[0.76rem] text-alert">
+            {shownError}
+          </span>
+        ) : null}
         {suggestion ? (
           <span className="text-[0.82rem]">
             Did you mean{" "}

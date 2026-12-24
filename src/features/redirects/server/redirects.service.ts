@@ -174,7 +174,7 @@ function refresh(): void {
 /**
  * The checks every save runs (`selfId`: the redirect being changed, null when adding):
  * - the redirect's own data (zod: address shapes, status, not to itself);
- * - the old address isn't a page that exists (the redirect would hide it);
+ * - the old address isn't a published page (the redirect would hide it);
  * - no chains: the new address isn't itself redirected, and no other redirect leads
  *   to the old address (a visitor would be sent on twice, or round in a loop).
  */
@@ -184,7 +184,7 @@ async function checkForSave(raw: unknown, selfId: string | null): Promise<Redire
   const redirect = parsed.data;
 
   if (await isPage(redirect.from)) {
-    throw ApiError.validation({ from: `${redirect.from} is a page on this site. A redirect would hide it; unpublish or remove the page first.` });
+    throw ApiError.validation({ from: `${redirect.from} is a page on this site. A redirect would hide it; unpublish the page first.` });
   }
 
   const db = getDb();
@@ -201,14 +201,18 @@ async function checkForSave(raw: unknown, selfId: string | null): Promise<Redire
   return redirect;
 }
 
-/** True when `path` is a page this site serves: a fixed page, or a content record (published or draft). */
+/**
+ * True when `path` is a page visitors can open: a fixed page, or a published content record.
+ * A draft doesn't count, so a duplicate page can be unpublished and its address redirected;
+ * it can't be published again while redirected (assertNotRedirected).
+ */
 async function isPage(path: string): Promise<boolean> {
   if (servedPaths.has(path)) return true;
   const m = /^\/(cars|tours|experiences|destinations|blog)\/([^/]+)\/$/.exec(path);
   if (!m) return false;
   const slug = m[2]!.toLowerCase();
   const db = getDb();
-  const where = { where: { slug }, select: { id: true } };
+  const where = { where: { slug, status: "published" as const }, select: { id: true } };
   switch (m[1]) {
     case "cars":
       return !!(await db.cabPage.findUnique(where));

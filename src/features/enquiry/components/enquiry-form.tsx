@@ -41,8 +41,8 @@ export type EnquiryFormCopy = {
   fallback: { label: string; value: string; href: string };
 };
 
-/** Optional context: which tour the enquiry is about, and the source form's traveller limits. */
-export type EnquiryFormContext = { tourSlug?: string; adultsMax?: number; childrenMax?: number };
+/** Optional context: which tour the enquiry is about. */
+export type EnquiryFormContext = { tourSlug?: string };
 
 /** Window event that fills the message field: `new CustomEvent(ENQUIRY_PREFILL_EVENT, { detail: { message } })`. */
 export const ENQUIRY_PREFILL_EVENT = "kajaawa:enquiry-prefill";
@@ -279,7 +279,7 @@ export function EnquiryForm({ copy, context = {}, compact = false }: { copy: Enq
               type="number"
               inputMode="numeric"
               min={1}
-              max={context.adultsMax ?? ENQUIRY_LIMITS.travellers}
+              max={ENQUIRY_LIMITS.travellers}
               required
               aria-label={copy.placeholders.adults}
               placeholder={copy.placeholders.adults}
@@ -290,7 +290,7 @@ export function EnquiryForm({ copy, context = {}, compact = false }: { copy: Enq
               type="number"
               inputMode="numeric"
               min={0}
-              max={context.childrenMax ?? ENQUIRY_LIMITS.travellers}
+              max={ENQUIRY_LIMITS.travellers}
               aria-label={copy.placeholders.children}
               placeholder={copy.placeholders.children}
               className={`${NO_SPIN} ${inputClass}`}

@@ -45,8 +45,9 @@ export function ExperiencePageView({
   related?: ReactNode;
   tagGroups: { title: string; links: { label: string; href: string }[] }[];
   booking?: BookingInfo;
-  enquiry: { title: string; context?: { tourSlug: string; adultsMax?: number; childrenMax?: number } };
-  jsonLd: object;
+  enquiry: { title: string; context?: { tourSlug: string } };
+  /** null = none (the admin's live preview). */
+  jsonLd: object | null;
   /** The first of its labels with a badge (Admin → Labels), shown on the title. */
   badge?: string;
   /** The hotels its packages' stays pick (Admin → Hotels), by slug. */
@@ -58,8 +59,11 @@ export function ExperiencePageView({
   return (
     // No header underline on a tour or experience page: only the /tours/ list underlines Tours (client request, 21 Dec 2026).
     <SiteShell section="" dockAction={<BookingDockButton />} enquiry={false} taxiLinks={taxiLinks ?? booking?.noun === "tour"}>
-      <ExperienceHero experience={experience} crumbs={crumbs} badge={badge} />
-      <ExperienceGallery photos={experience.gallery} title={experience.title} />
+      {/* Title to photos in the first screen (client request, 24 Dec 2026): the photos take the height the title leaves. */}
+      <div className="md:flex md:max-h-[max(calc(100svh-5.5rem),34rem)] md:flex-col">
+        <ExperienceHero experience={experience} crumbs={crumbs} badge={badge} />
+        <ExperienceGallery photos={experience.gallery} title={experience.title} />
+      </div>
       <KeyFacts facts={experience.facts} />
       <SectionNav links={sectionLinks(experience)} />
 
@@ -103,7 +107,7 @@ export function ExperiencePageView({
         <EnquirySection title={enquiry.title} inDialog context={enquiry.context} summary={<SelectionSummary experienceTitle={experience.title} from={from} />} />
       </EnquiryDialog>
 
-      <JsonLd data={jsonLd} />
+      {jsonLd ? <JsonLd data={jsonLd} /> : null}
     </SiteShell>
   );
 }

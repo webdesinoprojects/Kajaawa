@@ -7,6 +7,10 @@ import { isUploadPath, uploadSrcFor } from "@/ui/upload-photos";
 
 /** At most 10 MB a photo. */
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+/** At most 10 MB a background film: it loads on every visit, and nginx takes about 11 MB a request. */
+export const MAX_FILM_BYTES = 10 * 1024 * 1024;
+export const FILM_ACCEPT = "video/mp4,video/webm,.mp4,.webm";
+export const FILM_TOO_BIG = `Over ${MAX_FILM_BYTES / 1024 / 1024} MB. Make the film shorter or smaller and try again.`;
 /** At most 20 photos chosen at once. */
 export const MAX_PHOTOS_AT_ONCE = 20;
 /** What the file picker offers. The server decides by the file's bytes, not this. */

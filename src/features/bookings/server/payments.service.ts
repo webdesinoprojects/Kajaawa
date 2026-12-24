@@ -34,7 +34,10 @@ export type IncomingPayment = {
   orderId: string;
   cfPaymentId: string;
   status: CashfreePaymentStatus;
+  /** What the customer paid. More than the order when Cashfree adds its fee for the customer. */
   amount: number;
+  /** What the order asked for, as Cashfree reports it (absent on old events). */
+  orderAmount?: number | null;
   currency: string;
   method?: string | null;
   bankReference?: string | null;
@@ -93,11 +96,11 @@ export async function recordPayment(p: IncomingPayment): Promise<string> {
   }
 
   if (payment.status !== "success") return `${booking.ref}: payment ${p.cfPaymentId} ${p.status}, recorded`;
-  return `${booking.ref}: ${await handlePaid(booking.ref, payment.id)}`;
+  return `${booking.ref}: ${await handlePaid(booking.ref, payment.id, p.orderAmount ?? null)}`;
 }
 
 /** A successful payment: confirm its booking, or flag why it can't. */
-async function handlePaid(ref: string, paymentId: string, retried = false): Promise<string> {
+async function handlePaid(ref: string, paymentId: string, orderAmount: number | null, retried = false): Promise<string> {
   const db = getDb();
   const pay = await db.payment.findUniqueOrThrow({ where: { id: paymentId } });
   const b = await db.booking.findUniqueOrThrow({ where: { ref }, select: { id: true, status: true, payNow: true, paidPaymentId: true, holdUntil: true } });
@@ -107,9 +110,12 @@ async function handlePaid(ref: string, paymentId: string, retried = false): Prom
     return `already flagged (${pay.problemKind})`;
   }
 
-  // Exactly what the order asked for, or nothing is confirmed.
-  if (pay.currency !== "INR" || Number(pay.amount) !== b.payNow) {
-    return flag(pay.id, ref, "amount_mismatch", `Paid ${pay.currency} ${pay.amount.toFixed(2)}, the order was INR ${b.payNow}. Not confirmed: check it in Cashfree.`);
+  // The order must be ours to the rupee, and at least that much paid. More is normal: when the
+  // Cashfree account passes its fee on, the customer pays order + fee (₹1.01 for ₹1). Asking for
+  // the exact amount left every such live payment unconfirmed (found 24 Dec 2026).
+  const wrongOrder = orderAmount !== null && orderAmount !== b.payNow;
+  if (pay.currency !== "INR" || wrongOrder || !(Number(pay.amount) >= b.payNow)) {
+    return flag(pay.id, ref, "amount_mismatch", `Paid ${pay.currency} ${pay.amount.toFixed(2)}, the booking was INR ${b.payNow}${wrongOrder ? ` (Cashfree's order says ${orderAmount})` : ""}. Not confirmed: check it in Cashfree.`);
   }
 
   if (b.paidPaymentId === pay.id) return "already confirmed by this payment";
@@ -129,14 +135,14 @@ async function handlePaid(ref: string, paymentId: string, retried = false): Prom
       const result = await confirmBooking(ref, { paymentId: pay.id });
       if (result.outcome === "confirmed") return "confirmed";
       // Another payment confirmed it a moment ago: decide again (this one is then extra).
-      if (result.outcome === "already_confirmed" && !retried) return handlePaid(ref, paymentId, true);
+      if (result.outcome === "already_confirmed" && !retried) return handlePaid(ref, paymentId, orderAmount, true);
       // The hold had ended (decision D8).
       const late = await confirmLatePayment(b.id, pay.id);
       if (late === "confirmed") {
         await queueConfirmationEmails(ref);
         return "paid after the hold ended; cab still free, confirmed";
       }
-      if (late === "changed" && !retried) return handlePaid(ref, paymentId, true);
+      if (late === "changed" && !retried) return handlePaid(ref, paymentId, orderAmount, true);
       return flag(pay.id, ref, "late_cab_gone", `Paid ₹${Number(pay.amount)} after the hold ended, and the cab was booked by someone else meanwhile. Offer another cab or refund in the Cashfree dashboard.`);
     }
   }

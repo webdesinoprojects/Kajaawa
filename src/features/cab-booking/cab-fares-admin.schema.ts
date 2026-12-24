@@ -118,6 +118,7 @@ export const FARE_SCHEMAS = { vehicles: vehicleSchema, routes: routeSchema, tran
 export type FareItems = { [K in FareKind]: z.output<(typeof FARE_SCHEMAS)[K]> };
 
 export const bookingSettingsEditSchema = z.object({
+  onlineBooking: z.boolean().default(false),
   partPercent: whole(1, 100),
   packagePartPercent: whole(1, 100),
   // Cashfree only accepts an order that stays open over 15 minutes, and the order closes

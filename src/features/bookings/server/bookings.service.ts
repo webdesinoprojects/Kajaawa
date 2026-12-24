@@ -19,7 +19,7 @@ import { createRateLimiter } from "@/server/utils/rate-limit";
 import { isDatabaseDown } from "@/server/utils/with-error-handler";
 import { createCabBookingSchema, createExperienceBookingSchema, createPackageBookingSchema, type CabBookingDetails, type CabTrip, type CreateExperienceBooking, type CreatePackageBooking } from "../bookings.schema";
 import { experienceSchema } from "@/content/experiences/schema";
-import { guestProblem, guestSelection, quote as experienceQuote } from "@/features/experiences/pricing";
+import { cabOf, guestProblem, guestSelection, quote as experienceQuote } from "@/features/experiences/pricing";
 import { scheduleHoldExpiry } from "./booking-jobs";
 import { holdingAt } from "./holds";
 
@@ -191,7 +191,7 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
           }
         }
 
-        const c: { name: string; email: string; phone: string; pickupAddress?: string; dropAddress?: string; flight?: string; notes?: string } = input.customer;
+        const c: { name: string; email: string; phone: string; pickupAddress?: string; dropAddress?: string; notes?: string } = input.customer;
         return tx.booking.create({
           data: {
             ref,
@@ -212,7 +212,6 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
             phone: c.phone,
             pickupAddress: c.pickupAddress ?? "",
             dropAddress: c.dropAddress ?? null,
-            flight: c.flight ?? null,
             notes: c.notes ?? null,
             holdUntil,
             holds: { create: sale.days.map((date) => ({ date, vehicleId: sale.vehicleId, areaId: sale.areaId, cityId: sale.cityId })) },
@@ -361,6 +360,8 @@ async function priceTrip(trip: CabTrip, vehicle: string, now: number) {
     throw ApiError.validation({ [field]: message }, message);
   };
 
+  // "Book cabs online" off (24 Dec 2026): queries only, whatever an open page still shows.
+  if (!s.onlineBooking) return refuse("vehicle", `Cabs are booked through an enquiry right now. ${await callUs()}`);
   if (!instant(trip.pickup)) refuse("trip.pickup", "That pickup date and time is not valid.");
   const problem = pickupProblem(trip.pickup, trip.service, s, now);
   if (problem) refuse("trip.pickup", problem);
@@ -452,6 +453,7 @@ async function pricePackage(input: CreatePackageBooking, now: number) {
     throw ApiError.validation({ [field]: message }, message);
   };
 
+  if (!s.onlineBooking) return refuse("package", `Cabs are booked through an enquiry right now. ${await callUs()}`);
   const pkg = fares.packageBySlug(input.package);
   if (!pkg) return refuse("package", `This package isn't available online any more. ${await callUs()}`);
   if (!pkg.onlineBooking) return refuse("package", `This package is booked through an enquiry. ${await callUs()}`);
@@ -532,17 +534,13 @@ async function priceExperience(input: CreateExperienceBooking, now: number) {
   // Adults and children, as on a tour: a group size, or a count of the adult and child prices.
   const problem = guestProblem(pkg, input.adults, input.children);
   if (problem) return refuse(problem.field, problem.message);
-  // A tour's own limits for online bookings (its enquiry form's most adults / children).
-  const adultsMax = tour?.enquiry.adultsMax;
-  const childrenMax = tour?.enquiry.childrenMax;
-  if (adultsMax != null && input.adults > adultsMax) refuse("adults", `We take up to ${adultsMax} adults online. For a bigger group, please call us.`);
-  if (childrenMax != null && input.children > childrenMax) refuse("children", `We take up to ${childrenMax} children online. For a bigger group, please call us.`);
   const q = experienceQuote(pkg, guestSelection(pkg, input.adults, input.children));
   if (q.total == null || q.total < 1) return refuse("adults", `This group size needs a quote. Please send us an enquiry, or ${(await callUs()).replace(/^Please c/, "c")}`);
 
   // A tour of several days holds them all ("5 Days / 4 Nights" → 5): this decides when it is marked completed.
   const length = experience.duration.type === "multi" ? Math.min(Math.max(Number(/(\d+)\s*days?/i.exec(experience.duration.label)?.[1]) || 1, 1), 60) : 1;
   const isTour = tour?.type === "tour";
+  const cab = cabOf(pkg);
 
   const details: CabBookingDetails = {
     service: isTour ? "tour" : "experience",
@@ -554,14 +552,14 @@ async function priceExperience(input: CreateExperienceBooking, now: number) {
     days: Array.from({ length }, (_, i) => addDays(input.date, i)),
     area: "",
     fare: q.total,
-    fareNote: q.lines.length > 1 ? q.lines.map((l) => `${l.qty} × ${l.label}`).join(", ") : null,
+    fareNote: q.lines.length > 1 || cab ? q.lines.map((l) => `${l.qty} × ${l.label}`).join(", ") : null,
     km: 0,
     hours: null,
     extraKm: 0,
     extraHour: 0,
     partPercent: percent ?? 100,
     freeCancelHours: s.freeCancelHours,
-    experience: { slug: experience.slug, title: experience.title, packageId: pkg.id, packageName: pkg.name, people: input.adults + input.children, lines: q.lines },
+    experience: { slug: experience.slug, title: experience.title, packageId: pkg.id, packageName: pkg.name, people: input.adults + input.children, lines: q.lines, ...(cab && q.cabs ? { cabs: { count: q.cabs, seats: cab.seats, ...(pkg.cab?.models ? { models: pkg.cab.models } : {}) } } : {}) },
     travellers: { adults: input.adults, children: input.children },
   };
   // No stock: no days are held, so only the phone lock applies.

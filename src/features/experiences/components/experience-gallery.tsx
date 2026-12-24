@@ -18,10 +18,10 @@ const IMG = "object-cover transition-transform duration-[1.2s] ease-out-expo gro
 const DRAG_THRESHOLD_PX = 6;
 
 function mosaicGridClass(count: number): string {
-  if (count <= 1) return "grid-cols-1 aspect-[16/7]";
-  if (count === 2) return "grid-cols-2 aspect-[16/6]";
-  if (count === 3) return "grid-cols-3 grid-rows-2 aspect-[16/6]";
-  return "grid-cols-4 grid-rows-2 aspect-[16/5]";
+  if (count <= 1) return "grid-cols-1";
+  if (count === 2) return "grid-cols-2";
+  if (count === 3) return "grid-cols-3 grid-rows-2";
+  return "grid-cols-4 grid-rows-2";
 }
 
 function mosaicTileClass(index: number, count: number): string {
@@ -31,6 +31,9 @@ function mosaicTileClass(index: number, count: number): string {
   if (count === 4) return index === 0 ? "col-span-2 row-span-2" : index === 1 ? "row-span-2" : "";
   return index === 0 ? "col-span-2 row-span-2" : "";
 }
+
+/** The photos' height on tablet up; they shrink to what the title leaves in a page top with a `max-h` (the first screen, above the floating buttons). */
+export const MOSAIC_HEIGHT = "md:h-[clamp(20rem,30vw,36rem)] md:min-h-[12rem] md:shrink";
 
 /**
  * `compact` (attraction pages): a row of up to four small tiles on tablet up,
@@ -47,14 +50,14 @@ export function ExperienceGallery({ photos, title, compact = false }: { photos: 
   const count = visible.length;
 
   return (
-    <section aria-label="Photos" className="pt-10 md:pt-14">
+    <section aria-label="Photos" className={`pt-5 ${compact ? "" : `md:flex md:flex-col ${MOSAIC_HEIGHT}`}`}>
       <GalleryMobileRail photos={photos} onOpen={show} compact={compact} />
 
       {compact ? (
         <div className="wrap hidden md:block">
           <div className="grid grid-cols-4 gap-2">
             {photos.slice(0, 4).map((p, i) => (
-              <button key={`${p.src}-${i}`} type="button" onClick={() => show(i)} className={`${TILE} aspect-[4/3] rounded-xl`} aria-label={`Open photo ${i + 1}: ${p.alt}`}>
+              <button key={`${p.src}-${i}`} type="button" onClick={() => show(i)} className={`${TILE} aspect-[4/3] max-h-[max(10rem,calc(100svh-19rem))] rounded-xl`} aria-label={`Open photo ${i + 1}: ${p.alt}`}>
                 <Image src={p.src} alt="" fill fetchPriority={i === 0 ? "high" : "auto"} sizes="(min-width: 1440px) 340px, 24vw" className={IMG} />
                 {i === 3 && photos.length > 4 ? (
                   <span className="absolute inset-0 grid place-items-center bg-ink/45 font-display text-[1.1rem] font-semibold text-fog">+{photos.length - 4} photos</span>
@@ -64,8 +67,8 @@ export function ExperienceGallery({ photos, title, compact = false }: { photos: 
           </div>
         </div>
       ) : (
-        <div className="wrap hidden md:block">
-          <div className={`relative grid gap-1 overflow-hidden rounded-xl ${mosaicGridClass(count)}`}>
+        <div className="wrap hidden min-h-0 flex-1 md:flex md:flex-col">
+          <div className={`relative grid min-h-0 flex-1 gap-1 overflow-hidden rounded-xl ${mosaicGridClass(count)}`}>
             {visible.map((p, i) => (
               <button
                 key={`${p.src}-${i}`}
@@ -207,7 +210,7 @@ export function GalleryMobileRail({
             type="button"
             onClick={() => onOpen(i)}
             aria-label={`Open photo ${i + 1}${p.alt ? `: ${p.alt}` : ""}`}
-            className={`relative aspect-[4/3] shrink-0 ${compact ? "w-[62%] rounded-xl" : "w-full snap-always"} cursor-pointer snap-start overflow-hidden bg-cloud`}
+            className={`relative aspect-[4/3] shrink-0 ${compact ? "w-[62%] rounded-xl" : "w-full snap-always sm:max-h-[max(14rem,calc(100svh-27rem))]"} cursor-pointer snap-start overflow-hidden bg-cloud`}
           >
             <Image
               src={p.src}
@@ -255,8 +258,23 @@ type LightboxProps = {
   setIndex: (i: number) => void;
 };
 
+/** One slide's exact width. Phones have part-pixel widths; `clientWidth` rounds them, which adds up over the slides. */
+const slideWidth = (track: HTMLElement) => track.getBoundingClientRect().width;
+/** How long the slides must be still before they count as arrived (scrollend isn't in every browser). */
+const SETTLE_MS = 90;
+/** A slide that hasn't arrived by then (a busy page) is put in place. */
+const SLIDE_LIMIT_MS = 1200;
+
+/**
+ * The full-screen viewer of every gallery. It goes round without running back: a copy of the
+ * last photo sits before the first, and of the first after the last, so Next on the last photo
+ * slides on to the copy, and the real first photo then takes its place unseen (24 Dec 2026).
+ * Slide positions are therefore the photo's index + `lead`.
+ */
 export function Lightbox({ photos, title, open, onOpenChange, index, setIndex }: LightboxProps) {
   const count = photos.length;
+  const lead = count > 1 ? 1 : 0;
+  const slides = count > 1 ? [photos[count - 1]!, ...photos, photos[0]!] : photos;
   const trackRef = useRef<HTMLDivElement>(null);
   const thumbsRef = useRef<HTMLDivElement>(null);
   const readyRef = useRef(false);
@@ -266,61 +284,141 @@ export function Lightbox({ photos, title, open, onOpenChange, index, setIndex }:
     indexRef.current = index;
   }, [index]);
   const drag = useRef({ active: false, moved: false, startX: 0, startScroll: 0 });
+  /** The position a button, key or thumbnail is sliding to. Until it arrives, passing slides don't change the photo number. */
+  const slidingRef = useRef<{ to: number; since: number } | null>(null);
+  const settleTimer = useRef(0);
 
   // Phone Back closes the photos (one press), instead of leaving the page.
   useBackToClose(open, () => onOpenChange(false));
 
-  const scrollToSlide = useCallback(
-    (target: number, instant = false) => {
-      const next = ((target % count) + count) % count;
+  const photoAt = useCallback((position: number) => (((position - lead) % count) + count) % count, [count, lead]);
+
+  const choose = useCallback(
+    (next: number) => {
+      if (next === indexRef.current) return;
+      indexRef.current = next;
       setIndex(next);
-      const el = trackRef.current;
-      if (!el) return;
-      const reduced = instant || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      el.scrollTo({ left: next * el.clientWidth, behavior: reduced ? "auto" : "smooth" });
     },
-    [count, setIndex],
+    [setIndex],
   );
 
-  const go = useCallback((step: number) => scrollToSlide(indexRef.current + step), [scrollToSlide]);
+  const stopSliding = useCallback(() => {
+    slidingRef.current = null;
+    if (trackRef.current) delete trackRef.current.dataset.sliding;
+  }, []);
+
+  /** Once the slides are still: a copy at either end is swapped for the real photo, at the same spot on screen. */
+  const settleSoon = useCallback(() => {
+    window.clearTimeout(settleTimer.current);
+    const settle = () => {
+      const el = trackRef.current;
+      if (!el || slideWidth(el) === 0 || drag.current.active) return;
+      const width = slideWidth(el);
+      const sliding = slidingRef.current;
+      if (sliding && Math.abs(el.scrollLeft - sliding.to * width) > 2) {
+        if (performance.now() - sliding.since < SLIDE_LIMIT_MS) {
+          settleTimer.current = window.setTimeout(settle, SETTLE_MS);
+          return;
+        }
+        el.scrollLeft = sliding.to * width;
+      }
+      const position = Math.round(el.scrollLeft / width);
+      const real = photoAt(position) + lead;
+      // Only a slide that is exactly in place (not one held halfway by a finger).
+      if (real !== position && Math.abs(el.scrollLeft - position * width) <= 2) el.scrollLeft = real * width;
+      stopSliding();
+      choose(real - lead);
+    };
+    settleTimer.current = window.setTimeout(settle, SETTLE_MS);
+  }, [choose, lead, photoAt, stopSliding]);
+  useEffect(() => () => window.clearTimeout(settleTimer.current), []);
+
+  const slideTo = useCallback(
+    (position: number, instant = false) => {
+      choose(photoAt(position));
+      const el = trackRef.current;
+      if (!el) return;
+      const smooth = !instant && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // Snapping is off while sliding, so a press halfway through carries on from there.
+      slidingRef.current = { to: position, since: performance.now() };
+      el.dataset.sliding = "true";
+      el.scrollTo({ left: position * slideWidth(el), behavior: smooth ? "smooth" : "instant" });
+      settleSoon();
+    },
+    [choose, photoAt, settleSoon],
+  );
+
+  /** One photo on or back, round the ends. */
+  const go = useCallback(
+    (step: 1 | -1) => {
+      const el = trackRef.current;
+      if (!el || count <= 1) return;
+      let from = slidingRef.current?.to ?? indexRef.current + lead;
+      const real = photoAt(from) + lead;
+      if (real !== from) {
+        // Still sliding on to a copy: carry on from the same spot beside the real photo.
+        el.dataset.sliding = "true";
+        el.scrollTo({ left: el.scrollLeft + (real - from) * slideWidth(el), behavior: "instant" });
+        from = real;
+      }
+      slideTo(from + step);
+    },
+    [count, lead, photoAt, slideTo],
+  );
+
+  /** A thumbnail: the next or previous photo slides in, a farther one shows at once (no run through those between). */
+  const showPhoto = (i: number) => {
+    const ahead = (((i - indexRef.current) % count) + count) % count;
+    if (ahead === 0) return;
+    if (ahead === 1) go(1);
+    else if (ahead === count - 1) go(-1);
+    else slideTo(i + lead, true);
+  };
+
+  /** Centres the current thumbnail. Only the strip slides (scrollIntoView could also move the page behind the viewer). */
+  const centreThumb = useCallback((i: number, behavior: ScrollBehavior) => {
+    const strip = thumbsRef.current;
+    const thumb = strip?.firstElementChild?.children[i];
+    if (!strip || !thumb) return;
+    const box = strip.getBoundingClientRect();
+    const item = thumb.getBoundingClientRect();
+    strip.scrollTo({ left: strip.scrollLeft + item.left - box.left - (box.width - item.width) / 2, behavior });
+  }, []);
 
   // Jump immediately to the tapped photo when opening without playing a scroll animation from slide 0.
   useEffect(() => {
     if (!open) {
       readyRef.current = false;
+      slidingRef.current = null;
       return;
     }
     const frame = requestAnimationFrame(() => {
       const el = trackRef.current;
-      if (el) el.scrollLeft = indexRef.current * el.clientWidth;
+      if (el) el.scrollLeft = (indexRef.current + lead) * slideWidth(el);
+      centreThumb(indexRef.current, "instant");
       readyRef.current = true;
     });
     return () => cancelAnimationFrame(frame);
-  }, [open]);
+  }, [open, lead, centreThumb]);
 
   // Keep slide alignment on viewport resize.
   useEffect(() => {
     if (!open) return;
     const onResize = () => {
       const el = trackRef.current;
-      if (el) el.scrollLeft = indexRef.current * el.clientWidth;
+      if (el) el.scrollLeft = (indexRef.current + lead) * slideWidth(el);
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [open]);
+  }, [open, lead]);
 
-  // Keep active thumbnail centered in the bottom strip.
+  // The strip follows the photo: it slides to a neighbour, and jumps for more (such as last to first).
+  const shownRef = useRef(index);
   useEffect(() => {
-    if (!open) return;
-    // Only the strip slides (scrollIntoView could also move the page behind the viewer).
-    const strip = thumbsRef.current;
-    const btn = strip?.children[index] as HTMLElement | undefined;
-    if (strip && btn) {
-      const box = strip.getBoundingClientRect();
-      const item = btn.getBoundingClientRect();
-      strip.scrollTo({ left: Math.max(0, strip.scrollLeft + item.left - box.left - (box.width - item.width) / 2), behavior: "smooth" });
-    }
-  }, [open, index]);
+    const moved = Math.abs(index - shownRef.current);
+    shownRef.current = index;
+    if (open && readyRef.current && moved) centreThumb(index, moved === 1 ? "smooth" : "instant");
+  }, [open, index, centreThumb]);
 
   useEffect(() => {
     if (!open) return;
@@ -335,9 +433,10 @@ export function Lightbox({ photos, title, open, onOpenChange, index, setIndex }:
   const onScroll = () => {
     if (!readyRef.current) return;
     const el = trackRef.current;
-    if (!el || el.clientWidth === 0) return;
-    const next = Math.max(0, Math.min(count - 1, Math.round(el.scrollLeft / el.clientWidth)));
-    if (next !== indexRef.current) setIndex(next);
+    if (!el || slideWidth(el) === 0) return;
+    // Swiped or dragged: the photo in view is the current one. Slid by a button: already set.
+    if (!slidingRef.current) choose(photoAt(Math.round(el.scrollLeft / slideWidth(el))));
+    settleSoon();
   };
 
   // Mouse wheel (vertical or horizontal) steps smoothly on desktop.
@@ -356,6 +455,11 @@ export function Lightbox({ photos, title, open, onOpenChange, index, setIndex }:
     if (e.pointerType !== "mouse" || e.button !== 0 || count <= 1) return;
     const el = trackRef.current;
     if (!el) return;
+    // Catching a moving slide stops it there; the drag decides from now on.
+    if (slidingRef.current) {
+      el.scrollTo({ left: el.scrollLeft, behavior: "instant" });
+      stopSliding();
+    }
     drag.current = { active: true, moved: false, startX: e.clientX, startScroll: el.scrollLeft };
   };
 
@@ -378,6 +482,7 @@ export function Lightbox({ photos, title, open, onOpenChange, index, setIndex }:
     drag.current.active = false;
     if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
     delete el.dataset.dragging;
+    settleSoon();
   };
 
   return (
@@ -410,16 +515,18 @@ export function Lightbox({ photos, title, open, onOpenChange, index, setIndex }:
               onPointerUp={endDrag}
               onPointerCancel={endDrag}
               onDragStart={(e) => e.preventDefault()}
-              className="scrollbar-none flex h-full w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain select-none data-dragging:snap-none data-dragging:cursor-grabbing md:cursor-grab"
+              className="scrollbar-none flex h-full w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain select-none data-dragging:snap-none data-dragging:cursor-grabbing data-sliding:snap-none md:cursor-grab"
             >
-              {photos.map((photo, i) => {
+              {slides.map((photo, position) => {
+                const i = photoAt(position);
                 const dist = Math.min(Math.abs(i - index), count - Math.abs(i - index));
                 return (
                   <LightboxSlide
-                    key={`${photo.src}-${i}`}
+                    key={`${photo.src}-${position}`}
                     photo={photo}
                     title={title}
                     eager={dist <= 2}
+                    copy={position !== i + lead}
                   />
                 );
               })}
@@ -449,13 +556,13 @@ export function Lightbox({ photos, title, open, onOpenChange, index, setIndex }:
 
           {/* Thumbnail strip: mx-auto centers short strips while keeping long strips scrollable from the first item. */}
           {count > 1 ? (
-            <div className="scrollbar-none flex overflow-x-auto px-(--gutter-x) pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              <div ref={thumbsRef} className="mx-auto flex gap-2">
+            <div ref={thumbsRef} className="scrollbar-none flex overflow-x-auto px-(--gutter-x) pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <div className="mx-auto flex gap-2">
                 {photos.map((p, i) => (
                   <button
                     key={`${p.src}-${i}`}
                     type="button"
-                    onClick={() => scrollToSlide(i)}
+                    onClick={() => showPhoto(i)}
                     aria-label={`Show photo ${i + 1}`}
                     aria-current={i === index || undefined}
                     className="relative h-14 w-20 shrink-0 cursor-pointer overflow-hidden rounded-lg opacity-50 transition-opacity aria-[current]:opacity-100 aria-[current]:ring-2 aria-[current]:ring-mandarin hover:opacity-90"
@@ -472,11 +579,12 @@ export function Lightbox({ photos, title, open, onOpenChange, index, setIndex }:
   );
 }
 
-function LightboxSlide({ photo, title, eager }: { photo: GalleryPhoto; title: string; eager: boolean }) {
+/** One photo. Its description is for screen readers only, not shown (client request, 24 Dec 2026). `copy`: the extra one at either end. */
+function LightboxSlide({ photo, title, eager, copy }: { photo: GalleryPhoto; title: string; eager: boolean; copy: boolean }) {
   const [loaded, setLoaded] = useState(false);
 
   return (
-    <figure className="flex h-full w-full shrink-0 snap-center snap-always flex-col items-center justify-center gap-3 pb-4 sm:px-16">
+    <figure aria-hidden={copy || undefined} className="flex h-full w-full shrink-0 snap-center snap-always flex-col items-center justify-center gap-3 pb-4 sm:px-16">
       <div className="relative h-full w-full max-h-[58dvh] sm:max-h-[64dvh] sm:max-w-[78vw] lg:max-h-[68dvh] lg:max-w-[min(56rem,72vw)]">
         {!loaded ? (
           <Image
@@ -504,7 +612,6 @@ function LightboxSlide({ photo, title, eager }: { photo: GalleryPhoto; title: st
           className={`object-contain transition-[opacity,filter] duration-500 ease-out-expo ${loaded ? "opacity-100 blur-0" : "opacity-0 blur-sm"}`}
         />
       </div>
-      {photo.alt ? <figcaption className="px-4 text-center text-[0.9rem] text-fog/70">{photo.alt}</figcaption> : null}
     </figure>
   );
 }

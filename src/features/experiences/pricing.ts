@@ -2,7 +2,7 @@
  * Price maths for a package selection — pure functions, shared by the picker
  * and (later) the server that turns a selection into a booking.
  */
-import type { Experience, ExperienceCard, ExperiencePackage, PriceOption } from "@/content/experiences/schema";
+import { CABS_DEFAULT_MAX, type Experience, type ExperienceCard, type ExperiencePackage, type PriceOption } from "@/content/experiences/schema";
 
 export type Selection =
   /** children: how many of the travellers are children (priced by "Children pay"; "per-person-by-size" only). */
@@ -15,7 +15,22 @@ export type Quote = {
   total: number | null;
   compareAt: number | null;
   lines: { label: string; qty: number; amount: number }[];
+  /** Priced per cab: how many cabs this many people need. */
+  cabs?: number;
 };
+
+const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** The cab a "Price per cab" package is priced by, or null for any other package. */
+export function cabOf(pkg: ExperiencePackage): { seats: number; max: number } | null {
+  if (pkg.pricingMode !== "per-cab") return null;
+  return { seats: pkg.cab?.seats ?? 1, max: pkg.cab?.max ?? CABS_DEFAULT_MAX };
+}
+
+/** "5 people", and for a per-cab package "5 people · 2 cabs". */
+export const travellersText = (q: Pick<Quote, "travellers" | "cabs">) =>
+  [count(q.travellers, "person", "people"), q.cabs ? count(q.cabs, "cab", "cabs") : ""].filter(Boolean).join(" · ");
 
 /** The default most travellers for a per-person package (each package can set its own, 19 Dec 2026). */
 export const PER_UNIT_MAX = 15;
@@ -31,14 +46,19 @@ export const peopleTilesOf = (pkg: Pick<ExperiencePackage, "peopleTiles" | "maxT
   [...new Set(pkg.peopleTiles ?? DEFAULT_PEOPLE_TILES)].filter((n) => n <= perUnitMax(pkg)).sort((a, b) => a - b);
 
 export function groupRange(pkg: ExperiencePackage) {
+  const cab = cabOf(pkg);
+  if (cab) return { min: 1, max: cab.seats * cab.max };
   return {
     min: Math.min(...pkg.priceOptions.map((o) => o.guests.min)),
     max: Math.max(...pkg.priceOptions.map((o) => o.guests.max)),
   };
 }
 
-export const optionFor = (pkg: ExperiencePackage, travellers: number): PriceOption | undefined =>
-  pkg.priceOptions.find((o) => travellers >= o.guests.min && travellers <= o.guests.max);
+export function optionFor(pkg: ExperiencePackage, travellers: number): PriceOption | undefined {
+  // One cab price for any group that fits in the most cabs.
+  if (cabOf(pkg)) return travellers >= 1 && travellers <= groupRange(pkg).max ? pkg.priceOptions[0] : undefined;
+  return pkg.priceOptions.find((o) => travellers >= o.guests.min && travellers <= o.guests.max);
+}
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
@@ -56,12 +76,22 @@ export function quote(pkg: ExperiencePackage, selection: Selection): Quote {
   if (selection.mode === "group") {
     const option = optionFor(pkg, selection.travellers);
     if (!option) return { travellers: selection.travellers, total: null, compareAt: null, lines: [] };
+    const cab = cabOf(pkg);
+    if (cab) {
+      const cabs = Math.ceil(selection.travellers / cab.seats);
+      return {
+        travellers: selection.travellers,
+        cabs,
+        total: option.price * cabs,
+        compareAt: option.compareAt && option.compareAt > option.price ? option.compareAt * cabs : null,
+        lines: [{ label: `${inr(option.price)} per cab`, qty: cabs, amount: option.price * cabs }],
+      };
+    }
     if (pkg.pricingMode === "per-person-by-size") {
       // Everyone (children too) picks the row; its price is each adult's, children pay by "Children pay".
       const people = selection.travellers;
       const children = Math.min(people, Math.max(0, selection.children ?? 0));
       const adults = people - children;
-      const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
       const childPricing = pkg.childPricing ?? "adult";
       const childRate = childPricing === "free" ? 0 : childPricing === "own" ? (option.childPrice ?? option.price) : option.price;
       const lines =
@@ -112,6 +142,15 @@ export function guestOptions(pkg: ExperiencePackage): { adult: PriceOption; chil
   return { adult, child };
 }
 
+/**
+ * The prices a "From" price may use: those with an amount, leaving out a per-person package's
+ * child price. "From ₹1,500 per person" misleads when an adult pays ₹2,500 (24 Dec 2026).
+ */
+export function fromOptions(pkg: ExperiencePackage): PriceOption[] {
+  const { adult, child } = guestOptions(pkg);
+  return pkg.priceOptions.filter((o) => o.price > 0 && (pkg.pricingMode !== "per-unit" || o.id !== child.id || child.id === adult.id));
+}
+
 /** The selection for this many adults and children: a group size, or a count per price. */
 export function guestSelection(pkg: ExperiencePackage, adults: number, children: number): Selection {
   if (pkg.pricingMode !== "per-unit") return { mode: "group", travellers: adults + children, children };
@@ -141,6 +180,8 @@ export function guestProblem(pkg: ExperiencePackage, adults: number, children: n
   if (pkg.pricingMode !== "per-unit") {
     const { min, max } = groupRange(pkg);
     const people = adults + children;
+    const cab = cabOf(pkg);
+    if (cab && people > max) return { field: "adults", message: `Up to ${count(cab.max, "cab", "cabs")} (${count(max, "person", "people")}) online. For a bigger group, please send us an enquiry.` };
     if (people < min) return { field: "adults", message: `This package is for at least ${min} people.` };
     if (people > max || !optionFor(pkg, people)?.price) return { field: "adults", message: `For ${people} people we send a quote. Please send us an enquiry.` };
     return null;
@@ -153,16 +194,15 @@ export function guestProblem(pkg: ExperiencePackage, adults: number, children: n
 
 /* ------------------------------------------------------- Cards and "from" price */
 
-export type FromPrice = { price: number; compareAt?: number; unit: "per person" | "per group" };
+export type FromPrice = { price: number; compareAt?: number; unit: "per person" | "per group" | "per cab" };
 
 /** Cheapest price across every package and option, with its "was" price and what it covers. */
 export function fromPrice(experience: Pick<Experience, "packages">): FromPrice {
   let best: FromPrice | null = null;
   for (const pkg of experience.packages) {
-    for (const option of pkg.priceOptions) {
-      // An option with no price never becomes the "from" price.
-      if (option.price <= 0 || (best && option.price >= best.price)) continue;
-      const unit = pkg.pricingMode !== "group" || option.guests.max === 1 ? "per person" : "per group";
+    for (const option of fromOptions(pkg)) {
+      if (best && option.price >= best.price) continue;
+      const unit = pkg.pricingMode === "per-cab" ? "per cab" : pkg.pricingMode !== "group" || option.guests.max === 1 ? "per person" : "per group";
       best = { price: option.price, compareAt: option.compareAt, unit };
     }
   }

@@ -41,10 +41,30 @@ const post = <T>(url: string, body: unknown) => call<T>(url, { method: "POST", h
 let current: Promise<CustomerView | null> | null = null;
 const listeners = new Set<(customer: CustomerView | null) => void>();
 
-/** The logged-in customer, or null. Asked once per page load; a failed check counts as logged out. */
+/** Waits before asking again who is logged in, when the check itself failed. */
+const RETRY_AFTER_MS = [500, 1500, 3000];
+
+/**
+ * Asks who is logged in. No connection or a server error is asked again a few times: a phone
+ * reopening the page before its internet is back looked logged out, and was sent to the login
+ * page while its 30-day login was still good (client report, 24 Dec 2026).
+ */
+async function askWhoIsLoggedIn(): Promise<CustomerView | null> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return (await call<{ customer: CustomerView | null }>(ACCOUNT_API.me)).customer;
+    } catch (e) {
+      const wait = RETRY_AFTER_MS[attempt];
+      const temporary = e instanceof AccountRequestError && (e.status === 0 || e.status >= 500);
+      if (!temporary || wait === undefined) throw e;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+}
+
+/** The logged-in customer, or null. Asked once per page load; a check that keeps failing counts as logged out. */
 export function getCurrentCustomer(): Promise<CustomerView | null> {
-  current ??= call<{ customer: CustomerView | null }>(ACCOUNT_API.me)
-    .then((d) => d.customer)
+  current ??= askWhoIsLoggedIn()
     .catch(() => {
       current = null; // ask again next time
       return null;

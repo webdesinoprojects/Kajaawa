@@ -189,6 +189,8 @@ export type CashfreePayment = {
   /** Always text here (see parseCashfreeJson), even when Cashfree sends a bare number. */
   cf_payment_id: string;
   order_id: string;
+  /** What the order asked for. `payment_amount` is more when the customer pays Cashfree's fee. */
+  order_amount?: number;
   payment_amount: number;
   payment_currency: string;
   payment_status: CashfreePaymentStatus;

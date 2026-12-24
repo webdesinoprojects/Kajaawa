@@ -21,7 +21,8 @@ import { Rail } from "@/ui/rail";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { sharePhoto } from "@/features/media/server/photo-text";
 import { attractionSeo, attractionVisit } from "@/features/attractions/server/attractions.read";
-import { attractionSeoDescription, attractionSeoTitle, attractionVisitTitle } from "@/content/attractions/schema";
+import { attractionItemSchema, attractionSeoDescription, attractionSeoTitle, attractionVisitTitle, type Attraction } from "@/content/attractions/schema";
+import type { Destination } from "@/content/destinations/schema";
 
 /** Every published attraction with its destination, for the routes' generateStaticParams. */
 export async function listLiveAttractionPairs(): Promise<{ destination: string; place: string }[]> {
@@ -64,8 +65,17 @@ export async function attractionMetadata(slug: string, place: string): Promise<M
  * One attraction: breadcrumb, title, photo gallery, about, visitor facts, tips,
  * the tours and experiences that visit it, other places nearby, FAQ.
  */
-export async function AttractionPage({ destinationSlug, place }: { destinationSlug: string; place: string }) {
-  const found = await load(destinationSlug, place);
+export async function AttractionPage({
+  destinationSlug,
+  place,
+  preview,
+}: {
+  destinationSlug: string;
+  place: string;
+  /** The admin's live preview (24 Dec 2026): the attraction as typed, not saved yet. */
+  preview?: { destination: Destination; attraction: Attraction };
+}) {
+  const found = preview ? { destination: preview.destination, attraction: attractionItemSchema.parse(preview.attraction) } : await load(destinationSlug, place);
   if (!found) notFound();
   const { destination, attraction: a } = found;
   const { name, slug } = destination;
@@ -79,7 +89,7 @@ export async function AttractionPage({ destinationSlug, place }: { destinationSl
   const rows = attractionRowTitles(name, destination.attractionsPage.rows);
 
   // The tours and experiences whose itinerary days pick it, in the order arranged on it (16 Dec 2026).
-  const visit = await attractionVisit(slug, a.slug);
+  const visit = preview ? { title: preview.attraction.visitTitle, order: preview.attraction.visitOrder } : await attractionVisit(slug, a.slug);
   const visiting = await visitingListings(a.slug, visit.order);
   // Other places: same area first, then the rest.
   const others = [...destination.attractions.filter((o) => o.slug !== a.slug && o.place === a.place), ...destination.attractions.filter((o) => o.slug !== a.slug && o.place !== a.place)];
@@ -97,7 +107,7 @@ export async function AttractionPage({ destinationSlug, place }: { destinationSl
   return (
     <PhotoTextScope data={found}>
     <SiteShell section="" enquiry={false}>
-      <div className="wrap flex flex-col gap-4 pt-[calc(var(--header-h)+1rem)] md:pt-[calc(var(--header-h)+2rem)]">
+      <div className="wrap flex flex-col gap-3 pt-[calc(var(--header-h)+0.75rem)] md:pt-[calc(var(--header-h)+1rem)]">
         <Breadcrumbs
           trail={trail}
           current={a.name}

@@ -29,6 +29,7 @@ import type { ApiBody } from "@/server/utils/api-response";
 import { ArrowUpRightIcon, CheckIcon } from "@/ui/icons";
 import { ConfirmProvider, useConfirm } from "./confirm-dialog";
 import { EditorProvider, fieldId, getAt, setAt, type Path } from "./form-kit";
+import { LivePreviewPanel, type LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { card, errorBox, primaryButton, secondaryButton, spinner, successBox } from "./ui";
 
 const TIMEOUT_MS = 30_000;
@@ -95,6 +96,8 @@ export type ContentEditorProps<T extends object> = {
   names: Record<string, string>;
   /** A page that shows the saved draft as the website would; offered while it is a draft. */
   previewPath?: (id: string) => string;
+  /** The page beside the form, drawn from the unsaved changes; opened with a Preview button. */
+  livePreview?: LivePreviewConfig<T>;
   /** A record that stays published (the fixed company and legal pages): no pill, no Publish button. */
   fixed?: boolean;
   /**
@@ -114,7 +117,7 @@ export function ContentEditor<T extends object>(props: ContentEditorProps<T>) {
   );
 }
 
-function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, canEdit, sections: sectionList, tabs, names, fixed = false, previewPath, beforeUnpublish, children }: ContentEditorProps<T>) {
+function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, canEdit, sections: sectionList, tabs, names, fixed = false, previewPath, livePreview, beforeUnpublish, children }: ContentEditorProps<T>) {
   const router = useRouter();
   const confirm = useConfirm();
   const isNew = initial === null;
@@ -125,6 +128,7 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
   const [pubStatus, setPubStatus] = useState<PublishStatus>(initial?.status ?? "draft");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [previewing, setPreviewing] = useState(false);
   const busy = status.kind === "saving" || status.kind === "publishing";
   const dirty = data !== saved;
   const sections = typeof sectionList === "function" ? sectionList(data) : sectionList;
@@ -288,7 +292,7 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
   return (
     <EditorProvider value={{ data, set, errors, disabled: !canEdit || busy }}>
       {/* Action bar: stays under the admin header while scrolling. */}
-      <div className="sticky top-16 z-20 -mx-4 mb-6 border-b border-ink/10 bg-cloud/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
+      <div className="sticky top-16 z-20 -mx-4 mb-6 border-b border-ink/10 bg-cloud/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10 lg:previewing:-mx-6 lg:previewing:px-6">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2">
           {single || fixed ? null : <PublishStatusPill status={pubStatus} />}
           {dirty && canEdit ? <span className="text-[0.88rem] font-medium text-river">Unsaved changes</span> : null}
@@ -296,7 +300,7 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {!isNew && publicPath && (single || pubStatus === "published") ? (
               // The open tab's own page when it has one (Tours tab → the Tours page), else the record's page.
-              <a href={(currentTab?.href ?? publicPath)(initial.slug)} target="_blank" rel="noopener noreferrer" className={`${secondaryButton} h-10 px-4 text-[0.9rem]`}>
+              <a href={(currentTab?.href ?? publicPath)(initial.slug)} target="_blank" rel="noopener noreferrer" className={`${secondaryButton} h-10 px-4 text-[0.9rem] lg:previewing:hidden`}>
                 View on site <ArrowUpRightIcon />
               </a>
             ) : null}
@@ -308,6 +312,11 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
                   Preview <ArrowUpRightIcon />
                 </a>
               )
+            ) : null}
+            {livePreview ? (
+              <button type="button" aria-pressed={previewing} onClick={() => setPreviewing((on) => !on)} className={`${secondaryButton} h-10 px-4 text-[0.9rem]`}>
+                {previewing ? "Close preview" : "Preview"}
+              </button>
             ) : null}
             {canEdit && !isNew && !single && !fixed ? (
               <button
@@ -386,11 +395,11 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
         </div>
       ) : null}
 
-      <div className="mx-auto grid max-w-6xl items-start gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
+      <div className="mx-auto grid max-w-6xl items-start gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:previewing:grid-cols-1">
         <nav
           ref={navRef}
           aria-label="Form sections"
-          className="hidden overscroll-contain lg:sticky lg:top-36 lg:block lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto lg:pr-1 lg:pb-4"
+          className="hidden overscroll-contain lg:previewing:hidden lg:sticky lg:top-36 lg:block lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto lg:pr-1 lg:pb-4"
         >
           {currentTab ? <p className="px-3 pb-2 text-[0.8rem] font-medium text-moss">{currentTab.label}</p> : null}
           <ul className="flex flex-col gap-0.5 text-[0.92rem]">
@@ -435,6 +444,10 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
           ) : null}
         </div>
       </div>
+
+      {livePreview && previewing ? (
+        <LivePreviewPanel config={livePreview} data={data} check={check} nameOf={(key) => readablePath(key, names)} section={active} tab={tab} onClose={() => setPreviewing(false)} />
+      ) : null}
     </EditorProvider>
   );
 }

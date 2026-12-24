@@ -1,5 +1,5 @@
 import "server-only";
-import type { CabBookingDetails } from "@/features/bookings/bookings.schema";
+import { cabsText, type CabBookingDetails } from "@/features/bookings/bookings.schema";
 import { getContact } from "@/features/settings/server/settings.service";
 import { getDb } from "@/server/db/prisma";
 import { ApiError } from "@/server/utils/api-error";
@@ -130,6 +130,7 @@ export async function getCustomerBooking(customer: { id: string; email: string }
     lines.push(["Price", `${inr(d.tour.unitPrice)} per person`]);
   }
   if (d.experience) lines.push(["Package", d.experience.packageName]);
+  if (d.experience?.cabs) lines.push(["Cabs", cabsText(d.experience.cabs)]);
   if (d.package) lines.push(["Package", `${d.package.title} (${d.package.days} day${d.package.days > 1 ? "s" : ""})`]);
   if (isCab && !d.package) lines.push(["Trip", d.label]);
   if (isCab) lines.push(["Route", `${b.fromPlace} → ${b.toPlace}`]);

@@ -13,6 +13,7 @@ import { createContext, use, useEffect, useId, useRef, useState } from "react";
 import { ADDRESS_CODE_LETTERS, addressNameFromTitle, type AddressCodeKind } from "@/content/address-codes";
 import { inputClass, labelClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import { useConfirm } from "./confirm-dialog";
+import { FilmButton } from "@/features/media/components/film-button";
 import { PhotoButtons } from "@/features/media/components/photo-buttons";
 import { ChevronDownIcon, CrossIcon, PlusIcon } from "@/ui/icons";
 
@@ -307,12 +308,11 @@ export function Select<V extends string>({
 }
 
 /** `fallback`: what an unset value means (shown ticked or not until someone changes it). */
-/** `off`: shown but not changeable here (e.g. a tour-wide switch overrides it). */
-export function Toggle({ path, label, hint, fallback = false, off = false }: { path: Path; label: string; hint?: string; fallback?: boolean; off?: boolean }) {
+export function Toggle({ path, label, hint, fallback = false }: { path: Path; label: string; hint?: string; fallback?: boolean }) {
   const f = useField<boolean>(path);
   return (
     <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-ink/10 bg-fog/40 p-4 has-[:disabled]:cursor-not-allowed sm:col-span-2">
-      <input id={f.id} type="checkbox" checked={f.value ?? fallback} disabled={f.disabled || off} onChange={(e) => f.set(e.target.checked)} className="mt-1 size-4 accent-river" />
+      <input id={f.id} type="checkbox" checked={f.value ?? fallback} disabled={f.disabled} onChange={(e) => f.set(e.target.checked)} className="mt-1 size-4 accent-river" />
       <span>
         <span className="block font-medium">{label}</span>
         {hint ? <span className="block text-[0.85rem] text-moss">{hint}</span> : null}
@@ -374,9 +374,20 @@ export function HeldDetails({ openWhen, ...props }: { openWhen: boolean } & Omit
   return <details ref={ref} {...props} />;
 }
 
+/** True inside an item of a List (or a block of an article): a list in there is one level down. */
+export const InsideItem = createContext(false);
+
 /**
  * A list of records (packages, days, reviews…): add, remove, move up/down.
  * Each item is a collapsible card. `title` names an item in its header.
+ *
+ * The bold dark line (client request, 24 Dec 2026) shows what is being edited: an item gets it
+ * once opened, and the items inside an opened one (a day's stops) always have it.
+ *
+ * `heading`: for a list of big items that hold lists of their own (a tour's packages and days, 24
+ * Dec 2026: the client couldn't see where the next one starts). Each gets a coloured bar with its
+ * number ("Package 2 of 3"), which stays in view while its fields scroll, and an end line with
+ * a Close button.
  */
 export function List<T>({
   path,
@@ -389,6 +400,7 @@ export function List<T>({
   noAdd = false,
   addLabel = "Add",
   openNew = true,
+  heading,
   children,
 }: {
   path: Path;
@@ -404,6 +416,8 @@ export function List<T>({
   addLabel?: string;
   /** Newly added items open; existing ones start closed. */
   openNew?: boolean;
+  /** Big, clearly separate items: what one is called ("Package") and a short line under its name. */
+  heading?: { noun: string; note?: (item: T) => string };
   children: (itemPath: Path, item: T, index: number) => React.ReactNode;
 }) {
   const { data, set, errors, disabled } = useEditor();
@@ -413,6 +427,7 @@ export function List<T>({
   const [added, setAdded] = useState(0);
   const headingId = useId();
   const confirm = useConfirm();
+  const inner = use(InsideItem);
 
   const move = (from: number, to: number) => {
     const next = [...items];
@@ -422,7 +437,7 @@ export function List<T>({
   };
 
   return (
-    <div role="group" aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3 sm:col-span-2">
+    <div role="group" aria-labelledby={headingId} className={`flex min-w-0 flex-col sm:col-span-2 ${heading ? "gap-6" : "gap-3"}`}>
       <div>
         <p id={headingId} className={labelClass}>
           {label} <span className="font-normal text-moss">({items.length})</span>
@@ -440,14 +455,44 @@ export function List<T>({
         const itemKey = pathKey(itemPath);
         const errorCount = Object.keys(errors).filter((k) => k === itemKey || k.startsWith(`${itemKey}.`)).length;
         const isNew = openNew && i >= items.length - added;
+        const note = heading?.note?.(item);
         return (
-          <HeldDetails key={i} openWhen={isNew || errorCount > 0} className="rounded-xl border border-ink/12 bg-white open:shadow-[0_1px_0_rgb(0_0_0/0.02)]">
-            <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 select-none hover:bg-fog/50 [&::-webkit-details-marker]:hidden">
+          <HeldDetails
+            key={i}
+            openWhen={isNew || errorCount > 0}
+            // Closed from far down (its bar stays in view): back to its bar, the next one right below it.
+            onToggle={heading ? (e) => e.target === e.currentTarget && !e.currentTarget.open && e.currentTarget.scrollIntoView({ block: "nearest" }) : undefined}
+            className={
+              heading
+                ? "scroll-mt-36 rounded-2xl border-2 border-river/35 bg-white open:border-river"
+                : inner
+                  ? "rounded-xl border-2 border-river bg-white"
+                  : "rounded-xl border border-ink/12 bg-white open:border-2 open:border-river"
+            }
+          >
+            <summary
+              className={`flex cursor-pointer list-none items-center gap-3 select-none [&::-webkit-details-marker]:hidden ${
+                // On wide screens it sticks right under the editor's own bar (Save), so the open item's name stays in view.
+                heading ? "rounded-[0.85rem] lg:sticky lg:top-[8.25rem] lg:z-10 bg-[#d9ebe4] px-4 py-3.5 hover:bg-[#cfe5dc] [details[open]>&]:rounded-b-none" : "rounded-xl px-4 py-3 hover:bg-fog/50"
+              }`}
+            >
               <ChevronDownIcon className="shrink-0 text-moss transition-transform [details[open]>summary>&]:rotate-180" />
-              <span className="min-w-0 flex-1 truncate font-medium">
-                <span className="mr-2 font-mono text-[0.75rem] text-moss tabular-nums">{i + 1}</span>
-                {title(item, i)}
-              </span>
+              {heading ? (
+                <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                  <span className="w-fit shrink-0 rounded-full bg-river px-3 py-1 text-[0.8rem] font-semibold text-white tabular-nums">
+                    {heading.noun} {i + 1} of {items.length}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-display text-[1.08rem] font-semibold sm:truncate">{title(item, i)}</span>
+                    {note ? <span className="block text-[0.82rem] text-moss sm:truncate lg:previewing:whitespace-normal">{note}</span> : null}
+                  </span>
+                </span>
+              ) : (
+                <span className="min-w-0 flex-1 truncate font-medium">
+                  <span className="mr-2 font-mono text-[0.75rem] text-moss tabular-nums">{i + 1}</span>
+                  {title(item, i)}
+                </span>
+              )}
               {errorCount ? <span className="rounded-full bg-alert/10 px-2 py-0.5 text-[0.75rem] font-medium text-alert">{errorCount} to fix</span> : null}
               {!disabled ? (
                 <span className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.preventDefault()}>
@@ -476,7 +521,28 @@ export function List<T>({
                 </span>
               ) : null}
             </summary>
-            <div className="grid gap-5 border-t border-ink/10 p-4 sm:grid-cols-2 sm:p-5">{children(itemPath, item, i)}</div>
+            <div className="grid gap-5 border-t border-ink/10 p-4 sm:grid-cols-2 sm:p-5">
+              <InsideItem value>{children(itemPath, item, i)}</InsideItem>
+            </div>
+            {heading ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-[0.85rem] border-t border-river/25 bg-[#d9ebe4]/55 px-4 py-2.5 text-[0.88rem] text-moss">
+                <span className="min-w-0 truncate">
+                  End of {heading.noun.toLowerCase()} {i + 1}: <span className="font-medium text-ink">{title(item, i)}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    const card = e.currentTarget.closest("details");
+                    if (!card) return;
+                    card.open = false;
+                    card.querySelector("summary")?.focus({ preventScroll: true });
+                  }}
+                  className={`${secondaryButton} h-9 px-3.5 text-[0.86rem]`}
+                >
+                  Close {heading.noun.toLowerCase()} {i + 1}
+                </button>
+              </div>
+            ) : null}
           </HeldDetails>
         );
       })}
@@ -570,6 +636,32 @@ export function PhotoField({ path, altPath, label = "Photo", hint, nullable }: {
       />
       <Text path={path} label={`${label} address`} nullable={nullable} hint={hint ? `${PHOTO_HINT} ${hint}` : PHOTO_HINT} />
     </PhotoRow>
+  );
+}
+
+const FILM_HINT = "Upload a film, or paste a direct link ending in .mp4 or .webm (a YouTube link won't play). MP4 or WebM, at most 10 MB; 10 to 20 seconds is plenty. It plays muted and loops.";
+
+/** A background film: its address, "Upload film" that fills it in, and a small preview that says when the film can't play. */
+export function FilmField({ path, label = "Film address", hint, placeholder, maxLength }: { path: Path; label?: string; hint?: string; placeholder?: string; maxLength?: number }) {
+  const { data, set, disabled } = useEditor();
+  const src = ((getAt(data, path) as string | undefined) ?? "").trim();
+  const [failed, setFailed] = useState("");
+  const address = /^(\/|https:\/\/)\S/.test(src);
+  return (
+    <div className="flex flex-col gap-3 sm:col-span-2">
+      <Text
+        path={path}
+        label={label}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        hint={hint ? `${FILM_HINT} ${hint}` : FILM_HINT}
+      />
+      <FilmButton disabled={disabled} onUpload={(url) => set(path, url)} />
+      {address && failed === src ? <p className="text-[0.85rem] text-alert">This address doesn&apos;t play as a film, so the page would show the photos instead.</p> : null}
+      {address && failed !== src ? (
+        <video key={src} src={src} muted playsInline controls preload="metadata" onError={() => setFailed(src)} aria-label="Film preview" className="aspect-video w-full max-w-64 rounded-xl bg-fog object-cover" />
+      ) : null}
+    </div>
   );
 }
 

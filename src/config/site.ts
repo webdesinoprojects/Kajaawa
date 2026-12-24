@@ -16,11 +16,12 @@ export const siteConfig = {
 } as const;
 
 /**
- * The sitemap's public address (client's choice, 22 Dec 2026). next.config.ts serves the
- * sitemap here (a rewrite to app/sitemap.ts, which Next.js only builds at /sitemap.xml);
- * /sitemap.xml and the old Yoast sitemaps 301 here (src/proxy.ts). Keep the three in step.
+ * The site's two sitemaps (client's choice, 24 Dec 2026; see server/content/sitemap-pages.ts):
+ * the old pages, and the new ones. The old Yoast sitemaps 301 to the first (src/proxy.ts);
+ * next.config.ts serves the second at its address.
  */
-export const SITEMAP_PATH = "/urlmiftah.xml";
+export const SITEMAP_PATH = "/sitemap.xml";
+export const NEW_PAGES_SITEMAP_PATH = "/urlmiftah.xml";
 
 /** Absolute URL of an original path on the WordPress site. */
 export function legacyUrl(path: string): string {

@@ -4,6 +4,7 @@ import { destinationReviews } from "@/features/destinations/server/hub-reviews";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { siteConfig } from "@/config/site";
+import { PreviewNote } from "@/features/live-preview/components/preview-note";
 import { getDestination } from "@/features/destinations/server/destinations.service";
 import { attractionPath, destinationPlacesThemePath, destinationSectionPath, placesThemeSegment } from "@/content/destinations/slugs";
 import { DestinationHero } from "@/features/destinations/components/destination-hero";
@@ -27,8 +28,8 @@ import { placesThemeTitle } from "@/features/destinations/places-theme";
  * The destination and the attraction theme at this address part ("waterfalls-places"), with the
  * destination's places that have it (in the Attractions page's order), or null.
  */
-async function load(slug: string, segment: string) {
-  const destination = await getDestination(slug);
+async function load(slug: string, segment: string, given?: Destination) {
+  const destination = given ?? (await getDestination(slug));
   const theme = destination?.attractionThemes.find((t) => placesThemeSegment(t.id) === segment);
   if (!destination || !theme) return null;
   const places = destination.attractions.filter((a) => a.themes.includes(theme.id));
@@ -96,8 +97,11 @@ export async function placesThemeMetadata(slug: string, segment: string): Promis
  * with no filter. The Attractions page's "See all" links lead here. Its photo, title, tagline,
  * intro, list heading, FAQs and SEO can be its own.
  */
-export async function PlacesThemePage({ slug: destinationSlug, segment }: { slug: string; segment: string }) {
-  const found = await load(destinationSlug, segment);
+/** `preview`: the destination as typed in the editor, for its live preview (24 Dec 2026). */
+export async function PlacesThemePage({ slug: destinationSlug, segment, preview }: { slug: string; segment: string; preview?: Destination }) {
+  const found = await load(destinationSlug, segment, preview);
+  if (preview && !found) return <PreviewNote>No page to show: no published attractions have this theme.</PreviewNote>;
+  if (preview && found?.off) return <PreviewNote>This theme has no page of its own. Turn on “Give this theme its own page” to see it.</PreviewNote>;
   if (!found) notFound();
   // Switched off: to the Attractions page, where the theme's places are.
   if (found.off) redirect(destinationSectionPath(found.destination.slug, "attractions"));

@@ -126,7 +126,7 @@ function Form({ initial, canEdit }: { initial: AdminRedirect | null; canEdit: bo
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-6">
       {!canEdit ? <p className="text-[0.9rem] text-moss">View only. Ask an admin for edit access.</p> : null}
-      {field("from", "Old address", "An address on this site, like /old-page/ or /cars/old-name/. It must not be a page that exists.", "/cars/old-name/")}
+      {field("from", "Old address", "An address on this site, like /old-page/ or /cars/old-name/. It must not be a published page; unpublish it first.", "/cars/old-name/")}
       {field("to", "New address", "A page on this site (/cars/new-name/) or a full web address (https://…). Not an address that is itself redirected.", "/cars/new-name/")}
 
       <fieldset className="flex flex-col gap-2">

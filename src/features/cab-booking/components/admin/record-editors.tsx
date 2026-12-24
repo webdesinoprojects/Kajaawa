@@ -3,19 +3,21 @@
 /** The cab booking settings and the booking terms: one record each, always live. */
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { Choices, getAt, Lines, List, LongText, NumberField, PhotoField, SearchChoices, Text, useEditor } from "@/features/admin-shell/components/form-kit";
+import { Choices, getAt, Lines, List, LongText, NumberField, PhotoField, SearchChoices, Text, Toggle, useEditor } from "@/features/admin-shell/components/form-kit";
 import { bookingSettingsEditSchema, issueFields, termsEditSchema } from "../../cab-fares-admin.schema";
 import type { AdminFareRecord } from "../../cab-fares-admin.types";
 
 type Data = Record<string, unknown>;
 
 const SETTINGS_SECTIONS: readonly EditorSection[] = [
+  { id: "online", title: "Online cab booking", roots: ["onlineBooking"] },
   { id: "payment", title: "Payment", roots: ["partPercent", "packagePartPercent", "holdMinutes", "freeCancelHours"] },
   { id: "times", title: "Dates and times", roots: ["minLeadMinutes", "maxAdvanceDays", "defaultPickupHour", "serviceHours", "airportFreeWait"] },
   { id: "places", title: "Places and notes", roots: ["hourlyCities", "hourlyDestinations", "locations", "dropNote"] },
 ];
 
 const NAMES: Record<string, string> = {
+  onlineBooking: "Book cabs online",
   partPercent: "Part payment (cabs)", packagePartPercent: "Part payment (packages)", holdMinutes: "Hold", freeCancelHours: "Free cancellation",
   minLeadMinutes: "Notice", maxAdvanceDays: "Days ahead", defaultPickupHour: "Default hour", serviceHours: "Service hours", airportFreeWait: "Free waiting",
   hourlyCities: "Hourly city", hourlyDestinations: "Destination", locations: "Location", id: "Short name", dropNote: "Drop note", notices: "Notice", sections: "Terms",
@@ -69,6 +71,14 @@ export function BookingSettingsEditor({ initial, canEdit, destinations }: { init
     >
       {() => (
         <>
+          <EditorSectionCard id="online" title="Online cab booking" text="One switch for every cab: the cab search, cab pages, taxi pages and taxi packages. Tours have their own switch in each tour.">
+            <Toggle
+              path={["onlineBooking"]}
+              label="Book cabs online"
+              hint="Off: customers still see the fares, but choosing a cab opens “Send query” and nobody can pay for a cab online. On: customers book and pay online, except on cab pages and taxi packages whose own “Book online” is off."
+            />
+          </EditorSectionCard>
+
           <EditorSectionCard id="payment" title="Payment">
             <NumberField path={["partPercent"]} label="Part payment for cabs (%)" />
             <NumberField path={["packagePartPercent"]} label="Part payment for packages (%)" />

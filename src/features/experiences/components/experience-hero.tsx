@@ -18,9 +18,9 @@ export function ExperienceHero({ experience, crumbs, badge }: { experience: Expe
   const locationHref = location.href && isServedPath(location.href) ? location.href : null;
 
   return (
-    <section aria-labelledby="experience-title" className="pt-[calc(var(--header-h)+2rem)] md:pt-[calc(var(--header-h)+3.5rem)]">
+    <section aria-labelledby="experience-title" className="shrink-0 pt-[calc(var(--header-h)+0.75rem)] md:pt-[calc(var(--header-h)+1rem)]">
       <div className="wrap grid gap-10 lg:grid-cols-12 lg:items-end lg:gap-8">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
+        <div className="flex min-w-0 flex-col gap-3 lg:col-span-10">
           <Breadcrumbs
             trail={crumbs}
             current={experience.title}
@@ -48,7 +48,7 @@ export function ExperienceHero({ experience, crumbs, badge }: { experience: Expe
             <span>{experience.title}</span>
           </h1>
 
-          <ul className="hero-fade flex flex-wrap items-center gap-x-6 gap-y-3 text-[0.95rem] [--delay:420ms]">
+          <ul className="hero-fade flex flex-wrap items-center gap-x-6 gap-y-1.5 text-[0.95rem] [--delay:420ms]">
             {rating.count ? (
               <li className="flex items-center gap-2">
                 <RatingStars value={rating.average} className="text-[1rem]" />
