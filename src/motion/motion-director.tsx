@@ -11,6 +11,7 @@
  * - Content is visible without this component; it only adds motion.
  */
 import { useEffect } from "react";
+import { inPreviewFrame } from "@/features/live-preview/live-preview";
 import { effects } from "./effects";
 import { loadMotionKit } from "./motion-kit";
 
@@ -18,6 +19,8 @@ const MOTION_OK = "(prefers-reduced-motion: no-preference)";
 
 export function MotionDirector() {
   useEffect(() => {
+    // The live preview redraws while staff type; text split up by an effect couldn't be updated.
+    if (inPreviewFrame()) return;
     let disposed = false;
     let cleanup: (() => void) | undefined;
 

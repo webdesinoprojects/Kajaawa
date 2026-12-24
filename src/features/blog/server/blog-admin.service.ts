@@ -9,6 +9,8 @@ import { hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
+import { assertNotRedirected } from "@/server/content/redirected-address";
+import { blogPath } from "@/content/blog/slugs";
 import { getDb } from "@/server/db/prisma";
 import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "@/server/utils/api-error";
@@ -148,7 +150,10 @@ export async function setPostStatus(user: SessionUser, id: string, raw: unknown)
   const before = await findById(id);
   if (before.status === status) return toAdmin(before);
   // Never publish something the website would refuse to show.
-  if (status === "published") await checkForSave({ ...(before.content as object), slug: before.slug }, "This post has errors. Fix them before publishing.");
+  if (status === "published") {
+    await checkForSave({ ...(before.content as object), slug: before.slug }, "This post has errors. Fix them before publishing.");
+    await assertNotRedirected(blogPath(before.slug));
+  }
 
   const row = await getDb().blogPost.update({ where: { id: before.id }, data: { status, updatedById: user.id, updatedByName: user.name } });
   await recordAudit(user, { action: "blog_post.update", target: { type: "blog_post", id, label: titleOf(before) }, changes: [{ field: "status", before: before.status, after: status }] });

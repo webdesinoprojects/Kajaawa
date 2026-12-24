@@ -15,7 +15,7 @@ import { HOME_FILM_DEFAULTS, homeSchema, type HomeRowPick, type HomeSettings } f
 import { LinkPagesProvider, PageLinkPicker, useLinkPages } from "@/features/links/components/page-link-picker";
 import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { FieldShell, fieldId, getAt, ImageFields, List, LongText, Optional, PhotoField, Row, Select, SharePhotoField, Text, textareaClass, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { FieldShell, fieldId, FilmField, getAt, ImageFields, List, LongText, Optional, PhotoField, Row, Select, SharePhotoField, Text, textareaClass, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import { TourPicker } from "@/features/pages/components/editor/tour-picker";
@@ -75,13 +75,11 @@ function HeroMediaFields() {
         <ImageFields path={["heroMedia", "photo"]} label="Wide photo" />
       ) : (
         <>
-          <Text
+          <FilmField
             path={["heroMedia", "film"]}
-            label="Film address"
-            wide
             maxLength={500}
             placeholder={HOME_FILM_DEFAULTS.film}
-            hint={`A muted film that loops, ending in .mp4 or .webm: a file on this site (starting with /, e.g. ${HOME_FILM_DEFAULTS.film}, the mountain film) or a direct link starting with https://. A wide film (about 16:6) works best; keep it small (a few MB) so it starts quickly.`}
+            hint={`A wide film (about 16:6) works best. The standard mountain film is ${HOME_FILM_DEFAULTS.film}.`}
           />
           <PhotoField path={["heroMedia", "poster"]} label="Poster photo" hint="Shown while the film loads, and if it can't play. Usually a still from the film." />
         </>

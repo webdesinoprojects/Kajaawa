@@ -19,14 +19,15 @@ import { LinkPagesProvider, PageLinkPicker } from "@/features/links/components/p
 import type { LinkablePage } from "@/features/links/link-page.types";
 import { MainDestinationSelect } from "@/features/destinations/components/editor/main-destination-select";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
-import { FACT_ICONS, type ItineraryDay } from "@/content/experiences/schema";
+import { CABS_DEFAULT_MAX, FACT_ICONS, type ItineraryDay } from "@/content/experiences/schema";
 import { lengthGroupOf, pagesForType, unifiedTourSchema, type TourType, type UnifiedTour } from "@/content/tours/unified-schema";
 import { tourPath } from "@/content/tours/slugs";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
-import { CodedAddress, Choices, describedBy, FieldShell, fieldId, getAt, ImageFields, Lines, List, LongText, NumberField, Optional, Row, SearchChoices, Select, SharePhotoField, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { CodedAddress, Choices, describedBy, FieldShell, fieldId, getAt, ImageFields, Lines, List, LongText, NumberField, Optional, SearchChoices, Select, SharePhotoField, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import { DEFAULT_PEOPLE_TILES, PER_UNIT_MAX } from "@/features/experiences/pricing";
+import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import type { Label } from "@/content/labels/schema";
 import type { ThemeLists } from "@/content/themes/schema";
 import { ThemePicker } from "@/features/settings/components/theme-picker";
@@ -71,6 +72,27 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "settings", id: "enquiry", title: "Enquiry form", roots: ["enquiry"] },
 ];
 
+/** Which part of the page each section edits, for the live preview beside the form. */
+const LIVE_PREVIEW: LivePreviewConfig<UnifiedTour> = {
+  kind: "tour",
+  targets: {
+    hero: "top",
+    photos: 'section[aria-label="Photos"]',
+    facts: 'section[aria-label="Key details"]',
+    overview: "#overview",
+    packages: "#packages",
+    itinerary: "#itinerary",
+    stays: "#stays",
+    included: "#included",
+    know: "#know",
+    reviews: "#reviews",
+    faqs: "#faq",
+    links: '[aria-labelledby="related-title"]',
+  },
+  // A new tour gets its address when it is added.
+  prepare: (tour) => (tour.slug ? tour : { ...tour, slug: "new-tour" }),
+};
+
 const FACT_ICON_LABELS: Record<(typeof FACT_ICONS)[number], string> = {
   cancel: "Free cancellation",
   "pay-later": "Pay later",
@@ -87,6 +109,15 @@ const FACT_ICON_LABELS: Record<(typeof FACT_ICONS)[number], string> = {
   included: "Tick (anything included)",
 };
 
+type PricingMode = UnifiedTour["packages"][number]["pricingMode"];
+/** How a package can be priced, in the order of its list. */
+const PRICING_LABELS: Record<PricingMode, string> = {
+  group: "Total price for the whole group",
+  "per-unit": "Fixed price per person (adult / child)",
+  "per-person-by-size": "Price per person that changes with group size",
+  "per-cab": "Price per cab",
+};
+
 const NAMES: Record<string, string> = {
   title: "Title", slug: "Address", seo: "Search engines", location: "Place", name: "Name", region: "Region", href: "Link",
   duration: "Duration", type: "Type", label: "Label", summary: "Summary", labels: "Labels", categories: "Categories", pages: "Show on", showOn: "Show on",
@@ -95,13 +126,13 @@ const NAMES: Record<string, string> = {
   highlights: "Highlights", description: "Description", includes: "Included", excludes: "Not included", heading: "Subheading", notSuitableFor: "Not suitable for",
   importantInfo: "Good-to-know group", items: "Notes", meetingPoint: "Meeting point",
   packages: "Package", chips: "Facts", pricingMode: "Pricing", childPricing: "Children pay", childPrice: "Child price", askGroupSize: "Show Group size", maxTravellers: "Most travellers", groupSizeTitle: "Group size heading", travellersLabel: "Counter label", peopleTiles: "Price tiles", onlineBooking: "Book online",
-  priceOptions: "Price", guests: "People", min: "at least", max: "at most",
+  priceOptions: "Price", cab: "Cab", seats: "People in one cab", max: "at most", models: "Cab models", photo: "Cab photo", guests: "People", min: "at least",
   price: "Price", compareAt: "Was price", who: "Price for", itinerary: "Day", attractions: "Attractions on this day", stops: "Stop", time: "Time", kind: "Kind", tags: "Tags",
   hotels: "Stay", place: "Town", stars: "Stars", nights: "Nights", image: "Photo", images: "Photo",
   rating: "Rating", average: "Average", count: "Number of ratings", breakdown: "Score", score: "Score",
   faqs: "FAQ", question: "Question", answer: "Answer", related: "You might also like", relatedTitle: "Heading of the row", tagGroups: "Link block", links: "Link",
   payment: "Payment", mode: "How customers pay", percent: "Advance",
-  enquiry: "Enquiry form", formTitle: "Form title", adultsMax: "Most adults", childrenMax: "Most children", card: "Card", route: "Route",
+  enquiry: "Enquiry form", formTitle: "Form title", card: "Card", route: "Route",
 };
 
 /**
@@ -209,6 +240,7 @@ export function TourEditor({
         tabs={TABS}
         sections={SECTIONS}
         names={NAMES}
+        livePreview={LIVE_PREVIEW}
       >
         {({ data, isNew }) => (
           <>
@@ -257,7 +289,16 @@ export function TourEditor({
             </EditorSectionCard>
 
             <EditorSectionCard id="packages" title="Packages & prices" text="What visitors choose from: each package's name, prices and how it's booked. Each package's day plan and hotels are in the next two sections, Itinerary and Stays.">
-              <List path={["packages"]} label="Packages" make={newPackage} min={1} addLabel="Add package" title={(k: { name: string }) => k.name || "New package"}>
+              <List
+                path={["packages"]}
+                label="Packages"
+                hint="Click a package to open or close it."
+                make={newPackage}
+                min={1}
+                addLabel="Add package"
+                title={(k: { name: string }) => k.name || "New package"}
+                heading={{ noun: "Package", note: packageNote }}
+              >
                 {(p) => <PackageFields path={p} />}
               </List>
             </EditorSectionCard>
@@ -340,7 +381,7 @@ export function TourEditor({
                 path={["onlineBooking"]}
                 label="Book online for this tour"
                 fallback
-                hint="Off: every package shows “Send query” instead of “Book now”, and the tour can't be booked online. On: each package's own “Book online” (Page content → Packages) decides."
+                hint="Off: every package shows “Send query” instead of “Book now”, and the tour can't be booked online. On: every package with a price shows “Book now”."
               />
               <TypeSelect />
               <PaymentFields />
@@ -404,10 +445,6 @@ export function TourEditor({
 
             <EditorSectionCard id="enquiry" title="Enquiry form" text="The form that opens from “Send query” and the enquiry buttons.">
               <Text path={["enquiry", "formTitle"]} label="Form title" wide optional placeholder="Send Enquiry" />
-              <Row>
-                <NumberField path={["enquiry", "adultsMax"]} label="Most adults" nullable hint="Empty uses the site's limit." />
-                <NumberField path={["enquiry", "childrenMax"]} label="Most children" nullable hint="Empty uses the site's limit." />
-              </Row>
             </EditorSectionCard>
           </>
         )}
@@ -436,6 +473,13 @@ function PaymentFields() {
       ) : null}
     </>
   );
+}
+
+/** The line under a package's name on its bar: how it's priced and from how much, "Price per cab · from ₹3,500". */
+function packageNote(p: Partial<UnifiedTour["packages"][number]>): string {
+  const prices = (p.priceOptions ?? []).map((o) => o.price).filter((n) => Number.isFinite(n) && n > 0);
+  const how = PRICING_LABELS[p.pricingMode ?? "group"];
+  return prices.length ? `${how} · from ₹${Math.min(...prices).toLocaleString("en-IN")}` : `${how} · no price yet`;
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -486,6 +530,7 @@ function PackageFields({ path }: { path: Path }) {
   const { data } = useEditor();
   const perPerson = getAt(data, [...path, "pricingMode"]) === "per-unit";
   const bySize = getAt(data, [...path, "pricingMode"]) === "per-person-by-size";
+  const perCab = getAt(data, [...path, "pricingMode"]) === "per-cab";
   const ownChildPrice = bySize && getAt(data, [...path, "childPricing"]) === "own";
   const showGroupSize = getAt(data, [...path, "askGroupSize"]) !== false;
   return (
@@ -498,13 +543,10 @@ function PackageFields({ path }: { path: Path }) {
         path={[...path, "pricingMode"]}
         label="How it's priced"
         wide
-        options={[
-          { value: "group", label: "One price for the whole group, by group size" },
-          { value: "per-unit", label: "A price per person or seat type, added up" },
-          { value: "per-person-by-size", label: "A price per person, different for each group size" },
-        ]}
-        hint={bySize ? "Add one price row per group size, e.g. “1 person” covers 1 to 1 at ₹1,000; “2 people” covers 2 to 2 at ₹900. Each row's price is per person; the total is price × people." : undefined}
+        options={Object.entries(PRICING_LABELS).map(([value, label]) => ({ value: value as PricingMode, label }))}
+        hint={bySize ? "Add one price row per group size, e.g. “1 person” covers 1 to 1 at ₹1,000; “2 people” covers 2 to 2 at ₹900. Each row's price is per person; the total is price × people." : perCab ? "One price for the whole cab, however many people ride in it. The website works out how many cabs a group needs: with 4 seats, 5 people take 2 cabs. For a Sedan and an SUV, make two packages." : undefined}
       />
+      {perCab ? <CabFields path={path} /> : null}
       {bySize ? (
         <Select
           path={[...path, "childPricing"]}
@@ -539,15 +581,11 @@ function PackageFields({ path }: { path: Path }) {
           {perPerson ? <PeopleTilesField path={[...path, "peopleTiles"]} maxPath={[...path, "maxTravellers"]} /> : null}
         </>
       ) : null}
-      {getAt(data, ["onlineBooking"]) === false ? (
-        <Toggle path={[...path, "onlineBooking"]} label="Book online" off hint="The whole tour is on “Send query” (Settings → Type & payment → Book online for this tour). Turn that back on to choose package by package." />
-      ) : (
-        <Toggle path={[...path, "onlineBooking"]} label="Book online" hint="On: customers pay online with “Book now”. Off: the button becomes “Send query” and only sends an enquiry (for packages you quote by hand)." />
-      )}
+      {perCab ? null : (
       <List
         path={[...path, "priceOptions"]}
         label="Prices"
-        hint={bySize ? "One row per group size; the ranges must not overlap. Prices are per person, in rupees." : "Group pricing: the ranges must not overlap. Prices in rupees."}
+        hint={bySize ? "One row per group size; the ranges must not overlap. Prices are per person, in rupees. The last row is the biggest group (adults and children together) that can book online." : perPerson ? "Prices in rupees. One row, or one for adults and one for children." : "One row per group size; the ranges must not overlap. Each price is the total for the group, in rupees. The last row is the biggest group (adults and children together) that can book online."}
         make={newPriceOption}
         min={1}
         addLabel="Add price"
@@ -576,6 +614,25 @@ function PackageFields({ path }: { path: Path }) {
           </>
         )}
       </List>
+      )}
+    </>
+  );
+}
+
+/** A "Price per cab" package's boxes (24 Dec 2026), in place of the price rows; its one row is the cab's price. */
+function CabFields({ path }: { path: Path }) {
+  const cab = [...path, "cab"];
+  const row = [...path, "priceOptions", 0];
+  return (
+    <>
+      <NumberField path={[...row, "price"]} label="Price per cab" prefix="₹" min={0} hint="For the whole cab. Enter 0 to show “Price on request”." />
+      <NumberField path={[...row, "compareAt"]} label="Was price per cab" prefix="₹" optional min={0} hint="Optional, shown struck through." />
+      <NumberField path={[...cab, "seats"]} label="People in one cab" optional min={1} hint="The most one cab takes, children too, without the driver, e.g. 4 for a Sedan, 6 for an SUV." />
+      <NumberField path={[...cab, "max"]} label="Most cabs in one booking" optional min={1} hint={`Empty = ${CABS_DEFAULT_MAX}. 1 = one cab only. Bigger groups are asked to send an enquiry.`} />
+      <Text path={[...cab, "models"]} label="Cab models" optional wide maxLength={120} hint="e.g. “Swift Dzire, Etios or similar”. Shown on the package's card." />
+      <Optional path={[...cab, "photo"]} label="Has a cab photo" make={newImage}>
+        <ImageFields path={[...cab, "photo"]} />
+      </Optional>
     </>
   );
 }
@@ -585,7 +642,16 @@ function ItineraryFields({ path, attractions }: { path: Path; attractions: reado
   return (
     <>
       <CopyDayPlan path={path} />
-      <List path={[...path, "itinerary"]} label="Day plan" make={newDay} min={1} addLabel="Add day" title={(d: { title: string }, i) => d.title || `Day ${i + 1}`}>
+      <List
+        path={[...path, "itinerary"]}
+        label="Day plan"
+        hint="Click a day to open or close it."
+        make={newDay}
+        min={1}
+        addLabel="Add day"
+        title={(d: { title: string }, i) => d.title || `Day ${i + 1}`}
+        heading={{ noun: "Day", note: (d) => plural((d as Partial<ItineraryDay>).stops?.length ?? 0, "stop", "stops") }}
+      >
         {(dp) => (
           <>
             <Text path={[...dp, "title"]} label="Day heading" wide />

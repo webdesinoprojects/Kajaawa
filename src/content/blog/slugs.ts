@@ -7,6 +7,8 @@ export const isBlogPostPath = (path: string) => /^\/blog\/[a-z0-9-]+\/$/.test(pa
  * post can use them as its address.
  */
 export const RESERVED_BLOG_SLUGS: ReadonlySet<string> = new Set(["categories", "destinations"]);
+/** The old site's blog archive address. Shows the blog page (a rewrite in next.config.ts); in /urlmiftah.xml. */
+export const BLOG_ARCHIVE_PATH = "/category/blog/";
 export const BLOG_CATEGORIES_PATH = "/blog/categories/";
 export const BLOG_DESTINATIONS_PATH = "/blog/destinations/";
 /** /blog/categories/travel-guides/ */

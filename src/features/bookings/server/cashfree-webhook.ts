@@ -61,7 +61,7 @@ function timestampMs(value: string): number | null {
 type Payload = {
   type?: string;
   data?: {
-    order?: { order_id?: string };
+    order?: { order_id?: string; order_amount?: number | string };
     payment?: {
       cf_payment_id?: string | number;
       payment_status?: string;
@@ -145,6 +145,7 @@ export async function handleCashfreeWebhook(request: Request): Promise<WebhookAn
         cfPaymentId,
         status: pay.payment_status as CashfreePaymentStatus,
         amount: Number(pay.payment_amount),
+        orderAmount: order.order_amount !== undefined ? Number(order.order_amount) : null,
         currency: pay.payment_currency ?? "",
         method: pay.payment_group ?? null,
         bankReference: pay.bank_reference ?? null,

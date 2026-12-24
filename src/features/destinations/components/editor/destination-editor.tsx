@@ -24,10 +24,12 @@ import { PostRowCards } from "./post-row-cards";
 import { headingsFor, type HeadingKey } from "@/content/destinations/headings";
 import { destinationExperienceThemePath, destinationPath, destinationPlacesThemePath, destinationSectionPath, destinationThemePath } from "@/content/destinations/slugs";
 import { PanelSwitcher } from "@/features/admin-shell/components/panel-switcher";
+import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
+import { PREVIEW_CHOICE_EVENT, type PreviewChoice } from "@/features/live-preview/live-preview";
 import type { AttractionThemePageChoice, ExperienceThemePageChoice, ThemePageChoice } from "../../server/theme-pages";
 import { destinationSchema, TRAVEL_TAB_TITLES, type DestinationData as Destination } from "@/content/destinations/schema";
 import { ContentEditor, EditorSectionCard, EditorSubsection, useEditorTabs, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
-import { CodedAddress, ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Select, SharePhotoField, Text, Toggle, describedBy, getAt, pathKey, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { CodedAddress, FilmField, ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Select, SharePhotoField, Text, Toggle, describedBy, getAt, pathKey, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { POPULAR, RECOMMENDED, TOP_RATED, type Label } from "@/content/labels/schema";
 import { inputClass } from "@/features/admin-shell/components/ui";
 import { issueFields } from "../../destinations-admin.schema";
@@ -129,6 +131,81 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
 
+/** Theme page sections → the page the live preview shows (app/desk-7q4m9/live-preview/destination). */
+const THEME_PREVIEW: Record<string, string> = { "theme-pages": "theme-tours", "experience-theme-pages": "theme-things", "places-theme-pages": "theme-places" };
+
+const titled = (id: string) => `[aria-labelledby="${id}"]`;
+/** The parts every sub-page tab shares, by the tab's prefix. */
+const sharedTargets = (prefix: string, postPage: string) => ({
+  [`${prefix}-top`]: "top",
+  [`${prefix}-photo`]: "top",
+  [`${prefix}-reviews`]: "#reviews",
+  [`${prefix}-info`]: titled("info-title"),
+  [`${prefix}-post-itineraries`]: titled(`${postPage}-itineraries-title`),
+  [`${prefix}-post-guides`]: titled(`${postPage}-guides-title`),
+  [`${prefix}-guides`]: "#handbook",
+  [`${prefix}-faqs`]: titled("faq-title"),
+  [`${prefix}-nearby`]: titled("nearby-title"),
+  [`${prefix}-why`]: titled("why-title"),
+  [`${prefix}-links`]: "end",
+});
+
+/** Which part of its page each section edits, for the live preview beside the form. */
+const PREVIEW_TARGETS: Record<string, string> = {
+  // Main page.
+  hero: "top",
+  statement: titled("must-title"),
+  ways: titled("ways-title"),
+  "top-tours": titled("popular-title"),
+  places: "#attractions",
+  "things-row": "#things-to-do",
+  facts: titled("facts-title"),
+  info: titled("info-title"),
+  "main-post-itineraries": titled("overview-itineraries-title"),
+  "main-post-guides": titled("overview-guides-title"),
+  guides: "#handbook",
+  "cabs-row": "#cabs",
+  reviews: "#reviews",
+  faqs: titled("faq-title"),
+  nearby: titled("nearby-title"),
+  why: titled("why-title"),
+  links: "end",
+  // Tours page.
+  ...sharedTargets("tp", "tours"),
+  "tp-popular": titled("popular-title"),
+  "tour-themes": "#tours",
+  tours: "#tours",
+  interlude: "#tours",
+  "tp-things": "#experiences",
+  "tp-attractions": "#attractions",
+  "tp-recommended": titled("recommended-title"),
+  // Things to do page.
+  ...sharedTargets("th", "experiences"),
+  "things-top": "#top-exp-title",
+  "experience-themes": "#all",
+  "things-cards": "#all",
+  "th-interlude": "#all",
+  "th-popular": "#pop-title",
+  "th-attractions": "#attractions",
+  "things-recommended": "#rec-title",
+  // Attractions page.
+  ...sharedTargets("ap", "attractions"),
+  "ap-things": "#top-exp-title",
+  "ap-popular": "#pop-title",
+  attractions: "#places",
+  "ap-more-tours": "#more-title",
+  // Cabs page.
+  ...sharedTargets("cp", "cabs"),
+  "cp-book": "#book",
+  cabs: titled("routes-cab-title"),
+  "cp-outstation": "#routes-title",
+  "cp-packages": "#pk-title",
+  // Theme pages.
+  "theme-pages": "top",
+  "experience-theme-pages": "top",
+  "places-theme-pages": "top",
+};
+
 const NAMES: Record<string, string> = {
   statement: "Must-visit line", statementImages: "Must-visit photo", hero: "Top of the page", tagline: "Tagline", intro: "Intro text", place: "Place", video: "Film", poster: "Film poster",
   id: "Id",
@@ -192,6 +269,19 @@ export function DestinationEditor({
   /** What the Attractions page rows can pick by search: published tours, experiences, attractions (21 Dec 2026). */
   rowChoices: { choices: RowChoice[]; destinations: { value: string; label: string }[] };
 }) {
+  // The live preview's theme page before one is picked with its button: the section's first.
+  const firstTheme: Record<string, string | undefined> = { "theme-pages": themePages[0]?.id, "experience-theme-pages": experienceThemePages[0]?.id, "places-theme-pages": attractionThemePages[0]?.id };
+  const livePreview: LivePreviewConfig<Destination> = {
+    kind: "destination",
+    targets: PREVIEW_TARGETS,
+    // A new destination gets its address when it is added.
+    prepare: (d) => (d.slug ? d : { ...d, slug: "new-destination" }),
+    pageOf: (tab, section, chosen) => {
+      if (tab !== "themes") return tab === "settings" ? undefined : tab;
+      const theme = chosen[section] ?? firstTheme[section];
+      return theme && THEME_PREVIEW[section] ? `${THEME_PREVIEW[section]}:${theme}` : undefined;
+    },
+  };
   return (
     <LinkPagesProvider pages={linkPages}>
     <ContentEditor<Destination>
@@ -206,6 +296,7 @@ export function DestinationEditor({
       tabs={TABS}
       sections={SECTIONS}
       names={NAMES}
+      livePreview={livePreview}
     >
       {({ data, isNew }) => {
         // What each main-page section will show: the picked items carrying the label chosen for it.
@@ -342,7 +433,7 @@ export function DestinationEditor({
                 )}
               </List>
               <Optional path={["hero", "video"]} label="Has a background film" make={() => ({ src: "", poster: "" })}>
-                <Text path={["hero", "video", "src"]} label="Film address" wide hint="A muted, looping film. The photos stay as the fallback." />
+                <FilmField path={["hero", "video", "src"]} />
                 <PhotoField path={["hero", "video", "poster"]} label="Poster photo" />
               </Optional>
               <List path={["quickFacts"]} label="Quick facts under the photos" make={() => ({ label: "", value: "" })} addLabel="Add quick fact" title={(f: { label: string; value: string }) => [f.label || "New fact", f.value].filter(Boolean).join(": ")}>
@@ -1358,7 +1449,13 @@ function ThemePagesCard({ kind, choices, slug, tagline }: { kind: keyof typeof T
   const items = choices.map((c) => ({ key: c.id, label: c.name, note: `${k.count(c.count)} · ${own(c.id) ? "own page" : "no page"}` }));
   return (
     <EditorSectionCard id={k.id} title={k.title} text={k.text}>
-      <PanelSwitcher items={items} what="the page for" empty={k.empty}>
+      <PanelSwitcher
+        items={items}
+        what="the page for"
+        empty={k.empty}
+        // The live preview shows the same theme's page.
+        onPick={(i) => window.dispatchEvent(new CustomEvent<PreviewChoice>(PREVIEW_CHOICE_EVENT, { detail: { section: k.id, key: items[i]!.key } }))}
+      >
         {(item) => {
           const choice = choices.find((c) => c.id === item.key)!;
           const p = [k.root, item.key];

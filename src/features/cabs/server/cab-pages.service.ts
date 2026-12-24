@@ -20,6 +20,7 @@ import { hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
+import { assertNotRedirected } from "@/server/content/redirected-address";
 import { getDb } from "@/server/db/prisma";
 import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "@/server/utils/api-error";
@@ -312,6 +313,7 @@ export async function setCabPageStatus(user: SessionUser, id: string, raw: unkno
   if (status === "published") {
     // Never publish something the website would refuse to show, or that shows missing tours.
     await checkPageForSave({ ...(before.content as object), slug: before.slug }, "This cab page has errors. Fix them before publishing.");
+    await assertNotRedirected(cabPath(before.slug));
   }
 
   let row;

@@ -8,8 +8,9 @@
  * only when every box of it, in either table, is empty.
  */
 import { useState } from "react";
+import { ADMIN_PATHS } from "@/config/admin";
 import { fieldId, getAt, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
-import { inputClass } from "@/features/admin-shell/components/ui";
+import { inputClass, secondaryButton } from "@/features/admin-shell/components/ui";
 
 export type CabOption = { key: string; name: string; active: boolean };
 export type Column = { name: string; label: string; money?: boolean };
@@ -79,6 +80,7 @@ export function CabGrid({
           ))}
         </ul>
       ) : null}
+      {cabs.length ? (
       <div className="mt-3 overflow-x-auto rounded-xl border border-ink/12">
         <table className="w-full border-collapse text-left">
           <thead className="bg-fog/60 text-[0.82rem] text-moss">
@@ -120,6 +122,18 @@ export function CabGrid({
           </tbody>
         </table>
       </div>
+      ) : (
+        // The rows are the cab types: with none there is nowhere to type a price (24 Dec 2026).
+        <div className="mt-3 flex flex-col items-start gap-3 rounded-xl border border-dashed border-ink/20 p-4 text-[0.9rem]">
+          <p>
+            <span className="font-medium">No cab types yet.</span>{" "}
+            <span className="text-moss">Prices are typed here, one row per cab type (Sedan, SUV…). Add your cab types first, then reload this page.</span>
+          </p>
+          <a href={`${ADMIN_PATHS.cabFares}vehicles/new/`} target="_blank" rel="noopener" className={`${secondaryButton} h-10 px-4 text-[0.9rem]`}>
+            Add a cab type (opens a new tab)
+          </a>
+        </div>
+      )}
     </fieldset>
   );
 }

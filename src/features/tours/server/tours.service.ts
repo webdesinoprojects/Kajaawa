@@ -1,22 +1,23 @@
 import "server-only";
 import { codedAddress } from "@/server/content/address-code";
 import { linkStops, stayName } from "@/features/hotels/server/hotel-links";
-import { toUnifiedTour, unifiedTourSchema, type TourType, type UnifiedTour } from "@/content/tours/unified-schema";
+import { toUnifiedTour, unifiedTourSchema, type UnifiedTour } from "@/content/tours/unified-schema";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { formatAmount } from "@/content/tours/schema";
 import { tourPath } from "@/content/tours/slugs";
+import { fromOptions } from "@/features/experiences/pricing";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
-import { Prisma as PrismaNamespace, type Prisma } from "@/generated/prisma/client";
+import { type Prisma } from "@/generated/prisma/client";
 import { hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
 import { isUuid } from "@/server/db/ids";
-import { containsAny, pagedList } from "@/server/db/paged-list";
 import { assertTourAddressFree } from "@/server/content/tour-address";
+import { assertNotRedirected } from "@/server/content/redirected-address";
 import { getDb } from "@/server/db/prisma";
 import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "@/server/utils/api-error";
-import type { ListQuery, Paged } from "@/server/utils/list-query";
+import { PAGE_SIZE, type Paged } from "@/server/utils/list-query";
 import {
   checkTour,
   createTourSchema,
@@ -27,6 +28,7 @@ import {
   type AdminTourStatus,
 } from "../tours-admin.schema";
 import type { AdminTour, AdminTourRow, TourOption } from "../tours-admin.types";
+import { findTours, type TourSearch, type TourSearchResult } from "./tour-list";
 import { badgeOf, type Label } from "@/content/labels/schema";
 import { getLabels, LABELS_TAG } from "@/features/settings/server/settings.service";
 import { getPageRatings, REVIEWS_TAG } from "@/features/reviews/server/reviews.service";
@@ -146,13 +148,13 @@ export async function tourTitle(slug: string): Promise<string | null> {
 
 /**
  * The lowest price above 0 of any package, with what it is for: "per person" (a per-person
- * package's option, by its label) or "per group". Null when nothing is priced.
+ * package's option, by its label; never its child price) or "per group". Null when nothing is priced.
  */
 export function cheapestPrice(tour: Pick<UnifiedTour, "packages">): { amount: number; unit: string } | null {
   let best: { amount: number; unit: string } | null = null;
   for (const p of tour.packages) {
-    for (const o of p.priceOptions) {
-      if (o.price > 0 && (!best || o.price < best.amount)) best = { amount: o.price, unit: p.pricingMode === "group" ? "per group" : p.pricingMode === "per-person-by-size" ? "per person" : `per ${o.label.trim().toLowerCase() || "person"}` };
+    for (const o of fromOptions(p)) {
+      if (!best || o.price < best.amount) best = { amount: o.price, unit: p.pricingMode === "group" ? "per group" : p.pricingMode === "per-cab" ? "per cab" : p.pricingMode === "per-person-by-size" ? "per person" : `per ${o.label.trim().toLowerCase() || "person"}` };
     }
   }
   return best;
@@ -218,61 +220,32 @@ const statusOf = (s: string): AdminTourStatus => ((TOUR_STATUS_LIST as readonly 
 /** Gap left between tours added at the end, so one can later be placed between two. */
 const SORT_STEP = 10;
 
-/** Marked Type "Both": a tour and an experience at once. */
-const ofBoth: Prisma.TourWhereInput = { content: { path: ["bothTypes"], equals: true } };
-
 /**
- * A tour of this type only: stored as `content.type`; one saved before 18 Dec 2026 (no type) is a
- * tour. One marked "Both" is under neither, only under Both (client decision, 21 Dec 2026).
- * (A NOT on a missing key would leave those out: SQL compares it as unknown.)
- */
-const ofType = (type: TourType): Prisma.TourWhereInput => ({
-  AND: [
-    type === "experience"
-      ? { content: { path: ["type"], equals: "experience" } }
-      : { OR: [{ content: { path: ["type"], equals: "tour" } }, { content: { path: ["type"], equals: PrismaNamespace.AnyNull } }] },
-    { OR: [{ content: { path: ["bothTypes"], equals: false } }, { content: { path: ["bothTypes"], equals: PrismaNamespace.AnyNull } }] },
-  ],
-});
-
-const ofFilter = (type: TourType | "both"): Prisma.TourWhereInput => (type === "both" ? ofBoth : ofType(type));
-
-/**
- * One page of tours for the admin list, in /tours/ order (drafts sit where they will
- * appear once published), with a count per status and per type. Search: address or title.
- * `type` narrows it to tours or experiences (client decision, 18 Dec 2026), or to the ones
- * marked "Both" (21 Dec 2026).
+ * One page of tours for the admin list, with a count per status, per type and per choice of each
+ * filter (tour-list.ts). In /tours/ order unless `sort` says otherwise (drafts sit where they will
+ * appear once published). Search: address or title. `type` narrows it to tours or experiences
+ * (client decision, 18 Dec 2026), or to the ones marked "Both" (21 Dec 2026); `filters` by
+ * destination, theme, length, booking and label (24 Dec 2026).
  */
 export async function listToursAdmin(
   user: SessionUser,
-  query: ListQuery<AdminTourStatus>,
-  type: TourType | "both" | null = null,
-): Promise<Paged<AdminTourRow> & { types: Record<TourType | "both" | "all", number> }> {
+  search: TourSearch,
+): Promise<Paged<AdminTourRow> & Pick<TourSearchResult, "types" | "options">> {
   if (!hasPermission(user, "tours:view")) throw ApiError.forbidden();
-  const db = getDb();
-  const where: Prisma.TourWhereInput = {
-    ...(query.status !== "all" ? { status: query.status } : {}),
-    ...containsAny(query.q, ["slug", "title"]),
-    ...(type ? ofFilter(type) : {}),
+  const { ids, tags, statuses, types, options } = await findTours(search);
+  const pageCount = Math.max(1, Math.ceil(ids.length / PAGE_SIZE));
+  const page = Math.min(search.query.page, pageCount);
+  const shown = ids.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const rows = new Map((shown.length ? await getDb().tour.findMany({ where: { id: { in: shown } } }) : []).map((r) => [r.id, r]));
+  return {
+    items: shown.flatMap((id) => (rows.has(id) ? [{ ...toRow(rows.get(id)!), tags: tags.get(id) ?? [] }] : [])),
+    total: ids.length,
+    page,
+    pageCount,
+    counts: statuses,
+    types,
+    options,
   };
-  // The status tabs count within the chosen type. Declared on its own: Prisma's groupBy types
-  // can't be inferred from pagedList's parameter.
-  const countByStatus = () => db.tour.groupBy({ by: ["status"], where: type ? ofFilter(type) : {}, _count: { _all: true } });
-  const [paged, all, experiences, tours, both] = await Promise.all([
-    pagedList({
-      query,
-      statuses: TOUR_STATUS_LIST,
-      page: ({ skip, take }) =>
-        Promise.all([db.tour.findMany({ where, orderBy: [{ sortOrder: "asc" }, { id: "asc" }], skip, take }), db.tour.count({ where })]),
-      countByStatus,
-      toItem: toRow,
-    }),
-    db.tour.count(),
-    db.tour.count({ where: ofType("experience") }),
-    db.tour.count({ where: ofType("tour") }),
-    db.tour.count({ where: ofBoth }),
-  ]);
-  return { ...paged, types: { all, tour: tours, experience: experiences, both } };
 }
 
 /** How many tours are published and how many are drafts, for the dashboard. */
@@ -380,6 +353,7 @@ export async function setTourStatus(user: SessionUser, id: string, raw: unknown)
   if (status === "published") {
     // Never publish something the website would refuse to show, or that suggests missing tours.
     await checkForSave({ ...(before.content as object), slug: before.slug }, "This tour has errors. Fix them before publishing.");
+    await assertNotRedirected(tourPath(before.slug));
   }
 
   let row;
@@ -487,7 +461,7 @@ function firstPrice(c: { price?: { tiers?: { amount?: unknown }[] }; packages?: 
   return amounts.length ? formatAmount(Math.min(...amounts)) : "";
 }
 
-function toRow(t: StoredTour): AdminTourRow {
+function toRow(t: StoredTour): Omit<AdminTourRow, "tags"> {
   const c = (t.content ?? {}) as { type?: unknown; bothTypes?: unknown; duration?: { value?: unknown; label?: unknown } | null };
   // One-tour shape: `label` is the text ("5 Days / 4 Nights"); the older shape keeps it in `value`.
   const duration = c.type ? c.duration?.label : c.duration?.value;

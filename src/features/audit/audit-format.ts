@@ -179,6 +179,8 @@ export function describeAction(entry: AuditEntry): string {
       return `deleted the blog post ${t}`;
     case "media.upload":
       return `added the photo ${t} to the gallery`;
+    case "media.film_upload":
+      return `uploaded the film ${t}`;
     case "media.update":
       return `edited the photo ${t}`;
     case "media.replace":

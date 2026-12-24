@@ -10,15 +10,12 @@ import type { UnifiedTour } from "@/content/tours/unified-schema";
 import { tourPath } from "@/content/tours/slugs";
 import { breadcrumbLd, listingTrail } from "@/features/breadcrumbs/breadcrumbs";
 import { relatedListings } from "@/features/destinations/server/destinations.service";
-import { RAIL_ITEM, RAIL_SIZES } from "@/features/destinations/components/hub-stats";
-import { TourCard } from "@/features/destinations/components/tour-card";
 import { ExperiencePageView } from "@/features/experiences/components/experience-page-view";
 import { getExperience, listLiveExperienceSlugs } from "@/features/experiences/server/experiences.service";
-import { tourAsExperience } from "@/features/tours/tour-as-experience";
+import { RelatedRow, TourPageContent } from "@/features/tours/tour-page";
 import { getTour, listLiveTourSlugs } from "@/features/tours/server/tours.service";
 import { getPageReviews } from "@/features/reviews/server/reviews.service";
 import type { Review } from "@/content/experiences/schema";
-import { Rail } from "@/ui/rail";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { pagePhotosLd } from "@/features/media/server/photo-ld";
 import { sharePhoto } from "@/features/media/server/photo-text";
@@ -104,60 +101,7 @@ export default async function TourPage({ params }: PageProps<"/tours/[slug]">) {
   const tour = await getTour(slug);
   if (!tour) return <ExperienceVariant slug={slug} />;
 
-  // Home > Destinations > <main destination> > Tours (15 Dec 2026).
-  const crumbs = await listingTrail(tour);
-  // Reviews come from Admin → Reviews (15 Dec 2026); a former experience's are still filed as an experience's.
-  const reviews = await getPageReviews(tour.type, tour.slug);
-  const experience = { ...tourAsExperience(tour), reviews };
-  const enquiryTitle = tour.enquiry.formTitle || (tour.type === "experience" ? "Request to book" : "Send Enquiry");
-  // The hotels its stays pick (Admin → Hotels, 16 Dec 2026), for their cards and pop-ups.
-  const hotels = await stayHotels(experience.packages.flatMap((p) => hotelSlugsOf(p.hotels)));
-  // "Attractions on this day" (16 Dec 2026): the picked ones with a live page.
-  const attractions = await dayAttractionLinks(tour.attractions);
-  // "You might also like": the picked tours (any type), as destination-page cards (18 Dec 2026).
-  const related = await relatedListings(tour.related.filter((s) => s !== tour.slug));
-  // Links to pages that aren't live are left out (17 Dec 2026).
-  const tagGroups = await liveTitledGroups(tour.tagGroups);
-
-  return (
-    <PhotoTextScope data={[tour, related, hotels]}>
-    <ExperiencePageView
-      experience={experience}
-      hotels={hotels}
-      attractions={attractions}
-      crumbs={crumbs}
-      badge={badgeOf(tour.labels, await getLabels())}
-      tagGroups={tagGroups}
-      booking={{ advancePercent: tour.payment.mode === "advance" ? (tour.payment.percent ?? null) : null, noun: tour.type }}
-      taxiLinks={tour.taxiLinks ?? tour.type === "tour"}
-      enquiry={{
-        title: enquiryTitle,
-        context: {
-          tourSlug: tour.slug,
-          ...(tour.enquiry.adultsMax && { adultsMax: tour.enquiry.adultsMax }),
-          ...(tour.enquiry.childrenMax && { childrenMax: tour.enquiry.childrenMax }),
-        },
-      }}
-      related={related.length ? <RelatedRow title={tour.relatedTitle || "You might also like"} cards={related} /> : null}
-      jsonLd={await structuredData(tour, crumbs, reviews)}
-    />
-    </PhotoTextScope>
-  );
-}
-
-/** "You might also like": a small heading and the destination pages' cards (18 Dec 2026). */
-function RelatedRow({ title, cards }: { title: string; cards: Awaited<ReturnType<typeof relatedListings>> }) {
-  return (
-    <section aria-labelledby="related-title" className="flex flex-col gap-10 bg-cloud py-12 md:py-16">
-      <Rail label="Related tours and experiences" heading={{ id: "related-title", title }}>
-        {cards.map((listing) => (
-          <div key={listing.id} className={RAIL_ITEM}>
-            <TourCard listing={listing} sizes={RAIL_SIZES} />
-          </div>
-        ))}
-      </Rail>
-    </section>
-  );
+  return <TourPageContent tour={tour} structuredData={structuredData} />;
 }
 
 async function ExperienceVariant({ slug }: { slug: string }) {

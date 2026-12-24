@@ -86,7 +86,34 @@ const priceOption = z.object({
 });
 export type PriceOption = z.infer<typeof priceOption>;
 
-export const experiencePackageSchema = z.object({
+/** "Price per cab" (client request, 24 Dec 2026): the cab a package is priced by. */
+export const CABS_DEFAULT_MAX = 5;
+const packageCab = z.object({
+  /** How many people one cab takes, children too. Needed when the package is priced per cab. */
+  seats: z.number().int().min(1).max(60).optional(),
+  /** The most cabs one online booking can have; bigger groups are asked to send an enquiry. */
+  max: z.number().int().min(1).max(20).default(CABS_DEFAULT_MAX),
+  /** e.g. "Swift Dzire, Etios or similar". */
+  models: z.string().trim().max(120).optional(),
+  photo: image.optional(),
+});
+
+/**
+ * A package priced per cab keeps one price row, the price of one cab, covering 1 person to a
+ * full cab; its label and range are filled in here, as its form doesn't show them. Any other
+ * package has no `cab`, so boxes left over from trying "Price per cab" can't stop a save.
+ */
+function withCabRow(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const p = raw as { pricingMode?: unknown; cab?: { seats?: unknown }; priceOptions?: unknown };
+  if (p.pricingMode !== "per-cab") return "cab" in p ? { ...p, cab: undefined } : raw;
+  const row = Array.isArray(p.priceOptions) ? (p.priceOptions[0] as object | undefined) : undefined;
+  if (!row) return raw;
+  const seats = typeof p.cab?.seats === "number" && p.cab.seats >= 1 ? p.cab.seats : 1;
+  return { ...p, cab: p.cab ?? {}, priceOptions: [{ ...row, label: "Cab", guests: { min: 1, max: seats }, who: undefined, childPrice: undefined }] };
+}
+
+export const experiencePackageSchema = z.preprocess(withCabRow, z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   /** Small ribbon such as "30% off" or "Most popular". */
@@ -101,8 +128,11 @@ export const experiencePackageSchema = z.object({
    * "per-person-by-size": like "group" (one traveller count picks the option whose guest range
    *   covers it), but the option's price is per person, so the total is price × travellers
    *   (client request, 21 Dec 2026: e.g. 1 person ₹1,000 each, 2 people ₹900 each).
+   * "per-cab": the one price is for a whole cab of `cab.seats` people; a bigger group takes as
+   *   many cabs as it needs, up to `cab.max` (client request, 24 Dec 2026).
    */
-  pricingMode: z.enum(["group", "per-unit", "per-person-by-size"]).default("group"),
+  pricingMode: z.enum(["group", "per-unit", "per-person-by-size", "per-cab"]).default("group"),
+  cab: packageCab.optional(),
   /**
    * "per-person-by-size" only: what children pay (client request, 21 Dec 2026). "adult": the
    * same per-person rate; "free": nothing; "own": each row's child price. Children always count
@@ -128,11 +158,12 @@ export const experiencePackageSchema = z.object({
   /** Per-person packages: which "N people" price tiles show; none set = 1, 2, 3 and 4; an empty list = no tiles. */
   peopleTiles: z.array(z.number().int().min(1).max(100)).max(8).optional(),
   priceOptions: z.array(priceOption).min(1),
-  /** Off: this package takes enquiries only (the button says "Send query"); for custom packages quoted by hand. */
+  /** Off: the button says "Send query". Not edited per package since 24 Dec 2026: the page fills it from the tour's own switch (tour-as-experience.ts). */
   onlineBooking: z.boolean().default(true),
   itinerary: z.array(day).min(1),
   hotels: z.array(hotel).default([]),
 }).superRefine((p, ctx) => {
+  if (p.pricingMode === "per-cab" && !p.cab?.seats) ctx.addIssue({ code: "custom", path: ["cab", "seats"], message: "Enter how many people one cab takes." });
   const ids = new Set<string>();
   p.priceOptions.forEach((o, i) => {
     if (ids.has(o.id)) ctx.addIssue({ code: "custom", path: ["priceOptions", i, "id"], message: `Duplicate price option id "${o.id}"` });
@@ -149,7 +180,7 @@ export const experiencePackageSchema = z.object({
       }
     }
   }
-});
+}));
 export type ExperiencePackage = z.infer<typeof experiencePackageSchema>;
 
 const review = z.object({
@@ -250,6 +281,6 @@ export type ExperienceCard = Pick<Experience, "slug" | "title" | "location" | "d
   badge?: string;
   image: Experience["gallery"][number];
   fromPrice: number;
-  fromUnit: "per person" | "per group";
+  fromUnit: "per person" | "per group" | "per cab";
   compareAt?: number;
 };

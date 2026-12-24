@@ -86,6 +86,16 @@ export function BookingStatusView({ phone }: { phone: string }) {
 
   const b = state.booking;
   const trip = <TripCard booking={b} />;
+  // Paid, but the office has to look at it (e.g. the amount didn't match): never "waiting for
+  // your payment", which reads as if the money was lost and invites paying twice.
+  const cabGone = b.status === "expired" && !b.trip.experienceTitle && !b.trip.tourTitle;
+  if (b.paymentReceived && (b.status === "waiting_payment" || (b.status === "expired" && !cabGone))) {
+    return (
+      <Panel tone="wait" title="We received your payment" text={`Please don't pay again. We're confirming your booking, and our team will contact you if anything is needed. Your reference is ${b.ref}.`} tel={tel} phone={phone}>
+        {trip}
+      </Panel>
+    );
+  }
   switch (b.status) {
     case "confirmed":
     case "completed":

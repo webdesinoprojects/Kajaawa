@@ -24,7 +24,7 @@ import { bookableRange } from "@/ui/business-date";
 import { checkGuests, guestCount, GuestFields, useGuests } from "@/features/bookings/components/guest-fields";
 import type { ExperiencePackage } from "@/content/experiences/schema";
 import { formatInr } from "../format";
-import { guestProblem, guestSelection, guestsOf, quote } from "../pricing";
+import { fromOptions, guestProblem, guestSelection, guestsOf, quote } from "../pricing";
 import { EXPERIENCE_BOOK_EVENT, usePackageSelection } from "./selection-store";
 
 const INPUT = "w-full min-w-0 rounded-lg border border-ink/15 bg-cloud px-3 py-2 text-[1rem] md:text-[0.92rem] placeholder:text-moss/50 focus:border-ink focus:outline-none aria-invalid:border-alert";
@@ -95,14 +95,14 @@ function Form({
   // The advance paid now, worked out as the server does (`partAmount`); null when paid in full.
   const advance = total != null && advancePercent ? partAmount(total, advancePercent) : null;
   const people = adults + children;
-  // The package's starting price, worked out as its card on the page does.
-  const priced = pkg.priceOptions.filter((o) => o.price > 0);
+  // The package's starting price (never the child price).
+  const priced = fromOptions(pkg);
   const cheapest = priced.length ? priced.reduce((a, b) => (b.price < a.price ? b : a)) : null;
   const base = cheapest
     ? {
         price: cheapest.price,
         compareAt: cheapest.compareAt && cheapest.compareAt > cheapest.price ? cheapest.compareAt : null,
-        unit: pkg.pricingMode !== "group" ? "per person" : `for ${cheapest.label}`,
+        unit: pkg.pricingMode === "per-cab" ? `per cab · up to ${cheapest.guests.max} ${cheapest.guests.max === 1 ? "person" : "people"}` : pkg.pricingMode !== "group" ? "per person" : `for ${cheapest.label}`,
       }
     : null;
 
@@ -162,7 +162,7 @@ function Form({
                 <span className="text-[0.82rem] text-moss">{experienceTitle}</span>
                 <span className="font-display font-semibold">{pick.packageName}</span>
               </div>
-              {/* The package's own price, as on its card, so the visitor sees what one costs (client request, 19 Dec 2026). */}
+              {/* The package's own price, so the visitor sees what one costs (client request, 19 Dec 2026). */}
               {base ? (
                 <div className="flex shrink-0 flex-col items-end text-right">
                   <span className="text-[0.72rem] text-moss">From</span>

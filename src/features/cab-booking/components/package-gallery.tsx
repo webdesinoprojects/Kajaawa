@@ -6,7 +6,7 @@
  */
 import { useState } from "react";
 import { BlurImage as Image } from "@/ui/blur-image";
-import { GalleryMobileRail, Lightbox, type GalleryPhoto } from "@/features/experiences/components/experience-gallery";
+import { GalleryMobileRail, Lightbox, MOSAIC_HEIGHT, type GalleryPhoto } from "@/features/experiences/components/experience-gallery";
 import { GridIcon } from "@/ui/icons";
 
 function mosaicGridClass(count: number): string {
@@ -45,7 +45,7 @@ export function PackageGallery({ title, photos }: { title: string; photos: strin
         badgeLabel={items.length > 1 ? `All ${items.length} photos` : undefined}
       />
 
-      <div className={`relative hidden h-[22rem] gap-2 md:grid md:h-[28rem] ${mosaicGridClass(count)}`}>
+      <div className={`relative hidden gap-2 md:grid ${MOSAIC_HEIGHT} ${mosaicGridClass(count)}`}>
         {shown.map((photo, i) => (
           <button
             key={`${photo.src}-${i}`}

@@ -41,7 +41,6 @@ const FIELD_OF: Record<string, string> = {
   "customer.email": "email",
   "customer.pickupAddress": "address",
   "customer.dropAddress": "drop",
-  "customer.flight": "flight",
   "customer.notes": "notes",
 };
 
@@ -121,7 +120,6 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
         email: get("email"),
         pickupAddress: airportPickup ? trip.from : get("address"),
         dropAddress: airportPickup ? get("address") : optional("drop"),
-        flight: optional("flight"),
         notes: optional("notes"),
       },
     };
@@ -314,7 +312,6 @@ function TravellerFields({ trip, errors, account }: { trip: ReviewTrip; errors: 
     <>
       <Field name="address" label={address} required wide error={errors.address} />
       {trip.kind === "outstation" ? <Field name="drop" label={`Drop address in ${trip.to}`} wide /> : null}
-      {trip.kind.startsWith("airport") ? <Field name="flight" label="Flight number" wide maxLength={12} /> : null}
       <Field name="name" label="Full name" autoComplete="name" required error={errors.name} />
       <Field name="phone" label="Mobile number" type="tel" autoComplete="tel" required error={errors.phone} />
       <div className="col-span-2">
@@ -334,7 +331,6 @@ function Field({
   textarea,
   error,
   autoComplete,
-  maxLength,
 }: {
   name: string;
   label: string;
@@ -344,7 +340,6 @@ function Field({
   textarea?: boolean;
   error?: string;
   autoComplete?: string;
-  maxLength?: number;
 }) {
   const id = `rv-${name}`;
   const inside = `${label}${required ? " *" : ""}`;
@@ -358,7 +353,7 @@ function Field({
       {textarea ? (
         <textarea id={id} name={name} rows={1} placeholder={inside} className={cls} />
       ) : (
-        <input id={id} name={name} type={type} placeholder={inside} autoComplete={autoComplete} maxLength={maxLength} aria-invalid={!!error || undefined} aria-describedby={error ? `${id}-err` : undefined} className={cls} />
+        <input id={id} name={name} type={type} placeholder={inside} autoComplete={autoComplete} aria-invalid={!!error || undefined} aria-describedby={error ? `${id}-err` : undefined} className={cls} />
       )}
       {error ? (
         <span id={`${id}-err`} className="text-[0.82rem] text-mandarin">

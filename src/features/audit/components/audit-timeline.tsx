@@ -47,7 +47,9 @@ const FARE_LISTS = [
   ["service area ", "areas"],
 ] as const;
 
-function targetHref({ target }: AuditEntry): string {
+function targetHref({ action, target }: AuditEntry): string {
+  // Films aren't in the Gallery: the label is the film's own address.
+  if (action === "media.film_upload") return target.label;
   if (target.type === "content_setting") return SETTING_PATHS[target.label] ?? TARGET_PATHS.content_setting;
   if (target.type === "cab_fare") {
     const list = FARE_LISTS.find(([start]) => target.label.startsWith(start))?.[1];

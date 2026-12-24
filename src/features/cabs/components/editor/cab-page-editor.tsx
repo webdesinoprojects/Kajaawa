@@ -176,7 +176,7 @@ export function CabPageEditor({
               path={["onlineBooking"]}
               label="Book online"
               fallback
-              hint="On: the cab search form at the top and the cab cards lead to online booking. Off: this page only takes queries: a “Send query” box replaces the search form and every cab card opens the enquiry form."
+              hint="On: the cab search form at the top and the cab cards lead to online booking. Off: this page only takes queries: a “Send query” box replaces the search form and every cab card opens the enquiry form. Paying online also needs “Book cabs online” in Cab fares → Settings to be on."
             />
           </EditorSectionCard>
 

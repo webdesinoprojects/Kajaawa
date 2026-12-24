@@ -7,7 +7,7 @@ import { destinationSchema, hasAttractionThemePage, hasExperienceThemePage, hasT
 import { knownThemes, type Theme } from "@/content/themes/schema";
 import { arrange } from "../arrange";
 import { experiencePath } from "@/content/experiences/slugs";
-import { attractionPath, placesThemeSegment } from "@/content/destinations/slugs";
+import { attractionPath, destinationPath, placesThemeSegment } from "@/content/destinations/slugs";
 import { attractionItemSchema } from "@/content/attractions/schema";
 import type { Experience } from "@/content/experiences/schema";
 import type { UnifiedTour } from "@/content/tours/unified-schema";
@@ -31,6 +31,7 @@ import { hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
+import { assertNotRedirected } from "@/server/content/redirected-address";
 import { getDb } from "@/server/db/prisma";
 import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "@/server/utils/api-error";
@@ -91,7 +92,15 @@ export async function getDestination(slug: string): Promise<Destination | null> 
   const row = await getDb().destination.findUnique({ where: { slug, status: "published" }, select: { content: true } });
   if (!row) return null;
   const data = parse(slug, row.content);
-  if (!data) return null;
+  return data && drawDestination(data);
+}
+
+/**
+ * A destination as its pages show it, from its stored (or, in the admin's live preview, not yet
+ * saved) data: its cards, chips and labels filled in. Only published tours, attractions and cabs.
+ */
+export async function drawDestination(data: DestinationData): Promise<Destination> {
+  const { slug } = data;
   // Attractions are their own records since 16 Dec 2026 (Admin → Attractions): the published
   // ones, in this destination's order. The copy stored inside the destination is for the
   // live site's older code only and is not read here.
@@ -178,6 +187,14 @@ export async function getDestination(slug: string): Promise<Destination | null> 
     attractionsOnly: attractionsOnly.map((c) => withThemes(c, [])),
     toursPopular,
   };
+}
+
+/** A destination as its pages show it, drafts too: for the live preview of an attraction in it. Never cached. */
+export async function getDestinationForPreview(slug: string): Promise<Destination | null> {
+  if (!SLUG.test(slug)) return null;
+  const row = await getDb().destination.findUnique({ where: { slug }, select: { content: true } });
+  const data = row && parse(slug, row.content);
+  return data ? drawDestination(data) : null;
 }
 
 /** The published tours and experiences that tick a destination, with when each was added. */
@@ -808,6 +825,7 @@ export async function setDestinationStatus(user: SessionUser, id: string, raw: u
   if (status === "published") {
     // Never publish something the website would refuse to show, or that links to missing pages.
     await checkForSave({ ...(before.content as object), slug: before.slug }, "This destination has errors. Fix them before publishing.");
+    await assertNotRedirected(destinationPath(before.slug));
   }
 
   let row;

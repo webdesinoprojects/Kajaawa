@@ -4,6 +4,7 @@ import { destinationReviews } from "@/features/destinations/server/hub-reviews";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { siteConfig } from "@/config/site";
+import { PreviewNote } from "@/features/live-preview/components/preview-note";
 import { getDestination } from "@/features/destinations/server/destinations.service";
 import { destinationExperienceThemePath, destinationSectionPath } from "@/content/destinations/slugs";
 import { DestinationHero } from "@/features/destinations/components/destination-hero";
@@ -23,8 +24,8 @@ import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { sharePhoto } from "@/features/media/server/photo-text";
 
 /** The destination and the experience theme, with the Things to do page's cards that have it (in that page's order), or null. */
-async function load(slug: string, themeId: string) {
-  const destination = await getDestination(slug);
+async function load(slug: string, themeId: string, given?: Destination) {
+  const destination = given ?? (await getDestination(slug));
   const theme = destination?.experienceThemes.find((t) => t.id === themeId);
   if (!destination || !theme) return null;
   const things = destination.outings.filter((l) => l.experienceThemes.includes(theme.id));
@@ -93,8 +94,11 @@ export async function thingsThemeMetadata(slug: string, themeId: string): Promis
  * that page with the theme, with no filter (decided 19 Dec 2026). The Things to do page's "See
  * all" links lead here. Its photo, title, tagline, intro, list heading, FAQs and SEO can be its own.
  */
-export async function ThingsThemePage({ slug: destinationSlug, themeId }: { slug: string; themeId: string }) {
-  const found = await load(destinationSlug, themeId);
+/** `preview`: the destination as typed in the editor, for its live preview (24 Dec 2026). */
+export async function ThingsThemePage({ slug: destinationSlug, themeId, preview }: { slug: string; themeId: string; preview?: Destination }) {
+  const found = await load(destinationSlug, themeId, preview);
+  if (preview && !found) return <PreviewNote>No page to show: no published things to do have this theme.</PreviewNote>;
+  if (preview && found?.off) return <PreviewNote>This theme has no page of its own. Turn on “Give this theme its own page” to see it.</PreviewNote>;
   if (!found) notFound();
   // Switched off: to the Things to do page, where the theme's things to do are (21 Dec 2026).
   if (found.off) redirect(destinationSectionPath(found.destination.slug, "experiences"));

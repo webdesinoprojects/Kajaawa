@@ -31,13 +31,14 @@ export function quoteLines(q: CabQuote, freeCancelHours: number): { text: string
 
 export const vehicleMeta = (q: CabQuote) => [q.vehicle.category, `${q.vehicle.seats} seats`, q.vehicle.ac ? "AC" : "Non AC"].filter(Boolean);
 
-export function CabRow({ quote, freeCancelHours, onSelect, selectLabel = "Select" }: { quote: CabQuote; freeCancelHours: number; onSelect?: () => void; selectLabel?: string }) {
+/** `query`: the row opens the enquiry popup (a `#enquiry` link) instead of the booking. */
+export function CabRow({ quote, freeCancelHours, onSelect, selectLabel = "Select", query = false }: { quote: CabQuote; freeCancelHours: number; onSelect?: () => void; selectLabel?: string; query?: boolean }) {
   const q = quote;
   const v = q.vehicle;
+  const Row = query ? "a" : "button";
   return (
-    <button
-      type="button"
-      disabled={q.soldOut}
+    <Row
+      {...(query ? { href: "#enquiry" } : { type: "button" as const, disabled: q.soldOut })}
       onClick={onSelect}
       className="group grid w-full cursor-pointer grid-cols-[4.75rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-ink/10 bg-fog p-3 text-left transition-[border-color,box-shadow] duration-300 ease-out-expo hover:border-ink/30 hover:shadow-[0_18px_40px_-24px_rgb(8_44_41/0.5)] disabled:cursor-not-allowed disabled:opacity-60 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] sm:gap-5 sm:p-4"
     >
@@ -73,12 +74,14 @@ export function CabRow({ quote, freeCancelHours, onSelect, selectLabel = "Select
             <span className="font-mono text-[1.15rem] leading-none font-semibold tabular-nums sm:text-[1.35rem]">{formatInr(q.fare)}</span>
             {q.note ? <span className="max-w-[9rem] text-[0.7rem] text-moss tabular-nums">{q.note}</span> : null}
             {q.alt ? <span className="max-w-[9rem] text-[0.7rem] text-moss tabular-nums">Round trip same day {formatInr(q.alt)}</span> : null}
-            <span className="mt-2 hidden min-w-24 items-center justify-center rounded-full bg-ink px-5 py-2 font-display text-[0.9rem] font-semibold text-fog transition-colors group-hover:bg-mandarin group-hover:text-ink sm:inline-flex">
+            <span
+              className={`mt-2 min-w-24 items-center justify-center rounded-full bg-ink font-display font-semibold text-fog transition-colors group-hover:bg-mandarin group-hover:text-ink sm:inline-flex sm:px-5 sm:py-2 sm:text-[0.9rem] ${query ? "inline-flex px-3 py-1.5 text-[0.78rem]" : "hidden"}`}
+            >
               {selectLabel}
             </span>
           </>
         )}
       </span>
-    </button>
+    </Row>
   );
 }

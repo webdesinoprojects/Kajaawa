@@ -1,16 +1,17 @@
 import { requirePermissionApi } from "@/features/auth/server/guards";
-import { TOUR_STATUS_LIST } from "@/features/tours/tours-admin.schema";
+import { isTourType, TOUR_STATUS_LIST } from "@/features/tours/tours-admin.schema";
+import { parseTourFilters } from "@/features/tours/tour-list-filters";
 import { createTour, listToursAdmin } from "@/features/tours/server/tours.service";
 import { apiCreated, apiSuccess } from "@/server/utils/api-response";
 import { parseListQuery } from "@/server/utils/list-query";
 import { readJsonBody } from "@/server/utils/request";
 import { withErrorHandler } from "@/server/utils/with-error-handler";
 
-/** GET ?status=published|draft|all&q=…&page=N: one page of tours, in /tours/ order. Needs tours:view. */
+/** GET ?status=published|draft|all&q=…&page=N, and the list screen's type, filters and sort: one page of tours. Needs tours:view. */
 export const GET = withErrorHandler(async (request: Request) => {
   const user = await requirePermissionApi(request, "tours:view");
-  const params = Object.fromEntries(new URL(request.url).searchParams);
-  return apiSuccess(await listToursAdmin(user, parseListQuery(params, TOUR_STATUS_LIST, "all")));
+  const params: Record<string, string> = Object.fromEntries(new URL(request.url).searchParams);
+  return apiSuccess(await listToursAdmin(user, { query: parseListQuery(params, TOUR_STATUS_LIST, "all"), type: params.type === "both" || isTourType(params.type) ? params.type : null, ...parseTourFilters(params) }));
 });
 
 /** POST { tour, sortOrder? }: adds a new tour as a draft. Needs tours:edit. */

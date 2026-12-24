@@ -25,6 +25,7 @@ export async function checkWithCashfree(ref: string): Promise<string> {
         cfPaymentId: String(p.cf_payment_id),
         status: p.payment_status,
         amount: Number(p.payment_amount),
+        orderAmount: p.order_amount !== undefined ? Number(p.order_amount) : null,
         currency: p.payment_currency,
         method: p.payment_group ?? null,
         bankReference: p.bank_reference ?? null,

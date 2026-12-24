@@ -172,6 +172,23 @@ export async function saveUpload(input: Buffer, name: string, kind: PhotoKind, n
   return { url: `${IMAGES_PREFIX}${base}.${format}`, width: photo.info.width, height: photo.info.height, bytes: photo.data.length };
 }
 
+/** Saves an uploaded background film as it is (already checked, film-file.ts) at /images/<name>-i<number>.<kind>. Gives its address. */
+export async function saveFilm(data: Buffer, fileName: string, kind: "mp4" | "webm", number: number): Promise<string> {
+  const root = imagesDir();
+  await mkdir(root, { recursive: true });
+  const base = withAddressCode(cleanUploadName(fileName), "image", number);
+  const file = inside(root, path.join(root, `${base}.${kind}`));
+  try {
+    await writeNew(file, data);
+  } catch (error) {
+    if (isTaken(error)) throw ApiError.conflict("A film with this name is already there. Try again.");
+    // Half-written (a full disk, say): taken away again.
+    await unlink(file).catch(() => undefined);
+    throw error;
+  }
+  return `${IMAGES_PREFIX}${base}.${kind}`;
+}
+
 /**
  * Deletes an uploaded photo and every smaller copy of it ("<name>-<w>x<h>.<ext>" beside it).
  * A file that is already gone counts as deleted.

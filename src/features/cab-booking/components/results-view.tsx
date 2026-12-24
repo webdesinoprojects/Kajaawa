@@ -5,10 +5,16 @@
  * either a "call us" message (rule broken or no online fare), or the distance
  * banner and the cab rows. Choosing a cab opens Review booking; its Edit link
  * comes back here and opens Modify.
+ *
+ * "Book cabs online" off (Cab fares → Settings, 24 Dec 2026): the same fares, but choosing a cab
+ * opens the enquiry popup with the trip filled in. Stock doesn't matter to a query, so no cab
+ * shows as sold out.
  */
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { BoxConfig } from "../server/fare-engine";
+import { ENQUIRY_PREFILL_EVENT } from "@/features/enquiry/components/enquiry-form";
+import { formatInr } from "@/features/experiences/format";
 import { PhoneIcon } from "@/ui/icons";
 import { BookingBox, type BoxInitial } from "./booking-box";
 import { CabRow } from "./cab-rows";
@@ -39,10 +45,17 @@ export function ResultsView({ summary, box, errors, missing, banner, daysNote, q
     setShownFor(query);
     setModify(false);
   }
-  const [chosen, setChosen] = useState<CabQuote | null>(() => (preselect ? (quotes.find((q) => q.vehicle.id === preselect && !q.soldOut) ?? null) : null));
+  const online = box.config.settings.onlineBooking;
+  const [chosen, setChosen] = useState<CabQuote | null>(() => (online && preselect ? (quotes.find((q) => q.vehicle.id === preselect && !q.soldOut) ?? null) : null));
   const [review, setReview] = useState(!!chosen);
   const phone = box.config.settings.phone;
   const tel = `tel:${phone.replace(/[^0-9+]/g, "")}`;
+  /** Fills the enquiry popup's message with the trip (and the cab chosen). */
+  const prefill = (q?: CabQuote) => {
+    const cab = q ? ` Cab: ${q.vehicle.name}, ${formatInr(q.fare)}.` : "";
+    window.dispatchEvent(new CustomEvent(ENQUIRY_PREFILL_EVENT, { detail: { message: `Hi, I need a cab: ${summary.title} (${summary.chip}). ${summary.when}.${cab}` } }));
+  };
+  const askInstead = online ? undefined : () => prefill();
 
   return (
     <div className="flex flex-col gap-4 md:gap-5">
@@ -70,7 +83,7 @@ export function ResultsView({ summary, box, errors, missing, banner, daysNote, q
           <BookingBox config={box.config} initial={box.initial} />
         </>
       ) : missing ? (
-        <Alert lines={[missing]} tel={tel} cta={`Call ${phone} for a quote`} />
+        <Alert lines={[missing]} tel={tel} cta={`Call ${phone} for a quote`} onQuery={askInstead} />
       ) : (
         <>
           {banner ? <p className="px-1 text-[0.85rem] text-moss">{banner}</p> : null}
@@ -79,19 +92,23 @@ export function ResultsView({ summary, box, errors, missing, banner, daysNote, q
             <ul className="flex flex-col gap-2.5 sm:gap-3">
               {quotes.map((q) => (
                 <li key={q.vehicle.id}>
-                  <CabRow
-                    quote={q}
-                    freeCancelHours={trip?.freeCancelHours ?? 0}
-                    onSelect={() => {
-                      setChosen(q);
-                      setReview(true);
-                    }}
-                  />
+                  {online ? (
+                    <CabRow
+                      quote={q}
+                      freeCancelHours={trip?.freeCancelHours ?? 0}
+                      onSelect={() => {
+                        setChosen(q);
+                        setReview(true);
+                      }}
+                    />
+                  ) : (
+                    <CabRow quote={{ ...q, soldOut: false, left: null }} freeCancelHours={0} query selectLabel="Send query" onSelect={() => prefill(q)} />
+                  )}
                 </li>
               ))}
             </ul>
           ) : (
-            <Alert lines={["No cabs are priced for this trip yet. Please call us for a quote."]} tel={tel} cta="Call us" />
+            <Alert lines={["No cabs are priced for this trip yet. Please call us for a quote."]} tel={tel} cta="Call us" onQuery={askInstead} />
           )}
         </>
       )}
@@ -103,7 +120,7 @@ export function ResultsView({ summary, box, errors, missing, banner, daysNote, q
         </div>
       </Drawer>
 
-      {trip ? (
+      {trip && online ? (
         <ReviewSheet
           trip={trip}
           quote={chosen}
@@ -119,7 +136,8 @@ export function ResultsView({ summary, box, errors, missing, banner, daysNote, q
   );
 }
 
-function Alert({ lines, tel, cta }: { lines: string[]; tel: string; cta: string }) {
+/** `onQuery`: also offers "Send query" (fills the popup as it opens). */
+function Alert({ lines, tel, cta, onQuery }: { lines: string[]; tel: string; cta: string; onQuery?: () => void }) {
   return (
     <div className="flex flex-col items-start gap-4 rounded-2xl border border-mandarin/40 bg-mandarin/10 p-6">
       {lines.map((l) => (
@@ -127,10 +145,17 @@ function Alert({ lines, tel, cta }: { lines: string[]; tel: string; cta: string 
           {l}
         </p>
       ))}
-      <a href={tel} className="inline-flex items-center gap-2.5 rounded-full bg-ink px-5 py-3 font-display font-semibold text-fog transition-transform hover:-translate-y-px">
-        <PhoneIcon />
-        {cta}
-      </a>
+      <div className="flex flex-wrap gap-3">
+        {onQuery ? (
+          <a href="#enquiry" onClick={onQuery} className="inline-flex items-center rounded-full bg-mandarin px-5 py-3 font-display font-semibold text-ink transition-transform hover:-translate-y-px">
+            Send query
+          </a>
+        ) : null}
+        <a href={tel} className="inline-flex items-center gap-2.5 rounded-full bg-ink px-5 py-3 font-display font-semibold text-fog transition-transform hover:-translate-y-px">
+          <PhoneIcon />
+          {cta}
+        </a>
+      </div>
     </div>
   );
 }

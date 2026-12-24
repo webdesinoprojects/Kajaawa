@@ -137,6 +137,13 @@ export const catalogSchema = z
     settings: z.object({
       phone: z.string(),
       whatsapp: z.string().optional(),
+      /**
+       * "Book cabs online" for the whole site (client request, 24 Dec 2026): cab search, cab pages
+       * and taxi packages. Off (also when never set): fares still show, but choosing a cab sends a
+       * query, and the server takes no cab booking. A cab page's or package's own switch can only
+       * turn it off further.
+       */
+      onlineBooking: z.boolean().default(false),
       partPercent: z.number().int().min(1).max(100),
       packagePartPercent: z.number().int().min(1).max(100),
       holdMinutes: z.number().int().positive(),

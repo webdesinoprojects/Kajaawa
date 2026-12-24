@@ -24,6 +24,7 @@ export function PanelSwitcher({
   items,
   what,
   empty,
+  onPick,
   children,
 }: {
   items: readonly SwitcherItem[];
@@ -31,6 +32,8 @@ export function PanelSwitcher({
   what: string;
   /** Shown when there are no items. */
   empty: React.ReactNode;
+  /** Told when another item is picked with its button. */
+  onPick?: (index: number) => void;
   children: (item: SwitcherItem, index: number) => React.ReactNode;
 }) {
   const [picked, setPicked] = useState(0);
@@ -48,7 +51,10 @@ export function PanelSwitcher({
               type="button"
               role="tab"
               aria-selected={i === current}
-              onClick={() => setPicked(i)}
+              onClick={() => {
+                setPicked(i);
+                onPick?.(i);
+              }}
               className="flex cursor-pointer flex-col items-start rounded-xl border border-ink/15 bg-white px-3.5 py-2 text-left transition-colors hover:border-ink/35 aria-selected:border-river aria-selected:bg-river aria-selected:text-white"
             >
               <span className="text-[0.92rem] font-semibold">{item.label}</span>

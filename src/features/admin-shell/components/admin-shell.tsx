@@ -54,9 +54,9 @@ export function AdminShell({ user, nav, locked, children }: { user: ShellUser; n
   const current = pathname.startsWith(ADMIN_PATHS.account) ? { label: "Account" } : nav.find((item) => (item.href === ADMIN_PATHS.home ? pathname === item.href : pathname.startsWith(item.href)));
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:previewing:grid-cols-1 lg:previewing:pr-[var(--preview-w,54vw)]">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh lg:block">
+      <aside className="sticky top-0 hidden h-dvh lg:block lg:previewing:hidden">
         <Sidebar nav={nav} pathname={pathname} locked={locked} />
       </aside>
 
@@ -96,7 +96,7 @@ export function AdminShell({ user, nav, locked, children }: { user: ShellUser; n
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+        <main className="flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-10 lg:previewing:px-6">{children}</main>
       </div>
     </div>
   );

@@ -14,12 +14,13 @@ import type { ExperiencePackage, PriceOption } from "@/content/experiences/schem
 import { StayList } from "@/features/hotels/components/stay-list";
 import type { PublicHotel } from "@/features/hotels/hotel-card.types";
 import type { DayAttraction } from "@/features/attractions/day-attraction.types";
+import { BlurImage as Image } from "@/ui/blur-image";
 import { ArrowRightIcon, CheckIcon, MinusIcon, PlusIcon } from "@/ui/icons";
 import { formatPrice as formatInr, plural } from "../format";
 import { ItineraryTimeline } from "./itinerary-timeline";
 import { bookOrEnquire, setPackageSelection, type PackageSelection } from "./selection-store";
 import { ExperienceBooking } from "./experience-booking";
-import { peopleTilesOf, perUnitMax, groupRange, initialSelection, optionFor, quote, type Selection } from "../pricing";
+import { cabOf, travellersText, peopleTilesOf, perUnitMax, groupRange, initialSelection, quote, type Quote, type Selection } from "../pricing";
 
 /**
  * How "Book now" takes payment (client decisions, 18 Dec 2026): each tour's own setting, an
@@ -47,6 +48,10 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, booki
   // False until the visitor picks a package or changes travellers; until then the
   // ticket and the phone bar keep saying "Book now" (it scrolls to the packages).
   const [picked, setPicked] = useState(false);
+  // Only in the admin's live preview: the package changed under the visitor's pick (another way
+  // of pricing), so the pick starts again. On the website the packages never change.
+  const fresh = initialSelection(pkg);
+  if (fresh.mode !== selection.mode) setSelection(fresh);
   const q = useMemo(() => quote(pkg, selection), [pkg, selection]);
 
   const choosePackage = (i: number) => {
@@ -64,7 +69,7 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, booki
   const message = [
     `Booking request: ${experienceTitle}`,
     `Package: ${pkg.name}`,
-    `Travellers: ${selection.mode === "group" ? plural(q.travellers, "person", "people") : q.lines.map((l) => `${l.qty} × ${l.label}`).join(", ") || "—"}`,
+    `Travellers: ${selection.mode === "group" ? travellersText(q) : q.lines.map((l) => `${l.qty} × ${l.label}`).join(", ") || "—"}`,
     q.total != null ? `Quoted total: ${formatInr(q.total)}` : "Quote needed for this group size",
   ].join("\n");
 
@@ -73,7 +78,7 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, booki
     total: q.total ?? null,
     bookable: pkg.onlineBooking && Boolean(q.total),
     compareAt: q.compareAt ?? null,
-    travellers: q.travellers ? plural(q.travellers, "person", "people") : "no travellers yet",
+    travellers: q.travellers ? travellersText(q) : "no travellers yet",
     message,
     packageId: pkg.id,
     selection,
@@ -113,6 +118,8 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, booki
                     pkg={p}
                     name={`${uid}-pkg`}
                     checked={i === active}
+                    // What the price ticket shows (or would show) with this package picked.
+                    price={i === active ? q : quote(p, initialSelection(p, q.travellers || 2))}
                     onChange={() => choosePackage(i)}
                     bookHref="#enquiry"
                     bookOnline={pkg.onlineBooking && Boolean(q.total)}
@@ -179,6 +186,8 @@ type PackageOptionProps = {
   pkg: ExperiencePackage;
   name: string;
   checked: boolean;
+  /** Its total for the travellers chosen on the page, the same as the price ticket (client request, 24 Dec 2026; was "From <lowest price>"). */
+  price: Quote;
   onChange: () => void;
   /** Where "Book now" goes (only the selected card shows it). */
   bookHref: string;
@@ -187,10 +196,9 @@ type PackageOptionProps = {
   bookOnline: boolean;
 };
 
-function PackageOption({ pkg, name, checked, onChange, bookHref, onBook, bookOnline }: PackageOptionProps) {
-  const priced = pkg.priceOptions.filter((o) => o.price > 0);
-  const cheapest = (priced.length ? priced : pkg.priceOptions).reduce((a, b) => (b.price < a.price ? b : a));
-  const from = pkg.pricingMode !== "group" ? "per person" : `for ${cheapest.label}`;
+function PackageOption({ pkg, name, checked, price, onChange, bookHref, onBook, bookOnline }: PackageOptionProps) {
+  const cab = cabOf(pkg);
+  const cabPrice = pkg.priceOptions[0]?.price ?? 0;
   return (
     <label className="group relative flex w-[84%] shrink-0 cursor-pointer snap-start flex-col gap-3 rounded-2xl border border-ink/12 bg-fog p-5 transition-[background-color,border-color,color] duration-300 hover:border-ink/40 has-checked:border-ink has-checked:bg-ink has-checked:text-fog has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-mandarin md:w-auto md:p-6">
       <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
@@ -205,16 +213,32 @@ function PackageOption({ pkg, name, checked, onChange, bookHref, onBook, bookOnl
             <span className="font-display text-[1.05rem] leading-snug font-semibold md:text-[1.1rem]">{pkg.name}</span>
           </span>
         </span>
-        {cheapest.price > 0 ? (
+        {price.total ? (
           <span className="flex shrink-0 flex-col items-end text-right">
-            <span className="text-[0.72rem] text-moss group-has-checked:text-fog/60">From</span>
-            <span className="font-mono text-[1.15rem] leading-tight font-semibold tabular-nums md:text-[1.3rem]">{formatInr(cheapest.price)}</span>
-            <span className="text-[0.72rem] text-moss group-has-checked:text-fog/60">{from}</span>
+            {price.compareAt ? <s className="font-mono text-[0.8rem] text-moss tabular-nums group-has-checked:text-fog/50">{formatInr(price.compareAt)}</s> : null}
+            <span className="font-mono text-[1.15rem] leading-tight font-semibold tabular-nums md:text-[1.3rem]">{formatInr(price.total)}</span>
+            <span className="text-[0.72rem] text-moss group-has-checked:text-fog/60">Total · {travellersText(price)}</span>
           </span>
         ) : (
           <span className="shrink-0 text-right font-display text-[1rem] font-semibold">Price on request</span>
         )}
       </span>
+      {cab ? (
+        // Priced per cab (24 Dec 2026): what one cab costs and takes, with its photo.
+        <span className="flex items-center gap-3">
+          {pkg.cab?.photo?.src ? (
+            <span className="relative aspect-[4/3] w-24 shrink-0 overflow-clip rounded-lg bg-white">
+              <Image src={pkg.cab.photo.src} alt={pkg.cab.photo.alt} fill sizes="96px" className="object-cover" />
+            </span>
+          ) : null}
+          <span className="flex min-w-0 flex-col">
+            <span className="text-[0.95rem] font-medium">
+              {cabPrice > 0 ? `${formatInr(cabPrice)} per cab · ` : ""}up to {plural(cab.seats, "person", "people")}
+            </span>
+            {pkg.cab?.models ? <span className="text-[0.85rem] text-moss group-has-checked:text-fog/70">{pkg.cab.models}</span> : null}
+          </span>
+        </span>
+      ) : null}
       {pkg.summary ? <span className="text-[0.9rem] text-moss group-has-checked:text-fog/70">{pkg.summary}</span> : null}
       <span className="mt-auto flex flex-wrap items-end justify-between gap-3">
         <span className="flex flex-wrap gap-1.5">
@@ -243,24 +267,36 @@ function PackageOption({ pkg, name, checked, onChange, bookHref, onBook, bookOnl
   );
 }
 
+/** The tiles under a group's counter: one per price row, or one per number of cabs (at most 6). */
+function groupTiles(pkg: ExperiencePackage) {
+  const cab = cabOf(pkg);
+  if (!cab) return pkg.priceOptions.map((o) => ({ id: o.id, label: o.label, min: o.guests.min, max: o.guests.max, price: o.price }));
+  const price = pkg.priceOptions[0]?.price ?? 0;
+  return Array.from({ length: Math.min(cab.max, 6) }, (_, i) => {
+    const min = i * cab.seats + 1;
+    const max = (i + 1) * cab.seats;
+    return { id: `cabs-${i + 1}`, label: `${min === max ? max : `${min}–${max}`} ${max === 1 ? "person" : "people"} · ${plural(i + 1, "cab", "cabs")}`, min, max, price: price * (i + 1) };
+  });
+}
+
 function GroupStepper({ pkg, label, travellers, onChange }: { pkg: ExperiencePackage; label: string; travellers: number; onChange: (n: number) => void }) {
   const { min, max } = groupRange(pkg);
-  const option = optionFor(pkg, travellers);
+  const tiles = groupTiles(pkg);
   return (
     <div className="flex flex-col gap-4">
       <div className="rounded-2xl bg-fog px-5">
         <Counter label={label} hint={`${min} – ${max} people`} value={travellers} min={min} max={max} onChange={onChange} />
       </div>
-      {pkg.priceOptions.length > 1 ? (
+      {tiles.length > 1 ? (
         // Bracket scale: shows which price band the group falls into. Wraps on phones so no price is cut off.
         <ol aria-label="Price by group size" className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-2">
-          {pkg.priceOptions.map((o) => {
-            const on = o.id === option?.id;
+          {tiles.map((o) => {
+            const on = travellers >= o.min && travellers <= o.max;
             return (
               <li key={o.id}>
                 <button
                   type="button"
-                  onClick={() => onChange(Math.max(o.guests.min, Math.min(o.guests.max, travellers)))}
+                  onClick={() => onChange(Math.max(o.min, Math.min(o.max, travellers)))}
                   aria-pressed={on}
                   className="flex w-full flex-col gap-1 rounded-xl border border-ink/12 px-2 py-2.5 text-left transition-colors hover:border-ink/40 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-fog"
                 >

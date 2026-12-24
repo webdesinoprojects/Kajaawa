@@ -18,6 +18,8 @@ export type AdminTourRow = {
   duration: string;
   /** The first price as text ("38,750"), or empty. */
   price: string;
+  /** Its destinations and themes, by name. */
+  tags: string[];
   /** Place on the /tours/ list, smallest first. */
   sortOrder: number;
   updatedAt: string;
