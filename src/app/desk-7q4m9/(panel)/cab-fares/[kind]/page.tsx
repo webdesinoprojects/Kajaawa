@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ADMIN_PATHS } from "@/config/admin";
 import { EmptyList } from "@/features/admin-shell/components/list-controls";
@@ -11,7 +11,7 @@ import { requirePermission } from "@/features/auth/server/guards";
 import { FARE_KINDS, type FareItems, type FareKind } from "@/features/cab-booking/cab-fares-admin.schema";
 import type { AdminFare } from "@/features/cab-booking/cab-fares-admin.types";
 import { FareHeading } from "@/features/cab-booking/components/admin/fare-frame";
-import { listFares, pickupsWithoutCity } from "@/features/cab-booking/server/cab-fares-admin.service";
+import { listFares } from "@/features/cab-booking/server/cab-fares-admin.service";
 import { formatInr } from "@/features/experiences/format";
 import { hasPermission } from "@/server/auth/permissions";
 import { PlusIcon } from "@/ui/icons";
@@ -39,21 +39,12 @@ const LISTS: { [K in FareKind]: { add: string; empty: string; summary: (item: Fa
   hourly: {
     add: "Add package",
     empty: "No hourly packages yet.",
-    summary: (h) => ({ title: `${h.hours} hrs / ${h.km} km`, detail: `${h.fares.length} cabs`, price: from(h.fares.map((f) => f.fare)) }),
+    summary: (h) => ({ title: `${h.city ? `${h.city}: ` : ""}${h.hours} hrs / ${h.km} km`, detail: h.city ? `${h.fares.length} cabs` : "No city chosen yet, so it is not on the website. Open it and choose a city.", price: from(h.fares.map((f) => f.fare)) }),
   },
   vehicles: {
     add: "Add cab type",
     empty: "No cab types yet.",
-    summary: (v) => ({ title: v.name, detail: `${v.category} · ${v.seats} seats${v.ac ? " · AC" : ""} · ₹${v.extraKm}/extra km`, hidden: !v.active }),
-  },
-  areas: {
-    add: "Add area",
-    empty: "No service areas yet.",
-    summary: (a) => ({
-      title: a.name,
-      detail: `${a.cities.join(", ")}${a.stockCities.length ? ` · stock cities: ${a.stockCities.map((c) => c.name).join(", ")}` : " · no stock cities yet"}`,
-      price: `${a.cities.length} place${a.cities.length === 1 ? "" : "s"}`,
-    }),
+    summary: (v) => ({ title: v.name, detail: `${v.category} · ${v.seats} seats${v.ac ? " · AC" : ""}`, hidden: !v.active }),
   },
 };
 
@@ -71,11 +62,10 @@ export default function FareListPage({ params }: { params: Promise<{ kind: strin
 async function FareList({ params }: { params: Promise<{ kind: string }> }) {
   const user = await requirePermission("cab_fares:view");
   const { kind } = await params;
+  // Its cities moved to Cab inventory (25 Dec 2026).
+  if (kind === "areas") redirect(ADMIN_PATHS.cabInventory);
   if (!isKind(kind)) notFound();
-  const [items, noCity] = await Promise.all([
-    listFares(user, kind) as Promise<AdminFare<FareItems["routes"]>[]>,
-    kind === "areas" ? pickupsWithoutCity(user) : Promise.resolve([]),
-  ]);
+  const items = (await listFares(user, kind)) as AdminFare<FareItems["routes"]>[];
   const { add, empty, summary } = LISTS[kind] as unknown as (typeof LISTS)["routes"];
   const base = `${ADMIN_PATHS.cabFares}${kind}/`;
 
@@ -91,12 +81,6 @@ async function FareList({ params }: { params: Promise<{ kind: string }> }) {
           ) : null
         }
       />
-      {noCity.length ? (
-        <div role="status" className="mb-4 rounded-xl border border-[#d9a400]/50 bg-[#fff6d6] p-4 text-[0.9rem]">
-          <p className="font-semibold">Trips with no city</p>
-          <p className="mt-1 text-moss">Trips starting at {noCity.join(", ")} show “Sold out”: no stock city&apos;s name is in that name. Add the city under its state.</p>
-        </div>
-      ) : null}
       {items.length ? (
         <ul className="divide-y divide-ink/10 overflow-clip rounded-2xl border border-ink/10 bg-white">
           {items.map((record) => {

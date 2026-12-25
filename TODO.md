@@ -457,3 +457,39 @@ To undo a replacement: copy the files from `/var/www/kajaawa-uploads-replaced/<t
 back into `/var/www/kajaawa-uploads/YYYY/MM/`.
 On the laptop, old site photos are sent to /media (src/proxy.ts), so replacing one shows only on
 the server; photos uploaded in the admin show the new picture locally too.
+
+## Hourly packages per city: deploy steps (25 Dec 2026)
+
+Database change: migration `20261225120000_hourly_city` adds `city` and `destinations` to
+`cab_hourly_slabs`. It only adds columns, so the running site is not affected by it.
+
+1. Take a backup on the server (`/root/backup-db.sh`).
+2. In the project folder: get the new code, `npm ci`, then `npm run db:deploy` BEFORE `npm run build`
+   (the build reads the new columns), then `pm2 reload ecosystem.config.cjs`.
+3. Live's one package (4 hrs / 40 km) has no city, so it is off the website until it gets one:
+   Admin → Cab fares → Hourly → open it → City → Save.
+4. Same deploy: cab buttons follow Cab inventory, so any cab with a fare and stock can be paid for
+   online at once. Check the numbers in Cab inventory first.
+
+## Cities moved into Cab inventory (25 Dec 2026)
+
+Nothing to run: no database change. Live's cities (Guwahati, Shillong) and their cab numbers stay as
+they are. Staff who add cities now need "Cab inventory" edit access (it was "Cab fares & packages").
+The `cab_service_areas` table stays, hidden: every city and booking is still filed under a row of it.
+
+## Extra charges per city: deploy steps (25 Dec 2026)
+
+Database change: migration `20261225140000_cab_city_charges` adds the table `cab_city_charges` and copies
+any charge typed on a cab type into every city (live's are all 0, so nothing is copied there). It only
+adds. Same order as above: backup, new code, `npm ci`, `npm run db:deploy`, `npm run build`, then
+`pm2 reload ecosystem.config.cjs`. Then the client fills in Cab inventory → city → 2. Extra charges.
+
+**Afterwards:** the four charge columns on `cab_vehicles` are unused and can be dropped.
+
+## Round trip price per day by trip length: deploy steps (25 Dec 2026)
+
+Database change: migration `20261225160000_round_trip_days` adds `cab_routes.round_days` and
+`cab_route_fares.per_day`. It only adds columns; every route keeps its same-day + extra day prices until
+staff pick "Price per day changes with trip length" on it. Same order as above (`npm run db:deploy`
+before `npm run build`); one run applies this and the two other migrations of 25 Dec.
+Included km are unchanged: there and back once, however many days (asked 25 Dec: stays as it is).

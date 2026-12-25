@@ -34,7 +34,7 @@ export const PERMISSION_SECTIONS = [
   { id: "blog", label: "Blog" },
   /** The /cars/ pages, the /cars/ page itself and the cab booking form's options. */
   { id: "cab_pages", label: "Cab pages" },
-  /** Cab types, route / airport / hourly fares, taxi packages, service areas, booking rules and terms. */
+  /** Cab types, route / airport / hourly fares, taxi packages, booking rules and terms. */
   { id: "cab_fares", label: "Cab fares & packages" },
   /**
    * How many cabs each city has by date, and what is booked and free (decided 20 Dec 2026: its

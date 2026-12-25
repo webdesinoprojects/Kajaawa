@@ -1,4 +1,5 @@
 import "server-only";
+import { travellersLabel } from "@/features/bookings/travellers";
 import { cabsText, type CabBookingDetails } from "@/features/bookings/bookings.schema";
 import { getContact } from "@/features/settings/server/settings.service";
 import { getDb } from "@/server/db/prisma";
@@ -30,7 +31,7 @@ export async function linkGuestBookings(customer: { id: string; email: string })
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function peopleOf(d: CabBookingDetails): string | null {
-  if (d.travellers) return [plural(d.travellers.adults, "adult", "adults"), d.travellers.children ? plural(d.travellers.children, "child", "children") : ""].filter(Boolean).join(", ");
+  if (d.travellers) return travellersLabel(d.travellers);
   const people = d.tour?.people ?? d.experience?.people;
   return people ? plural(people, "person", "people") : null;
 }

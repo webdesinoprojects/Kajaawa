@@ -296,7 +296,13 @@ function BookForm({ slug, title, badge, start, options, picked, onPick, settings
                   options={options.map((o) => ({ value: o.vehicle.id, label: `${o.vehicle.name} · ${o.vehicle.seats} seats · ${formatInr(o.price)}${stockNote(leftOf(o.vehicle.id))}` }))}
                 />
                 {pickedLeft === 0 ? (
-                  <span className="mt-1 block text-[0.82rem] text-mandarin">{picked.vehicle.name} is sold out for this date. Choose another cab or date.</span>
+                  <span className="mt-1 block text-[0.82rem] text-mandarin">
+                    {picked.vehicle.name} has no cab free on this date. Choose another cab or date, or{" "}
+                    <button type="button" onClick={onCustomize} className="cursor-pointer font-semibold underline underline-offset-4">
+                      send a query
+                    </button>
+                    .
+                  </span>
                 ) : pickedLeft !== undefined && pickedLeft <= FEW_LEFT ? (
                   <span className="mt-1 inline-block rounded-full bg-[#fdebd3] px-2.5 py-0.5 text-[0.75rem] font-semibold text-[#9a4a06]">Only {pickedLeft} left for this date</span>
                 ) : null}

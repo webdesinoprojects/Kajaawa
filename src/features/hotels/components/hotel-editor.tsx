@@ -10,6 +10,7 @@
  */
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { HOTEL_FACILITIES, HOTEL_TYPES, hotelSchema, type Hotel } from "@/content/hotels/schema";
+import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
 import { Choices, ImageFields, List, LongText, NumberField, Optional, Select, Text } from "@/features/admin-shell/components/form-kit";
 import { issueFields } from "../hotels-admin.schema";
@@ -24,6 +25,13 @@ const SECTIONS: readonly EditorSection[] = [
 const NAMES: Record<string, string> = {
   name: "Name", place: "Place", type: "Type", stars: "Stars", image: "Cover photo", images: "Photo", src: "Photo address", alt: "Description",
   description: "Description", facilities: "Facilities", slug: "Address",
+};
+
+/** Its card and pop-up as a tour's Stays show them, beside the form. */
+const LIVE_PREVIEW: LivePreviewConfig<Hotel> = {
+  kind: "hotel",
+  targets: {},
+  prepare: (hotel) => (hotel.slug ? hotel : { ...hotel, slug: "new-hotel" }),
 };
 
 const blankHotel = (): Hotel => ({ slug: "", name: "", place: "", type: "hotel", images: [], description: "", facilities: [] });
@@ -54,6 +62,7 @@ export function HotelEditor({
       canEdit={canEdit}
       sections={SECTIONS}
       names={NAMES}
+      livePreview={LIVE_PREVIEW}
     >
       {() => (
         <>

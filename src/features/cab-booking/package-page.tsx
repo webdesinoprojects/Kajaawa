@@ -58,7 +58,7 @@ export async function TaxiPackagePage({ slug }: { slug: string }) {
     <SiteShell section="" dockAction={null}>
       <div className="wrap flex flex-col gap-8">
         {/* Title to photos in the first screen, as on a tour (24 Dec 2026). */}
-        <div className="flex flex-col gap-4 pt-[calc(var(--header-h)+0.75rem)] md:max-h-[max(calc(100svh-5.5rem),34rem)] md:pt-[calc(var(--header-h)+1rem)]">
+        <div className="flex flex-col gap-3 pt-[calc(var(--header-h)+0.5rem)] md:max-h-[max(calc(100svh-5.5rem),34rem)]">
         <Breadcrumbs trail={trail} current={p.title} />
 
         <div className="flex shrink-0 flex-col gap-3">
@@ -74,7 +74,7 @@ export async function TaxiPackagePage({ slug }: { slug: string }) {
         </div>
 
         <div className="pt-4">
-          <PackageBooking slug={p.slug} title={p.title} badge={durationBadge(p)} start={p.start} options={options} settings={fares.settings} onlineBooking={fares.settings.onlineBooking && p.onlineBooking}>
+          <PackageBooking slug={p.slug} title={p.title} badge={durationBadge(p)} start={p.start} options={options} settings={fares.settings} onlineBooking={p.onlineBooking}>
             <section aria-labelledby="about-title" className="flex flex-col gap-4">
               <h2 id="about-title" className="font-display text-[1.6rem] font-bold tracking-[-0.02em]">
                 About this package
@@ -110,7 +110,7 @@ export async function TaxiPackagePage({ slug }: { slug: string }) {
               </ol>
             </section>
 
-            <section className="grid gap-8 sm:grid-cols-2">
+            <section id="included" className="grid scroll-mt-32 gap-8 sm:grid-cols-2">
               <div className="flex flex-col gap-4">
                 <h2 className="font-display text-[1.3rem] font-bold tracking-[-0.02em]">Included</h2>
                 <ul className="flex flex-col gap-3">

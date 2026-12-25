@@ -26,7 +26,7 @@ const FACT_ICON = {
 export function KeyFacts({ facts }: { facts: Experience["facts"] }) {
   if (!facts.length) return null;
   return (
-    <section aria-label="Key details" className="wrap pt-6 md:pt-8">
+    <section aria-label="Key details" className="wrap shrink-0 pt-4">
       <ul className="scrollbar-none -mx-(--gutter-x) flex snap-x gap-2.5 overflow-x-auto scroll-px-(--gutter-x) px-(--gutter-x) pb-1">
         {facts.map((f) => {
           const Icon = FACT_ICON[f.icon];

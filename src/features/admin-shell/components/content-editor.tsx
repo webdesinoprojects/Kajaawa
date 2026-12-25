@@ -94,8 +94,6 @@ export type ContentEditorProps<T extends object> = {
   tabs?: readonly EditorTab[];
   /** Words for field names in the error list ("listings" → "Tour listing"). */
   names: Record<string, string>;
-  /** A page that shows the saved draft as the website would; offered while it is a draft. */
-  previewPath?: (id: string) => string;
   /** The page beside the form, drawn from the unsaved changes; opened with a Preview button. */
   livePreview?: LivePreviewConfig<T>;
   /** A record that stays published (the fixed company and legal pages): no pill, no Publish button. */
@@ -117,7 +115,7 @@ export function ContentEditor<T extends object>(props: ContentEditorProps<T>) {
   );
 }
 
-function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, canEdit, sections: sectionList, tabs, names, fixed = false, previewPath, livePreview, beforeUnpublish, children }: ContentEditorProps<T>) {
+function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, canEdit, sections: sectionList, tabs, names, fixed = false, livePreview, beforeUnpublish, children }: ContentEditorProps<T>) {
   const router = useRouter();
   const confirm = useConfirm();
   const isNew = initial === null;
@@ -303,15 +301,6 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
               <a href={(currentTab?.href ?? publicPath)(initial.slug)} target="_blank" rel="noopener noreferrer" className={`${secondaryButton} h-10 px-4 text-[0.9rem] lg:previewing:hidden`}>
                 View on site <ArrowUpRightIcon />
               </a>
-            ) : null}
-            {!isNew && previewPath && pubStatus === "draft" ? (
-              dirty ? (
-                <span className="text-[0.85rem] text-moss">Save to preview</span>
-              ) : (
-                <a href={previewPath(initial.id)} target="_blank" rel="noopener noreferrer" className={`${secondaryButton} h-10 px-4 text-[0.9rem]`}>
-                  Preview <ArrowUpRightIcon />
-                </a>
-              )
             ) : null}
             {livePreview ? (
               <button type="button" aria-pressed={previewing} onClick={() => setPreviewing((on) => !on)} className={`${secondaryButton} h-10 px-4 text-[0.9rem]`}>

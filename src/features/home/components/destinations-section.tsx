@@ -19,7 +19,7 @@ import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
  * has its own. A card whose page isn't live is left out, and a row with no cards left too.
  * A row not switched yet shows the pages that tick it (how it was filled before).
  */
-async function pageGroups(): Promise<(DestinationGroup & { id: string })[]> {
+async function pageGroups(): Promise<(DestinationGroup & { id: string; index: number })[]> {
   const { pageRows } = await getHomeSettings();
   const needTicks = pageRows.some((row) => !row.picks);
   const [titles, photos, ticks] = await Promise.all([
@@ -33,7 +33,7 @@ async function pageGroups(): Promise<(DestinationGroup & { id: string })[]> {
       : [],
   ]);
   return pageRows
-    .map((row) => {
+    .map((row, index) => {
       const picks = row.picks ?? picksFromTicks(row, ticks);
       const items = picks.flatMap((pick) => {
         const address = liveAddressOf(pick.href);
@@ -41,7 +41,7 @@ async function pageGroups(): Promise<(DestinationGroup & { id: string })[]> {
         if (!address || !title) return [];
         return [{ title: pick.title ?? title, href: pick.href, image: pick.image?.src || photos.get(address)?.src || null }];
       });
-      return { id: row.id, title: row.title, items };
+      return { id: row.id, index, title: row.title, items };
     })
     .filter((g) => g.items.length > 0);
 }
@@ -53,7 +53,9 @@ export async function DestinationsSection() {
     <PhotoTextScope data={groups}>
     <section aria-label="Destinations" className="flex flex-col gap-12 py-14 md:gap-16 md:py-18">
       {groups.map((group) => (
-        <Rail key={group.title} label={group.title} heading={{ id: `row-${group.id}`, title: group.title }}>
+        // The row's place in the admin's list, for the live preview to find it.
+        <div key={group.title} data-home-row={group.index} className="scroll-mt-28">
+        <Rail label={group.title} heading={{ id: `row-${group.id}`, title: group.title }}>
           {group.items.map((item) => (
             <a
               key={item.href}
@@ -74,6 +76,7 @@ export async function DestinationsSection() {
             </a>
           ))}
         </Rail>
+        </div>
       ))}
     </section>
     </PhotoTextScope>

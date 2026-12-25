@@ -65,7 +65,7 @@ export function describeAction(entry: AuditEntry): string {
   const t = entry.target.label;
   // Cab inventory saves are filed under the trip's own record (route, transfer, package or the
   // hourly settings), labelled "cab stock of …" (20 Dec 2026).
-  if (t.startsWith("cab stock of ")) return `changed the ${t}`;
+  if (t.startsWith("cab stock of ") || t.startsWith("cab charges of ")) return `changed the ${t}`;
   switch (entry.action) {
     case "enquiry.update":
       return `updated ${t}'s enquiry`;

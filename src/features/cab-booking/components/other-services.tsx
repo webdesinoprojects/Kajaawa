@@ -11,7 +11,10 @@ import { norm } from "../rules";
 import { airportSearchHref, hourlySearchHref, routeSearchHref } from "../search";
 
 export async function OtherServices({ city, exclude }: { city: string; exclude: string }) {
-  const { routes, transfers, hourly, settings } = (await getCabFares()).catalog;
+  const fares = await getCabFares();
+  const { routes, transfers } = fares.catalog;
+  // This city's own hourly packages, shortest first.
+  const hourly = fares.hourlyOf(city);
   const minOf = (xs: number[]) => Math.min(...xs);
   const items: { title: string; text: string; href: string; icon: React.ReactNode }[] = [
     ...routes
@@ -31,12 +34,12 @@ export async function OtherServices({ city, exclude }: { city: string; exclude: 
         href: airportSearchHref("to", t.area, t.airport),
         icon: <DepartIcon />,
       })),
-    ...(settings.hourlyCities.some((c) => norm(c) === norm(city))
+    ...(hourly.length
       ? [
           {
             title: `Local hourly rental in ${city}`,
-            text: `${hourly.length} packages, ${Math.min(...hourly.map((h) => h.hours))} to ${Math.max(...hourly.map((h) => h.hours))} hours, from ${formatInr(minOf(hourly.flatMap((h) => h.fares.map((f) => f.fare))))}`,
-            href: hourlySearchHref(city, [...hourly].sort((a, b) => a.hours - b.hours)[0]?.id),
+            text: `${hourly.length === 1 ? `${hourly[0]!.hours} hours` : `${hourly.length} packages, ${hourly[0]!.hours} to ${hourly.at(-1)!.hours} hours`}, from ${formatInr(minOf(hourly.flatMap((h) => h.fares.map((f) => f.fare))))}`,
+            href: hourlySearchHref(city, hourly[0]!.id),
             icon: <ClockIcon />,
           },
         ]

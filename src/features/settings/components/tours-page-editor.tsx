@@ -6,6 +6,7 @@ import { ArrangeList } from "@/features/destinations/components/editor/arrange-l
 import { toursIndexSchema, type ToursIndexSettings } from "@/content/settings/schema";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
 import { LongText, SharePhotoField, Text, Toggle } from "@/features/admin-shell/components/form-kit";
+import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import type { AdminSetting } from "../settings-admin.types";
 
@@ -16,6 +17,11 @@ const SECTIONS: readonly EditorSection[] = [
   { id: "seo", title: "Search engines", roots: ["seo"] },
   { id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks"] },
 ];
+
+const LIVE_PREVIEW: LivePreviewConfig<ToursIndexSettings> = {
+  kind: "tours-page",
+  targets: { basics: "top", destinations: "top", all: "#all-tours", "taxi-links": "end" },
+};
 
 const check = (data: ToursIndexSettings) => {
   const parsed = toursIndexSchema.safeParse(data);
@@ -46,6 +52,7 @@ export function ToursPageEditor({
       check={check}
       canEdit={canEdit}
       sections={SECTIONS}
+      livePreview={LIVE_PREVIEW}
       names={{ heading: "Heading", description: "Description", src: "Photo address", alt: "Description", title: "Title", text: "Line under the title", order: "Order", allTitle: "Title" }}
     >
       {() => (

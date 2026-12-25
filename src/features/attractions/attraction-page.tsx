@@ -107,13 +107,10 @@ export async function AttractionPage({
   return (
     <PhotoTextScope data={found}>
     <SiteShell section="" enquiry={false}>
-      <div className="wrap flex flex-col gap-3 pt-[calc(var(--header-h)+0.75rem)] md:pt-[calc(var(--header-h)+1rem)]">
+      <div className="wrap flex flex-col gap-2 pt-[calc(var(--header-h)+0.5rem)]">
         <Breadcrumbs
           trail={trail}
           current={a.name}
-          listClassName="flex flex-wrap items-center gap-2 label text-moss"
-          linkClassName="text-ink transition-colors hover:text-river"
-          currentClassName="truncate"
         />
         <div className="flex flex-col gap-2">
           <h1 className="font-display text-[clamp(1.9rem,3.8vw,3.5rem)] leading-[0.95] font-bold tracking-[-0.04em]">{a.name}</h1>

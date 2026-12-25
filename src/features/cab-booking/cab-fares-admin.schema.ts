@@ -1,14 +1,15 @@
 /**
  * What the admin sends when it saves cab fares, taxi packages, the booking settings
  * or the terms. Safe for the browser. Checks that need the database (does the cab
- * exist, is the city in a service area…) are in the services.
+ * exist, is the city in Cab inventory…) are in the services.
  */
 import { z } from "zod";
 import { GALLERY_PHOTO_ADDRESS, GALLERY_PHOTO_MESSAGE } from "@/ui/upload-photos";
+import { MAX_DAY_GROUPS, MAX_GROUP_START } from "./round-days";
 import { rowDestinationsSchema, SERVICES } from "@/content/cab-booking/schema";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 
-export const FARE_KINDS = ["vehicles", "routes", "transfers", "hourly", "areas"] as const;
+export const FARE_KINDS = ["vehicles", "routes", "transfers", "hourly"] as const;
 export type FareKind = (typeof FARE_KINDS)[number];
 
 export const PACKAGE_STATUS_LIST = ["published", "draft"] as const;
@@ -48,10 +49,7 @@ export const vehicleSchema = z.object({
   category: optionalText(100),
   seats: whole(1, 60),
   ac: z.boolean(),
-  extraKm: charge,
-  extraHour: charge,
-  waiting: charge,
-  perExtraDay: charge,
+  // No extra charges here: they are per city (Admin → Cab inventory, 25 Dec 2026).
   shape: z.enum(["hatch", "sedan", "suv", "van"]),
   image: photo.nullable().optional(),
   /** false = hidden from the website; its fares are kept. */
@@ -68,9 +66,38 @@ export const routeSchema = z.object({
   page: slug.nullable().optional(),
   /** The destinations whose Cabs page lists this route (17 Dec 2026). */
   destinations: rowDestinationsSchema,
-  fares: onePerCab(z.object({ vehicle: cabKey, oneWay: money, round: money.nullable().optional(), perExtraDay: charge.nullable().optional() })).refine((f) => f.length, "Add at least one cab fare."),
+  /** Round trips priced per day by trip length (25 Dec 2026, round-days.ts): the day each group starts from. Empty = same-day price + extra days. */
+  roundDays: z.array(z.number({ error: "Enter a day." }).int("Whole days only.").min(1, "At least day 1.").max(MAX_GROUP_START, `At most day ${MAX_GROUP_START}.`)).max(MAX_DAY_GROUPS).default([]),
+  fares: onePerCab(
+    z.object({ vehicle: cabKey, oneWay: money, round: money.nullable().optional(), perExtraDay: charge.nullable().optional(), perDay: z.array(money.nullable()).nullable().optional() }),
+  ).refine((f) => f.length, "Add at least one cab fare."),
   sortOrder,
-});
+})
+  .superRefine((r, ctx) => {
+    if (!r.roundDays.length) return;
+    r.roundDays.forEach((d, i) => {
+      if (i === 0 && d !== 1) ctx.addIssue({ code: "custom", path: ["roundDays", 0], message: "The first group starts from day 1." });
+      if (i > 0 && d <= r.roundDays[i - 1]!) ctx.addIssue({ code: "custom", path: ["roundDays", i], message: `Must start after day ${r.roundDays[i - 1]}.` });
+    });
+    let any = false;
+    r.fares.forEach((f, at) => {
+      const prices = r.roundDays.map((_, i) => f.perDay?.[i] ?? null);
+      if (prices.every((p) => p === null)) return;
+      any = true;
+      prices.forEach((p, i) => {
+        if (p === null) ctx.addIssue({ code: "custom", path: ["fares", at, "perDay", i], message: "Enter a price, or empty this cab's whole row." });
+      });
+    });
+    if (!any) ctx.addIssue({ code: "custom", path: ["roundDays"], message: "Enter the price per day for at least one cab, or untick Round trip." });
+  })
+  // Only one way of pricing is saved: day groups, or same day + extra days.
+  .transform((r) => ({
+    ...r,
+    fares: r.fares.map(({ perDay, ...f }) => {
+      const prices = r.roundDays.map((_, i) => perDay?.[i] ?? null).filter((p): p is number => p !== null);
+      return r.roundDays.length ? { ...f, round: null, perExtraDay: null, perDay: prices } : { ...f, perDay: [] as number[] };
+    }),
+  }));
 
 export const transferSchema = z.object({
   airport: text(100),
@@ -86,39 +113,20 @@ export const transferSchema = z.object({
 });
 
 export const hourlySchema = z.object({
+  /** The one city this package is for (25 Dec 2026). */
+  city: z.string({ error: "Choose a city." }).trim().min(1, "Choose a city.").max(100),
+  /** The destinations whose Cabs page lists this package. */
+  destinations: rowDestinationsSchema,
   hours: whole(1, 72),
   km: whole(0, 2000),
   fares: onePerCab(z.object({ vehicle: cabKey, fare: money })).refine((f) => f.length, "Add at least one cab fare."),
   sortOrder,
 });
 
-export const areaSchema = z.object({
-  name: text(100),
-  cities: z.array(text(100)).min(1, "Add at least one city.").max(100).superRefine(noRepeat<string>((c) => c, "This city is listed twice.")),
-  // No cab counts here: stock is per city (Admin → Cab inventory).
-  /**
-   * The state's stock cities (21 Dec 2026): a trip uses the city whose name is in its start place
-   * (Guwahati: Guwahati Airport, Guwahati hotel…). Its `id` keeps a saved city (its stock and
-   * bookings) when the state is saved again. No pickup-point lists since 21 Dec 2026.
-   */
-  stockCities: z
-    .array(
-      z.object({
-        id: z.string().uuid().optional(),
-        name: text(100),
-      }),
-    )
-    .max(50)
-    .superRefine(noRepeat<{ name: string }>((c) => c.name, "Two cities have this name."))
-    .default([]),
-  sortOrder,
-});
-
-export const FARE_SCHEMAS = { vehicles: vehicleSchema, routes: routeSchema, transfers: transferSchema, hourly: hourlySchema, areas: areaSchema } as const;
+export const FARE_SCHEMAS = { vehicles: vehicleSchema, routes: routeSchema, transfers: transferSchema, hourly: hourlySchema } as const;
 export type FareItems = { [K in FareKind]: z.output<(typeof FARE_SCHEMAS)[K]> };
 
 export const bookingSettingsEditSchema = z.object({
-  onlineBooking: z.boolean().default(false),
   partPercent: whole(1, 100),
   packagePartPercent: whole(1, 100),
   // Cashfree only accepts an order that stays open over 15 minutes, and the order closes
@@ -134,9 +142,6 @@ export const bookingSettingsEditSchema = z.object({
   defaultPickupHour: whole(0, 23),
   freeCancelHours: whole(0, 720),
   airportFreeWait: whole(0, 600),
-  hourlyCities: z.array(text(100)).max(50).superRefine(noRepeat<string>((c) => c, "This city is listed twice.")),
-  /** The destinations each hourly city is listed on, by city name (17 Dec 2026); kept here so a save of these settings keeps them. */
-  hourlyDestinations: z.record(z.string(), rowDestinationsSchema).default({}),
   dropNote: optionalText(600),
   locations: z.array(z.object({ id: slug, name: text(100), image: photo.nullish() })).max(100).superRefine(noRepeat<{ id: string }>((l) => l.id, "This location is listed twice.")),
 });

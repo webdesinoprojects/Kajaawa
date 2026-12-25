@@ -13,7 +13,15 @@ export const MAX_RANGE_DAYS = 366;
 /** The most cabs of a type one city may have. */
 export const MAX_CABS = 999;
 
-export type InventoryCity = { id: string; name: string; state: string };
+export type InventoryCity = { id: string; name: string };
+
+/** A cab's extra charges on trips starting in a city, in rupees; 0 = none, not shown to customers. */
+export const CHARGE_KEYS = ["extraKm", "extraHour", "waiting", "perExtraDay"] as const;
+export type ChargeKey = (typeof CHARGE_KEYS)[number];
+export type Charges = Record<ChargeKey, number>;
+export const NO_CHARGES: Charges = { extraKm: 0, extraHour: 0, waiting: 0, perExtraDay: 0 };
+/** The most one charge may be. */
+export const MAX_CHARGE = 100_000;
 
 /** One cab type on one day: its number that day, booked (waiting = held, not paid yet) and free (below 0 = overbooked). */
 export type CityDayCab = {
@@ -51,7 +59,7 @@ export type CityBooking = {
 };
 
 export type CityStock = {
-  /** Every stock city, by state. */
+  /** Every city, A–Z. */
   cities: InventoryCity[];
   /** The city shown; null when there are none yet. */
   city: InventoryCity | null;
@@ -60,9 +68,12 @@ export type CityStock = {
   today: string;
   days: string[];
   cabs: CityCabRow[];
+  /** Every city's extra charges, city id → cab type key (cities and cabs with none are left out). Null without Cab fares access: they are prices. */
+  charges: Record<string, Record<string, Charges>> | null;
+  canEditCharges: boolean;
   /** Null without Cab enquiries & bookings access. */
   bookings: CityBooking[] | null;
-  /** Start places with no city's name in them: trips from them show Sold out. */
+  /** Start places with no city's name in them: trips from them only show Send query. */
   noCity: string[];
   canEdit: boolean;
 };

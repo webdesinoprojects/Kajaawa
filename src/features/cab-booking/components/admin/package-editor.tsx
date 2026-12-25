@@ -3,6 +3,7 @@
 /** Add or change one sightseeing taxi package: draft / published, with a price per cab. */
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
+import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { ReviewsNote, type ReviewsNoteInfo } from "@/features/reviews/components/reviews-note";
 import { CodedAddress, Choices, Lines, List, LongText, NumberField, PhotoField, SearchChoices, Select, Text, Toggle } from "@/features/admin-shell/components/form-kit";
 import { issueFields, packageSlugSchema, taxiPackageSchema } from "../../cab-fares-admin.schema";
@@ -37,6 +38,18 @@ const NAMES: Record<string, string> = {
   cover: "Cover photo", gallery: "Photo", about: "About", places: "Places", itinerary: "Day", inclusions: "Included", exclusions: "Not included", notes: "Please note", heading: "Subheading", text: "Note", onlineBooking: "Book online", sortOrder: "Position",
 };
 
+/** Which part of the page each section edits, for the live preview beside the form. */
+const PREVIEW_TARGETS: Record<string, string> = {
+  top: "top",
+  photos: "top",
+  prices: '[aria-labelledby="cab-title"]',
+  about: '[aria-labelledby="about-title"]',
+  days: '[aria-labelledby="itin-title"]',
+  included: "#included",
+  note: '[aria-labelledby="note-title"]',
+  reviews: "#reviews",
+};
+
 const blank = (): Data => ({
   slug: "", title: "", excerpt: "", seo: {}, about: [], days: 1, nights: 0, start: "", end: "", places: [], locations: [], destinations: [], cover: "", gallery: [],
   itinerary: [], inclusions: [], exclusions: [], notes: [], onlineBooking: true, prices: [], cabOrder: [],
@@ -66,6 +79,17 @@ export function PackageEditor({
     return Object.keys(errors).length ? errors : null;
   };
 
+  const livePreview: LivePreviewConfig<Data> = {
+    kind: "taxi-package",
+    targets: PREVIEW_TARGETS,
+    // What a new package can't have yet: its address, and a location (its "More … packages").
+    prepare: (data) => ({
+      ...data,
+      slug: initial?.slug || data.slug || "new-package",
+      locations: (data.locations as string[] | undefined)?.length ? data.locations : [locations[0]?.value ?? "none-yet"],
+    }),
+  };
+
   return (
     <ContentEditor<Data>
       bodyKey="package"
@@ -78,12 +102,13 @@ export function PackageEditor({
       canEdit={canEdit}
       sections={SECTIONS}
       names={NAMES}
+      livePreview={livePreview}
     >
       {({ data, isNew }) => (
         <>
           <EditorSectionCard id="top" title="Top of the page" text="The big title and the Pickup / Drop chips under it.">
             <Text path={["title"]} label="Title" wide hint="Also on the package's cards and in the breadcrumb." />
-            <Text path={["start"]} label="Pickup city" hint="The “Pickup” chip. Must be in a service area (Cab fares → Settings): its cabs are the ones booked." />
+            <Text path={["start"]} label="Pickup city" hint="The “Pickup” chip. Must have the name of a city in Cab inventory in it: that city's cabs are the ones booked." />
             <Text path={["end"]} label="Drop city" hint="The “Drop” chip under the title." />
             <NumberField path={["days"]} label="Days" hint="The badge in the booking box and on the cards, e.g. “3 Days”." />
           </EditorSectionCard>
@@ -110,7 +135,7 @@ export function PackageEditor({
               })}
               empty="Give at least one cab a price above to arrange them."
             />
-            <Toggle path={["onlineBooking"]} label="Book online" hint="On: customers pay online with “Book now”. Off: the page only takes queries (“Send query”), for custom packages you quote by hand. Needs “Book cabs online” in Cab fares → Settings to be on too." />
+            <Toggle path={["onlineBooking"]} label="Book online" hint="On: customers pay online with “Book now”. Off: the page only takes queries (“Send query”), for custom packages you quote by hand. A cab with 0 free in Cab inventory on the customer's date can't be booked; they are offered “Send query”." />
           </EditorSectionCard>
 
           <EditorSectionCard id="about" title="About this package">

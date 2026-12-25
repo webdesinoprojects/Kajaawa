@@ -4,9 +4,10 @@
  * hands it to `makeCabFares()`. Every fare is worked out on the server, never taken
  * from the browser.
  */
-import { areaOfPlace, norm, partAmount, tripDates, tripDays, type When } from "@/features/cab-booking/rules";
-import type { CabCatalog, Route, TaxiPackage, Vehicle } from "@/content/cab-booking/schema";
-import { capLeft, freeCabs, type LiveStock } from "@/features/cab-booking/stock-pools";
+import { norm, partAmount, tripDates, tripDays, type When } from "@/features/cab-booking/rules";
+import type { CabCatalog, CabCharges, Route, TaxiPackage, Vehicle } from "@/content/cab-booking/schema";
+import { groupOf } from "@/features/cab-booking/round-days";
+import { capLeft, cityOfPlace, freeCabs, type LiveStock } from "@/features/cab-booking/stock-pools";
 import { airportSearchHref, hourlySearchHref, packagesHref, routeSearchHref } from "@/features/cab-booking/search";
 
 /** How a taxi page's booking box opens (Admin → Pages → Cabs search form), as far as its cab cards need it. */
@@ -32,10 +33,15 @@ export type CabQuote = {
   note?: string;
   /** Same-day round-trip fare, shown beside the one-way fare on route pages. */
   alt?: number;
+  /** Route pages, when round trips are priced per day by trip length: the lowest price per day. */
+  altPerDay?: number;
+  /** "Book for 5 days and pay ₹3,000 per day". */
+  tip?: string;
   /** Airport pickups: free waiting after landing, in minutes. */
   wait?: number;
 };
 
+const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 export const slabLabel = (h: { hours: number; km: number }) => `${h.hours} Hrs ${h.km} Km`;
 export const kmIncluded = (r: Route, trip: "oneway" | "round") => (trip === "round" ? r.distanceKm * 2 : r.distanceKm);
 /** The cheapest cab's price; 0 when the package has none ("Price on request"). */
@@ -50,18 +56,22 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
   const vehicleById = new Map(catalog.vehicles.map((v) => [v.id, v]));
   const byOrder = (a: { vehicle: Vehicle }, b: { vehicle: Vehicle }) => a.vehicle.order - b.vehicle.order;
 
-  /* ---------------------------------------------------------------- Stock */
+  /**
+   * A cab's extra charges on a trip starting at `pickup`: its city's (25 Dec 2026), found by the
+   * same rule as its stock ("Delhi Airport" → Delhi). None for a city or cab with none set.
+   */
+  const chargesOf = (pickup: string, vehicleId: string): Partial<CabCharges> => cityOfPlace(catalog.cityCharges, pickup)?.charges[vehicleId] ?? {};
 
-  /** Is this place in a service area, i.e. do we have cabs there? */
-  const serves = (place: string) => !!areaOfPlace(catalog.areas, place);
+  /* ---------------------------------------------------------------- Stock */
 
   /**
    * `days`: the days the trip takes the cab; none = no date chosen yet (never sold out).
    * `pickup`: where the cab starts; its city's stock is used.
    */
   const quote = (vehicleId: string, fare: number, days: string[], pickup: string, extra: Partial<CabQuote> = {}): CabQuote | null => {
-    const vehicle = vehicleById.get(vehicleId);
-    if (!vehicle) return null;
+    const type = vehicleById.get(vehicleId);
+    if (!type) return null;
+    const vehicle = { ...type, ...chargesOf(pickup, vehicleId) };
     const left = live && days.length ? capLeft(freeCabs(live, pickup, vehicleId, days)) : null;
     return { vehicle, fare, part: partAmount(fare, catalog.settings.partPercent), soldOut: left === 0, left, km: 0, ...extra };
   };
@@ -78,9 +88,23 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
       const dayCount = q.ret ? tripDays(q.pickup, q.ret) : 1;
       return sorted(
         r.fares.map((f) => {
+          if (r.roundDays.length) {
+            // Priced per day by trip length (25 Dec 2026): the whole trip at its group's price.
+            const at = groupOf(r.roundDays, dayCount);
+            const perDay = f.perDay?.[at];
+            if (!perDay) return null;
+            const next = r.roundDays[at + 1];
+            const less = f.perDay?.[at + 1];
+            return quote(f.vehicle, dayCount * perDay, days, r.from, {
+              km: kmIncluded(r, "round"),
+              ...(dayCount > 1 ? { note: `${dayCount} days × ${inr(perDay)} per day` } : {}),
+              // A longer trip that is close and cheaper per day is worth telling.
+              ...(next && less && less < perDay && next - dayCount <= 3 ? { tip: `Book for ${next} days and pay ${inr(less)} per day` } : {}),
+            });
+          }
           if (!f.round) return null;
-          const v = vehicleById.get(f.vehicle);
-          const per = f.perExtraDay ?? v?.perExtraDay ?? 0;
+          // The route's own amount, else its pickup city's.
+          const per = f.perExtraDay ?? chargesOf(r.from, f.vehicle).perExtraDay ?? 0;
           const extra = Math.max(0, dayCount - 1);
           const fare = f.round + extra * per;
           return quote(f.vehicle, fare, days, r.from, {
@@ -95,7 +119,7 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
 
   /** Route pages: one-way fares with the same-day round trip beside them, no date (so no stock). */
   const routeCard = (r: Route): CabQuote[] =>
-    sorted(r.fares.map((f) => quote(f.vehicle, f.oneWay, [], r.from, { km: kmIncluded(r, "oneway"), ...(f.round ? { alt: f.round } : {}) })));
+    sorted(r.fares.map((f) => quote(f.vehicle, f.oneWay, [], r.from, { km: kmIncluded(r, "oneway"), ...(r.roundDays.length ? (f.perDay ? { altPerDay: Math.min(...f.perDay) } : {}) : f.round ? { alt: f.round } : {}) })));
 
   /* -------------------------------------------------------------- Airport */
 
@@ -118,10 +142,22 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
 
   /* --------------------------------------------------------------- Hourly */
 
-  /** Null for an unknown package or a city where we have no cabs. */
+  /** The cities with an hourly package, each once, in list order. */
+  const hourlyCities = [...new Map(catalog.hourly.map((h) => [norm(h.city), h.city.trim()])).values()];
+
+  /**
+   * The packages of a place's city, shortest first (each package is for one city, 25 Dec 2026).
+   * "Shillong Airport" finds Shillong's: the same whole-word rule as cab stock.
+   */
+  function hourlyOf(place: string) {
+    const city = cityOfPlace(hourlyCities.map((name) => ({ name })), place)?.name;
+    return city ? catalog.hourly.filter((h) => norm(h.city) === norm(city)).sort((a, b) => a.hours - b.hours || a.km - b.km) : [];
+  }
+
+  /** Null for an unknown package, or one that isn't this city's. */
   function hourlyQuotes(slabId: string, city: string, pickup: When) {
-    const slab = catalog.hourly.find((h) => h.id === slabId);
-    if (!slab || !serves(city)) return null;
+    const slab = hourlyOf(city).find((h) => h.id === slabId);
+    if (!slab) return null;
     return { slab, quotes: sorted(slab.fares.map((f) => quote(f.vehicle, f.fare, tripDates(pickup), city, { km: slab.km, hours: slab.hours }))) };
   }
 
@@ -209,8 +245,8 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
         pairs: catalog.transfers.map((t) => [t.airport, t.area] as [string, string]),
       },
       hourly: {
-        cities: s.hourlyCities,
-        slabs: [...catalog.hourly].sort((a, b) => a.hours - b.hours).map((h) => ({ id: h.id, label: slabLabel(h) })),
+        cities: hourlyCities,
+        slabs: hourlyCities.flatMap((city) => hourlyOf(city).map((h) => ({ id: h.id, city, label: slabLabel(h) }))),
       },
       sightseeing: {
         locations: packageLocations().map((l) => ({
@@ -228,7 +264,7 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
   /**
    * The cab cards of an old-site taxi page (client request, 20 Dec 2026), like a cab page's
    * "taxi fare & cab options", from the prices for what its booking box opens on:
-   * - hourly: the shortest hourly package (e.g. 2 hrs / 20 km) in its city;
+   * - hourly: its city's own shortest hourly package (e.g. 2 hrs / 20 km);
    * - airport: the transfer between its airport and place, in its direction;
    * - sightseeing: each cab's cheapest sightseeing package in its location;
    * - outstation: the route between its two places.
@@ -243,8 +279,8 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
     let result: { title: string; cards: TaxiCabCard[] } | null = null;
     if (box.tab === "hourly") {
       const city = box.city?.trim() || "Shillong";
-      const slab = [...catalog.hourly].sort((a, b) => a.hours - b.hours || a.km - b.km)[0];
-      if (slab && serves(city)) {
+      const slab = hourlyOf(city)[0];
+      if (slab) {
         const note = `${slab.hours} hrs · ${slab.km} km`;
         result = { title: `${city} taxi fare & cab options`, cards: cardsOf(slab.fares.map((f) => card(f.vehicle, f.fare, note, hourlySearchHref(city, slab.id)))) };
       }
@@ -275,11 +311,11 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
     catalog,
     settings: catalog.settings,
     taxiPageCards,
-    serves,
     findRoute,
     outstationQuotes,
     routeCard,
     airportQuotes,
+    hourlyOf,
     hourlyQuotes,
     packageBySlug,
     locationName,

@@ -1061,7 +1061,7 @@ async function faresImporter(): Promise<Importer> {
       const pickups = [
         ...data.routes.map((r) => r.from),
         ...data.transfers.flatMap((t) => [t.airport, t.area]),
-        ...data.settings.hourlyCities,
+        ...data.hourly.map((h) => h.city),
         ...data.packages.map((p) => p.start),
       ];
       const outside = [...new Set(pickups.filter((c) => !areaOfPlace(data.areas, c)))];
@@ -1108,15 +1108,15 @@ async function faresImporter(): Promise<Importer> {
       const withIds = <T extends { vehicle: string }>(rows: T[]) => rows.map(({ vehicle, ...r }) => ({ ...r, vehicleId: cabId.get(vehicle)! }));
 
       // 3. Outstation routes.
-      const routeFare = (vehicle: string, f: { oneWay: number; round?: number | null; perExtraDay?: number | null }) => ({ vehicle, oneWay: f.oneWay, round: f.round ?? null, perExtraDay: f.perExtraDay ?? null });
+      const routeFare = (vehicle: string, f: { oneWay: number; round?: number | null; perExtraDay?: number | null; perDay?: number[] }) => ({ vehicle, oneWay: f.oneWay, round: f.round ?? null, perExtraDay: f.perExtraDay ?? null, perDay: f.perDay ?? [] });
       const storedRoutes = await db.cabRoute.findMany({ include: { fares: true } });
       const fileRoutes = new Map(
-        data.routes.map((r, i) => [r.id, { fromCity: r.from, toCity: r.to, pairKey: pairKey(r.from, r.to), distanceKm: r.distanceKm, duration: r.duration, pageSlug: r.page ?? null, destinations: r.destinations, sortOrder: i, fares: byCab(r.fares.map((f) => routeFare(f.vehicle, f))) }]),
+        data.routes.map((r, i) => [r.id, { fromCity: r.from, toCity: r.to, pairKey: pairKey(r.from, r.to), distanceKm: r.distanceKm, duration: r.duration, pageSlug: r.page ?? null, destinations: r.destinations, roundDays: r.roundDays, sortOrder: i, fares: byCab(r.fares.map((f) => routeFare(f.vehicle, f))) }]),
       );
       await sync(
         "Routes",
         fileRoutes,
-        new Map(storedRoutes.map((r) => [r.key, { fromCity: r.fromCity, toCity: r.toCity, pairKey: r.pairKey, distanceKm: r.distanceKm, duration: r.duration, pageSlug: r.pageSlug, destinations: r.destinations, sortOrder: r.sortOrder, fares: byCab(r.fares.map((f) => routeFare(cabKey.get(f.vehicleId)!, f))) }])),
+        new Map(storedRoutes.map((r) => [r.key, { fromCity: r.fromCity, toCity: r.toCity, pairKey: r.pairKey, distanceKm: r.distanceKm, duration: r.duration, pageSlug: r.pageSlug, destinations: r.destinations, roundDays: r.roundDays, sortOrder: r.sortOrder, fares: byCab(r.fares.map((f) => routeFare(cabKey.get(f.vehicleId)!, f))) }])),
         (key, { fares, ...r }) => db.cabRoute.create({ data: { key, ...r, fares: { create: withIds(fares) } } }),
         (key, { fares, ...r }) => db.cabRoute.update({ where: { key }, data: { ...r, ...saved, fares: { deleteMany: {}, create: withIds(fares) } } }),
       );
@@ -1136,8 +1136,8 @@ async function faresImporter(): Promise<Importer> {
       const storedSlabs = await db.cabHourlySlab.findMany({ include: { fares: true } });
       await sync(
         "Hourly slabs",
-        new Map(data.hourly.map((h, i) => [h.id, { hours: h.hours, km: h.km, sortOrder: i, fares: byCab(h.fares) }])),
-        new Map(storedSlabs.map((h) => [h.key, { hours: h.hours, km: h.km, sortOrder: h.sortOrder, fares: byCab(h.fares.map((f) => ({ vehicle: cabKey.get(f.vehicleId)!, fare: f.fare }))) }])),
+        new Map(data.hourly.map((h, i) => [h.id, { city: h.city, destinations: h.destinations, hours: h.hours, km: h.km, sortOrder: i, fares: byCab(h.fares) }])),
+        new Map(storedSlabs.map((h) => [h.key, { city: h.city, destinations: h.destinations, hours: h.hours, km: h.km, sortOrder: h.sortOrder, fares: byCab(h.fares.map((f) => ({ vehicle: cabKey.get(f.vehicleId)!, fare: f.fare }))) }])),
         (key, { fares, ...h }) => db.cabHourlySlab.create({ data: { key, ...h, fares: { create: withIds(fares) } } }),
         (key, { fares, ...h }) => db.cabHourlySlab.update({ where: { key }, data: { ...h, ...saved, fares: { deleteMany: {}, create: withIds(fares) } } }),
       );

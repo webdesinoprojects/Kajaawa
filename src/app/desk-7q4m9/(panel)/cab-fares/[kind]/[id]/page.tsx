@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton";
@@ -21,9 +21,8 @@ export const metadata: Metadata = { title: "Cab fares" };
 const TITLES: { [K in FareKind]: { new: string; of: (item: FareItems[K]) => string; remove: string; warning: string } } = {
   routes: { new: "New route", of: (r) => `${r.from} → ${r.to}`, remove: "Remove route", warning: "The search will ask visitors to call for this trip." },
   transfers: { new: "New airport transfer", of: (t) => `${t.airport} ⇄ ${t.area}`, remove: "Remove transfer", warning: "The search will ask visitors to call for this transfer." },
-  hourly: { new: "New hourly package", of: (h) => `${h.hours} hrs / ${h.km} km`, remove: "Remove package", warning: "Visitors can no longer choose it." },
+  hourly: { new: "New hourly package", of: (h) => `${h.city ? `${h.city}: ` : ""}${h.hours} hrs / ${h.km} km`, remove: "Remove package", warning: "Visitors can no longer choose it." },
   vehicles: { new: "New cab type", of: (v) => v.name, remove: "Remove cab type", warning: "Only a cab with no fares, prices or stock can be removed. To take one off the website, untick “Show on the website” instead." },
-  areas: { new: "New service area", of: (a) => a.name, remove: "Remove area", warning: "Refused while any pickup city in it is still used." },
 };
 
 /** <ADMIN_BASE>/cab-fares/:kind/:id/ (id "new" adds one). Needs cab_fares:view (edit to change). */
@@ -38,6 +37,8 @@ export default function FarePage({ params }: { params: Promise<{ kind: string; i
 async function FareView({ params }: { params: Promise<{ kind: string; id: string }> }) {
   const user = await requirePermission("cab_fares:view");
   const { kind: raw, id } = await params;
+  // Older history links: service areas are gone, their cities are in Cab inventory (25 Dec 2026).
+  if (raw === "areas") redirect(ADMIN_PATHS.cabInventory);
   if (!(FARE_KINDS as readonly string[]).includes(raw)) notFound();
   const kind = raw as FareKind;
   const canEdit = hasPermission(user, "cab_fares:edit");

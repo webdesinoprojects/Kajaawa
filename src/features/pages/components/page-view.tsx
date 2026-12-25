@@ -151,7 +151,10 @@ export async function PageView({ page }: { page: Page }) {
   // Taxi pages: their labels (saved, or the first short lines of a page saved before they had a box).
   const split = taxi && !page.badges ? splitBadges(page.blocks) : null;
   const badges = taxi ? (page.badges ?? split!.badges) : [];
-  const shown = shownBlocks(split ? split.blocks : page.blocks, live, hidden);
+  // An hourly taxi page shows only its city's own fares (25 Dec 2026): with none in Cab fares, or the
+  // cards switched off, the old site's vehicle cards and their old prices don't come back.
+  const noOldCards = box?.tab === "hourly" && !found;
+  const shown = shownBlocks(split ? split.blocks : page.blocks, live, hidden).filter((b) => !(noOldCards && b.type === "vehicles"));
   const tidied = taxi ? taxiBlocks(shown, found ? { title: page.cabCards?.title || null, cards: found.cards } : null, found?.title ?? null) : shown;
   // Photos the reworked look leaves on their own are stray on a taxi page (client, 20 Dec 2026).
   const blocks = reworked ? reworkBlocks(tidied, stacked).filter((b) => !(taxi && b.type === "image")) : tidied;

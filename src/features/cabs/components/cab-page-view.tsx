@@ -13,7 +13,7 @@ import { CabBlocks } from "./cab-blocks";
 import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { CabsOverview } from "@/features/cab-booking/components/cabs-overview";
 import { OtherCabs } from "./other-cabs";
-import { RouteCabOptions, RouteSummary } from "@/features/cab-booking/components/route-sections";
+import { RoundTripPrices, RouteCabOptions, RouteSummary } from "@/features/cab-booking/components/route-sections";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { ExperienceReviews } from "@/features/experiences/components/experience-reviews";
 import { getPageReviews } from "@/features/reviews/server/reviews.service";
@@ -43,9 +43,6 @@ export async function CabPageView({
   const crumbs = carsTrail(Boolean(slug));
   const current = slug ? title : CARS_CRUMB.label;
 
-  // A cab page's own "Book online" (21 Dec 2026). With the site-wide "Book cabs online" off, the
-  // search box stays (it shows the fares) and choosing a cab sends a query.
-  const online = !slug || !("onlineBooking" in page) || page.onlineBooking !== false;
   const fares = await getCabFares();
   const booking = fares.cabPageBooking(slug ?? "");
   // Reviews come from Admin → Reviews (17 Dec 2026); /cars/ itself has none.
@@ -72,7 +69,7 @@ export async function CabPageView({
               trail={crumbs}
               current={current}
               className="hero-fade [--delay:100ms]"
-              listClassName="flex flex-wrap items-center gap-2 label text-cloud/70"
+              stepsClassName="text-cloud/70"
               linkClassName="hover:text-cloud"
               currentClassName="text-cloud"
             />
@@ -88,22 +85,9 @@ export async function CabPageView({
 
           {/* The booking box (Outstation, Sightseeing, Airport, Hourly), opened on this page's route. */}
           <div id="book" className="hero-pop scroll-mt-28 text-ink lg:col-span-12 [--delay:250ms]">
-            {online ? (
-              <Suspense fallback={<div className="h-48 rounded-2xl bg-fog/90" />}>
-                <SiteBookingBox initial={booking.initial} />
-              </Suspense>
-            ) : (
-              // "Book online" off for this page (21 Dec 2026): queries only, through the enquiry popup.
-              <div className="flex flex-col gap-4 rounded-2xl border border-ink/10 bg-fog p-5 shadow-[0_30px_80px_-40px_rgb(8_44_41/0.45)] sm:flex-row sm:items-center sm:justify-between sm:p-6">
-                <div className="flex flex-col gap-1">
-                  <p className="font-display text-[1.25rem] font-bold tracking-[-0.02em]">Get a quote for this trip</p>
-                  <p className="text-[0.95rem] text-moss">Tell us your dates and the cab you need. We&apos;ll reply with the fare and confirm by phone or WhatsApp.</p>
-                </div>
-                <a href="#enquiry" className="inline-flex shrink-0 items-center justify-center rounded-full bg-mandarin px-6 py-3 font-display font-semibold text-ink transition-transform hover:-translate-y-px">
-                  Send query
-                </a>
-              </div>
-            )}
+            <Suspense fallback={<div className="h-48 rounded-2xl bg-fog/90" />}>
+              <SiteBookingBox initial={booking.initial} />
+            </Suspense>
           </div>
         </div>
         </div>
@@ -117,7 +101,8 @@ export async function CabPageView({
           <h2 id="fares-title" className="font-display text-title font-bold tracking-[-0.03em]">
             {booking.route.from} to {booking.route.to} taxi fare & cab options
           </h2>
-          <RouteCabOptions from={booking.route.from} to={booking.route.to} quotes={fares.routeCard(booking.route)} queryOnly={!online || !fares.settings.onlineBooking} />
+          <RouteCabOptions from={booking.route.from} to={booking.route.to} quotes={fares.routeCard(booking.route)} />
+          <RoundTripPrices route={{ roundDays: booking.route.roundDays, fares: booking.route.fares }} vehicles={fares.catalog.vehicles.map(({ id, name }) => ({ id, name }))} />
         </section>
       ) : slug ? null : (
         <>

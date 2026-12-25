@@ -119,7 +119,7 @@ export const experiencePackageSchema = z.preprocess(withCabRow, z.object({
   /** Small ribbon such as "30% off" or "Most popular". */
   tag: z.string().optional(),
   summary: z.string().optional(),
-  /** Facts shown on the package details panel, e.g. "Free cancellation (24 hours notice)". */
+  /** Facts shown on the package's card (the first three), e.g. "Free cancellation (24 hours notice)". */
   chips: z.array(z.string()).default([]),
   /**
    * "group": the visitor sets one traveller count and the option whose guest range
@@ -202,6 +202,19 @@ export type Review = z.infer<typeof review>;
 export const linkBlockLinkSchema = z.object({ label: z.string().default(""), href: z.string().min(1, "Pick the page this link opens.") });
 const link = linkBlockLinkSchema;
 
+const age = z.number().int("Whole years only").min(0).max(17, "At most 17");
+/**
+ * The ages that count as a kid in the booking form (client request, 25 Dec 2026), set in the
+ * tour's Settings → Kids' ages. Younger than `from` go free and aren't booked; older than `to`
+ * are adults. Kids pay the package's child price or, with none, the adult price.
+ */
+export const kidsAgeSchema = z
+  .object({ from: age.optional(), to: age.optional() })
+  .superRefine((k, ctx) => {
+    if (k.from !== undefined && k.to !== undefined && k.to < k.from) ctx.addIssue({ code: "custom", path: ["to"], message: "Can't be younger than the first age." });
+  });
+export type KidsAge = z.infer<typeof kidsAgeSchema>;
+
 export const experienceSchema = z.preprocess((raw) => withVisitedAttractions(withListingPages(raw, "things"), experienceDays), z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/),
   title: z.string().min(1),
@@ -263,6 +276,7 @@ export const experienceSchema = z.preprocess((raw) => withVisitedAttractions(wit
     .array(experiencePackageSchema)
     .min(1)
     .refine((list) => new Set(list.map((p) => p.id)).size === list.length, { message: "Package ids must be unique" }),
+  kidsAge: kidsAgeSchema.optional(),
   reviews: z.array(review).default([]),
   /** Every attraction any package's days pick, once each (`withVisitedAttractions`; never edited directly). */
   attractions: z.array(z.string()).default([]),

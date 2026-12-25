@@ -514,6 +514,7 @@ model CabVehicle {
   category      String
   seats         Int      @db.SmallInt
   ac            Boolean
+  /// These four are unused since 25 Dec 2026: see CabCityCharge.
   /// ₹ per km beyond the included km.
   extraKm       Int      @map("extra_km")
   /// ₹ per hour beyond an hourly package.
@@ -541,6 +542,7 @@ model CabVehicle {
   tripStock     CabStock[]
   cityStock     CabCityStock[]
   cityChanges   CabCityStockChange[]
+  cityCharges   CabCityCharge[]
   holds         CabHold[]
 
   @@map("cab_vehicles")
@@ -562,6 +564,9 @@ model CabRoute {
   /// ticks them, like a tour). Not linked to `destinations`. Before then a destination's
   /// "places" picked it (the live site's older code still does).
   destinations  String[] @default([])
+  /// Round trips priced per day by trip length (25 Dec 2026): the day each group starts from,
+  /// e.g. 1, 4, 10 (the last has no end). Empty = same-day price + extra days.
+  roundDays     Int[]    @default([]) @map("round_days")
   sortOrder     Int      @default(0) @map("sort_order")
   updatedById   String?  @map("updated_by_id") @db.Uuid
   updatedByName String?  @map("updated_by_name") @db.VarChar(80)
@@ -581,6 +586,8 @@ model CabRouteFare {
   /// Same-day round trip; empty = one way only.
   round       Int?   @map("round_trip")
   perExtraDay Int?   @map("per_extra_day")
+  /// ₹ per day in each of the route's `roundDays` groups, in the same order; empty = no round trips that way.
+  perDay      Int[]  @default([]) @map("per_day")
 
   route   CabRoute   @relation(fields: [routeId], references: [id], onDelete: Cascade)
   vehicle CabVehicle @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
@@ -630,10 +637,14 @@ model CabTransferFare {
   @@map("cab_transfer_fares")
 }
 
-/// An hourly rental slab, e.g. 4 hours / 40 km.
+/// An hourly rental package of one city, e.g. Shillong, 4 hours / 40 km.
 model CabHourlySlab {
   id            String   @id @default(uuid(7)) @db.Uuid
   key           String   @unique @db.VarChar(60)
+  /// The city it is offered in (25 Dec 2026). Empty = none picked yet: not on the website.
+  city          String   @default("") @db.VarChar(100)
+  /// The destinations (by address) whose Cabs page lists this package (see CabRoute).
+  destinations  String[] @default([])
   hours         Int      @db.SmallInt
   km            Int
   sortOrder     Int      @default(0) @map("sort_order")
@@ -779,6 +790,7 @@ model CabStockCity {
   area    CabServiceArea       @relation(fields: [areaId], references: [id], onDelete: Restrict)
   stock   CabCityStock[]
   changes CabCityStockChange[]
+  charges CabCityCharge[]
   holds   CabHold[]
 
   @@index([areaId])
@@ -802,6 +814,32 @@ model CabCityStock {
   @@unique([cityId, vehicleId])
   @@index([vehicleId])
   @@map("cab_city_stock")
+}
+
+/// What a cab costs beyond its fare on trips starting in a city (25 Dec 2026; before, one set per
+/// cab type). Whole rupees; 0 = not charged and not shown. No row = all 0.
+model CabCityCharge {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  cityId        String   @map("city_id") @db.Uuid
+  vehicleId     String   @map("vehicle_id") @db.Uuid
+  /// ₹ per km beyond the included km.
+  extraKm       Int      @default(0) @map("extra_km")
+  /// ₹ per hour beyond an hourly package.
+  extraHour     Int      @default(0) @map("extra_hour")
+  /// ₹ per hour of waiting.
+  waiting       Int      @default(0)
+  /// ₹ for each extra day a round-trip cab stays, unless the route says otherwise.
+  perExtraDay   Int      @default(0) @map("per_extra_day")
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+  updatedByName String?  @map("updated_by_name") @db.VarChar(80)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  city    CabStockCity @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  vehicle CabVehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@unique([cityId, vehicleId])
+  @@index([vehicleId])
+  @@map("cab_city_charges")
 }
 
 /// A city's number of cabs of one type on one date, instead of its normal number (e.g. 25 Dec:

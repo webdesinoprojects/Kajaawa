@@ -49,7 +49,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
   // Links from route cards carry no date: start from the default pickup (tomorrow, 9 AM).
   const q = parsed.pickup.date ? parsed : { ...parsed, pickup: defaultPickup(s, now) };
   // The same fares with this trip's own stock and its days' bookings, so a fully booked cab
-  // shows "Sold out" and a nearly full one "Only N left" (read fresh: bookings change every minute).
+  // shows "Send query" instead of "Book now" and a nearly full one "Only N left" (read fresh: bookings change every minute).
   const live = await getCabFares(await liveStock(tripDates(q.pickup, q.service === "outstation" && q.trip === "round" ? q.ret : null)));
 
   const errors: string[] = [];
@@ -114,7 +114,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
     const found = q.slab ? live.hourlyQuotes(q.slab, q.city, q.pickup) : null;
     summary = { title: found ? slabLabel(found.slab) : "Hourly Rental", chip: "Hourly", when: [q.city, when].filter(Boolean).join(" · ") };
     if (!q.city) errors.push("Please enter the city for your pickup.");
-    else if (!fares.serves(q.city)) missing = `We do not have an online fare for an hourly rental in ${q.city} yet, but we can still arrange your cab.`;
+    else if (!fares.hourlyOf(q.city).length) missing = `We do not have an online fare for an hourly rental in ${q.city} yet, but we can still arrange your cab.`;
     else if (!found) missing = "Please choose an hourly package.";
     else {
       banner = `Hourly rental · ${found.slab.hours} hrs / ${found.slab.km} km included`;

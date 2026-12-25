@@ -27,12 +27,13 @@ export const attractionPath = (slug: string, attraction: string) =>
 /**
  * A section's folder in a NEW destination's address (one with its code, "delhi-d101", in the
  * client's address style, 21 Dec 2026). The earlier destinations keep the section's own name.
+ * Cabs is "cabs" everywhere since 25 Dec 2026 (client); it was "taxi-packages" for new ones.
  */
 const NEW_SECTION_FOLDERS: Record<DestinationSection, string> = {
   tours: "tours",
   experiences: "things-to-do",
   attractions: "places-to-visit",
-  cabs: "taxi-packages",
+  cabs: "cabs",
 };
 
 /** True for a destination made in the client's address style ("delhi-d101"). */
@@ -51,12 +52,15 @@ export function sectionAt(slug: string, folder: string): DestinationSection | nu
 /**
  * Where an address under /destinations/ in the wrong style goes (21 Dec 2026), else null:
  *  - a new destination's section under its earlier name: /destinations/delhi-d101/experiences/ → …/things-to-do/;
+ *  - a destination's cabs under the name used until 25 Dec 2026: /destinations/delhi-d101/taxi-packages/ → …/cabs/;
  *  - a new attraction under its destination: /destinations/delhi-d101/attractions/red-fort-a101/ → /attractions/red-fort-a101/.
  */
 export function oldSectionTarget(pathname: string): string | null {
   const place = pathname.match(/^\/destinations\/([a-z0-9-]+)\/attractions\/([a-z0-9-]+)\/?$/);
   if (place && hasAddressCode(place[2]!, "attraction")) return attractionPath(place[1]!, place[2]!);
-  const section = pathname.match(/^\/destinations\/([a-z0-9-]+)\/(experiences|attractions|cabs)\/?$/);
+  const cabs = pathname.match(/^\/destinations\/([a-z0-9-]+)\/taxi-packages\/?$/);
+  if (cabs) return destinationSectionPath(cabs[1]!, "cabs");
+  const section = pathname.match(/^\/destinations\/([a-z0-9-]+)\/(experiences|attractions)\/?$/);
   if (section && isCodedDestination(section[1]!)) return destinationSectionPath(section[1]!, section[2] as DestinationSection);
   return null;
 }

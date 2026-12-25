@@ -4,7 +4,7 @@ import { apiCreated, apiSuccess } from "@/server/utils/api-response";
 import { readJsonBody } from "@/server/utils/request";
 import { withErrorHandler } from "@/server/utils/with-error-handler";
 
-/** [kind]: vehicles, routes, transfers, hourly or areas. */
+/** [kind]: vehicles, routes, transfers or hourly. */
 type Ctx = { params: Promise<{ kind: string }> };
 
 /** GET: the whole list, each with the `version` to send back on save. Needs cab_fares:view. */

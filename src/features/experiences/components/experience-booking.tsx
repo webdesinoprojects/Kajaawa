@@ -3,8 +3,8 @@
 /**
  * Booking an experience online (BOOKING_AND_PAYMENT.md 7f, step 8). Opened by any
  * "Book now" once a priced package is picked (selection-store `bookOrEnquire`). Asks for
- * the date, the adults and children (the same boxes as the tour form, filled in from what
- * was picked on the page; the price follows them) and contact details, sends them to
+ * the date, the adults and children (one Travellers box that opens Adults and Kids, with the
+ * ages from the tour's Settings, filled in from what was picked on the page; the price follows them) and contact details, sends them to
  * `POST /api/bookings/` (the server prices
  * it again from the database, never from here) and opens Cashfree's checkout. Paid in full;
  * no daily limit (decided 9 Dec 2026). After paying, Cashfree returns to `/booking/<ref>/`.
@@ -21,10 +21,10 @@ import { BookingEmail, bookingEmailProblem, ConfirmationLine, useBookingAccount 
 import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
 import { Drawer, DRAWER_BODY } from "@/features/cab-booking/components/drawer";
 import { bookableRange } from "@/ui/business-date";
-import { checkGuests, guestCount, GuestFields, useGuests } from "@/features/bookings/components/guest-fields";
-import type { ExperiencePackage } from "@/content/experiences/schema";
+import { TravellersField } from "@/features/bookings/components/travellers-field";
+import type { ExperiencePackage, KidsAge } from "@/content/experiences/schema";
 import { formatInr } from "../format";
-import { fromOptions, guestProblem, guestSelection, guestsOf, quote } from "../pricing";
+import { freeKidsLine, fromOptions, guestProblem, guestRows, guestSelection, guestsOf, quote } from "../pricing";
 import { EXPERIENCE_BOOK_EVENT, usePackageSelection } from "./selection-store";
 
 const INPUT = "w-full min-w-0 rounded-lg border border-ink/15 bg-cloud px-3 py-2 text-[1rem] md:text-[0.92rem] placeholder:text-moss/50 focus:border-ink focus:outline-none aria-invalid:border-alert";
@@ -36,12 +36,14 @@ export function ExperienceBooking({
   experienceSlug,
   experienceTitle,
   packages,
+  kidsAge,
   advancePercent = null,
   noun = "experience",
 }: {
   experienceSlug: string;
   experienceTitle: string;
   packages: ExperiencePackage[];
+  kidsAge?: KidsAge;
   /** The tour's advance (18 Dec 2026): that percent is paid online, the rest before the trip; null = paid in full. */
   advancePercent?: number | null;
   noun?: "tour" | "experience";
@@ -57,7 +59,7 @@ export function ExperienceBooking({
   return (
     <Drawer open={open && !!pick && pick.bookable} onOpenChange={setOpen} tall extraWide title={`Book this ${noun}`}>
       {pick && pkg && pick.bookable ? (
-        <Form key={`${pick.packageId}-${JSON.stringify(pick.selection)}`} experienceSlug={experienceSlug} experienceTitle={experienceTitle} pick={pick} pkg={pkg} advancePercent={advancePercent} />
+        <Form key={`${pick.packageId}-${JSON.stringify(pick.selection)}`} experienceSlug={experienceSlug} experienceTitle={experienceTitle} pick={pick} pkg={pkg} kidsAge={kidsAge} advancePercent={advancePercent} />
       ) : null}
     </Drawer>
   );
@@ -68,12 +70,14 @@ function Form({
   experienceTitle,
   pick,
   pkg,
+  kidsAge,
   advancePercent,
 }: {
   experienceSlug: string;
   experienceTitle: string;
   pick: NonNullable<ReturnType<typeof usePackageSelection>>;
   pkg: ExperiencePackage;
+  kidsAge?: KidsAge;
   advancePercent: number | null;
 }) {
   const router = useRouter();
@@ -86,14 +90,18 @@ function Form({
   // From tomorrow, up to a year ahead (India time); the server checks the same.
   const range = bookableRange(1, 1);
   // Filled in from the page's pick; the price follows the boxes.
-  const guests = useGuests(guestsOf(pkg, pick.selection));
-  const adults = guestCount(guests.adults);
-  const children = guestCount(guests.children);
+  const { rows, total: mostPeople } = guestRows(pkg, kidsAge);
+  const [guests, setGuests] = useState(() => {
+    const picked = guestsOf(pkg, pick.selection);
+    return { ...picked, adults: Math.max(1, picked.adults) };
+  });
+  const { adults, children } = guests;
   const q = quote(pkg, guestSelection(pkg, adults, children));
-  const problem = adults > 0 ? guestProblem(pkg, adults, children) : null;
+  const problem = guestProblem(pkg, adults, children);
   const total = problem ? null : q.total;
   // The advance paid now, worked out as the server does (`partAmount`); null when paid in full.
   const advance = total != null && advancePercent ? partAmount(total, advancePercent) : null;
+  const freeLine = freeKidsLine(kidsAge);
   const people = adults + children;
   // The package's starting price (never the child price).
   const priced = fromOptions(pkg);
@@ -119,8 +127,7 @@ function Form({
         const next: Record<string, string> = {};
         if (!/^\d{4}-\d{2}-\d{2}$/.test(get("date")) || get("date") < range.from) next.date = "Please choose a date from tomorrow.";
         if (!get("name")) next.name = "Please enter your name.";
-        Object.assign(next, checkGuests(guests));
-        if (!next.adults && !next.children && problem) next[problem.field] = problem.message;
+        if (problem) next[problem.field] = problem.message;
         if (!/^(\+?91)?[6-9]\d{9}$/.test(get("phone").replace(/[\s-]/g, ""))) next.phone = "Please enter a valid 10-digit mobile number.";
         const emailProblem = bookingEmailProblem(account);
         if (emailProblem) next.email = emailProblem;
@@ -174,9 +181,10 @@ function Form({
                 </div>
               ) : null}
             </div>
-            <div className="grid grid-cols-2 gap-2 border-t border-ink/10 pt-2">
-              <Field label="Date" name="date" type="date" min={range.from} max={range.to} required wide error={errors.date} />
-              <GuestFields idPrefix="xb" guests={guests} errors={errors} />
+            <div className="grid gap-2 border-t border-ink/10 pt-2 sm:grid-cols-2">
+              <Field label="Date" name="date" type="date" min={range.from} max={range.to} required error={errors.date} />
+              <TravellersField id="xb-travellers" rows={rows} total={mostPeople} values={guests} onChange={(key, n) => setGuests((g) => ({ ...g, [key]: n }))} error={errors.adults ?? errors.children} />
+              {freeLine ? <p className="text-[0.82rem] text-moss sm:col-span-2">{freeLine} No need to add them here; just tell us in the notes.</p> : null}
             </div>
             <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 rounded-lg bg-cloud px-3 py-2.5 text-[0.88rem] tabular-nums">
               {total != null ? (

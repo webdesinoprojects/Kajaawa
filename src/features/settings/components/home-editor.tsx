@@ -18,6 +18,7 @@ import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features
 import { FieldShell, fieldId, FilmField, getAt, ImageFields, List, LongText, Optional, PhotoField, Row, Select, SharePhotoField, Text, textareaClass, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
+import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { TourPicker } from "@/features/pages/components/editor/tour-picker";
 import { ArrowUpRightIcon } from "@/ui/icons";
 import type { AdminSetting, HomeOptions, LinkablePage } from "../settings-admin.types";
@@ -46,6 +47,15 @@ const NAMES: Record<string, string> = {
   readMore: "Read more button", more: "Read more", less: "Read less", findBanner: "“Couldn't find” banner", text: "Second line", button: "Button text",
   picks: "Card", href: "Opens", image: "Card photo", why: "Why choose us", reasons: "Reason",
   heroMedia: "Film or photo", kind: "Film or photo", film: "Film address", poster: "Poster photo", photo: "Photo", reviews: "Reviews", show: "Show",
+};
+
+/** Every row of photo cards is in one part of the page. */
+const ROW_TARGETS = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`row-${i}`, `[data-home-row="${i}"]`]));
+
+/** Which part of the home page each section edits, for the live preview beside the form. */
+const LIVE_PREVIEW: LivePreviewConfig<HomeSettings> = {
+  kind: "home",
+  targets: { top: "top", about: "#about", tours: "#tours", day: "#day-tours", find: "#find", reviews: "#reviews", why: "#why", cabs: "#cabs", "taxi-links": "end", ...ROW_TARGETS },
 };
 
 const check = (data: HomeSettings) => {
@@ -149,6 +159,7 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
       canEdit={canEdit}
       sections={sectionsOf}
       names={NAMES}
+      livePreview={LIVE_PREVIEW}
     >
       {({ data }) => (
         <>

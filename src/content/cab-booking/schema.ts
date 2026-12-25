@@ -15,6 +15,7 @@ const vehicle = z.object({
   category: z.string(),
   seats: z.number().int().positive(),
   ac: z.boolean(),
+  /* The four charges are the pickup city's (`cityCharges`, 25 Dec 2026): 0 on the cab type itself, filled in on each quote. */
   /** ₹ per km beyond the included km. */
   extraKm: z.number().int().nonnegative(),
   /** ₹ per hour beyond an hourly package. */
@@ -45,7 +46,9 @@ const route = z.object({
   distanceKm: z.number().int().nonnegative(),
   duration: z.string(),
   /** Per cab: one-way fare and same-day round-trip fare (absent = one way only). */
-  fares: z.array(z.object({ vehicle: z.string(), oneWay: z.number().int().positive(), round: z.number().int().positive().optional(), perExtraDay: z.number().int().optional() })),
+  fares: z.array(z.object({ vehicle: z.string(), oneWay: z.number().int().positive(), round: z.number().int().positive().optional(), perExtraDay: z.number().int().optional(), perDay: z.array(z.number().int().positive()).optional() })),
+  /** Round trips priced per day by trip length: the day each group starts from (round-days.ts); empty = same-day price + extra days. */
+  roundDays: z.array(z.number().int().positive()).default([]),
   /** Its existing /cars/<page>/ article, if any. */
   page: z.string().optional(),
   /** The destinations whose Cabs page lists this route (see `rowDestinationsSchema`). */
@@ -68,6 +71,10 @@ export type Transfer = z.infer<typeof transfer>;
 
 const hourly = z.object({
   id: z.string(),
+  /** The one city it is offered in, with its own prices (client request, 25 Dec 2026). */
+  city: z.string().min(1),
+  /** The destinations whose Cabs page lists this package (see `rowDestinationsSchema`). */
+  destinations: rowDestinationsSchema,
   hours: z.number().int().positive(),
   km: z.number().int().nonnegative(),
   fares: z.array(z.object({ vehicle: z.string(), fare: z.number().int().positive() })),
@@ -137,13 +144,6 @@ export const catalogSchema = z
     settings: z.object({
       phone: z.string(),
       whatsapp: z.string().optional(),
-      /**
-       * "Book cabs online" for the whole site (client request, 24 Dec 2026): cab search, cab pages
-       * and taxi packages. Off (also when never set): fares still show, but choosing a cab sends a
-       * query, and the server takes no cab booking. A cab page's or package's own switch can only
-       * turn it off further.
-       */
-      onlineBooking: z.boolean().default(false),
       partPercent: z.number().int().min(1).max(100),
       packagePartPercent: z.number().int().min(1).max(100),
       holdMinutes: z.number().int().positive(),
@@ -154,13 +154,6 @@ export const catalogSchema = z
       defaultPickupHour: z.number().int().min(0).max(23),
       freeCancelHours: z.number().int().nonnegative(),
       airportFreeWait: z.number().int().nonnegative(),
-      hourlyCities: z.array(z.string()),
-      /**
-       * The destinations whose Cabs page lists each hourly-rental city, by city name as typed in
-       * `hourlyCities` (matched without regard to case; decided 17 Dec 2026): a city's ticks, like
-       * the other price rows'. A city with none is on no destination's page.
-       */
-      hourlyDestinations: z.record(z.string(), rowDestinationsSchema).default({}),
       dropNote: z.string(),
     }),
     // May be empty: the client enters its own cab types in the admin (22 Dec 2026).
@@ -198,7 +191,13 @@ export const catalogSchema = z
     const locs = new Set(d.locations.map((l) => l.id));
     d.packages.forEach((p) => p.locations.forEach((l) => locs.has(l) || ctx.addIssue({ code: "custom", message: `Package ${p.slug} uses unknown location "${l}"` })));
   });
-export type CabCatalog = z.infer<typeof catalogSchema>;
+/** What the website uses. `areas` (the old service areas) is only in the file, for the import script. */
+export type CabCatalog = Omit<z.infer<typeof catalogSchema>, "areas"> & {
+  /** Every Cab inventory city, with its extra charges by cab key (none = no extra charges). */
+  cityCharges: { name: string; charges: Record<string, CabCharges> }[];
+};
+/** What a cab costs beyond its fare, in rupees; 0 = not charged and not shown. */
+export type CabCharges = Pick<Vehicle, "extraKm" | "extraHour" | "waiting" | "perExtraDay">;
 export type CabSettings = CabCatalog["settings"];
 
 /* --------------------------------------------------------------- Database */

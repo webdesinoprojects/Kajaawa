@@ -97,11 +97,13 @@ cabs themselves is typed on the destination.
 
 ### 5. Hourly rentals
 
-- The section shows only when one of the places is in the **hourly cities** list (Cab fares →
-  booking settings), e.g. Shillong.
-- It then lists **all** hourly options from **Cab fares → Hourly** (4 hours / 40 km, 8 hours /
-  80 km…) with their cheapest price. The options are not per city: every destination with an
-  hourly city shows the same list.
+- Since 25 Dec 2026 each hourly package in **Cab fares → Hourly** belongs to **one city** and has its
+  own prices. For the same hours in another city, add another package.
+- This section lists the packages that tick this destination, each with its city and cheapest price.
+- A package always shows in the Hourly search for its city, on /cars/, and on its city's hourly taxi
+  page (/shillong-taxi/ shows Shillong's shortest one). A package with no city is not on the website.
+- The Hourly tab in the search shows by itself once a city has a package. The old "Cities with hourly
+  rental" list in Settings is gone.
 
 ### Where to change what
 
@@ -131,6 +133,14 @@ cabs themselves is typed on the destination.
 Admin → Cab fares → **Availability** shows, route by route, how many cabs are free on a day, so the
 office can tell whether a route can still be sold.
 
+> **Since 25 Dec 2026:** cities and their cabs are both kept in **Admin → Cab inventory** (Add city,
+> Rename, Remove, normal numbers, dates). There is no Service areas tab. A trip uses the city whose name
+> is in its start place ("Guwahati Airport" → Guwahati); a fare can't be saved for a place no city
+> covers. 1 or more cabs free = Book now, 0 = Send query.
+> Each city has three steps: **1. Number of cabs**, **2. Extra charges** (extra km, extra hour, waiting,
+> extra day per cab, for trips starting there; a route's own extra day wins; empty = none), **3. Special
+> dates**. Cab types have no charges any more. The rest of this section is the older design.
+
 **Stock is shared (decided 17 Dec 2026).** Cabs are counted per **service area and cab type** (Admin →
 Cab fares → Areas and stock: Meghalaya 21 cabs, Assam 26), not per route: the same cars drive every
 route. A trip takes its cab from the area of its **pickup** city, one cab for each day it runs. So
@@ -143,7 +153,7 @@ Routes that start in the same area show the same pool, and a booking on one lowe
   tick no destination, so none is ever missing from the screen. On 17 Dec 2026 these are the Assam-only
   ones (there is no Assam destination yet): Guwahati → Kaziranga, Jorhat → Kaziranga, Guwahati Airport ⇄
   Guwahati City and ⇄ Kaziranga, the Guwahati City Tour package and hourly rentals in Guwahati. Ticking a
-  destination on one (Routes, Airport, Taxi packages, or Settings → Places and notes for hourly cities)
+  destination on one (Routes, Airport, Taxi packages or Hourly)
   moves it under that destination.
 - Four groups: **Outstation routes**, **Airport transfers** (each direction is its own line, as the
   two directions start in different places), **Taxi packages** (by their start place), **Hourly

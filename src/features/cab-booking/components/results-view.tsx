@@ -6,9 +6,9 @@
  * banner and the cab rows. Choosing a cab opens Review booking; its Edit link
  * comes back here and opens Modify.
  *
- * "Book cabs online" off (Cab fares → Settings, 24 Dec 2026): the same fares, but choosing a cab
- * opens the enquiry popup with the trip filled in. Stock doesn't matter to a query, so no cab
- * shows as sold out.
+ * Each cab follows its own stock (client request, 25 Dec 2026): with a cab free on the trip's days
+ * it is "Book now"; with none it is "Send query", which opens the enquiry popup with the trip
+ * filled in.
  */
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -45,8 +45,7 @@ export function ResultsView({ summary, box, errors, missing, banner, daysNote, q
     setShownFor(query);
     setModify(false);
   }
-  const online = box.config.settings.onlineBooking;
-  const [chosen, setChosen] = useState<CabQuote | null>(() => (online && preselect ? (quotes.find((q) => q.vehicle.id === preselect && !q.soldOut) ?? null) : null));
+  const [chosen, setChosen] = useState<CabQuote | null>(() => (preselect ? (quotes.find((q) => q.vehicle.id === preselect && !q.soldOut) ?? null) : null));
   const [review, setReview] = useState(!!chosen);
   const phone = box.config.settings.phone;
   const tel = `tel:${phone.replace(/[^0-9+]/g, "")}`;
@@ -55,7 +54,6 @@ export function ResultsView({ summary, box, errors, missing, banner, daysNote, q
     const cab = q ? ` Cab: ${q.vehicle.name}, ${formatInr(q.fare)}.` : "";
     window.dispatchEvent(new CustomEvent(ENQUIRY_PREFILL_EVENT, { detail: { message: `Hi, I need a cab: ${summary.title} (${summary.chip}). ${summary.when}.${cab}` } }));
   };
-  const askInstead = online ? undefined : () => prefill();
 
   return (
     <div className="flex flex-col gap-4 md:gap-5">
@@ -83,7 +81,7 @@ export function ResultsView({ summary, box, errors, missing, banner, daysNote, q
           <BookingBox config={box.config} initial={box.initial} />
         </>
       ) : missing ? (
-        <Alert lines={[missing]} tel={tel} cta={`Call ${phone} for a quote`} onQuery={askInstead} />
+        <Alert lines={[missing]} tel={tel} cta={`Call ${phone} for a quote`} onQuery={() => prefill()} />
       ) : (
         <>
           {banner ? <p className="px-1 text-[0.85rem] text-moss">{banner}</p> : null}
@@ -92,23 +90,20 @@ export function ResultsView({ summary, box, errors, missing, banner, daysNote, q
             <ul className="flex flex-col gap-2.5 sm:gap-3">
               {quotes.map((q) => (
                 <li key={q.vehicle.id}>
-                  {online ? (
-                    <CabRow
-                      quote={q}
-                      freeCancelHours={trip?.freeCancelHours ?? 0}
-                      onSelect={() => {
-                        setChosen(q);
-                        setReview(true);
-                      }}
-                    />
-                  ) : (
-                    <CabRow quote={{ ...q, soldOut: false, left: null }} freeCancelHours={0} query selectLabel="Send query" onSelect={() => prefill(q)} />
-                  )}
+                  <CabRow
+                    quote={q}
+                    freeCancelHours={trip?.freeCancelHours ?? 0}
+                    onBook={() => {
+                      setChosen(q);
+                      setReview(true);
+                    }}
+                    onQuery={() => prefill(q)}
+                  />
                 </li>
               ))}
             </ul>
           ) : (
-            <Alert lines={["No cabs are priced for this trip yet. Please call us for a quote."]} tel={tel} cta="Call us" onQuery={askInstead} />
+            <Alert lines={["No cabs are priced for this trip yet. Please call us for a quote."]} tel={tel} cta="Call us" onQuery={() => prefill()} />
           )}
         </>
       )}
@@ -120,7 +115,7 @@ export function ResultsView({ summary, box, errors, missing, banner, daysNote, q
         </div>
       </Drawer>
 
-      {trip && online ? (
+      {trip ? (
         <ReviewSheet
           trip={trip}
           quote={chosen}

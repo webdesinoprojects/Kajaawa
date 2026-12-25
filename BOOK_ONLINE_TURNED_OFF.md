@@ -90,6 +90,8 @@ Client request: everything takes Send query for now. To turn one back on: live a
 
 ## Cab pages that had Book online on
 
+Since 25 Dec 2026 cabs have no Book online tick: the button follows Cab inventory (at least 1 free = Book now, 0 = Send query). Nothing to turn back on here once that is deployed.
+
 - https://www.kajaawa.com/cars/guwahati-airport-to-shillong-cabs/
 - https://www.kajaawa.com/cars/guwahati-to-cherrapunji-cabs/
 - https://www.kajaawa.com/cars/guwahati-to-kaziranga-cabs/

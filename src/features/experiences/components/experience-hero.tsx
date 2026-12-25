@@ -1,33 +1,30 @@
 import { isServedPath } from "@/content/served-paths";
 import type { Experience } from "@/content/experiences/schema";
-import { ClockIcon, PinIcon } from "@/ui/icons";
+import { PinIcon } from "@/ui/icons";
 import { Breadcrumbs } from "@/ui/breadcrumbs";
-import { plural } from "../format";
-import { RatingStars } from "./rating-stars";
 
 type Crumb = { label: string; href: string };
 
 /**
- * Opener: breadcrumb, badges, title, rating, place and duration. The price
- * ticket lives beside the content below (StickyTicket), not here.
+ * Opener: breadcrumb, badges, title and place, kept short so the photos and the icon row
+ * fit the first screen (client request, 25 Dec 2026): the length is in the icon row and the
+ * rating in the Reviews section. The price ticket lives beside the content below (StickyTicket).
  */
 /** `badge`: the first of its labels with a badge (Admin → Labels), on the title. */
 export function ExperienceHero({ experience, crumbs, badge }: { experience: Experience; crumbs: Crumb[]; badge?: string }) {
-  const { location, rating, duration, categories } = experience;
+  const { location, categories } = experience;
   // Location hubs are not built yet; only link them once they exist.
   const locationHref = location.href && isServedPath(location.href) ? location.href : null;
 
   return (
-    <section aria-labelledby="experience-title" className="shrink-0 pt-[calc(var(--header-h)+0.75rem)] md:pt-[calc(var(--header-h)+1rem)]">
+    <section aria-labelledby="experience-title" className="shrink-0 pt-[calc(var(--header-h)+0.5rem)]">
       <div className="wrap grid gap-10 lg:grid-cols-12 lg:items-end lg:gap-8">
-        <div className="flex min-w-0 flex-col gap-3 lg:col-span-10">
+        <div className="flex min-w-0 flex-col gap-2 lg:col-span-10">
           <Breadcrumbs
             trail={crumbs}
             current={experience.title}
             className="hero-fade [--delay:80ms]"
-            listClassName="flex flex-wrap items-center gap-2 label text-moss"
             linkClassName="hover:text-ink"
-            currentClassName="max-w-[28ch] truncate text-ink"
           />
 
           {badge || categories.length ? (
@@ -48,18 +45,8 @@ export function ExperienceHero({ experience, crumbs, badge }: { experience: Expe
             <span>{experience.title}</span>
           </h1>
 
-          <ul className="hero-fade flex flex-wrap items-center gap-x-6 gap-y-1.5 text-[0.95rem] [--delay:420ms]">
-            {rating.count ? (
-              <li className="flex items-center gap-2">
-                <RatingStars value={rating.average} className="text-[1rem]" />
-                <a href="#reviews" className="underline-offset-4 hover:underline">
-                  <span className="font-semibold tabular-nums">{rating.average.toFixed(1)}</span>
-                  <span className="text-moss"> · {plural(rating.count, "review", "reviews")}</span>
-                </a>
-              </li>
-            ) : null}
-            {location.name ? (
-            <li className="flex items-center gap-2">
+          {location.name ? (
+            <p className="hero-fade flex items-center gap-2 text-[0.95rem] [--delay:420ms]">
               <PinIcon className="text-moss" />
               {locationHref ? (
                 <a href={locationHref} className="underline-offset-4 hover:underline">
@@ -70,13 +57,8 @@ export function ExperienceHero({ experience, crumbs, badge }: { experience: Expe
                   {location.name}, {location.region}
                 </span>
               )}
-            </li>
-            ) : null}
-            <li className="flex items-center gap-2">
-              <ClockIcon className="text-moss" />
-              <span>{duration.label}</span>
-            </li>
-          </ul>
+            </p>
+          ) : null}
         </div>
       </div>
     </section>

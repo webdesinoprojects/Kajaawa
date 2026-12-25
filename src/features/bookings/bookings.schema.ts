@@ -3,6 +3,7 @@
  * snapshot saved with each booking. Safe for the browser. The browser never sends a
  * price: the server works the fare out itself from what was chosen.
  */
+import type { BookedTravellers } from "./travellers";
 import { z } from "zod";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date.");
@@ -120,7 +121,7 @@ export type CabBookingDetails = {
   freeCancelHours: number;
   /** Taxi packages only: what was sold and for how many. */
   package?: { slug: string; title: string; days: number; nights: number };
-  travellers?: { adults: number; children: number };
+  travellers?: BookedTravellers;
   /** Experiences only: what was sold, with the picker's price lines. */
   experience?: { slug: string; title: string; packageId: string; packageName: string; people: number; lines: { label: string; qty: number; amount: number }[]; /** Priced per cab (24 Dec 2026): how many, and what one takes. */ cabs?: { count: number; seats: number; models?: string } };
   /** Tours only: what was sold. `tier` is the price's name ("" when it has none); `unitPrice` is per person. */

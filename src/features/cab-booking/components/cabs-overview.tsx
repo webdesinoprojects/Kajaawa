@@ -39,10 +39,11 @@ export async function CabsOverview({
   titles?: typeof STANDARD_TITLES;
 } = {}) {
   const catalog = (await getCabFares()).catalog;
-  const { hourly } = catalog;
-  const { routes, transfers, packages, hourlyCities } = destination
+  const { routes, transfers, packages, hourly } = destination
     ? cabsForDestination(catalog, destination)
-    : { ...catalog, hourlyCities: catalog.settings.hourlyCities };
+    : catalog;
+  // Each hourly package is one city's (25 Dec 2026).
+  const hourlyCities = [...new Set(hourly.map((h) => h.city))];
   const minFare = (fares: { fare: number }[]) =>
     Math.min(...fares.map((f) => f.fare));
 
@@ -74,7 +75,7 @@ export async function CabsOverview({
                   </span>
                   <ArrowUpRightIcon className="shrink-0 transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-px" />
                 </span>
-                <span className="flex items-end justify-between gap-3 border-t border-ink/10 pt-4">
+                <span className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1.5 border-t border-ink/10 pt-4">
                   <span className="text-[0.88rem] text-moss">
                     {r.distanceKm} km · {r.duration}
                   </span>
@@ -173,18 +174,16 @@ export async function CabsOverview({
           </h2>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[...hourly]
-              .sort((a, b) => a.hours - b.hours)
+              .sort((a, b) => hourlyCities.indexOf(a.city) - hourlyCities.indexOf(b.city) || a.hours - b.hours)
               .map((h) => (
                 <li key={h.id}>
                   <Link
-                    href={hourlySearchHref(
-                      hourlyCities[0] ?? "",
-                      h.id,
-                    )}
+                    href={hourlySearchHref(h.city, h.id)}
                     className="flex h-full flex-col gap-2 rounded-xl bg-cloud p-4 transition-colors hover:bg-ink/8"
                   >
-                    <span className="font-display text-[1.05rem] font-semibold">
-                      {slabLabel(h)}
+                    <span className="flex flex-col">
+                      <span className="text-[0.8rem] text-moss">{h.city}</span>
+                      <span className="font-display text-[1.05rem] font-semibold">{slabLabel(h)}</span>
                     </span>
                     <span className="text-[0.85rem] text-moss">
                       from{" "}
