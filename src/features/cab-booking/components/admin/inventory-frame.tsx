@@ -4,7 +4,7 @@ export function InventoryHeading() {
     <div className="mb-6">
       <h1 className="font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Cab inventory</h1>
       <p className="mt-2 max-w-3xl text-moss">
-        How many cabs each city has, day by day. A booking starting anywhere in a city takes one of its cabs: a one-way trip on its pickup day, a round trip or taxi package on every day of the trip. Set the normal number for each cab, and change the dates that differ. At 0 free the website shows Sold out.
+        Pick or add a city, then fill in its three steps. Every trip that starts anywhere in the city uses its cabs and its extra charges. With at least 1 cab free the website shows Book now; at 0 it shows Send query, by itself.
       </p>
     </div>
   );

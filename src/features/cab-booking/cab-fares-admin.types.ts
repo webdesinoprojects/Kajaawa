@@ -9,7 +9,7 @@ type Saved = {
   updatedBy: string | null;
 };
 
-/** A cab type, route, transfer, hourly package or service area. `key` is its fixed short name. */
+/** A cab type, route, transfer, or hourly package. `key` is its fixed short name. */
 export type AdminFare<T> = Saved & { key: string; item: T };
 
 export type AdminTaxiPackage = Saved & { slug: string; status: PackageStatus; package: TaxiPackageInput };

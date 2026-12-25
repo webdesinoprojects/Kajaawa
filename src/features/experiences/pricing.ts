@@ -2,7 +2,7 @@
  * Price maths for a package selection — pure functions, shared by the picker
  * and (later) the server that turns a selection into a booking.
  */
-import { CABS_DEFAULT_MAX, type Experience, type ExperienceCard, type ExperiencePackage, type PriceOption } from "@/content/experiences/schema";
+import { CABS_DEFAULT_MAX, type Experience, type ExperienceCard, type ExperiencePackage, type KidsAge, type PriceOption } from "@/content/experiences/schema";
 
 export type Selection =
   /** children: how many of the travellers are children (priced by "Children pay"; "per-person-by-size" only). */
@@ -62,8 +62,11 @@ export function optionFor(pkg: ExperiencePackage, travellers: number): PriceOpti
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
+/** How many people every package starts priced for, until the visitor changes it (client decision, 25 Dec 2026; was 2). */
+export const START_TRAVELLERS = 1;
+
 /** A sensible starting selection for a package, keeping the traveller count when possible. */
-export function initialSelection(pkg: ExperiencePackage, previousTravellers = 2): Selection {
+export function initialSelection(pkg: ExperiencePackage, previousTravellers = START_TRAVELLERS): Selection {
   if (pkg.pricingMode === "per-unit") {
     const [first] = pkg.priceOptions;
     return { mode: "per-unit", counts: first ? { [first.id]: clamp(previousTravellers, 1, perUnitMax(pkg)) } : {} };
@@ -170,6 +173,33 @@ export function guestsOf(pkg: ExperiencePackage, selection: Selection): { adults
   const children = child.id === adult.id ? 0 : (selection.counts[child.id] ?? 0);
   const adults = pkg.priceOptions.reduce((sum, o) => (o.id === child.id && child.id !== adult.id ? sum : sum + (selection.counts[o.id] ?? 0) * o.guests.min), 0);
   return { adults, children };
+}
+
+export type GuestRow = { key: "adults" | "children"; label: string; min: number; max: number };
+
+/**
+ * The booking form's two rows, Adults and Kids (client request, 25 Dec 2026): the ages from the
+ * tour's Settings → Kids' ages, the most of each from the package. `total` is the most people
+ * together, for a package whose limit is the whole group (null: each row has its own).
+ */
+export function guestRows(pkg: ExperiencePackage, kids: KidsAge = {}): { rows: GuestRow[]; total: number | null } {
+  const perPerson = pkg.pricingMode === "per-unit";
+  const most = perPerson ? perUnitMax(pkg) : groupRange(pkg).max;
+  const from = kids.from ?? 0;
+  const ages = kids.to !== undefined ? ` (age ${from === kids.to ? from : `${from}–${kids.to}`})` : from ? ` (age ${from}+)` : "";
+  return {
+    rows: [
+      { key: "adults", label: `Adults${kids.to !== undefined ? ` (age ${kids.to + 1}+)` : ""}`, min: 1, max: most },
+      { key: "children", label: `Kids${ages}`, min: 0, max: perPerson ? most : most - 1 },
+    ],
+    total: perPerson ? null : most,
+  };
+}
+
+/** "Kids up to age 5 go free.", for a tour whose kids pay from an age; null when every kid pays. */
+export function freeKidsLine(kids: KidsAge | undefined): string | null {
+  if (!kids?.from) return null;
+  return kids.from === 1 ? "Babies under 1 go free." : `Kids up to age ${kids.from - 1} go free.`;
 }
 
 /**

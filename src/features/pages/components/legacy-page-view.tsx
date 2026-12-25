@@ -107,8 +107,8 @@ export function PageHero({
         <Breadcrumbs
           trail={trail}
           current={crumb}
-          className="mb-5"
-          listClassName="flex flex-wrap items-center gap-2 label text-cloud/70"
+          className="mb-3"
+          stepsClassName="text-cloud/70"
           linkClassName="hover:text-cloud"
           currentClassName="text-cloud"
         />

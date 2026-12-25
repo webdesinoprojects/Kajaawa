@@ -57,8 +57,6 @@ export const ADMIN_PATHS = {
   labels: `${ADMIN_BASE}/labels/`,
   themes: `${ADMIN_BASE}/themes/`,
   blogCategories: `${ADMIN_BASE}/blog-categories/`,
-  /** A saved post drawn as the website would, before it is published (outside the admin frame). */
-  blogPreview: `${ADMIN_BASE}/blog-preview/`,
   staff: `${ADMIN_BASE}/staff/`,
   activity: `${ADMIN_BASE}/activity/`,
 } as const;

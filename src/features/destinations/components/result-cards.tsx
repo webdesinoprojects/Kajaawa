@@ -28,7 +28,7 @@ export function CabCard({ cab, tall = false }: { cab: HubCabCard; tall?: boolean
             {cab.title}
           </a>
         </h3>
-        <div className="mt-auto flex items-end justify-between gap-3 pt-1 sm:pt-2">
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-1.5 pt-1 sm:pt-2">
           {cab.fare ? (
             <span className="flex flex-col items-start">
               <span className="font-mono text-[1.05rem] font-semibold tabular-nums">{formatInr(cab.fare)}</span>

@@ -29,13 +29,13 @@ export async function TourArchiveView() {
       {/* The destination cards row lays out its own page margins (Rail), so it sits outside the
           section below; with it, its title is the page's heading. */}
       {/* Home › Tours (client request, 21 Dec 2026). */}
-      <Breadcrumbs trail={[HOME_CRUMB]} current="Tours" className="wrap pt-[calc(var(--header-h)+1.5rem)] pb-4 md:pt-[calc(var(--header-h)+2.5rem)] md:pb-5" />
+      <Breadcrumbs trail={[HOME_CRUMB]} current="Tours" className="wrap pt-[calc(var(--header-h)+0.75rem)] pb-3 md:pt-[calc(var(--header-h)+1rem)]" />
       {destinationCards.length ? (
         <div>
           <TourDestinationsRow cards={destinationCards} title={destinations.title} text={destinations.text || undefined} />
         </div>
       ) : null}
-      <section className="wrap pb-14 md:pb-18">
+      <section id="all-tours" className="wrap scroll-mt-28 pb-14 md:pb-18">
         {/* With destination cards, their title is the page's heading and "OUR TOURS" isn't shown
             (client request, 16 Dec 2026); without them, the page keeps its own heading. */}
         {destinationCards.length ? null : (
@@ -72,7 +72,7 @@ export async function TourArchiveView() {
           "@type": "BreadcrumbList",
           itemListElement: [
             { "@type": "ListItem", position: 1, name: "Home", item: `${siteConfig.url}/` },
-            { "@type": "ListItem", position: 2, name: heading, item: `${siteConfig.url}/tours/` },
+            { "@type": "ListItem", position: 2, name: "Tours", item: `${siteConfig.url}/tours/` },
           ],
         }}
       />

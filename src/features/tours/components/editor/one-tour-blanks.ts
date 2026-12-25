@@ -1,8 +1,8 @@
 /**
- * Starting values for a new tour (one list for tours and experiences, 18 Dec 2026). The type
- * picked on "Add" sets where it starts showing and its length (client decision): an experience
- * on the Things to do page, a few hours; a tour on the Tours page, several days. Everything can
- * be changed afterwards. Safe for the browser.
+ * Starting values for a new tour (one list for tours and experiences, 18 Dec 2026). It starts
+ * as a tour; picking another Type in the form moves the length and payment along (TypeSelect):
+ * an experience is a few hours, paid in full; a tour several days, with an advance. Everything
+ * can be changed afterwards. Safe for the browser.
  */
 import { DEFAULT_ADVANCE_PERCENT, type TourType, type UnifiedTour } from "@/content/tours/unified-schema";
 import { newImage, newPackage } from "@/features/experiences/components/editor/blanks";

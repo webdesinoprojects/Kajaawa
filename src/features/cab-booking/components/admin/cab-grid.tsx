@@ -60,7 +60,7 @@ export function CabGrid({
       .filter(([k]) =>
         columns.some((c) => k === `${key}.${i}.${c.name}`)
           ? true
-          : rowErrors && (k === `${key}.${i}` || (k.startsWith(`${key}.${i}.`) && !elsewhere.some((name) => k === `${key}.${i}.${name}`))),
+          : rowErrors && (k === `${key}.${i}` || (k.startsWith(`${key}.${i}.`) && !elsewhere.some((name) => k === `${key}.${i}.${name}` || k.startsWith(`${key}.${i}.${name}.`)))),
       )
       .map(([k, message]) => {
         const column = columns.find((c) => k.endsWith(`.${c.name}`))?.label;

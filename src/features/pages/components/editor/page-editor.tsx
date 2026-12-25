@@ -20,6 +20,7 @@ import { errorBox, inputClass, labelClass, primaryButton, secondaryButton, spinn
 import { CATEGORY_LABELS, issueFields, PAGE_LIST_KINDS } from "../../pages-admin.schema";
 import type { AdminPage } from "../../pages-admin.types";
 import type { ApiBody } from "@/server/utils/api-response";
+import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { PhotoButtons } from "@/features/media/components/photo-buttons";
 import { BodyEditor } from "@/features/blog/components/editor/body-editor";
 import { PageBlocks } from "./page-blocks";
@@ -50,6 +51,18 @@ const NAMES: Record<string, string> = {
   path: "Address", hero: "Hero photo", description: "Description", robots: "Robots", blocks: "Block", content: "Text", src: "Photo address", alt: "Description",
   items: "Item", head: "Header row", rows: "Row", caption: "Caption", slugs: "Tour", level: "Size", place: "Place",
   layout: "Cards", body: "Content", bookingBox: "Cabs search form", tab: "Opens on", trip: "Trip", dir: "Direction", from: "Pickup filled in", to: "Drop filled in", city: "City filled in", loc: "Location", price: "Price", lines: "Extras", cta: "Button text", category: "Kind of page", cabCards: "Cab cards", show: "Show", badges: "Label", icon: "Icon",
+};
+
+/** Which part of the page each section edits, for the live preview beside the form. */
+const LIVE_PREVIEW: LivePreviewConfig<Page> = {
+  kind: "page",
+  targets: { hero: "top", content: "article", "taxi-links": "end" },
+  // What a new page can't have yet: its address, and the photo a guide needs.
+  prepare: (page) => ({
+    ...page,
+    path: page.path || "/new-page/",
+    hero: page.hero ?? (GUIDE_CATEGORIES.includes(page.category) ? { src: "/wp-content/uploads/2022/01/Dawki-River-5.jpg", alt: "" } : null),
+  }),
 };
 
 /** A new page; its kind is chosen on the Add page form. */
@@ -99,6 +112,7 @@ export function PageEditor({
       tabs={TABS}
       sections={SECTIONS}
       names={NAMES}
+      livePreview={LIVE_PREVIEW}
       beforeUnpublish={initial && !fixed ? () => unpublishWarning(`${API}${initial.id}/links/`) : undefined}
     >
       {({ data, isNew, dirty, version }) => (

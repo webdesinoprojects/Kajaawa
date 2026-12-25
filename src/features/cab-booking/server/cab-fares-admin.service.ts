@@ -21,12 +21,11 @@ import {
   type FareKind,
 } from "../cab-fares-admin.schema";
 import type { AdminFare, AdminFareRecord } from "../cab-fares-admin.types";
-import { areaOfPlace, norm, pairKey } from "../rules";
-import { placesWithoutCity } from "../stock-pools";
-import { allow, cabIds, checkCabs, checkPickups, itemChanges, newKey, parseVersion, pickupsInUse, refreshFares, requireId, savedByOthers } from "./cab-fares-admin.shared";
+import { norm, pairKey } from "../rules";
+import { allow, cabIds, checkCabs, checkPickups, itemChanges, newKey, parseVersion, refreshFares, requireId, savedByOthers } from "./cab-fares-admin.shared";
 
 /**
- * Admin changes to cab types, route / airport / hourly fares, service areas, the
+ * Admin changes to cab types, route / airport / hourly fares, the
  * booking settings and the terms. Needs cab_fares:view to read, cab_fares:edit to
  * change. Every change is recorded in the history and shows on the website at once.
  */
@@ -73,10 +72,6 @@ const vehicles: Kind<"vehicles"> = {
         category: v.category,
         seats: v.seats,
         ac: v.ac,
-        extraKm: v.extraKm,
-        extraHour: v.extraHour,
-        waiting: v.waiting,
-        perExtraDay: v.perExtraDay,
         shape: v.shape as FareItems["vehicles"]["shape"],
         image: v.image,
         active: v.active,
@@ -90,7 +85,7 @@ const vehicles: Kind<"vehicles"> = {
   },
   keyFrom: (v) => v.name,
   create: async (key, { sortOrder, ...v }, stamp) =>
-    getDb().cabVehicle.create({ data: { key, ...v, sortOrder: sortOrder ?? nextOrder(await getDb().cabVehicle.findFirst(lastBy)), ...stamp } }),
+    getDb().cabVehicle.create({ data: { key, ...v, extraKm: 0, extraHour: 0, waiting: 0, perExtraDay: 0, sortOrder: sortOrder ?? nextOrder(await getDb().cabVehicle.findFirst(lastBy)), ...stamp } }),
   update: (id, version, item, stamp) => getDb().cabVehicle.update({ where: { id, updatedAt: version }, data: { ...item, ...stamp } }),
   remove: async (id, item) => {
     const db = getDb();
@@ -105,8 +100,8 @@ const vehicles: Kind<"vehicles"> = {
     const names = ["route fares", "airport fares", "hourly fares", "taxi package prices", "bookings"];
     const used = counts.flatMap((n, i) => (n ? [`${n} ${names[i]}`] : []));
     if (used.length) throw ApiError.conflict(`${item.name} is still used by ${used.join(", ")}. Hide it instead (set it to not active), or remove those first.`);
-    // Its Cab inventory counts (and the old area counts) mean nothing without fares: they go with it.
-    await db.$transaction([db.cabStock.deleteMany({ where }), db.cabAreaStock.deleteMany({ where }), db.cabVehicle.delete({ where: { id } })]);
+    // Its Cab inventory numbers and charges (and the old counts) mean nothing without fares: they go with it.
+    await db.$transaction([db.cabCityStock.deleteMany({ where }), db.cabCityStockChange.deleteMany({ where }), db.cabStock.deleteMany({ where }), db.cabAreaStock.deleteMany({ where }), db.cabVehicle.delete({ where: { id } })]);
   },
 };
 
@@ -125,7 +120,8 @@ const routes: Kind<"routes"> = {
         duration: r.duration,
         page: r.pageSlug,
         destinations: r.destinations,
-        fares: r.fares.map((f) => ({ vehicle: keyOf.get(f.vehicleId)!, oneWay: f.oneWay, round: f.round, perExtraDay: f.perExtraDay })),
+        roundDays: r.roundDays,
+        fares: r.fares.map((f) => ({ vehicle: keyOf.get(f.vehicleId)!, oneWay: f.oneWay, round: f.round, perExtraDay: f.perExtraDay, perDay: f.perDay })),
         sortOrder: r.sortOrder,
       },
     }));
@@ -240,135 +236,36 @@ const hourly: Kind<"hourly"> = {
     const { keyOf } = await cabIds();
     return (await getDb().cabHourlySlab.findMany({ include: faresByCab, orderBy: byOrder })).map((h) => ({
       row: h,
-      item: { hours: h.hours, km: h.km, fares: h.fares.map((f) => ({ vehicle: keyOf.get(f.vehicleId)!, fare: f.fare })), sortOrder: h.sortOrder },
+      item: { city: h.city, destinations: h.destinations, hours: h.hours, km: h.km, fares: h.fares.map((f) => ({ vehicle: keyOf.get(f.vehicleId)!, fare: f.fare })), sortOrder: h.sortOrder },
     }));
   },
-  label: (h) => `hourly package ${h.hours} hrs ${h.km} km`,
+  label: (h) => `hourly package ${h.city ? `${h.city} ` : ""}${h.hours} hrs ${h.km} km`,
   check: async (item, id) => {
-    const same = await getDb().cabHourlySlab.findFirst({ where: { hours: item.hours, km: item.km, ...(id ? { NOT: { id } } : {}) }, select: { id: true } });
-    if (same) throw ApiError.validation({ km: `A ${item.hours} hrs ${item.km} km package already exists.` });
+    // The same hours and km may be in many cities, once in each.
+    const alike = await getDb().cabHourlySlab.findMany({ where: { hours: item.hours, km: item.km, ...(id ? { NOT: { id } } : {}) }, select: { city: true } });
+    if (alike.some((h) => norm(h.city) === norm(item.city))) throw ApiError.validation({ km: `${item.city} already has a ${item.hours} hrs ${item.km} km package.` });
     checkCabs(item.fares, (await cabIds()).idOf, "fares");
+    await checkPickups({ city: item.city });
   },
-  keyFrom: (h) => `${h.hours}h ${h.km}km`,
+  keyFrom: (h) => `${h.city} ${h.hours}h ${h.km}km`,
   create: async (key, { fares, sortOrder, ...h }, stamp) => {
     const { idOf } = await cabIds();
     return getDb().cabHourlySlab.create({
-      data: { key, ...h, sortOrder: sortOrder ?? nextOrder(await getDb().cabHourlySlab.findFirst(lastBy)), ...stamp, fares: { create: rows(fares, idOf) } },
+      data: { key, ...h, destinations: await existingDestinations(h.destinations), sortOrder: sortOrder ?? nextOrder(await getDb().cabHourlySlab.findFirst(lastBy)), ...stamp, fares: { create: rows(fares, idOf) } },
     });
   },
   update: async (id, version, { fares, sortOrder, ...h }, stamp) => {
     const { idOf } = await cabIds();
-    return getDb().cabHourlySlab.update({ where: { id, updatedAt: version }, data: { ...h, sortOrder, ...stamp, fares: { deleteMany: {}, create: rows(fares, idOf) } } });
+    return getDb().cabHourlySlab.update({ where: { id, updatedAt: version }, data: { ...h, destinations: await existingDestinations(h.destinations), sortOrder, ...stamp, fares: { deleteMany: {}, create: rows(fares, idOf) } } });
   },
   remove: async (id) => {
     await getDb().cabHourlySlab.delete({ where: { id } });
   },
 };
 
-// ─── Service areas ───────────────────────────────────────────────────────────
-// Town lists only since Cab inventory (20 Dec 2026): they say where we have cabs (a pickup must be
-// in one). Their old cab counts stay in the database, untouched by saves, until the deploy-day
-// switch has copied them into every trip (scripts/switch-cab-stock.ts); the live site's older code
-// still books from them until then.
+const KINDS: { [K in FareKind]: Kind<K> } = { vehicles, routes, transfers, hourly };
 
-/** With these areas, would any pickup place in use be left outside every area? */
-async function checkStillCovered(next: { cities: string[] }[], what: string): Promise<void> {
-  const lost = (await pickupsInUse()).filter((p) => !areaOfPlace(next, p.place));
-  if (!lost.length) return;
-  const list = [...new Set(lost.map((p) => `${p.place} (${p.usedBy})`))].slice(0, 6).join(", ");
-  throw ApiError.validation({ cities: `Still used for pickups: ${list}.` }, `${what} would leave pickup places with no service area.`);
-}
-
-type StockCityItem = FareItems["areas"]["stockCities"][number];
-
-/**
- * Checks a state's stock cities against every other state's: a city name is used once in all;
- * a city may only be removed while no booking uses it.
- */
-async function checkStockCities(cities: StockCityItem[], areaId: string | null): Promise<void> {
-  const db = getDb();
-  const all = await db.cabStockCity.findMany({ select: { id: true, name: true, areaId: true, area: { select: { name: true } } } });
-  const elsewhere = all.filter((c) => c.areaId !== areaId);
-  const mine = all.filter((c) => c.areaId === areaId);
-  const fields: Record<string, string> = {};
-  cities.forEach((city, i) => {
-    if (city.id && !mine.some((c) => c.id === city.id)) fields[`stockCities.${i}.name`] = "This city belongs to another state. Reload the page.";
-    const other = elsewhere.find((c) => norm(c.name) === norm(city.name));
-    if (other) fields[`stockCities.${i}.name`] = `${other.name} is already a city in ${other.area.name}.`;
-  });
-  if (Object.keys(fields).length) throw ApiError.validation(fields);
-  const kept = new Set(cities.map((c) => c.id).filter(Boolean));
-  const removed = mine.filter((c) => !kept.has(c.id));
-  if (removed.length) {
-    const booked = await db.cabHold.groupBy({ by: ["cityId"], where: { cityId: { in: removed.map((c) => c.id) } } });
-    if (booked.length) {
-      const names = removed.filter((c) => booked.some((b) => b.cityId === c.id)).map((c) => c.name);
-      throw ApiError.conflict(`${names.join(", ")} ${names.length > 1 ? "have" : "has"} bookings, so ${names.length > 1 ? "they" : "it"} can't be removed.`);
-    }
-  }
-}
-
-/** Saves a state's stock cities as listed: changes the kept ones, adds new ones, removes the rest. */
-async function saveStockCities(tx: Prisma.TransactionClient, areaId: string, cities: StockCityItem[], stamp: Stamp): Promise<void> {
-  const kept = cities.map((c) => c.id).filter((id): id is string => !!id);
-  await tx.cabStockCity.deleteMany({ where: { areaId, id: { notIn: kept } } });
-  // `places` (the old pickup-point lists) is left as it is: unused since 21 Dec 2026.
-  for (const [sortOrder, { id, name }] of cities.entries()) {
-    if (id) await tx.cabStockCity.update({ where: { id }, data: { name, sortOrder, ...stamp } });
-    else await tx.cabStockCity.create({ data: { areaId, name, sortOrder, ...stamp } });
-  }
-}
-
-/** Areas have no key of their own: the name stands in. */
-const areas: Kind<"areas"> = {
-  noun: "service area",
-  list: async () =>
-    (await getDb().cabServiceArea.findMany({ orderBy: byOrder, include: { stockCities: { orderBy: [{ sortOrder: "asc" }, { name: "asc" }] } } })).map(({ stockCities, ...a }) => ({
-      row: { ...a, key: a.name },
-      item: { name: a.name, cities: a.cities, stockCities: stockCities.map((c) => ({ id: c.id, name: c.name })), sortOrder: a.sortOrder },
-    })),
-  label: (a) => `service area ${a.name}`,
-  check: async (item, id) => {
-    const others = (await getDb().cabServiceArea.findMany({ select: { id: true, name: true, cities: true } })).filter((a) => a.id !== id);
-    if (others.some((a) => norm(a.name) === norm(item.name))) throw ApiError.validation({ name: "A service area with this name already exists." });
-    const fields: Record<string, string> = {};
-    item.cities.forEach((city, i) => {
-      const owner = others.find((a) => a.cities.some((c) => norm(c) === norm(city)));
-      if (owner) fields[`cities.${i}`] = `${city} is already in ${owner.name}.`;
-    });
-    if (Object.keys(fields).length) throw ApiError.validation(fields);
-    await checkStillCovered([...others, item], "This change");
-    // No list sent (an older form or copy of the rules): its cities are left as they are.
-    if (Array.isArray(item.stockCities)) await checkStockCities(item.stockCities, id);
-  },
-  keyFrom: (a) => a.name,
-  create: async (_key, { sortOrder, stockCities, ...a }, stamp) => {
-    const order = sortOrder ?? nextOrder(await getDb().cabServiceArea.findFirst(lastBy));
-    return getDb().$transaction(async (tx) => {
-      const area = await tx.cabServiceArea.create({ data: { ...a, sortOrder: order, ...stamp } });
-      if (Array.isArray(stockCities)) await saveStockCities(tx, area.id, stockCities, stamp);
-      return area;
-    });
-  },
-  // The old cab counts are left as they are (see above).
-  update: async (id, version, { sortOrder, stockCities, ...a }, stamp) =>
-    getDb().$transaction(async (tx) => {
-      const area = await tx.cabServiceArea.update({ where: { id, updatedAt: version }, data: { ...a, sortOrder, ...stamp } });
-      if (Array.isArray(stockCities)) await saveStockCities(tx, id, stockCities, stamp);
-      return area;
-    }),
-  remove: async (id) => {
-    const booked = await getDb().cabHold.count({ where: { areaId: id } });
-    if (booked) throw ApiError.conflict("This area has bookings, so it can't be removed. Change its cities instead.");
-    await checkStillCovered(await getDb().cabServiceArea.findMany({ where: { NOT: { id } }, select: { cities: true } }), "Removing this area");
-    // Its stock cities (with their cab numbers) go with it.
-    await getDb().$transaction([getDb().cabStockCity.deleteMany({ where: { areaId: id } }), getDb().cabServiceArea.delete({ where: { id } })]);
-  },
-};
-
-const KINDS: { [K in FareKind]: Kind<K> } = { vehicles, routes, transfers, hourly, areas };
-
-// ─── The five kinds ──────────────────────────────────────────────────────────
+// ─── The four kinds ──────────────────────────────────────────────────────────
 
 /** The `[kind]` part of an admin address, or 404. */
 export function fareKind(value: string): FareKind {
@@ -504,11 +401,8 @@ export async function saveFareRecord(user: SessionUser, name: FareRecord, raw: u
   const { label, edit, stored } = RECORDS[name];
   const checked = edit.safeParse(body.data.content);
   if (!checked.success) throw ApiError.validation(issueFields(checked.error));
-  let content = stored.parse(checked.data) as Record<string, unknown>;
-  if (name === "settings") {
-    await checkSettings(bookingSettingsSchema.parse(content));
-    content = await cleanHourlyDestinations(content);
-  }
+  const content = stored.parse(checked.data) as Record<string, unknown>;
+  if (name === "settings") await checkSettings(bookingSettingsSchema.parse(content));
   const before = await findRecord(name);
 
   let row;
@@ -527,24 +421,7 @@ export async function saveFareRecord(user: SessionUser, name: FareRecord, raw: u
   return toRecord(row);
 }
 
-/**
- * Each hourly city's destination ticks (17 Dec 2026), cleaned on every save: only cities still in
- * the list keep theirs (the city's name as listed, matched without regard to case), a destination
- * that no longer exists is dropped, and a city left with none has no entry.
- */
-async function cleanHourlyDestinations(content: Record<string, unknown>): Promise<Record<string, unknown>> {
-  const settings = bookingSettingsSchema.parse(content);
-  const byName = new Map(Object.entries(settings.hourlyDestinations).map(([city, slugs]) => [norm(city), slugs]));
-  const cleaned: Record<string, string[]> = {};
-  for (const city of settings.hourlyCities) {
-    const slugs = await existingDestinations(byName.get(norm(city)) ?? []);
-    if (slugs.length) cleaned[city.trim()] = slugs;
-  }
-  return { ...content, hourlyDestinations: cleaned };
-}
-
 async function checkSettings(settings: ReturnType<typeof bookingSettingsSchema.parse>): Promise<void> {
-  await checkPickups(Object.fromEntries(settings.hourlyCities.map((city, i) => [`hourlyCities.${i}`, city])));
   // A location that packages are filed under can't be removed.
   const kept = new Set(settings.locations.map((l) => l.id));
   const packages = await getDb().taxiPackage.findMany({ select: { title: true, content: true } });
@@ -554,32 +431,22 @@ async function checkSettings(settings: ReturnType<typeof bookingSettingsSchema.p
 
 // ─── What the screens' pickers offer ────────────────────────────────────────
 
-/** Start places in use with no stock city's name in them: trips from them show Sold out (warning only). */
-export async function pickupsWithoutCity(user: SessionUser): Promise<string[]> {
-  allow(user, "view");
-  const [pickups, cities] = await Promise.all([pickupsInUse(), getDb().cabStockCity.findMany({ select: { name: true } })]);
-  return placesWithoutCity(pickups.map((p) => p.place), cities);
-}
-
 export async function fareFormOptions(user: SessionUser) {
   allow(user, "view");
   const db = getDb();
-  const [cabs, pages, record, pickups, stockCities] = await Promise.all([
+  const [cabs, pages, record, cities] = await Promise.all([
     db.cabVehicle.findMany({ select: { key: true, name: true, active: true }, orderBy: byOrder }),
     db.cabPage.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
     db.contentSetting.findUnique({ where: { key: CAB_FARE_SETTING_KEYS.booking }, select: { content: true } }),
-    pickupsInUse(),
-    db.cabStockCity.findMany({ select: { areaId: true, name: true, area: { select: { name: true } } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
+    db.cabStockCity.findMany({ select: { name: true }, orderBy: { name: "asc" } }),
   ]);
-  const places = new Map<string, string>();
-  for (const p of pickups) if (!places.has(norm(p.place))) places.set(norm(p.place), p.place.trim());
   const settings = bookingSettingsSchema.safeParse(record?.content);
   return {
     cabs,
     cabPages: pages.map((p) => ({ value: p.slug, label: `${p.title || p.slug}${p.status === "draft" ? " (draft)" : ""}` })),
     locations: settings.success ? settings.data.locations.map((l) => ({ value: l.id, label: l.name })) : [],
     destinations: await destinationChoices(),
-    pickups: [...places.values()].sort((a, b) => a.localeCompare(b)),
-    stockCities: stockCities.map((c) => ({ areaId: c.areaId, area: c.area.name, name: c.name })),
+    /** Cab inventory's cities, A–Z. */
+    cities: cities.map((c) => c.name),
   };
 }

@@ -9,6 +9,7 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { CARS_LOCATIONS_TITLE, CARS_SECTION_TITLES, cabIndexSchema, cabPageSchema, type CabIndexPage, type CabLocation, type CarsSectionKey } from "@/content/cabs/schema";
 import { cabPath } from "@/content/cabs/slugs";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
+import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { ReviewsNote, type ReviewsNoteInfo } from "@/features/reviews/components/reviews-note";
 import { Choices, List, LongText, NumberField, PhotoField, SearchChoices, Select, Text, Toggle, useEditor } from "@/features/admin-shell/components/form-kit";
 import type { Theme } from "@/content/themes/schema";
@@ -62,7 +63,7 @@ const INDEX_SECTIONS: readonly EditorSection[] = [
 /** A cab page also has its URL slug and what its cards on destination pages show. */
 const PAGE_SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "hero", title: "Top of the page", roots: ["title", "heroImage", "bookingBox"] },
-  { tab: "page", id: "fares", title: "Fares and cab options", roots: ["onlineBooking"] },
+  { tab: "page", id: "fares", title: "Fares and cab options", roots: [] },
   { tab: "page", id: "article", title: "Article", roots: ["blocks"] },
   { tab: "page", id: "reviews", title: "Reviews", roots: [] },
   { tab: "page", id: "card", title: "Destination card", roots: ["cardFare"] },
@@ -80,6 +81,18 @@ const NAMES: Record<string, string> = {
   rows: "Row", caption: "Caption", slugs: "Tour", columns: "Column", stops: "Stops", days: "Day", marker: "Marker",
   duration: "Duration", number: "Number", route: "Route", level: "Size",
   sectionTitles: "Section title", outstation: "Popular outstation routes", packages: "Sightseeing taxi packages", transfers: "Airport transfers", hourly: "Hourly rentals",
+};
+
+/** Which part of the page each section edits, for the live preview beside the form. */
+const PAGE_PREVIEW: LivePreviewConfig<CabPageForm> = {
+  kind: "cab-page",
+  targets: { hero: "top", fares: '[aria-labelledby="fares-title"]', article: "article", reviews: "#reviews", where: '[aria-labelledby="other-cabs-title"]', "taxi-links": "end" },
+  // A new page gets its address when it is added.
+  prepare: (page) => (page.slug ? page : { ...page, slug: "new-cab-page" }),
+};
+const INDEX_PREVIEW: LivePreviewConfig<CabIndexPage> = {
+  kind: "cars-page",
+  targets: { hero: "top", locations: "#cab-locations", fares: '[aria-labelledby="routes-title"]', article: "article", "taxi-links": "end" },
 };
 
 const blankPage = (): CabPageForm => ({ slug: "", seo: { title: "", description: "", ogImage: null }, title: "", heroImage: null, blocks: [], destinations: [], cabTypes: [], locations: [], bookingBox: null });
@@ -153,6 +166,7 @@ export function CabPageEditor({
       tabs={PAGE_TABS}
       sections={PAGE_SECTIONS}
       names={NAMES}
+      livePreview={PAGE_PREVIEW}
       beforeUnpublish={initial ? () => unpublishWarning(`${ADMIN_API}/cab-pages/${initial.id}/links/`) : undefined}
     >
       {({ data, isNew }) => (
@@ -172,12 +186,7 @@ export function CabPageEditor({
                 : "Filled in automatically: this page isn't a route in Cab fares, so it shows the cab types and fares overview from Cab fares. Change them in Cab fares."
             }
           >
-            <Toggle
-              path={["onlineBooking"]}
-              label="Book online"
-              fallback
-              hint="On: the cab search form at the top and the cab cards lead to online booking. Off: this page only takes queries: a “Send query” box replaces the search form and every cab card opens the enquiry form. Paying online also needs “Book cabs online” in Cab fares → Settings to be on."
-            />
+            <p className="text-[0.9rem] text-moss sm:col-span-2">Each cab shows “Book now” or “Send query” on its own, from Cab inventory: with at least one cab free on the customer&apos;s date it can be booked, with 0 it takes queries.</p>
           </EditorSectionCard>
 
           <EditorSectionCard id="article" title="Article" text="Everything under the fares section, top to bottom. Fares come from Cab fares, not from here.">
@@ -269,7 +278,7 @@ const SECTION_SOURCE: Record<CarsSectionKey, string> = {
   outstation: "Cards: Cab fares → Routes.",
   packages: "Cards: published Taxi packages.",
   transfers: "Cards: Cab fares → Airport transfers.",
-  hourly: "Cards: Cab fares → Hourly; cities from Cab fares → Settings.",
+  hourly: "Cards: Cab fares → Hourly, each with its city.",
 };
 
 const checkIndex = (data: CabIndexPage) => {
@@ -293,6 +302,7 @@ export function CabIndexEditor({ initial, canEdit, tours }: { initial: AdminCabI
       tabs={INDEX_TABS}
       sections={INDEX_SECTIONS}
       names={NAMES}
+      livePreview={INDEX_PREVIEW}
     >
       {() => (
         <>

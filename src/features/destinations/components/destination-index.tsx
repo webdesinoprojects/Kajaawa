@@ -19,8 +19,8 @@ export function DestinationIndex({ cards, taxiLinks = true }: { cards: Destinati
   return (
     <PhotoTextScope data={cards}>
     <SiteShell section="/destinations/" taxiLinks={taxiLinks}>
-      <section className="wrap pt-[calc(var(--header-h)+2rem)] pb-14 md:pt-[calc(var(--header-h)+2.5rem)] md:pb-18">
-        <Breadcrumbs trail={[HOME_CRUMB]} current={DESTINATIONS_HEADING} className="mb-4 md:mb-5" />
+      <section className="wrap pt-[calc(var(--header-h)+0.75rem)] pb-14 md:pt-[calc(var(--header-h)+1rem)] md:pb-18">
+        <Breadcrumbs trail={[HOME_CRUMB]} current={DESTINATIONS_HEADING} className="mb-3" />
         <div className="relative mb-8 md:mb-10">
           <div
             aria-hidden="true"

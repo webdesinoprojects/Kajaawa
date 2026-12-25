@@ -20,6 +20,7 @@ import {
   experienceDays,
   experienceImageSchema,
   experiencePackageSchema,
+  kidsAgeSchema,
   experienceSchema,
   FACT_ICONS,
   linkBlockLinkSchema,
@@ -117,6 +118,8 @@ const unifiedObject = z
       .min(1)
       .refine((list) => new Set(list.map((p) => p.id)).size === list.length, { message: "Package ids must be unique" }),
     payment,
+    /** The ages that count as a kid; younger ones go free (Settings → Kids' ages, 25 Dec 2026). */
+    kidsAge: kidsAgeSchema.optional(),
     /**
      * "Book online" for the whole tour (client request, 21 Dec 2026), the only such switch since
      * 24 Dec 2026 (packages had their own too, see `withOneBookingSwitch`). Off: every package

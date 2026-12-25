@@ -3,6 +3,7 @@ import { packagePath } from "@/features/cab-booking/search";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { travellersLabel } from "@/features/bookings/travellers";
 import { ADMIN_PATHS } from "@/config/admin";
 import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton";
 import { card } from "@/features/admin-shell/components/ui";
@@ -99,7 +100,7 @@ async function BookingView({ params }: { params: Promise<{ ref: string }> }) {
               ) : null}
               {d.travellers ? (
                 <Item label="Travellers">
-                  {d.travellers.adults} adults{d.travellers.children ? `, ${d.travellers.children} children` : ""}
+                  {travellersLabel(d.travellers)}
                 </Item>
               ) : null}
               {d.tour ? (
@@ -160,7 +161,7 @@ async function BookingView({ params }: { params: Promise<{ ref: string }> }) {
               {d.vehicle ? (
                 <>
                   <Item label="Cab taken on">{d.days.map((day) => formatIsoDay(day)).join(", ")}</Item>
-                  <Item label="Stock area">{d.area}</Item>
+                  <Item label="Cab from">{d.area}</Item>
                 </>
               ) : null}
               {b.notes ? (

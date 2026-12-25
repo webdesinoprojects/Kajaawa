@@ -44,7 +44,7 @@ export function PriceTicket({ from, packageCount }: { from: FromPrice; packageCo
             )}
             {compareAt && saving ? <s className="font-mono text-[0.85rem] text-fog/50 tabular-nums">{formatInr(compareAt)}</s> : null}
           </span>
-          <span className="text-[0.85rem] text-fog/60">{picked ? (onRequest ? picked.travellers : `Total · ${picked.travellers}`) : onRequest ? "We'll send you a quote" : from.unit}</span>
+          <span className="text-[0.85rem] text-fog/60">{picked ? (onRequest ? picked.travellers : `Price for ${picked.travellers}`) : onRequest ? "We'll send you a quote" : from.unit}</span>
         </div>
         {saving ? <span className="shrink-0 rounded-full bg-jade px-3 py-1 label text-river-deep">{saving}% off</span> : null}
       </div>

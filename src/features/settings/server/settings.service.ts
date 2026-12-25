@@ -8,6 +8,7 @@ import { defaultLabels, labelsSchema, type Label } from "@/content/labels/schema
 import { defaultThemeLists, themeListsSchema, type ThemeLists } from "@/content/themes/schema";
 import { blogCategoriesSchema, defaultBlogCategories, type BlogCategory } from "@/content/blog/categories";
 import { homeSchema, SETTING_KEYS, siteSchema, toursIndexSchema, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "@/content/settings/schema";
+import { previewOverrides } from "@/features/live-preview/server/preview-override";
 import { getDb } from "@/server/db/prisma";
 
 /**
@@ -61,8 +62,9 @@ async function setting<T>(key: string, tag: string, schema: z.ZodType<T>, fallba
 }
 
 export const getSiteSettings = (): Promise<SiteSettings> => setting(SETTING_KEYS.site, SITE_TAG, siteSchema, defaultSite);
-export const getHomeSettings = (): Promise<HomeSettings> => setting(SETTING_KEYS.home, HOME_TAG, homeSchema, defaultHome);
-export const getToursIndexSettings = (): Promise<ToursIndexSettings> => setting(SETTING_KEYS.toursIndex, HOME_TAG, toursIndexSchema, defaultToursIndex);
+/** (Inside the admin's live preview: the unsaved ones.) */
+export const getHomeSettings = async (): Promise<HomeSettings> => previewOverrides().home ?? setting(SETTING_KEYS.home, HOME_TAG, homeSchema, defaultHome);
+export const getToursIndexSettings = async (): Promise<ToursIndexSettings> => previewOverrides().toursIndex ?? setting(SETTING_KEYS.toursIndex, HOME_TAG, toursIndexSchema, defaultToursIndex);
 /** Every label, in the admin's order (the starting list until the admin saves one). */
 export const getLabels = async (): Promise<Label[]> => (await setting(SETTING_KEYS.labels, LABELS_TAG, labelsSchema, defaultLabels)).labels;
 /**

@@ -34,7 +34,7 @@ export function PackageCard({ pkg, from, sizes = "(min-width: 640px) 280px, 46vw
             <span className="font-display text-[1.05rem] font-semibold">Price on request</span>
           </div>
         ) : (
-        <div className="mt-auto flex items-end justify-between gap-3 pt-2">
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-1.5 pt-2">
           <span className="flex flex-col">
             <span className="text-[0.72rem] text-moss">Starting from</span>
             <span className="font-mono text-[1.05rem] font-semibold tabular-nums">

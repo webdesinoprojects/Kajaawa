@@ -19,17 +19,12 @@ import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 const DEFAULT_TOURS = 6;
 
 /** One blog post: cover, title, date and author, the article, then suggested tours. */
-export async function BlogPostView({ post, notice }: { post: BlogPost; /** A line pinned over the page (the draft preview). */ notice?: string }) {
+export async function BlogPostView({ post }: { post: BlogPost }) {
   // Home > Blog > Destinations > Delhi > Travel Guides, from its main destination and category (16 Dec 2026).
   const trail = await blogPostTrail(post);
   return (
     <PhotoTextScope data={post}>
     <SiteShell section="/blog/">
-      {notice ? (
-        <p role="status" className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-[0.85rem] font-medium whitespace-nowrap text-fog shadow-lg sm:bottom-6">
-          {notice}
-        </p>
-      ) : null}
       <PageHero
         title={post.title}
         crumb={post.title}
@@ -44,7 +39,7 @@ export async function BlogPostView({ post, notice }: { post: BlogPost; /** A lin
       </article>
 
       <SuggestedTours slugs={post.tours} />
-      {notice ? null : <JsonLd data={structuredData(post, trail)} />}
+      <JsonLd data={structuredData(post, trail)} />
     </SiteShell>
     </PhotoTextScope>
   );

@@ -6,14 +6,16 @@
  * small screens it covers the editor until closed. The line between the two is dragged (or moved with
  * the arrow keys) to give either side more room; the width is remembered on this computer.
  *
- * While the data can't be shown (a required field is empty), the last good version stays and a
- * line says what is missing.
+ * Required texts and photos still empty show as stand-ins (fill-blanks.ts), so a new page can be
+ * seen from the start. While the data can't be shown (a choice or a number is missing), the last
+ * good version stays and a line says what is missing.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ADMIN_API, ADMIN_BASE } from "@/config/admin";
 import { spinner } from "@/features/admin-shell/components/ui";
 import type { ApiBody } from "@/server/utils/api-response";
 import { CrossIcon } from "@/ui/icons";
+import { fillBlanks } from "../fill-blanks";
 import { PREVIEW_CHOICE_EVENT, PREVIEW_FRAME_NAME, PREVIEW_PICK_EVENT, type FromFrame, type PreviewChoice, type PreviewKind, type ToFrame } from "../live-preview";
 
 /** What an editor passes to have a live preview. */
@@ -125,12 +127,11 @@ export function LivePreviewPanel<T extends object>({
     const abort = new AbortController();
     const timer = setTimeout(
       async () => {
-        const shown = config.prepare ? config.prepare(data) : data;
         const missing = (fields: Record<string, string>) => {
           const [key, message] = Object.entries(fields)[0] ?? ["", "Something is missing."];
           setState({ kind: "waiting", message: `${key ? `${nameOf(key)}: ` : ""}${message}` });
         };
-        const problems = check(shown);
+        const { data: shown, problems } = fillBlanks(config.prepare ? config.prepare(data) : data, check, nameOf);
         if (problems) return missing(problems);
         try {
           const res = await fetch(`${ADMIN_API}/live-preview/${config.kind}/`, {

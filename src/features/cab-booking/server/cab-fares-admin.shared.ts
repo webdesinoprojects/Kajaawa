@@ -1,5 +1,4 @@
 import "server-only";
-import { bookingSettingsSchema, CAB_FARE_SETTING_KEYS } from "@/content/cab-booking/schema";
 import type { AuditChange } from "@/features/audit/audit.types";
 import { diffFields } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
@@ -8,7 +7,7 @@ import { isUuid } from "@/server/db/ids";
 import { getDb } from "@/server/db/prisma";
 import { ApiError } from "@/server/utils/api-error";
 import { revalidateTag } from "next/cache";
-import { areaOfPlace } from "../rules";
+import { cityOfPlace } from "../stock-pools";
 import { CAB_FARES_TAG } from "./cab-fares.service";
 
 /** Helpers the fare and taxi package admin services share. */
@@ -54,12 +53,12 @@ export function checkCabs(rows: { vehicle: string }[], idOf: Map<string, string>
   if (Object.keys(fields).length) throw ApiError.validation(fields);
 }
 
-/** Every place a cab picks up from must be in a service area, so its stock is limited. */
+/** Every place a cab picks up from must have a Cab inventory city's name in it, so its cabs are counted. */
 export async function checkPickups(places: Record<string, string>): Promise<void> {
-  const areas = await getDb().cabServiceArea.findMany({ select: { cities: true } });
+  const cities = await getDb().cabStockCity.findMany({ select: { name: true } });
   const fields: Record<string, string> = {};
   for (const [field, place] of Object.entries(places)) {
-    if (!areaOfPlace(areas, place)) fields[field] = `${place} is in no service area. Add it to one first (Cab fares → Service areas).`;
+    if (!cityOfPlace(cities, place)) fields[field] = `No city in Cab inventory matches “${place}”. Add the city there first.`;
   }
   if (Object.keys(fields).length) throw ApiError.validation(fields);
 }
@@ -67,13 +66,12 @@ export async function checkPickups(places: Record<string, string>): Promise<void
 /** Every pickup place in use today, with what uses it. */
 export async function pickupsInUse(): Promise<{ place: string; usedBy: string }[]> {
   const db = getDb();
-  const [routes, transfers, packages, record] = await Promise.all([
+  const [routes, transfers, packages, hourly] = await Promise.all([
     db.cabRoute.findMany({ select: { fromCity: true, toCity: true } }),
     db.cabTransfer.findMany({ select: { airport: true, area: true } }),
     db.taxiPackage.findMany({ select: { title: true, content: true } }),
-    db.contentSetting.findUnique({ where: { key: CAB_FARE_SETTING_KEYS.booking }, select: { content: true } }),
+    db.cabHourlySlab.findMany({ where: { NOT: { city: "" } }, select: { city: true } }),
   ]);
-  const settings = bookingSettingsSchema.safeParse(record?.content);
   return [
     ...routes.map((r) => ({ place: r.fromCity, usedBy: `route ${r.fromCity} → ${r.toCity}` })),
     ...transfers.flatMap((t) => [t.airport, t.area].map((place) => ({ place, usedBy: `airport transfer ${t.airport} ⇄ ${t.area}` }))),
@@ -81,7 +79,7 @@ export async function pickupsInUse(): Promise<{ place: string; usedBy: string }[
       const start = (p.content as { start?: unknown }).start;
       return typeof start === "string" ? [{ place: start, usedBy: `taxi package ${p.title}` }] : [];
     }),
-    ...(settings.success ? settings.data.hourlyCities.map((place) => ({ place, usedBy: "hourly rentals" })) : []),
+    ...hourly.map((h) => ({ place: h.city, usedBy: "hourly rentals" })),
   ];
 }
 
@@ -95,7 +93,8 @@ export function flat(item: object): Record<string, string> {
     if (v === undefined || v === null || v === "") return;
     if (field !== "active" && typeof v === "boolean") out[field] = v ? "yes" : "no";
     else if (typeof v !== "object") out[field] = String(v);
-    else if (Array.isArray(v) && v.every((x) => typeof x === "string")) out[field] = v.join(", ");
+    else if (Array.isArray(v) && !v.length) return;
+    else if (Array.isArray(v) && v.every((x) => typeof x === "string" || typeof x === "number")) out[field] = v.join(", ");
     else if (Array.isArray(v) && v.every((x) => x && typeof x === "object" && "vehicle" in x)) {
       for (const { vehicle, ...values } of v as ({ vehicle: string } & Record<string, unknown>)[]) {
         for (const [name, value] of Object.entries(values)) put(`${vehicle} ${words(name)}`, value);

@@ -11,6 +11,7 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ITINERARIES_CATEGORY } from "@/content/blog/categories";
 import { blogPostSchema, DESTINATION_POST_PAGE_LABELS, DESTINATION_POST_PAGES, type BlogPost } from "@/content/blog/schema";
 import { blogPath } from "@/content/blog/slugs";
+import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { ConfirmProvider, useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { Choices, describedBy, FieldShell, fieldId, getAt, Lines, List, LongText, Optional, PhotoField, SearchChoices, Select, SharePhotoField, Text, useEditor } from "@/features/admin-shell/components/form-kit";
@@ -42,6 +43,14 @@ const SECTIONS: readonly EditorSection[] = [
 ];
 
 const NAMES: Record<string, string> = { cover: "Cover photo", author: "Author", publishedOn: "Date", body: "Article", tours: "Suggested tours", description: "Description", src: "Photo address", alt: "Description", category: "Category", destinations: "Destination", mainDestination: "Main destination", showOn: "Show on", plan: "Day", places: "Places" };
+
+/** Which part of the post each section edits, for the live preview beside the form. */
+const LIVE_PREVIEW: LivePreviewConfig<BlogPost> = {
+  kind: "blog",
+  targets: { top: "top", article: "article", tours: "end" },
+  // A new post gets its address when it is added.
+  prepare: (post) => (post.slug ? post : { ...post, slug: "new-post" }),
+};
 
 /** Today in India, "YYYY-MM-DD". */
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -109,7 +118,6 @@ export function BlogEditor({
       api={API}
       adminPath={ADMIN_PATHS.blog}
       publicPath={blogPath}
-      previewPath={(id) => `${ADMIN_PATHS.blogPreview}${id}/`}
       initial={initial && { id: initial.id, slug: initial.slug, status: initial.status, version: initial.version, data: initial.post }}
       blank={blank}
       check={check}
@@ -117,6 +125,7 @@ export function BlogEditor({
       tabs={TABS}
       sections={SECTIONS}
       names={NAMES}
+      livePreview={LIVE_PREVIEW}
       beforeUnpublish={initial ? () => unpublishWarning(`${API}${initial.id}/links/`) : undefined}
     >
       {({ data, isNew }) => (

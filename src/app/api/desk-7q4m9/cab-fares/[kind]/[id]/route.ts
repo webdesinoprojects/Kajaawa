@@ -20,7 +20,7 @@ export const PUT = withErrorHandler(async (request: Request, { params }: Ctx) =>
   return apiSuccess(await saveFare(user, fareKind(kind), id, await readJsonBody(request, 64 * 1024)), "Saved.");
 });
 
-/** DELETE: removes it (a cab type or area still in use is refused). Needs cab_fares:edit. */
+/** DELETE: removes it (a cab type still in use is refused). Needs cab_fares:edit. */
 export const DELETE = withErrorHandler(async (request: Request, { params }: Ctx) => {
   const user = await requirePermissionApi(request, "cab_fares:edit");
   const { kind, id } = await params;

@@ -8,9 +8,8 @@
  * enquiry popup with the selection filled in. The pick is shared (selection-store)
  * so the price ticket, the phone bar, the drawer and the popup show it.
  */
-import * as Tabs from "@radix-ui/react-tabs";
 import { useEffect, useId, useMemo, useState } from "react";
-import type { ExperiencePackage, PriceOption } from "@/content/experiences/schema";
+import type { ExperiencePackage, KidsAge, PriceOption } from "@/content/experiences/schema";
 import { StayList } from "@/features/hotels/components/stay-list";
 import type { PublicHotel } from "@/features/hotels/hotel-card.types";
 import type { DayAttraction } from "@/features/attractions/day-attraction.types";
@@ -20,7 +19,7 @@ import { formatPrice as formatInr, plural } from "../format";
 import { ItineraryTimeline } from "./itinerary-timeline";
 import { bookOrEnquire, setPackageSelection, type PackageSelection } from "./selection-store";
 import { ExperienceBooking } from "./experience-booking";
-import { cabOf, travellersText, peopleTilesOf, perUnitMax, groupRange, initialSelection, quote, type Quote, type Selection } from "../pricing";
+import { cabOf, travellersText, peopleTilesOf, perUnitMax, groupRange, freeKidsLine, initialSelection, quote, START_TRAVELLERS, type Quote, type Selection } from "../pricing";
 
 /**
  * How "Book now" takes payment (client decisions, 18 Dec 2026): each tour's own setting, an
@@ -33,6 +32,8 @@ type PackagePickerProps = {
   experienceSlug: string;
   experienceTitle: string;
   packages: ExperiencePackage[];
+  /** The ages that count as a kid (Settings → Kids' ages); younger ones go free. */
+  kidsAge?: KidsAge;
   booking?: BookingInfo;
   /** The hotels its stays pick (Admin → Hotels), by slug, for their cards and pop-ups. */
   hotels?: Record<string, PublicHotel>;
@@ -40,7 +41,7 @@ type PackagePickerProps = {
   attractions?: Record<string, DayAttraction>;
 };
 
-export function PackagePicker({ experienceSlug, experienceTitle, packages, booking, hotels = {}, attractions = {} }: PackagePickerProps) {
+export function PackagePicker({ experienceSlug, experienceTitle, packages, kidsAge, booking, hotels = {}, attractions = {} }: PackagePickerProps) {
   const uid = useId();
   const [active, setActive] = useState(0);
   const pkg = packages[active] ?? packages[0];
@@ -59,7 +60,7 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, booki
     if (!next) return;
     setPicked(true);
     setActive(i);
-    setSelection(initialSelection(next, q.travellers || 2));
+    setSelection(initialSelection(next, q.travellers || START_TRAVELLERS));
   };
   const changeTravellers = (next: Selection) => {
     setPicked(true);
@@ -100,7 +101,7 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, booki
 
   return (
     <section id="packages" aria-labelledby="packages-title" className="scroll-mt-32 md:scroll-mt-36 bg-cloud py-12 md:py-16">
-      <ExperienceBooking experienceSlug={experienceSlug} experienceTitle={experienceTitle} packages={packages} advancePercent={booking?.advancePercent ?? null} noun={booking?.noun ?? "experience"} />
+      <ExperienceBooking experienceSlug={experienceSlug} experienceTitle={experienceTitle} packages={packages} kidsAge={kidsAge} advancePercent={booking?.advancePercent ?? null} noun={booking?.noun ?? "experience"} />
       <div className="wrap flex flex-col gap-12">
         <h2 id="packages-title" data-motion="lines" className="font-display text-title font-bold tracking-[-0.03em]">
           Choose your package
@@ -119,7 +120,7 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, booki
                     name={`${uid}-pkg`}
                     checked={i === active}
                     // What the price ticket shows (or would show) with this package picked.
-                    price={i === active ? q : quote(p, initialSelection(p, q.travellers || 2))}
+                    price={i === active ? q : quote(p, initialSelection(p, q.travellers || START_TRAVELLERS))}
                     onChange={() => choosePackage(i)}
                     bookHref="#enquiry"
                     bookOnline={pkg.onlineBooking && Boolean(q.total)}
@@ -150,6 +151,7 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, booki
               )}
             </Step>
             )}
+            {freeKidsLine(kidsAge) ? <p className="-mt-4 text-[0.9rem] text-moss">{freeKidsLine(kidsAge)}</p> : null}
           </div>
 
           {/* Details of the selected package. Re-keyed so it animates on change. */}
@@ -217,7 +219,7 @@ function PackageOption({ pkg, name, checked, price, onChange, bookHref, onBook, 
           <span className="flex shrink-0 flex-col items-end text-right">
             {price.compareAt ? <s className="font-mono text-[0.8rem] text-moss tabular-nums group-has-checked:text-fog/50">{formatInr(price.compareAt)}</s> : null}
             <span className="font-mono text-[1.15rem] leading-tight font-semibold tabular-nums md:text-[1.3rem]">{formatInr(price.total)}</span>
-            <span className="text-[0.72rem] text-moss group-has-checked:text-fog/60">Total · {travellersText(price)}</span>
+            <span className="text-[0.72rem] text-moss group-has-checked:text-fog/60">Price for {travellersText(price)}</span>
           </span>
         ) : (
           <span className="shrink-0 text-right font-display text-[1rem] font-semibold">Price on request</span>
@@ -367,49 +369,13 @@ function Counter({ label, hint, value, min, max, onChange }: { label: string; hi
 }
 
 function PackageDetails({ pkg, attractions }: { pkg: ExperiencePackage; attractions: Record<string, DayAttraction> }) {
-  const tabs = [
-    { id: "itinerary", label: "Itinerary" },
-    { id: "glance", label: "At a glance" },
-  ];
   return (
     <div className="flex flex-col gap-5 rounded-xl bg-fog p-5 motion-safe:animate-[fade-in_0.5s_var(--ease-out-expo)] md:p-6">
-      <h3 className="font-display text-[1.2rem] leading-tight font-semibold tracking-[-0.01em]">{pkg.name}</h3>
-      <Tabs.Root defaultValue="itinerary" className="flex flex-col gap-5">
-        <Tabs.List aria-label="Package details" className="flex gap-6 border-b border-ink/12">
-          {tabs.map((t) => (
-            <Tabs.Trigger
-              key={t.id}
-              value={t.id}
-              className="relative -mb-px pb-3 font-display text-[0.98rem] font-medium text-moss transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-ink after:transition-transform after:duration-500 after:ease-out-expo hover:text-ink data-[state=active]:text-ink data-[state=active]:after:scale-x-100"
-            >
-              {t.label}
-            </Tabs.Trigger>
-          ))}
-        </Tabs.List>
-
-        <Tabs.Content value="itinerary" className="focus-visible:outline-offset-8">
-          <ItineraryTimeline days={pkg.itinerary} attractions={attractions} />
-        </Tabs.Content>
-
-        <Tabs.Content value="glance" className="focus-visible:outline-offset-8">
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {pkg.chips.map((c) => (
-              <li key={c} className="flex items-start gap-3 text-[0.95rem]">
-                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-jade text-[0.75rem] text-river-deep">
-                  <CheckIcon />
-                </span>
-                {c}
-              </li>
-            ))}
-            <li className="flex items-start gap-3 text-[0.95rem]">
-              <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-jade text-[0.75rem] text-river-deep">
-                <CheckIcon />
-              </span>
-              {plural(pkg.itinerary.length, "day", "days")} · {plural(pkg.itinerary.reduce((n, d) => n + d.stops.filter((s) => s.kind === "visit").length, 0), "stop", "stops")}
-            </li>
-          </ul>
-        </Tabs.Content>
-      </Tabs.Root>
+      <div className="flex flex-col gap-1 border-b border-ink/12 pb-4">
+        <h3 className="font-display text-[1.6rem] leading-tight font-bold tracking-[-0.02em]">Itinerary</h3>
+        <p className="text-[0.95rem] text-moss">{pkg.name}</p>
+      </div>
+      <ItineraryTimeline days={pkg.itinerary} attractions={attractions} />
     </div>
   );
 }

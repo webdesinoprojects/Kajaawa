@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { hotelSchema } from "@/content/hotels/schema";
 import { getDb } from "@/server/db/prisma";
-import type { PublicHotel } from "../hotel-card.types";
+import { publicHotel, type PublicHotel } from "../hotel-card.types";
 import { HOTELS_TAG } from "./hotels.service";
 
 /**
@@ -26,10 +26,10 @@ export async function stayHotels(slugs: readonly string[]): Promise<Record<strin
       console.error(`[hotels] "${r.slug}" fails the hotel check and shows as its name only.`);
       continue;
     }
-    const { slug, name, place, type, stars, image, images, description, facilities } = parsed.data;
+    const { slug, name, place, type } = parsed.data;
     out[slug] =
       r.status === "published"
-        ? { slug, name, place, type, ...(stars ? { stars } : {}), photos: [...(image ? [image] : []), ...images], description, facilities }
+        ? publicHotel(parsed.data)
         : { slug, name, place, type, photos: [], description: "", facilities: [] };
   }
   return out;

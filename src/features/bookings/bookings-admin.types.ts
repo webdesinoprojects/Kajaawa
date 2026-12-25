@@ -1,3 +1,4 @@
+import type { BookedTravellers } from "./travellers";
 /**
  * The admin's view of bookings (BOOKING_AND_PAYMENT.md 7e). Shared types, safe for the
  * browser. Dates are ISO strings.
@@ -121,7 +122,7 @@ export type AdminBooking = AdminBookingRow & {
     partPercent: number;
     freeCancelHours: number;
     package: { slug: string; title: string; days: number; nights: number } | null;
-    travellers: { adults: number; children: number } | null;
+    travellers: BookedTravellers | null;
     experience: { slug: string; title: string; packageName: string; people: number; lines: { label: string; qty: number; amount: number }[]; cabs: { count: number; seats: number; models?: string } | null } | null;
     tour: { slug: string; title: string; duration: string | null; tier: string; unitPrice: number; people: number } | null;
   };

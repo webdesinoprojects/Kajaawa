@@ -64,6 +64,7 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "links", title: "Related & links", roots: ["relatedTitle", "related", "tagGroups"] },
   // Settings.
   { tab: "settings", id: "type", title: "Type & payment", roots: ["type", "payment", "onlineBooking"] },
+  { tab: "settings", id: "guests", title: "Kids’ ages", roots: ["kidsAge"] },
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
   { tab: "settings", id: "where", title: "Where it shows", roots: ["destinations", "mainDestination", "pages", "showOn", "themes", "thingsThemes", "labels"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
@@ -131,6 +132,7 @@ const NAMES: Record<string, string> = {
   hotels: "Stay", place: "Town", stars: "Stars", nights: "Nights", image: "Photo", images: "Photo",
   rating: "Rating", average: "Average", count: "Number of ratings", breakdown: "Score", score: "Score",
   faqs: "FAQ", question: "Question", answer: "Answer", related: "You might also like", relatedTitle: "Heading of the row", tagGroups: "Link block", links: "Link",
+  kidsAge: "Kids’ ages", from: "Kids from age", to: "Kids up to age",
   payment: "Payment", mode: "How customers pay", percent: "Advance",
   enquiry: "Enquiry form", formTitle: "Form title", card: "Card", route: "Route",
 };
@@ -139,9 +141,10 @@ const NAMES: Record<string, string> = {
  * Tour, Experience or Both (20 Dec 2026). Both sets `bothTypes` and keeps `type` as it was, so the
  * page's wording and reviews stay those of what it was before. Since 21 Dec 2026 it is also where
  * it is listed (client decision): Tour → each ticked destination's Tours page, Experience → its
- * Things to do page, Both → both; the stored pages follow it (pagesForType).
+ * Things to do page, Both → both; the stored pages follow it (pagesForType). While adding, the
+ * length and payment still on the old type's starting values move to the new type's.
  */
-function TypeSelect() {
+function TypeSelect({ isNew }: { isNew: boolean }) {
   const { data, set, disabled } = useEditor();
   const tour = data as UnifiedTour;
   const value = tour.bothTypes ? "both" : tour.type;
@@ -161,6 +164,12 @@ function TypeSelect() {
           else {
             set(["type"], next);
             set(["bothTypes"], undefined);
+            if (isNew) {
+              const from = blankTour(tour.type);
+              const to = blankTour(next as TourType);
+              if (tour.duration.type === from.duration.type) set(["duration", "type"], to.duration.type);
+              if (JSON.stringify(tour.payment) === JSON.stringify(from.payment)) set(["payment"], to.payment);
+            }
           }
           // Where it is listed follows the type, so the theme boxes below show or hide at once.
           set(["pages"], pagesForType(next === "both" ? { type: tour.type, bothTypes: true } : { type: next as TourType }));
@@ -185,7 +194,6 @@ const check = (data: UnifiedTour) => {
 
 export function TourEditor({
   initial,
-  newType = "tour",
   canEdit,
   relatedChoices,
   labels,
@@ -198,8 +206,6 @@ export function TourEditor({
 }: {
   /** null = adding a new tour. */
   initial: AdminTour | null;
-  /** A new one's type: it sets where it starts showing and its length. */
-  newType?: TourType;
   canEdit: boolean;
   /** Every other tour (any type, drafts too, marked), for "You might also like". */
   relatedChoices: RelatedChoice[];
@@ -234,7 +240,7 @@ export function TourEditor({
         adminPath={ADMIN_PATHS.tours}
         publicPath={tourPath}
         initial={initial && { id: initial.id, slug: initial.slug, status: initial.status, version: initial.version, data: initial.tour }}
-        blank={() => blankTour(newType)}
+        blank={() => blankTour("tour")}
         check={check}
         canEdit={canEdit}
         tabs={TABS}
@@ -246,7 +252,7 @@ export function TourEditor({
           <>
             {/* ------------------------------------------------ Page content */}
 
-            <EditorSectionCard id="hero" title="Top of the page" text="The title, tags, place and length shown at the top. Labels (and the ribbon by the title) are in Settings → Where it shows. The star rating is the average of its reviews (Reviews, below).">
+            <EditorSectionCard id="hero" title="Top of the page" text="The title, tags and place shown at the top, and its length. Labels (and the ribbon by the title) are in Settings → Where it shows.">
               <Text path={["title"]} label="Title" wide />
               <Select
                 path={["duration", "type"]}
@@ -258,7 +264,7 @@ export function TourEditor({
                 ]}
                 hint="Also its group in the length filters (a day or less, 2–3 days, 4 days or more)."
               />
-              <Text path={["duration", "label"]} label="Duration text" hint="Shown with the clock icon, e.g. “5 Days / 4 Nights” or “3 hours”. For several days, the number of days here sets its length group." />
+              <Text path={["duration", "label"]} label="Duration text" hint="Shown on its cards, e.g. “5 Days / 4 Nights” or “3 hours”. On the page itself the length is the Duration icon in Key facts. For several days, the number of days here sets its length group." />
               <Text path={["location", "name"]} label="Place" optional hint="Shown under the title, e.g. “Dawki”. Empty leaves it out." />
               <Text path={["location", "region"]} label="Region" optional hint="e.g. “Meghalaya”." />
               <Text path={["location", "href"]} label="Place link" optional wide hint="Optional destination or place page path, e.g. /destinations/meghalaya/." />
@@ -336,7 +342,7 @@ export function TourEditor({
               <Lines path={["notSuitableFor"]} label="Not suitable for" rows={3} hint="Shown as pills inside Good to know." />
             </EditorSectionCard>
 
-            <EditorSectionCard id="reviews" title="Reviews" text="Its reviews: add, change, hide or delete them here (they also appear in Admin → Reviews). The star rating at the top of the page, on its cards and for Google is their average; with no shown reviews, no stars show anywhere.">
+            <EditorSectionCard id="reviews" title="Reviews" text="Its reviews: add, change, hide or delete them here (they also appear in Admin → Reviews). The star rating in the Reviews section, on its cards and for Google is their average; with no shown reviews, no stars show anywhere.">
               <SubjectReviews subject={reviewSubject} slug={initial?.slug ?? null} {...reviews} />
             </EditorSectionCard>
 
@@ -383,8 +389,13 @@ export function TourEditor({
                 fallback
                 hint="Off: every package shows “Send query” instead of “Book now”, and the tour can't be booked online. On: every package with a price shows “Book now”."
               />
-              <TypeSelect />
+              <TypeSelect isNew={isNew} />
               <PaymentFields />
+            </EditorSectionCard>
+
+            <EditorSectionCard id="guests" title="Kids’ ages" text="Shown in the booking form’s Travellers box, beside Adults and Kids. Older than this is an adult. Kids pay the package's child price, or the full price when it has none.">
+              <NumberField path={["kidsAge", "from"]} label="Kids from age" optional min={0} hint="Younger kids go free, and the page and booking form say so. E.g. 6: “Kids up to age 5 go free.” Empty: every kid pays." />
+              <NumberField path={["kidsAge", "to"]} label="Kids up to age" optional min={0} hint="E.g. 12: the form shows Kids (age 6–12) and Adults (age 13+)." />
             </EditorSectionCard>
 
             <EditorSectionCard id="address" title="Page address" text="Every tour lives at /tours/<address>/.">
@@ -538,7 +549,7 @@ function PackageFields({ path }: { path: Path }) {
       <Text path={[...path, "name"]} label="Package name" wide hint="e.g. “Standard”, “Deluxe”, “Private car & 4★ hotels”." />
       <Text path={[...path, "tag"]} label="Ribbon" optional hint="e.g. “Most popular”, “30% off”." />
       <Text path={[...path, "summary"]} label="Description" optional hint="Shown on this package's card. Say what it includes." />
-      <Lines path={[...path, "chips"]} label="Facts shown on the package" rows={3} hint="e.g. “Free cancellation (24 hours notice)”." />
+      <Lines path={[...path, "chips"]} label="Facts shown on the package" rows={3} hint="One per line, e.g. “Free cancellation (24 hours notice)”. The first three show on the package's card." />
       <Select
         path={[...path, "pricingMode"]}
         label="How it's priced"

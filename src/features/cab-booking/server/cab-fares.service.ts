@@ -10,6 +10,7 @@ import {
   type CabCatalog,
 } from "@/content/cab-booking/schema";
 import { getContact } from "@/features/settings/server/settings.service";
+import { previewOverrides } from "@/features/live-preview/server/preview-override";
 import { getDb } from "@/server/db/prisma";
 import type { LiveStock } from "../stock-pools";
 import { makeCabFares, type CabFares } from "./fare-engine";
@@ -33,8 +34,23 @@ export const CAB_FARES_TAG = "cab-fares";
  * cab-stock.service.ts), for pages that show "Sold out" / "Only N left" on a date.
  */
 export async function getCabFares(live?: LiveStock): Promise<CabFares> {
-  const [catalog, { booking }] = await Promise.all([readCatalog(), getContact()]);
+  const [saved, { booking }] = await Promise.all([readCatalog(), getContact()]);
+  const catalog = withPreview(saved);
   return makeCabFares({ ...catalog, settings: { ...catalog.settings, ...booking } }, live);
+}
+
+/** Inside the admin's live preview: the unsaved taxi package or cab page search form. Unchanged anywhere else. */
+function withPreview(catalog: StoredCatalog): StoredCatalog {
+  const { taxiPackage, cabBox } = previewOverrides();
+  if (!taxiPackage && !cabBox) return catalog;
+  const next = { ...catalog, pagePrefill: { ...catalog.pagePrefill } };
+  if (taxiPackage) next.packages = [...catalog.packages.filter((p) => p.slug !== taxiPackage.slug), taxiPackage];
+  if (cabBox) {
+    delete next.pagePrefill[cabBox.slug];
+    const box = pagePrefillSchema.safeParse(cabBox.box);
+    if (box.success) next.pagePrefill[cabBox.slug] = box.data;
+  }
+  return next;
 }
 
 /** Slugs of every package the website shows. */
@@ -60,6 +76,9 @@ export async function getFreshCabFares(): Promise<CabFares> {
   return makeCabFares({ ...catalog, settings: { ...catalog.settings, ...booking } });
 }
 
+/** The cab type's own (older) charge columns are not read: charges are per city. */
+const NO_CHARGES = { extraKm: 0, extraHour: 0, waiting: 0, perExtraDay: 0 };
+
 async function loadCatalog(): Promise<StoredCatalog> {
   const db = getDb();
   const ordered: { sortOrder?: "asc"; key?: "asc" }[] = [{ sortOrder: "asc" }, { key: "asc" }];
@@ -68,15 +87,15 @@ async function loadCatalog(): Promise<StoredCatalog> {
   // A hidden cab type's fares and prices are left out with it.
   const fares = { where: { vehicle: { active: true } }, include: { vehicle: cab }, orderBy: byCab };
 
-  const [vehicles, routes, transfers, hourly, packages, areas, records, cabPages] = await Promise.all([
+  const [vehicles, routes, transfers, hourly, packages, records, cabPages, cities] = await Promise.all([
     db.cabVehicle.findMany({ where: { active: true }, orderBy: ordered }),
     db.cabRoute.findMany({ include: { fares }, orderBy: ordered }),
     db.cabTransfer.findMany({ include: { fares }, orderBy: ordered }),
     db.cabHourlySlab.findMany({ include: { fares }, orderBy: ordered }),
     db.taxiPackage.findMany({ where: { status: "published" }, include: { prices: fares }, orderBy: [{ sortOrder: "asc" }, { slug: "asc" }] }),
-    db.cabServiceArea.findMany({ include: { stock: { include: { vehicle: cab } } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     db.contentSetting.findMany({ where: { key: { in: Object.values(CAB_FARE_SETTING_KEYS) } } }),
     db.cabPage.findMany({ select: { slug: true, bookingPrefill: true } }),
+    db.cabStockCity.findMany({ select: { name: true, charges: { select: { extraKm: true, extraHour: true, waiting: true, perExtraDay: true, vehicle: cab } } }, orderBy: { name: "asc" } }),
   ]);
 
   const record = (key: string) => {
@@ -92,7 +111,7 @@ async function loadCatalog(): Promise<StoredCatalog> {
     terms: cabTermsSchema.parse(record(CAB_FARE_SETTING_KEYS.terms)),
     vehicles: vehicles.flatMap((v) => {
       const { key: id, sortOrder: order, image, ...rest } = v; // zod drops the other columns
-      const parsed = catalogSchema.shape.vehicles.element.safeParse({ ...rest, id, order, ...(image ? { image } : {}) });
+      const parsed = catalogSchema.shape.vehicles.element.safeParse({ ...rest, ...NO_CHARGES, id, order, ...(image ? { image } : {}) });
       if (parsed.success) return [parsed.data];
       console.error(`[cab-fares] Cab type "${id}" fails the check and is hidden.`);
       return [];
@@ -106,8 +125,9 @@ async function loadCatalog(): Promise<StoredCatalog> {
         distanceKm: r.distanceKm,
         duration: r.duration,
         destinations: r.destinations,
+        roundDays: r.roundDays,
         ...(r.pageSlug ? { page: r.pageSlug } : {}),
-        fares: r.fares.map((f) => ({ vehicle: f.vehicle.key, oneWay: f.oneWay, ...(f.round ? { round: f.round } : {}), ...(f.perExtraDay !== null ? { perExtraDay: f.perExtraDay } : {}) })),
+        fares: r.fares.map((f) => ({ vehicle: f.vehicle.key, oneWay: f.oneWay, ...(f.round ? { round: f.round } : {}), ...(f.perExtraDay !== null ? { perExtraDay: f.perExtraDay } : {}), ...(r.roundDays.length && f.perDay.length === r.roundDays.length ? { perDay: f.perDay } : {}) })),
       })),
     transfers: transfers
       .map((t) => ({
@@ -120,14 +140,15 @@ async function loadCatalog(): Promise<StoredCatalog> {
         fares: t.fares.filter((f) => f.pickup || f.drop).map((f) => ({ vehicle: f.vehicle.key, ...(f.pickup ? { pickup: f.pickup } : {}), ...(f.drop ? { drop: f.drop } : {}) })),
       }))
       .filter((t) => t.fares.length),
-    hourly: hourly.filter((h) => h.fares.length).map((h) => ({ id: h.key, hours: h.hours, km: h.km, fares: h.fares.map((f) => ({ vehicle: f.vehicle.key, fare: f.fare })) })),
+    // A package with no city yet (made before 25 Dec 2026) is left out until one is picked.
+    hourly: hourly.filter((h) => h.fares.length && h.city.trim()).map((h) => ({ id: h.key, city: h.city, destinations: h.destinations, hours: h.hours, km: h.km, fares: h.fares.map((f) => ({ vehicle: f.vehicle.key, fare: f.fare })) })),
     packages: packages.flatMap((p) => {
       const parsed = taxiPackageContentSchema.safeParse(p.content);
       if (parsed.success) return [{ slug: p.slug, ...parsed.data, prices: p.prices.map((x) => ({ vehicle: x.vehicle.key, price: x.price })) }];
       console.error(`[cab-fares] Taxi package "${p.slug}" fails the check and is hidden.`);
       return [];
     }),
-    areas: areas.map((a) => ({ name: a.name, cities: a.cities, stock: Object.fromEntries(a.stock.map((s) => [s.vehicle.key, s.count])) })),
+    cityCharges: cities.map((c) => ({ name: c.name, charges: Object.fromEntries(c.charges.map(({ vehicle, ...charges }) => [vehicle.key, charges])) })),
     pagePrefill: Object.fromEntries(
       cabPages.flatMap((p) => {
         const parsed = pagePrefillSchema.safeParse(p.bookingPrefill);

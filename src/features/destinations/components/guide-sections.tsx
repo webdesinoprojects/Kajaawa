@@ -35,8 +35,8 @@ import { ThemedList, type ThemedItem } from "./themed-list";
 export function GuideHero({ destination, crumbs }: { destination: Destination; crumbs: Crumb[] }) {
   const { name, hero, quickFacts } = destination;
   return (
-    <section aria-labelledby="destination-title" className="pt-[calc(var(--header-h)+1rem)] md:pt-[calc(var(--header-h)+2rem)]">
-      <Breadcrumbs trail={crumbs} current={name} className="wrap pb-4 md:pb-5" />
+    <section aria-labelledby="destination-title" className="pt-[calc(var(--header-h)+0.75rem)] md:pt-[calc(var(--header-h)+1rem)]">
+      <Breadcrumbs trail={crumbs} current={name} className="wrap pb-3" />
 
       <div className="mx-auto max-w-[1840px] px-2 md:px-4">
         <HeroStage

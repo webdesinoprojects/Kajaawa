@@ -11,7 +11,7 @@
  */
 
 /** The page types with a live preview. */
-export type PreviewKind = "tour" | "destination" | "attraction";
+export type PreviewKind = "tour" | "destination" | "attraction" | "taxi-package" | "cab-page" | "cars-page" | "page" | "blog" | "home" | "tours-page" | "hotel";
 
 /** The frame's `name`: the page inside reads it as `window.name`. */
 const FRAME_NAME = "kajaawa-live-preview";

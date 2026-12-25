@@ -76,9 +76,9 @@ export function DestinationHero({
   return (
     <section
       aria-labelledby="destination-title"
-      className="pt-[calc(var(--header-h)+1rem)] md:pt-[calc(var(--header-h)+2.5rem)]"
+      className="pt-[calc(var(--header-h)+0.75rem)] md:pt-[calc(var(--header-h)+1rem)]"
     >
-      <Breadcrumbs trail={crumbs} current={current ?? name} className="wrap pb-4 md:pb-5" />
+      <Breadcrumbs trail={crumbs} current={current ?? name} className="wrap pb-3" />
       <div className="mx-auto max-w-[1840px] px-2 md:px-4">
         <HeroStage slides={photo ? [photo] : hero.images} video={photo ? undefined : hero.video}>
           <div className="flex flex-col gap-6 md:gap-8">

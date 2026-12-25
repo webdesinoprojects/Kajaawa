@@ -6,7 +6,7 @@ import { ADMIN_PATHS } from "@/config/admin";
 import { PublishStatusPill } from "@/features/admin-shell/components/content-editor";
 import { EmptyList, listHref, Pagination, SearchBox, StatusTabs } from "@/features/admin-shell/components/list-controls";
 import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton";
-import { primaryButton, secondaryButton } from "@/features/admin-shell/components/ui";
+import { primaryButton } from "@/features/admin-shell/components/ui";
 import { formatDateTime } from "@/features/admin-shell/format";
 import { requirePermission } from "@/features/auth/server/guards";
 import { TourFilterBar } from "@/features/tours/components/tour-filter-bar";
@@ -58,14 +58,9 @@ async function TourList({ searchParams }: { searchParams: Promise<Record<string,
           <p className="mt-2 text-moss">Tours and experiences, in the order of the website&apos;s tour list. Only published ones are on the website.</p>
         </div>
         {hasPermission(user, "tours:edit") ? (
-          <div className="flex flex-wrap gap-2">
-            <Link href={`${BASE}new/`} className={primaryButton}>
-              <PlusIcon /> Add tour
-            </Link>
-            <Link href={`${BASE}new/?type=experience`} className={secondaryButton}>
-              <PlusIcon /> Add experience
-            </Link>
-          </div>
+          <Link href={`${BASE}new/`} className={primaryButton}>
+            <PlusIcon /> Add tour
+          </Link>
         ) : null}
       </div>
 

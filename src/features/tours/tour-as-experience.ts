@@ -49,6 +49,7 @@ export function tourAsExperience(source: UnifiedTour): Experience {
     importantInfo: tour.importantInfo,
     ...(tour.meetingPoint ? { meetingPoint: tour.meetingPoint } : {}),
     packages: tour.packages.map((p) => (advance && p.onlineBooking && !p.chips.includes(advance) ? { ...p, chips: [...p.chips, advance] } : p)),
+    ...(tour.kidsAge ? { kidsAge: tour.kidsAge } : {}),
     // Filled by the page from Admin → Reviews (15 Dec 2026).
     reviews: [],
     attractions: tour.attractions,

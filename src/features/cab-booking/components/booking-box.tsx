@@ -18,6 +18,7 @@ import { ArrowRightIcon, BinocularsIcon, CarIcon, ClockIcon, DepartIcon, PhoneIc
 import { Drawer } from "./drawer";
 import { ChoiceField, CityField, useNow, WhenField } from "./fields";
 import { defaultPickup, defaultReturn, norm, pickupProblem, returnProblem, serviceHoursMessage, type When } from "../rules";
+import { cityOfPlace } from "../stock-pools";
 import { packagesHref, searchHref, type CabSearch } from "../search";
 
 export type BoxInitial = {
@@ -64,13 +65,13 @@ export function BookingBox({
   const navigate = (href: string) => (inPopup ? router.replace(href) : router.push(href));
   const s = config.settings;
   // A tab with nothing to offer is left out (22 Dec 2026): Sightseeing with no taxi packages,
-  // Airport with no transfers, Hourly with no cities or packages. Outstation always stays (a
+  // Airport with no transfers, Hourly with no packages. Outstation always stays (a
   // route with no fare ends in "call us for a quote").
   const offered: Record<Service, boolean> = {
     outstation: true,
     sightseeing: config.sightseeing.durations.length > 0,
     airport: config.airport.pairs.length > 0,
-    hourly: config.hourly.cities.length > 0 && config.hourly.slabs.length > 0,
+    hourly: config.hourly.slabs.length > 0,
   };
   const tabs = TABS.filter((t) => offered[t.id]);
   const [tab, setTab] = useState<Service>(tabs.some((t) => t.id === initial.tab) ? initial.tab! : "outstation");
@@ -102,7 +103,12 @@ export function BookingBox({
 
   // Hourly
   const [city, setCity] = useState(initial.city ?? "");
-  const [slab, setSlab] = useState(initial.slab ?? config.hourly.slabs[0]?.id ?? "");
+  const [slabPick, setSlab] = useState(initial.slab ?? "");
+  // Each package belongs to one city (25 Dec 2026): only the typed city's are offered, by the
+  // same rule as the server ("Shillong Airport" is Shillong). None yet = nothing to choose.
+  const slabCity = cityOfPlace(config.hourly.cities.map((name) => ({ name })), city)?.name;
+  const slabs = config.hourly.slabs.filter((h) => h.city === slabCity);
+  const slab = (slabs.find((h) => h.id === slabPick) ?? slabs[0])?.id ?? "";
   const [hPick, setHPickup] = useState<When | null>(null);
   const hPickup = hPick ?? start;
 
@@ -218,7 +224,7 @@ export function BookingBox({
       <>
         <CityField label="City" value={city} onChange={setCity} options={config.hourly.cities} />
         <WhenField label={["Pickup date", "Pickup time"]} split value={hPickup} onChange={setHPickup} service="hourly" settings={s} onOutOfHours={outOfHours} />
-        <ChoiceField label="Package" value={slab} onChange={setSlab} options={config.hourly.slabs.map((h) => ({ value: h.id, label: h.label }))} />
+        <ChoiceField label="Package" value={slab} onChange={setSlab} options={slabs.length ? slabs.map((h) => ({ value: h.id, label: h.label })) : [{ value: "", label: "Choose a city first" }]} />
       </>
     );
   } else {

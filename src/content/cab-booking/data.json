@@ -19,9 +19,7 @@
     "defaultPickupHour": 9,
     "freeCancelHours": 24,
     "airportFreeWait": 45,
-    "hourlyCities": [],
-    "dropNote": "If your exact drop address is more than 5 km from the selected city, extra charges will apply. Our team will tell you the amount before the trip.",
-    "hourlyDestinations": {}
+    "dropNote": "If your exact drop address is more than 5 km from the selected city, extra charges will apply. Our team will tell you the amount before the trip."
   },
   "vehicles": [],
   "routes": [],

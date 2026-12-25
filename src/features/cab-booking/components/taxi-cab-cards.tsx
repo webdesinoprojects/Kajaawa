@@ -26,12 +26,12 @@ export function TaxiCabCards({ cards }: { cards: TaxiCabCard[] }) {
                 {c.vehicle.name} · {c.vehicle.seats} seats · {c.vehicle.ac ? "AC" : "Non AC"}
               </span>
             </span>
-            <span className="mt-auto flex items-end justify-between gap-2 border-t border-ink/10 pt-3">
-              <span className="flex flex-col">
+            <span className="mt-auto flex flex-wrap items-end justify-between gap-2 border-t border-ink/10 pt-3">
+              <span className="flex min-w-min flex-1 basis-0 flex-col">
                 <span className="font-mono text-[1.1rem] font-semibold tabular-nums">{formatInr(c.fare)}</span>
                 <span className="text-[0.7rem] text-moss">{c.note}</span>
               </span>
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-fog transition-colors group-hover:bg-mandarin">
+              <span className="ml-auto grid size-8 shrink-0 place-items-center rounded-full bg-ink text-fog transition-colors group-hover:bg-mandarin">
                 <ArrowRightIcon />
               </span>
             </span>

@@ -82,7 +82,7 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
   const balance = quote.fare - quote.part;
   const kmTile = quote.hours ? `${quote.hours} hrs / ${quote.km.toLocaleString("en-IN")} km included` : quote.km ? `${quote.km.toLocaleString("en-IN")} km included` : "Point to point trip";
   const kmLine = quote.hours
-    ? `Extra ₹${quote.vehicle.extraKm}/km and ₹${quote.vehicle.extraHour}/hr beyond the package`
+    ? [quote.vehicle.extraKm ? `₹${quote.vehicle.extraKm}/km` : "", quote.vehicle.extraHour ? `₹${quote.vehicle.extraHour}/hr` : ""].filter(Boolean).join(" and ").replace(/^(?=.)/, "Extra ").replace(/(.)$/, "$1 beyond the package")
     : quote.vehicle.extraKm && quote.km
       ? `₹${quote.vehicle.extraKm}/km will apply beyond the included kms`
       : "";

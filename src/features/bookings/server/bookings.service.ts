@@ -360,8 +360,6 @@ async function priceTrip(trip: CabTrip, vehicle: string, now: number) {
     throw ApiError.validation({ [field]: message }, message);
   };
 
-  // "Book cabs online" off (24 Dec 2026): queries only, whatever an open page still shows.
-  if (!s.onlineBooking) return refuse("vehicle", `Cabs are booked through an enquiry right now. ${await callUs()}`);
   if (!instant(trip.pickup)) refuse("trip.pickup", "That pickup date and time is not valid.");
   const problem = pickupProblem(trip.pickup, trip.service, s, now);
   if (problem) refuse("trip.pickup", problem);
@@ -392,7 +390,7 @@ async function priceTrip(trip: CabTrip, vehicle: string, now: number) {
     label = trip.dir === "from" ? "Airport Pickup" : "Airport Drop";
     ({ from, to } = trip);
   } else {
-    if (!fares.serves(trip.city)) return refuse("trip.city", `We do not have an online fare for an hourly rental in ${trip.city}. ${await callUs()}`);
+    if (!fares.hourlyOf(trip.city).length) return refuse("trip.city", `We do not have an online fare for an hourly rental in ${trip.city}. ${await callUs()}`);
     const found = fares.hourlyQuotes(trip.slab, trip.city, trip.pickup);
     if (!found) return refuse("trip.slab", "Please choose an hourly package.");
     quotes = found.quotes;
@@ -420,7 +418,7 @@ async function priceTrip(trip: CabTrip, vehicle: string, now: number) {
     pickup: trip.pickup,
     return: ret,
     days,
-    area: city.area.name,
+    area: city.name,
     vehicle: { key: vehicle, name: quote.vehicle.name, category: quote.vehicle.category, seats: quote.vehicle.seats },
     fare: quote.fare,
     fareNote: quote.note ?? null,
@@ -434,9 +432,9 @@ async function priceTrip(trip: CabTrip, vehicle: string, now: number) {
   return { quote, settings: s, details, days, vehicleId: vehicleRow.id, areaId: city.areaId, cityId: city.id };
 }
 
-/** The stock city whose cabs a trip from `place` uses (with its state), or none. */
+/** The stock city whose cabs a trip from `place` uses, or none. */
 async function pickupCity(place: string) {
-  const cities = await getDb().cabStockCity.findMany({ select: { id: true, areaId: true, name: true, area: { select: { name: true } } } });
+  const cities = await getDb().cabStockCity.findMany({ select: { id: true, areaId: true, name: true } });
   return cityOfPlace(cities, place) ?? null;
 }
 
@@ -453,7 +451,6 @@ async function pricePackage(input: CreatePackageBooking, now: number) {
     throw ApiError.validation({ [field]: message }, message);
   };
 
-  if (!s.onlineBooking) return refuse("package", `Cabs are booked through an enquiry right now. ${await callUs()}`);
   const pkg = fares.packageBySlug(input.package);
   if (!pkg) return refuse("package", `This package isn't available online any more. ${await callUs()}`);
   if (!pkg.onlineBooking) return refuse("package", `This package is booked through an enquiry. ${await callUs()}`);
@@ -480,7 +477,7 @@ async function pricePackage(input: CreatePackageBooking, now: number) {
     pickup: input.pickup,
     return: null,
     days,
-    area: city.area.name,
+    area: city.name,
     vehicle: { key: input.vehicle, name: option.vehicle.name, category: option.vehicle.category, seats: option.vehicle.seats },
     fare: option.price,
     fareNote: null,

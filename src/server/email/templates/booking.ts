@@ -1,4 +1,5 @@
 import "server-only";
+import { travellersLabel } from "@/features/bookings/travellers";
 import { cabsText, itemName, type CabBookingDetails } from "@/features/bookings/bookings.schema";
 import { siteConfig } from "@/config/site";
 import type { EmailMessage } from "../send-email";
@@ -59,8 +60,6 @@ const when = (date: string, time: string) => (clock12(time) ? `${formatDay(date)
 /** What was booked, as a title: the experience, the package, or the route. */
 const titleOf = (b: BookingEmailData) => b.details.tour?.title ?? b.details.experience?.title ?? b.details.package?.title ?? `${b.fromPlace} → ${b.toPlace}`;
 
-const travellersText = (t: { adults: number; children: number }) =>
-  `${t.adults} adult${t.adults > 1 ? "s" : ""}${t.children ? `, ${t.children} child${t.children > 1 ? "ren" : ""}` : ""}`;
 
 /** The trip rows both emails share. */
 function tripRows(b: BookingEmailData): Row[] {
@@ -73,7 +72,7 @@ function tripRows(b: BookingEmailData): Row[] {
       ...(t.duration ? [row("Duration", t.duration)] : []),
       ...(t.tier ? [row("Package type", t.tier)] : []),
       row("Start date", formatDay(b.pickupDate)),
-      ...(d.travellers ? [row("Travellers", travellersText(d.travellers))] : []),
+      ...(d.travellers ? [row("Travellers", travellersLabel(d.travellers))] : []),
     ];
   }
   if (d.experience) {
@@ -91,7 +90,7 @@ function tripRows(b: BookingEmailData): Row[] {
     row("Booking ref", b.ref),
     row("Trip", d.label),
     ...(d.package ? [row("Package", d.package.title)] : []),
-    ...(d.travellers ? [row("Travellers", travellersText(d.travellers))] : []),
+    ...(d.travellers ? [row("Travellers", travellersLabel(d.travellers))] : []),
     row("Route", `${b.fromPlace} → ${b.toPlace}`),
     row("Pickup", when(b.pickupDate, b.pickupTime)),
     ...(d.return ? [row("Return", when(d.return.date, d.return.time))] : []),
