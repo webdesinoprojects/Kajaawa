@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: "Cab fares" };
 const TITLES: { [K in FareKind]: { new: string; of: (item: FareItems[K]) => string; remove: string; warning: string } } = {
   routes: { new: "New route", of: (r) => `${r.from} → ${r.to}`, remove: "Remove route", warning: "The search will ask visitors to call for this trip." },
   transfers: { new: "New airport transfer", of: (t) => `${t.airport} ⇄ ${t.area}`, remove: "Remove transfer", warning: "The search will ask visitors to call for this transfer." },
-  hourly: { new: "New hourly package", of: (h) => `${h.city ? `${h.city}: ` : ""}${h.hours} hrs / ${h.km} km`, remove: "Remove package", warning: "Visitors can no longer choose it." },
+  hourly: { new: "New city with hourly packages", of: (h) => (h.city ? `${h.city}: hourly packages` : "Hourly packages with no city"), remove: "Remove city", warning: "All its hourly packages and prices are removed, and visitors can no longer choose them. To remove just one package, use Remove above its column instead." },
   vehicles: { new: "New cab type", of: (v) => v.name, remove: "Remove cab type", warning: "Only a cab with no fares, prices or stock can be removed. To take one off the website, untick “Show on the website” instead." },
 };
 

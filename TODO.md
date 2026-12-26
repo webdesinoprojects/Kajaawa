@@ -493,3 +493,50 @@ Database change: migration `20261225160000_round_trip_days` adds `cab_routes.rou
 staff pick "Price per day changes with trip length" on it. Same order as above (`npm run db:deploy`
 before `npm run build`); one run applies this and the two other migrations of 25 Dec.
 Included km are unchanged: there and back once, however many days (asked 25 Dec: stays as it is).
+
+## Locations in Cab inventory: deploy steps (26 Dec 2026)
+
+Database change: migration `20261226120000_cab_places` adds the table `cab_places` (locations under
+each city) and fills it with the places today's fares and taxi packages use. It changes nothing the
+running site reads. A place with no matching city becomes a city with 0 cabs; an airport with no
+matching city is left out (add it by hand under its city).
+
+1. Take a backup on the server (`/root/backup-db.sh`).
+2. In the project folder: get the new code, `npm ci`, then `npm run db:deploy` BEFORE `npm run build`,
+   then `pm2 reload ecosystem.config.cjs`.
+3. Check Cab inventory → Shillong lists "Shillong Airport" (Airport) and "Shillong City", and that
+   /shillong-airport-taxi/ shows the client's cab cards.
+4. That page's article text and Google title still say Rs.1,480 / 1,780 / 2,980 / 4,480: edit them in
+   Admin → Pages.
+
+## Cabs filled by dates only: deploy steps (26 Dec 2026)
+
+Client decision: no everyday number of cabs any more. Migration `20261226150000_cabs_by_date_only`
+writes each city's everyday numbers onto the next 365 days (dates that already have their own number
+keep it), so no cab changes on the website at deploy. The old table `cab_city_stock` stays, unused.
+
+1. Same deploy as "Locations in Cab inventory": backup, `npm ci`, `npm run db:deploy` BEFORE
+   `npm run build`, then `pm2 reload ecosystem.config.cjs`.
+2. Nobody should change numbers in Cab inventory between `db:deploy` and the reload: an everyday number
+   saved in between would be lost.
+3. Open Cab inventory for each city and check "filled until". A cab whose everyday number was 0 but
+   had some special dates shows in the warning: fill it, or type 0 for the dates it isn't offered.
+
+## Extra day only on routes, own same-day price (26 Dec 2026)
+
+Same deploy as the two sections above (`npm run db:deploy` BEFORE `npm run build`). Migration
+`20261226170000_extra_day_on_routes` writes a city's old "Extra day" amount onto its routes that used
+it, so no price changes. Routes priced per day with "1–3 days" together show "Same day" and "2–3
+days" at the same price in the editor: type the real same-day price and save.
+
+## Cancel request in My bookings: deploy steps (26 Dec 2026)
+
+"Cancel booking" in My bookings emails the office; nothing is cancelled until the office does it.
+
+1. `npx prisma migrate deploy` (migration `20261226190000_booking_cancel_request`), before the new code runs.
+2. Restart the website **and the worker**: an old worker can't send the new email.
+
+## Old "Amount doesn't match" flags: deploy step (26 Dec 2026)
+
+Migration `20261226200000_close_fee_only_payment_flags` closes the flags left from before the
+Cashfree fee fix (4 on live). It runs with the same `npx prisma migrate deploy`; nothing else to do.

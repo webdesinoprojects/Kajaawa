@@ -20,10 +20,11 @@ import { BottomSheet, PhoneCalendar, SheetButton, useIsPhone } from "@/ui/calend
 import { useBackToClose } from "@/ui/use-back-to-close";
 import { clock, dateLabel, earliest, lastDate, minutesOf, outsideServiceHours, serviceHoursMessage, timeLabel, timeOf, toWhen, type When } from "../rules";
 
+/* Inside the cab search form ([data-compact]) the boxes are lower on phones (client request, 26 Dec 2026). */
 const BOX =
-  "group/field relative flex min-h-[4.25rem] w-full min-w-0 flex-col justify-end rounded-xl border border-ink/12 bg-cloud px-4 pt-6 pb-2.5 text-left transition-colors hover:border-ink/30 focus-within:border-ink data-[state=open]:border-ink";
-const LABEL = "pointer-events-none absolute top-2.5 left-4 text-[0.75rem] font-medium text-moss";
-const VALUE = "truncate font-display text-[1.02rem] font-semibold tracking-[-0.01em]";
+  "group/field relative flex min-h-[4.25rem] w-full min-w-0 flex-col justify-end rounded-xl border border-ink/12 bg-cloud px-4 pt-6 pb-2.5 text-left max-sm:in-data-compact:min-h-[3.25rem] max-sm:in-data-compact:px-3.5 max-sm:in-data-compact:pt-5 max-sm:in-data-compact:pb-1.5 transition-colors hover:border-ink/30 focus-within:border-ink data-[state=open]:border-ink";
+const LABEL = "pointer-events-none absolute top-2.5 left-4 text-[0.75rem] font-medium text-moss max-sm:in-data-compact:top-1.5 max-sm:in-data-compact:left-3.5 max-sm:in-data-compact:text-[0.7rem]";
+const VALUE = "truncate font-display text-[1.02rem] font-semibold tracking-[-0.01em] max-sm:in-data-compact:text-[0.95rem]";
 
 /* ------------------------------------------------------------------ City */
 
@@ -258,11 +259,11 @@ function WhenPlaceholder({ label, split, hour }: { label: string | [string, stri
   if (split)
     return (
       <>
-        <span className={BOX}>
+        <span data-half="" className={BOX}>
           <span className={LABEL}>{dl}</span>
           <span className={VALUE}>Tomorrow</span>
         </span>
-        <span className={BOX}>
+        <span data-half="" className={BOX}>
           <span className={LABEL}>{tl}</span>
           <span className={VALUE}>{time}</span>
         </span>
@@ -373,11 +374,11 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
       const isDate = open === "date";
       return (
         <>
-          <button type="button" className={BOX} onClick={() => startOpen("date")}>
+          <button type="button" data-half="" className={BOX} onClick={() => startOpen("date")}>
             <span className={LABEL}>{dl}</span>
             <span className={VALUE}>{dateLabel(value.date)}</span>
           </button>
-          <button type="button" className={BOX} onClick={() => startOpen("time")}>
+          <button type="button" data-half="" className={BOX} onClick={() => startOpen("time")}>
             <span className={LABEL}>{tl}</span>
             <span className={VALUE}>{timeLabel(value.time)}</span>
           </button>
@@ -600,7 +601,7 @@ export function ChoiceField({ label, value, onChange, options }: { label: string
         <span className={VALUE}>
           <Select.Value />
         </span>
-        <Select.Icon className="absolute right-4 bottom-4 text-moss">
+        <Select.Icon className="absolute right-4 bottom-4 text-moss max-sm:in-data-compact:bottom-2.5">
           <ChevronDownIcon />
         </Select.Icon>
       </Select.Trigger>

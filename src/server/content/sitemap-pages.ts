@@ -19,6 +19,7 @@ import {
   listLiveDestinations,
   listLiveExperienceThemePages,
   listLiveThemePages,
+  listOpenDestinationSections,
 } from "@/features/destinations/server/destinations.service";
 import { listLivePackageSlugs } from "@/features/cab-booking/server/cab-fares.service";
 import { listLiveExperienceSlugs } from "@/features/experiences/server/experiences.service";
@@ -81,8 +82,9 @@ const NEVER_LISTED = /^\/cab-search\//;
 
 /** Every published destination's pages, its attractions and theme pages, the taxi packages and experiences. */
 async function destinationAndPackagePaths(): Promise<string[]> {
-  const [destinations, themes, experienceThemes, attractionThemes, packages, experiences] = await Promise.all([
+  const [destinations, openSections, themes, experienceThemes, attractionThemes, packages, experiences] = await Promise.all([
     listLiveDestinations(),
+    listOpenDestinationSections(),
     listLiveThemePages(),
     listLiveExperienceThemePages(),
     listLiveAttractionThemePages(),
@@ -97,7 +99,7 @@ async function destinationAndPackagePaths(): Promise<string[]> {
     ...(destinations.length ? ["/destinations/"] : []),
     ...destinations.flatMap((d) => [
       destinationPath(d.slug),
-      ...destinationSections.map((section) => destinationSectionPath(d.slug, section)),
+      ...destinationSections.filter((section) => openSections.includes(`${d.slug}/${section}`)).map((section) => destinationSectionPath(d.slug, section)),
       ...d.attractions.map((a) => attractionPath(d.slug, a)),
     ]),
     ...themes.map((t) => destinationThemePath(...pair(t))),

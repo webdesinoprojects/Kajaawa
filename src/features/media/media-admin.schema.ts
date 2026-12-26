@@ -11,8 +11,8 @@ export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 export const MAX_FILM_BYTES = 10 * 1024 * 1024;
 export const FILM_ACCEPT = "video/mp4,video/webm,.mp4,.webm";
 export const FILM_TOO_BIG = `Over ${MAX_FILM_BYTES / 1024 / 1024} MB. Make the film shorter or smaller and try again.`;
-/** At most 20 photos chosen at once. */
-export const MAX_PHOTOS_AT_ONCE = 20;
+/** At most 100 photos chosen at once, uploaded or picked from the gallery (client request, 26 Dec 2026; it was 20). */
+export const MAX_PHOTOS_AT_ONCE = 100;
 /** What the file picker offers. The server decides by the file's bytes, not this. */
 export const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif";
 export const PHOTO_TYPES_TEXT = "JPG, PNG, WebP or iPhone HEIC";

@@ -175,9 +175,9 @@ export function BookingBox({
 
   const outOfHours = () => setCallOpen(true);
   const card = (on: boolean) =>
-    `flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors ${on ? "border-river bg-jade/25" : "border-ink/12 hover:border-ink/30"}`;
+    `flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-left sm:py-2.5 transition-colors ${on ? "border-river bg-jade/25" : "border-ink/12 hover:border-ink/30"}`;
   const toggle = (on: boolean) =>
-    `relative cursor-pointer rounded-full px-4 py-2 font-display text-[0.9rem] font-semibold transition-colors ${on ? "bg-ink text-fog" : "text-moss hover:text-ink"}`;
+    `relative cursor-pointer rounded-full px-1 py-2 font-display text-[0.78rem] whitespace-nowrap max-sm:flex-auto max-[359px]:text-[0.7rem] sm:px-4 sm:py-2 sm:text-[0.9rem] font-semibold transition-colors ${on ? "bg-ink text-fog" : "text-moss hover:text-ink"}`;
   const tel = `tel:${s.phone.replace(/[^0-9+]/g, "")}`;
 
   let fields: React.ReactNode;
@@ -200,7 +200,7 @@ export function BookingBox({
                 setFrom(to);
                 setTo(from);
               }}
-              className="absolute right-4 -bottom-[1.375rem] z-10 grid size-9 cursor-pointer place-items-center rounded-full border border-ink/15 bg-fog text-river shadow-sm sm:hidden"
+              className="absolute right-3 -bottom-[1.1875rem] z-10 grid size-8 cursor-pointer place-items-center rounded-full border border-ink/15 bg-fog text-river shadow-sm sm:hidden"
             >
               <SwapIcon />
             </button>
@@ -260,7 +260,7 @@ export function BookingBox({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-ink/10 bg-fog p-2 shadow-[0_30px_80px_-40px_rgb(8_44_41/0.45)] sm:p-3">
+    <div data-compact="" className="flex flex-col gap-2.5 rounded-2xl border border-ink/10 bg-fog p-2 shadow-[0_30px_80px_-40px_rgb(8_44_41/0.45)] sm:gap-4 sm:p-3">
       <div role="tablist" aria-label="Booking type" className={`grid ${GRID_COLS[tabs.length] ?? "grid-cols-4"} gap-1 rounded-xl bg-cloud p-1`}>
         {tabs.map(({ id, label, Icon }) => (
           <button
@@ -272,15 +272,16 @@ export function BookingBox({
               setTab(id);
               setMsg("");
             }}
-            className="flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 font-display text-[0.74rem] leading-tight font-semibold text-moss transition-colors hover:text-ink aria-selected:bg-ink aria-selected:text-fog sm:flex-row sm:gap-2 sm:px-3 sm:py-2.5 sm:text-[0.92rem]"
+            className="flex min-h-9 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-1 py-1.5 font-display text-[0.78rem] leading-tight font-semibold text-moss transition-colors hover:text-ink aria-selected:bg-ink aria-selected:text-fog sm:gap-2 sm:px-3 sm:py-2.5 sm:text-[0.92rem]"
           >
-            <Icon className="text-[1.15em] sm:text-[1em]" />
+            {/* Four tabs side by side leave no room for icons on a phone. */}
+            <Icon className={`shrink-0 text-[1em] ${tabs.length > 3 ? "max-sm:hidden" : "max-[359px]:hidden"}`} />
             <span className="text-center sm:whitespace-nowrap">{label}</span>
           </button>
         ))}
       </div>
 
-      <form onSubmit={submit} noValidate className="relative flex flex-col gap-3 px-1 pb-1 sm:px-2 sm:pb-2">
+      <form onSubmit={submit} noValidate className="relative flex flex-col gap-2 px-1 pb-1 sm:gap-3 sm:px-2 sm:pb-2">
         {ahead ? <Link href={ahead} prefetch tabIndex={-1} aria-hidden="true" className="pointer-events-none absolute right-2 bottom-2 size-px opacity-0" /> : null}
         {tab === "outstation" ? (
           <div role="radiogroup" aria-label="Trip type" className="grid grid-cols-2 gap-2 sm:max-w-[28rem]">
@@ -289,13 +290,13 @@ export function BookingBox({
                 <Dot on={trip === t} />
                 <span className="flex min-w-0 flex-col">
                   <span className="font-display text-[0.95rem] font-semibold">{t === "oneway" ? "One Way" : "Round Trip"}</span>
-                  <span className="text-[0.75rem] text-moss">{t === "oneway" ? "Get dropped off" : "Keep the cab till return"}</span>
+                  <span className="text-[0.75rem] text-moss max-sm:hidden">{t === "oneway" ? "Get dropped off" : "Keep the cab till return"}</span>
                 </span>
               </button>
             ))}
           </div>
         ) : tab === "airport" ? (
-          <div role="radiogroup" aria-label="Transfer type" className="flex gap-1 self-start rounded-full border border-ink/10 p-1">
+          <div role="radiogroup" aria-label="Transfer type" className="flex gap-1 rounded-full sm:self-start border border-ink/10 p-1">
             {(["from", "to"] as const).map((d) => (
               <button
                 key={d}
@@ -317,14 +318,14 @@ export function BookingBox({
           </div>
         ) : null}
 
-        <div className={`grid gap-2 ${stacked ? "sm:grid-cols-2" : `sm:grid-cols-2 ${cols === 2 ? "lg:grid-cols-[1fr_1fr_auto]" : cols === 3 ? "lg:grid-cols-[1fr_1fr_1.3fr_auto]" : "lg:grid-cols-[1fr_1fr_1fr_1fr_auto]"}`}`}>
+        <div className={`grid gap-2 max-sm:grid-cols-2 max-sm:gap-1.5 max-sm:[&>*:not([data-half])]:col-span-2 ${stacked ? "sm:grid-cols-2" : `sm:grid-cols-2 ${cols === 2 ? "lg:grid-cols-[1fr_1fr_auto]" : cols === 3 ? "lg:grid-cols-[1fr_1fr_1.3fr_auto]" : "lg:grid-cols-[1fr_1fr_1fr_1fr_auto]"}`}`}>
           {fields}
           <button
             type="submit"
-            className={`group inline-flex min-h-[4.25rem] cursor-pointer items-center justify-center gap-3 rounded-xl bg-mandarin px-6 font-display text-[1.02rem] font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px sm:col-span-2 ${stacked ? "" : "lg:col-span-1"}`}
+            className={`group inline-flex min-h-12 cursor-pointer items-center justify-center gap-3 rounded-xl bg-mandarin px-6 font-display text-[1rem] font-semibold text-ink transition-transform sm:min-h-[4.25rem] sm:text-[1.02rem] duration-300 ease-out-expo hover:-translate-y-px sm:col-span-2 ${stacked ? "" : "lg:col-span-1"}`}
           >
             {tab === "sightseeing" ? "View packages" : "Search cabs"}
-            <span className="grid size-8 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
+            <span className="grid size-7 place-items-center rounded-full bg-ink text-fog transition-transform sm:size-8 duration-500 ease-out-expo group-hover:translate-x-0.5">
               <ArrowRightIcon />
             </span>
           </button>

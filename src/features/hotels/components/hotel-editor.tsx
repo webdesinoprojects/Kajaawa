@@ -12,7 +12,8 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { HOTEL_FACILITIES, HOTEL_TYPES, hotelSchema, type Hotel } from "@/content/hotels/schema";
 import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { Choices, ImageFields, List, LongText, NumberField, Optional, Select, Text } from "@/features/admin-shell/components/form-kit";
+import { Choices, ImageFields, LongText, NumberField, Optional, Select, Text } from "@/features/admin-shell/components/form-kit";
+import { PhotoList } from "@/features/admin-shell/components/photo-list";
 import { issueFields } from "../hotels-admin.schema";
 import type { AdminHotel } from "../hotels-admin.types";
 
@@ -85,9 +86,7 @@ export function HotelEditor({
             <Optional path={["image"]} label="Has a cover photo" make={() => ({ src: "", alt: "" })}>
               <ImageFields path={["image"]} label="Cover photo" />
             </Optional>
-            <List path={["images"]} label="More photos" make={() => ({ src: "", alt: "" })} addLabel="Add photo" title={(p: { alt: string; src: string }) => p.alt || p.src.split("/").pop() || "New photo"}>
-              {(p) => <ImageFields path={p} label="Photo" />}
-            </List>
+            <PhotoList path={["images"]} label="More photos" max={100} />
           </EditorSectionCard>
 
           <EditorSectionCard id="about" title="Description & facilities" text="Shown in the pop-up under the photos.">

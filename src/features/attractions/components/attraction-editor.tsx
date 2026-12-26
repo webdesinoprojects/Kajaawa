@@ -17,7 +17,8 @@ import { attractionPath } from "@/content/destinations/slugs";
 import type { Label } from "@/content/labels/schema";
 import type { Theme } from "@/content/themes/schema";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
-import { CodedAddress, Choices, ImageFields, Lines, List, LongText, Optional, Select, Text } from "@/features/admin-shell/components/form-kit";
+import { CodedAddress, Choices, ImageFields, Lines, LongText, Optional, Select, Text } from "@/features/admin-shell/components/form-kit";
+import { PhotoList } from "@/features/admin-shell/components/photo-list";
 import { ThemePicker } from "@/features/settings/components/theme-picker";
 import { ArrangeList, type ArrangeItem } from "@/features/destinations/components/editor/arrange-list";
 import { issueFields } from "../attractions-admin.schema";
@@ -129,9 +130,7 @@ export function AttractionEditor({
 
           <EditorSectionCard id="photos" title="Photos" text="The cover photo is on its card and first at the top of its page; the others follow in the page's gallery.">
             <ImageFields path={["image"]} label="Cover photo" />
-            <List path={["images"]} label="More photos" make={() => ({ src: "", alt: "" })} addLabel="Add photo" title={(im: { alt: string; src: string }) => im.alt || im.src || "New photo"}>
-              {(ip) => <ImageFields path={ip} />}
-            </List>
+            <PhotoList path={["images"]} label="More photos" />
           </EditorSectionCard>
 
           <EditorSectionCard id="details" title="About & visiting details" text="The text and the facts box on its page. Without them, the page shows only the short text.">

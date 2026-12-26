@@ -7,7 +7,7 @@ import { destinationSchema, hasAttractionThemePage, hasExperienceThemePage, hasT
 import { knownThemes, type Theme } from "@/content/themes/schema";
 import { arrange } from "../arrange";
 import { experiencePath } from "@/content/experiences/slugs";
-import { attractionPath, destinationPath, placesThemeSegment } from "@/content/destinations/slugs";
+import { attractionPath, destinationPath, destinationSections, placesThemeSegment } from "@/content/destinations/slugs";
 import { attractionItemSchema } from "@/content/attractions/schema";
 import type { Experience } from "@/content/experiences/schema";
 import type { UnifiedTour } from "@/content/tours/unified-schema";
@@ -16,6 +16,7 @@ import { destinationCopy } from "@/features/attractions/server/attractions.copy"
 import { ATTRACTIONS_TAG, liveAttractionSlugs, publishedAttractionsOf } from "@/features/attractions/server/attractions.read";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
+import { cabsForDestination } from "@/features/cab-booking/cab-places";
 import { CAB_FARES_TAG, getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import { CAB_PAGES_TAG, getCabPage, listLiveCabSlugs } from "@/features/cabs/server/cab-pages.service";
 import { BLOG_TAG, listLiveBlogSlugs } from "@/features/blog/server/blog.service";
@@ -171,8 +172,16 @@ export async function drawDestination(data: DestinationData): Promise<Destinatio
   const cabs = slugs.map((slug) => ({ slug, themes: knownThemes(pageOf.get(slug)!.cabTypes, themeLists.cabs).map((t) => t.id) }));
   const present = new Set(cabs.flatMap((c) => c.themes));
   const cabThemes = themeLists.cabs.filter((t) => present.has(t.id)).map((t) => ({ id: t.id, label: t.name }));
+  // Its pages with something in them (26 Dec 2026). Cabs also counts the price list's rows that tick it.
+  const filled = {
+    tours: tourCards.length > 0,
+    experiences: thingCards.length > 0,
+    attractions: attractions.length > 0,
+    cabs: cabs.length > 0 || Object.values(cabsForDestination((await getCabFares()).catalog, slug)).some((rows) => rows.length > 0),
+  };
   return {
     ...destination,
+    openSections: destinationSections.filter((s) => filled[s]),
     attractions,
     attractionThemes,
     itineraries,
@@ -426,6 +435,20 @@ export async function listLiveDestinations(): Promise<LiveDestination[]> {
     const d = parse(r.slug, r.content);
     return d ? [{ slug: d.slug, name: d.name, attractions: attractions.get(d.slug) ?? [] }] : [];
   });
+}
+
+/**
+ * Every destination page under its overview that has something in it, as "<destination>/<section>"
+ * ("meghalaya-d101/tours"; 26 Dec 2026). For the proxy, which sends an empty one to the main page,
+ * and the sitemap. Tagged like getDestination, so the first tour or cab added opens its page.
+ */
+export async function listOpenDestinationSections(): Promise<string[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(DESTINATIONS_TAG, TOURS_TAG, EXPERIENCES_TAG, CAB_PAGES_TAG, CAB_FARES_TAG, ATTRACTIONS_TAG);
+  const slugs = await listLiveDestinationSlugs();
+  const destinations = await Promise.all(slugs.map((slug) => getDestination(slug)));
+  return destinations.flatMap((d) => (d ? d.openSections.map((s) => `${d.slug}/${s}`) : []));
 }
 
 /**

@@ -190,11 +190,16 @@ export function HeroSummary({
             label={`from ${stats.reviews.toLocaleString("en-IN")} ${stats.reviews === 1 ? "review" : "reviews"}`}
           />
         ) : null}
-        <Stat value={days} label={things ? "from a few hours to a few days" : "from a few hours to a full loop"} />
-        <Stat
-          value={formatPrice(stats.fromPrice)}
-          label={stats.fromPrice > 0 ? `lowest price, ${stats.fromUnit}` : "ask us for a quote"}
-        />
+        {/* Both come from the tours: with none, no "0 days" or "Price on request" (26 Dec 2026). */}
+        {stats.tours ? (
+          <>
+            <Stat value={days} label={things ? "from a few hours to a few days" : "from a few hours to a full loop"} />
+            <Stat
+              value={formatPrice(stats.fromPrice)}
+              label={stats.fromPrice > 0 ? `lowest price, ${stats.fromUnit}` : "ask us for a quote"}
+            />
+          </>
+        ) : null}
       </dl>
 
       <div className="lg:col-span-7">

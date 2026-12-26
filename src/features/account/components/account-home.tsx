@@ -181,6 +181,7 @@ function BookingCard({ booking: b }: { booking: AccountBookingCard }) {
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-t border-ink/8 pt-3">
         <div className="flex flex-col gap-0.5">
           <span className="text-[0.92rem] font-medium tabular-nums">{moneyLine(b)}</span>
+          {b.cancelRequestedAt ? <span className="text-[0.82rem] text-moss">You asked to cancel. We’ll contact you.</span> : null}
           {b.holdUntil ? <span className="text-[0.82rem] text-moss">Held for you until {formatClock(b.holdUntil)}</span> : null}
         </div>
         <span className="flex items-center gap-3 text-[0.85rem] text-moss">

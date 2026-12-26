@@ -3,7 +3,7 @@
 /** The cab booking settings and the booking terms: one record each, always live. */
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { Choices, Lines, List, LongText, NumberField, PhotoField, Text } from "@/features/admin-shell/components/form-kit";
+import { Choices, Lines, List, LongText, NumberField, Text } from "@/features/admin-shell/components/form-kit";
 import { bookingSettingsEditSchema, issueFields, termsEditSchema } from "../../cab-fares-admin.schema";
 import type { AdminFareRecord } from "../../cab-fares-admin.types";
 
@@ -12,13 +12,12 @@ type Data = Record<string, unknown>;
 const SETTINGS_SECTIONS: readonly EditorSection[] = [
   { id: "payment", title: "Payment", roots: ["partPercent", "packagePartPercent", "holdMinutes", "freeCancelHours"] },
   { id: "times", title: "Dates and times", roots: ["minLeadMinutes", "maxAdvanceDays", "defaultPickupHour", "serviceHours", "airportFreeWait"] },
-  { id: "places", title: "Places and notes", roots: ["locations", "dropNote"] },
 ];
 
 const NAMES: Record<string, string> = {
   partPercent: "Part payment (cabs)", packagePartPercent: "Part payment (packages)", holdMinutes: "Hold", freeCancelHours: "Free cancellation",
   minLeadMinutes: "Notice", maxAdvanceDays: "Days ahead", defaultPickupHour: "Default hour", serviceHours: "Service hours", airportFreeWait: "Free waiting",
-  locations: "Location", id: "Short name", dropNote: "Drop note", notices: "Notice", sections: "Terms",
+  dropNote: "Drop note", notices: "Notice", sections: "Terms",
 };
 
 function recordProps(name: "settings" | "terms", initial: AdminFareRecord<unknown>) {
@@ -67,26 +66,6 @@ export function BookingSettingsEditor({ initial, canEdit }: { initial: AdminFare
             <NumberField path={["defaultPickupHour"]} label="Pickup hour filled in by default" />
             <NumberField path={["airportFreeWait"]} label="Free waiting after landing (minutes)" />
           </EditorSectionCard>
-
-          <EditorSectionCard id="places" title="Places and notes">
-            <List<{ id: string; name: string; image?: string | null }>
-              path={["locations"]}
-              label="Taxi package locations"
-              hint="A location used by a package can't be removed."
-              addLabel="Add location"
-              make={() => ({ id: "", name: "" })}
-              title={(l) => l.name || "New location"}
-            >
-              {(p) => (
-                <>
-                  <Text path={[...p, "name"]} label="Name" />
-                  <Text path={[...p, "id"]} label="Short name" hint="Used in the address: lower-case letters and dashes. Don't change it once packages use it." />
-                  <PhotoField path={[...p, "image"]} label="Card photo" nullable hint="Shown on the “Taxi packages in other places” card. Empty uses the cover photo of this location's first package." />
-                </>
-              )}
-            </List>
-            <LongText path={["dropNote"]} label="Note about the drop address" rows={3} />
-          </EditorSectionCard>
         </>
       )}
     </ContentEditor>
@@ -105,6 +84,7 @@ const TERM_GROUPS = [
 const TERMS_SECTIONS: readonly EditorSection[] = [
   { id: "notices", title: "Notices", roots: ["notices"] },
   { id: "tabs", title: "Policy tabs", roots: ["sections"] },
+  { id: "places", title: "Drop address note", roots: ["dropNote"] },
 ];
 
 export function TermsEditor({ initial, canEdit }: { initial: AdminFareRecord<unknown>; canEdit: boolean }) {
@@ -134,6 +114,10 @@ export function TermsEditor({ initial, canEdit }: { initial: AdminFareRecord<unk
                 )}
               </List>
             ))}
+          </EditorSectionCard>
+
+          <EditorSectionCard id="places" title="Drop address note">
+            <LongText path={["dropNote"]} label="Note about the drop address" rows={3} />
           </EditorSectionCard>
         </>
       )}

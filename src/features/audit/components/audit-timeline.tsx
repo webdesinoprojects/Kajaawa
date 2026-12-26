@@ -44,6 +44,7 @@ const FARE_LISTS = [
   ["route ", "routes"],
   ["airport transfer ", "transfers"],
   ["hourly package ", "hourly"],
+  ["hourly packages ", "hourly"],
   ["service area ", "areas"],
 ] as const;
 
@@ -52,7 +53,7 @@ function targetHref({ action, target }: AuditEntry): string {
   if (action === "media.film_upload") return target.label;
   if (target.type === "content_setting") return SETTING_PATHS[target.label] ?? TARGET_PATHS.content_setting;
   if (target.type === "cab_fare") {
-    if (/^cab (stock of|charges of|city) /.test(target.label)) return ADMIN_PATHS.cabInventory;
+    if (/^cab (stock of|charges of|city|location) /.test(target.label)) return ADMIN_PATHS.cabInventory;
     const list = FARE_LISTS.find(([start]) => target.label.startsWith(start))?.[1];
     return list ? `${TARGET_PATHS.cab_fare}${list}/${target.id}/` : TARGET_PATHS.cab_fare;
   }

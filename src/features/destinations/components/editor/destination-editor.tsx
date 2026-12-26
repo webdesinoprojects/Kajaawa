@@ -30,6 +30,7 @@ import type { AttractionThemePageChoice, ExperienceThemePageChoice, ThemePageCho
 import { destinationSchema, TRAVEL_TAB_TITLES, type DestinationData as Destination } from "@/content/destinations/schema";
 import { ContentEditor, EditorSectionCard, EditorSubsection, useEditorTabs, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { CodedAddress, FilmField, ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Select, SharePhotoField, Text, Toggle, describedBy, getAt, pathKey, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { PhotoList } from "@/features/admin-shell/components/photo-list";
 import { POPULAR, RECOMMENDED, TOP_RATED, type Label } from "@/content/labels/schema";
 import { inputClass } from "@/features/admin-shell/components/ui";
 import { issueFields } from "../../destinations-admin.schema";
@@ -46,10 +47,10 @@ const TABS: readonly EditorTab[] = [
     text: "In the same order as the destination's main page, top to bottom. Reviews, FAQs, travel information, guides and the parts at the bottom also show on its other pages.",
     href: destinationPath,
   },
-  { id: "tours", label: "Tours page", text: "The page with every tour of this destination.", href: (slug) => destinationSectionPath(slug, "tours") },
-  { id: "things", label: "Things to do page", text: "The experiences and tours set to show here (their “Show on”), arranged here.", href: (slug) => destinationSectionPath(slug, "experiences") },
-  { id: "attractions", label: "Attractions page", text: "The places to see, each with its own page.", href: (slug) => destinationSectionPath(slug, "attractions") },
-  { id: "cabs", label: "Cabs page", text: "Cab routes in this destination.", href: (slug) => destinationSectionPath(slug, "cabs") },
+  { id: "tours", label: "Tours page", text: "The page with every tour of this destination. Hidden on the website until it has a tour.", href: (slug) => destinationSectionPath(slug, "tours") },
+  { id: "things", label: "Things to do page", text: "The experiences and tours set to show here (their “Show on”), arranged here. Hidden on the website until it has one.", href: (slug) => destinationSectionPath(slug, "experiences") },
+  { id: "attractions", label: "Attractions page", text: "The places to see, each with its own page. Hidden on the website until it has one.", href: (slug) => destinationSectionPath(slug, "attractions") },
+  { id: "cabs", label: "Cabs page", text: "Cab routes in this destination. Hidden on the website until a cab page or a cab price ticks this destination.", href: (slug) => destinationSectionPath(slug, "cabs") },
   {
     id: "themes",
     label: "Theme pages",
@@ -416,22 +417,13 @@ export function DestinationEditor({
             <EditorSectionCard id="hero" title="Top of the page" text="The big photos with the name and tagline over them, and the row of quick facts just under them.">
               <Text path={["name"]} label="Name" wide hint="e.g. “Meghalaya”. Shown huge at the top and in menus." />
               <Text path={["hero", "tagline"]} label="Tagline" wide hint="The short line under the name. Also on the destination's card on the Destinations page." />
-              <List
+              <PhotoList
                 path={["hero", "images"]}
                 label="Big photos behind the title"
                 hint="They take turns behind the title at the top of this destination's pages, about every 6 seconds. Photo 1 is also the destination's card photo and the picture shown when the page is shared. At least 3."
-                make={newImage}
                 min={3}
-                addLabel="Add photo"
-                title={(p: { alt: string; src: string; place?: string }) => p.place || p.alt || p.src || "New photo"}
-              >
-                {(p) => (
-                  <>
-                    <ImageFields path={p} />
-                    <Text path={[...p, "place"]} label="Caption" optional wide hint="e.g. “Umngot River · Dawki”." />
-                  </>
-                )}
-              </List>
+                caption={{ key: "place", hint: "e.g. “Umngot River · Dawki”." }}
+              />
               <Optional path={["hero", "video"]} label="Has a background film" make={() => ({ src: "", poster: "" })}>
                 <FilmField path={["hero", "video", "src"]} />
                 <PhotoField path={["hero", "video", "poster"]} label="Poster photo" />
@@ -449,17 +441,12 @@ export function DestinationEditor({
             <EditorSectionCard id="statement" title="Must-visit section" text="“What makes … a must-visit destination?”: the big sentence, the photos around it, and the intro text under it.">
               {title("mustVisit")}
               <LongText path={["statement"]} label="Must-visit line" optional rows={2} hint="Words in [brackets] get an outlined pill." />
-              <List
+              <PhotoList
                 path={["statementImages"]}
                 label="Photos around the line"
                 hint="Up to 4. On computers they float around the line, in this order: top left, top right, bottom left, bottom right. On phones they're a row under it."
-                make={newImage}
                 max={4}
-                addLabel="Add photo"
-                title={(p: { alt: string; src: string }) => p.alt || p.src || "New photo"}
-              >
-                {(p) => <ImageFields path={p} />}
-              </List>
+              />
               <Lines
                 path={["hero", "intro"]}
                 label="Intro text under the line"

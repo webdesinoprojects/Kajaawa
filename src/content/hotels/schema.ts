@@ -47,7 +47,7 @@ export const hotelSchema = z.object({
   /** The photo on its card and first in the pop-up's gallery. Without one, tour pages show only its name. */
   image: image.optional(),
   /** More photos for the pop-up's gallery, after the cover. */
-  images: z.array(image).max(20, "At most 20 photos.").default([]),
+  images: z.array(image).max(100, "At most 100 photos.").default([]),
   /** Two or three lines in the pop-up. */
   description: z.string().trim().max(600, "At most 600 characters.").default(""),
   facilities: z.array(z.enum(HOTEL_FACILITIES.map((f) => f.id) as [HotelFacility, ...HotelFacility[]])).default([]),

@@ -8,7 +8,7 @@ import { norm, partAmount, tripDates, tripDays, type When } from "@/features/cab
 import type { CabCatalog, CabCharges, Route, TaxiPackage, Vehicle } from "@/content/cab-booking/schema";
 import { groupOf } from "@/features/cab-booking/round-days";
 import { capLeft, cityOfPlace, freeCabs, type LiveStock } from "@/features/cab-booking/stock-pools";
-import { airportSearchHref, hourlySearchHref, packagesHref, routeSearchHref } from "@/features/cab-booking/search";
+import { airportSearchHref, hourlySearchHref, packagesHref, placeId, routeSearchHref } from "@/features/cab-booking/search";
 
 /** How a taxi page's booking box opens (Admin → Pages → Cabs search form), as far as its cab cards need it. */
 export type TaxiPageBox = { tab?: "outstation" | "sightseeing" | "airport" | "hourly"; dir?: "from" | "to"; from?: string; to?: string; city?: string; loc?: string };
@@ -98,13 +98,12 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
             return quote(f.vehicle, dayCount * perDay, days, r.from, {
               km: kmIncluded(r, "round"),
               ...(dayCount > 1 ? { note: `${dayCount} days × ${inr(perDay)} per day` } : {}),
-              // A longer trip that is close and cheaper per day is worth telling.
-              ...(next && less && less < perDay && next - dayCount <= 3 ? { tip: `Book for ${next} days and pay ${inr(less)} per day` } : {}),
+              // A longer trip that is close and cheaper per day is worth telling (not to someone coming back the same day).
+              ...(dayCount > 1 && next && less && less < perDay && next - dayCount <= 3 ? { tip: `Book for ${next} days and pay ${inr(less)} per day` } : {}),
             });
           }
           if (!f.round) return null;
-          // The route's own amount, else its pickup city's.
-          const per = f.perExtraDay ?? chargesOf(r.from, f.vehicle).perExtraDay ?? 0;
+          const per = f.perExtraDay ?? 0;
           const extra = Math.max(0, dayCount - 1);
           const fare = f.round + extra * per;
           return quote(f.vehicle, fare, days, r.from, {
@@ -164,10 +163,18 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
   /* ------------------------------------------------------------- Packages */
 
   const packageBySlug = (slug: string) => catalog.packages.find((p) => p.slug === slug) ?? null;
-  const locationName = (id: string) => catalog.locations.find((l) => l.id === id)?.name ?? id;
+  /**
+   * The place a sightseeing package is listed under: its pickup's city (client decision, 26 Dec
+   * 2026; before, a separate list of locations ticked on each package). "Shillong Airport" is
+   * under Shillong; a pickup no city covers is its own place.
+   */
+  const placeOf = (p: TaxiPackage) => cityOfPlace(catalog.cityCharges, p.start)?.name ?? p.start.trim();
+  /** A place's packages, by its id ("shillong"), in the admin's order. */
+  const packagesIn = (id: string) => catalog.packages.filter((p) => placeId(placeOf(p)) === id);
+  const locationName = (id: string) => [...catalog.packages.map(placeOf), ...catalog.cityCharges.map((c) => c.name)].find((name) => placeId(name) === id) ?? id;
 
   /** Locations that have at least one package, in catalogue order. */
-  const packageLocations = () => catalog.locations.filter((l) => catalog.packages.some((p) => p.locations.includes(l.id)));
+  const packageLocations = () => [...new Map(catalog.packages.map((p) => [placeId(placeOf(p)), placeOf(p)])).entries()].filter(([id]) => id).map(([id, name]) => ({ id, name }));
 
   /**
    * Cab options for a package, with the part-payment amount: in the order set in its admin
@@ -252,7 +259,7 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
         locations: packageLocations().map((l) => ({
           id: l.id,
           name: l.name,
-          durations: [...new Set(catalog.packages.filter((p) => p.locations.includes(l.id)).map((p) => p.days))].sort((a, b) => a - b),
+          durations: [...new Set(packagesIn(l.id).map((p) => p.days))].sort((a, b) => a - b),
         })),
         durations: [...new Set(catalog.packages.map((p) => p.days))].sort((a, b) => a - b),
       },
@@ -295,7 +302,7 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
     } else if (box.tab === "sightseeing" && box.loc) {
       const loc = box.loc;
       const best = new Map<string, number>();
-      for (const p of catalog.packages.filter((p) => p.locations.includes(loc))) {
+      for (const p of packagesIn(loc)) {
         for (const o of p.prices) if (o.price > 0 && o.price < (best.get(o.vehicle) ?? Infinity)) best.set(o.vehicle, o.price);
       }
       const href = packagesHref(loc, null);
@@ -320,6 +327,8 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
     packageBySlug,
     locationName,
     packageLocations,
+    packagesIn,
+    placeOf,
     packageOptions,
     cabPageBooking,
     cardFare,

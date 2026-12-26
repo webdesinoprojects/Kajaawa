@@ -1,7 +1,7 @@
 /**
  * The destination's five ways in: Overview, Tours, Experiences, Attractions, Cabs.
- * Each is its own page under the destination; a section whose page is not
- * open yet still shows, but is not a link. Two looks:
+ * Each is its own page under the destination. One with nothing in it has no tab (client
+ * request, 26 Dec 2026); with none filled there is no bar at all. Two looks:
  *  - "glass": a frosted bar over the overview's hero photo;
  *  - "line": underlined tabs in the header of the section pages.
  */
@@ -26,23 +26,29 @@ export function DestinationTabs({
   slug,
   current,
   counts,
+  open,
   variant,
 }: {
   slug: string;
   /** The page this is (none on pages outside the five, e.g. reviews). */
   current?: DestinationTab;
   counts: Partial<Record<DestinationTab, number>>;
+  /** The destination's pages with something in them (`openSections`). */
+  open: readonly DestinationSection[];
   /** "float": the glass bar's sticky copy, on the frosted white strip under the header. */
   variant: "glass" | "float" | "line";
 }) {
   const section = (s: DestinationSection) => (liveDestinationSections.includes(s) ? destinationSectionPath(slug, s) : null);
-  const tabs: { id: DestinationTab; label: string; href: string | null }[] = [
+  const all: { id: DestinationTab; label: string; href: string | null }[] = [
     { id: "overview", label: "Overview", href: destinationPath(slug) },
     { id: "tours", label: "Tours", href: section("tours") },
     { id: "experiences", label: "Experiences", href: section("experiences") },
     { id: "attractions", label: "Attractions", href: section("attractions") },
     { id: "cabs", label: "Cabs", href: section("cabs") },
   ];
+  // The page being looked at always keeps its tab (an empty one only shows in the admin's preview).
+  const tabs = all.filter((t) => t.id === "overview" || t.id === current || open.includes(t.id));
+  if (tabs.length < 2) return null;
 
   if (variant === "glass" || variant === "float") {
     return (

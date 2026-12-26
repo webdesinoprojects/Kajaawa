@@ -7,6 +7,7 @@ import { isUuid } from "@/server/db/ids";
 import { getDb } from "@/server/db/prisma";
 import { ApiError } from "@/server/utils/api-error";
 import { revalidateTag } from "next/cache";
+import { norm } from "../rules";
 import { cityOfPlace } from "../stock-pools";
 import { CAB_FARES_TAG } from "./cab-fares.service";
 
@@ -55,10 +56,26 @@ export function checkCabs(rows: { vehicle: string }[], idOf: Map<string, string>
 
 /** Every place a cab picks up from must have a Cab inventory city's name in it, so its cabs are counted. */
 export async function checkPickups(places: Record<string, string>): Promise<void> {
-  const cities = await getDb().cabStockCity.findMany({ select: { name: true } });
+  const cities = await getDb().cabStockCity.findMany({ select: { name: true, locations: { select: { name: true } } } });
   const fields: Record<string, string> = {};
   for (const [field, place] of Object.entries(places)) {
     if (!cityOfPlace(cities, place)) fields[field] = `No city in Cab inventory matches “${place}”. Add the city there first.`;
+  }
+  if (Object.keys(fields).length) throw ApiError.validation(fields);
+}
+
+/**
+ * Every place must be a city or location in Cab inventory (client request, 26 Dec 2026), so its name
+ * can't differ from the one the pages pick. `airport`: the field that must be one marked as an airport.
+ */
+export async function checkPlaces(places: Record<string, string>, airport?: string): Promise<void> {
+  const db = getDb();
+  const [cities, listed] = await Promise.all([db.cabStockCity.findMany({ select: { name: true } }), db.cabPlace.findMany({ select: { name: true, airport: true } })]);
+  const fields: Record<string, string> = {};
+  for (const [field, place] of Object.entries(places)) {
+    const found = listed.find((l) => norm(l.name) === norm(place));
+    if (!found && !cities.some((c) => norm(c.name) === norm(place))) fields[field] = `“${place}” isn't in Cab inventory. Add it there as a city or a location, then pick it here.`;
+    else if (field === airport && !found?.airport) fields[field] = `“${place}” isn't marked as an airport in Cab inventory.`;
   }
   if (Object.keys(fields).length) throw ApiError.validation(fields);
 }
@@ -98,6 +115,11 @@ export function flat(item: object): Record<string, string> {
     else if (Array.isArray(v) && v.every((x) => x && typeof x === "object" && "vehicle" in x)) {
       for (const { vehicle, ...values } of v as ({ vehicle: string } & Record<string, unknown>)[]) {
         for (const [name, value] of Object.entries(values)) put(`${vehicle} ${words(name)}`, value);
+      }
+    } else if (field === "packages" && Array.isArray(v)) {
+      // A city's hourly packages: "4 hrs 40 km sedan fare: 1700 → 1800".
+      for (const { hours, km, fares } of v as { hours: number; km: number; fares: { vehicle: string; fare: number }[] }[]) {
+        for (const f of fares) out[`${hours} hrs ${km} km ${f.vehicle} fare`] = String(f.fare);
       }
     } else if (field === "stockCities" && Array.isArray(v)) {
       // A state's stock cities: "Guwahati, Kaziranga, Jorhat".

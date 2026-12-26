@@ -76,14 +76,14 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
   const current = locations.find((l) => l.id === loc) ?? locations[0];
   const others = locations.filter((l) => l !== current);
   const chosen = current && current.id === loc && days;
-  const list = current ? packages.filter((p) => p.locations.includes(current.id) && (!chosen || p.days === days)) : [];
+  const list = current ? fares.packagesIn(current.id).filter((p) => !chosen || p.days === days) : [];
 
   /** "All locations": every place that has a package of the chosen length (any length if none chosen). */
   // No packages at all: the "everywhere" list with its own message, whatever was searched (22 Dec 2026).
   const none = !packages.length;
   const everywhere = !loc || none;
   const places = locations
-    .map((l) => ({ ...l, here: packages.filter((p) => p.locations.includes(l.id) && (!days || p.days === days)) }))
+    .map((l) => ({ ...l, here: fares.packagesIn(l.id).filter((p) => !days || p.days === days) }))
     .filter((l) => l.here.length);
   const locationLabel = loc ? (current?.name ?? "All locations") : "All locations";
   const durationLabel = days ? `${days} Day${days > 1 ? "s" : ""}` : "Any duration";
@@ -121,8 +121,8 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
                     <PlaceTile
                       href={packagesHref(l.id, days || null)}
                       name={l.name}
-                      // The location's own photo (Admin → Cab fares → Settings), else its first package's cover.
-                      image={l.image || l.here.find((p) => p.cover)?.cover || null}
+                      // Its first package's cover.
+                      image={l.here.find((p) => p.cover)?.cover || null}
                       count={l.here.length}
                       from={prices.length ? Math.min(...prices) : 0}
                     />
@@ -162,9 +162,9 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
             </h2>
             <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
               {others.map((l) => {
-                const here = packages.filter((p) => p.locations.includes(l.id));
-                // The location's own photo (Admin → Cab fares → Settings), else its first package's cover.
-                const image = l.image || here.find((p) => p.cover)?.cover || null;
+                const here = fares.packagesIn(l.id);
+                // Its first package's cover.
+                const image = here.find((p) => p.cover)?.cover || null;
                 return (
                   <li key={l.id}>
                     <Link

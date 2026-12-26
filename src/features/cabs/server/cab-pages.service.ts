@@ -39,6 +39,7 @@ import {
 } from "../cab-pages-admin.schema";
 import type { AdminCabForm, AdminCabIndex, AdminCabPage, AdminCabPageRow, AdminCabSetting, CabBookingBox, CabPageLinkOptions } from "../cab-pages-admin.types";
 import { bookingBoxSchema } from "@/features/cab-booking/cab-fares-admin.schema";
+import { boxOfContent } from "@/features/cab-booking/trip-type-box";
 import { refreshFares } from "@/features/cab-booking/server/cab-fares-admin.shared";
 import { pagePrefillSchema } from "@/content/cab-booking/schema";
 import { Prisma as PrismaNS } from "@/generated/prisma/client";
@@ -251,7 +252,8 @@ export async function createCabPage(user: SessionUser, raw: unknown): Promise<Ad
     target: { type: "cab_page", id: row.id, label: content.title },
     changes: [{ field: "status", before: null, after: "draft" }],
   });
-  // A draft isn't on the website: nothing to refresh.
+  // A draft isn't on the website, but how its form opens is in the fare catalogue already.
+  refreshFares();
   return toAdmin(row);
 }
 
@@ -296,8 +298,8 @@ export async function saveCabPage(user: SessionUser, id: string, raw: unknown): 
   ];
   if (changes.length) await recordAudit(user, { action: "cab_page.update", target: { type: "cab_page", id, label: content.title }, changes });
   if (before.status === "published") refreshPages();
-  // The booking box is part of the fare catalogue (its page settings), so that cache goes too.
-  if (boxChanged) refreshFares();
+  // How the form opens is part of the fare catalogue (its page settings), so that cache goes too.
+  if (boxChanged || changes.some((c) => c.field.startsWith("cabTypes"))) refreshFares();
   return toAdmin(row);
 }
 
@@ -498,15 +500,15 @@ function toRow(p: StoredCabPage): AdminCabPageRow {
   };
 }
 
-/** The saved booking box, or null (none, or one that fails its check). */
-function boxOf(p: StoredCabPage): CabBookingBox | null {
+/** How the page's search form opens: as saved, else as its trip types say (trip-type-box.ts). */
+function boxOf(p: StoredCabPage): CabBookingBox {
   const parsed = pagePrefillSchema.safeParse(p.bookingPrefill);
-  return parsed.success ? (parsed.data as CabBookingBox) : null;
+  return parsed.success ? (parsed.data as CabBookingBox) : boxOfContent(p.content, p.slug);
 }
 
 /**
  * The booking box the form sent with the page: undefined when it sent none (keep the
- * saved one), null for "as on /cars/". Empty boxes are dropped. Errors are reported on
+ * saved one), null for "as its trip types say". Empty boxes are dropped. Errors are reported on
  * the form's booking box fields.
  */
 function readBookingBox(page: unknown): CabBookingBox | null | undefined {

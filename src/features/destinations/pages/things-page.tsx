@@ -80,8 +80,8 @@ export async function DestinationThingsContent({ destination }: { destination: D
         // Its own background photo (Things to do page tab), else the main page's photos and film.
         photo={destination.thingsPage.photo}
         tabs={
-          <StickyTabs floating={<DestinationTabs slug={slug} current="experiences" counts={tabCounts(destination)} variant="float" />}>
-            <DestinationTabs slug={slug} current="experiences" counts={tabCounts(destination)} variant="glass" />
+          <StickyTabs floating={<DestinationTabs slug={slug} current="experiences" counts={tabCounts(destination)} open={destination.openSections} variant="float" />}>
+            <DestinationTabs slug={slug} current="experiences" counts={tabCounts(destination)} open={destination.openSections} variant="glass" />
           </StickyTabs>
         }
       />
@@ -110,7 +110,7 @@ export async function DestinationThingsContent({ destination }: { destination: D
 
       {popularTours.length ? (
         <section className="pt-12 md:pt-16">
-          <Rail label={`Popular ${name} tours`} heading={{ id: "pop-title", title: `Popular ${name} tours`, action: seeAll(toursHref, "See all") }}>
+          <Rail label={`Popular ${name} tours`} heading={{ id: "pop-title", title: `Popular ${name} tours`, action: destination.openSections.includes("tours") ? seeAll(toursHref, "See all") : undefined }}>
             {popularTours.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
                 <TourCard listing={l} sizes={RAIL_SIZES} />

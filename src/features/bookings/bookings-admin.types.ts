@@ -6,8 +6,8 @@ import type { BookedTravellers } from "./travellers";
 
 /**
  * The list's tabs. Decided 9 Dec 2026: the list opens on "upcoming".
- * - upcoming: confirmed, pickup today or later (India time), soonest first
- * - attention: a payment problem not yet handled, or an email that failed all its tries
+ * - upcoming: confirmed, until the trip's last day is over (running trips too), earliest pickup first
+ * - attention: a payment problem not yet handled, an email that failed all its tries, or a cancel request
  * - waiting: unpaid and still holding its cab
  * - completed, expired (incl. unpaid past the hold), cancelled, all
  */
@@ -129,6 +129,8 @@ export type AdminBooking = AdminBookingRow & {
   holdUntil: string;
   confirmedAt: string | null;
   cancelledAt: string | null;
+  /** The customer asked in My bookings to cancel; the office decides. Null: not asked, or kept. */
+  cancelRequest: { at: string; reason: string | null } | null;
   cfOrderId: string | null;
   updatedAt: string;
   payments: AdminPayment[];

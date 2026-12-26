@@ -87,7 +87,7 @@ const BOXES: readonly Box[] = [
     example: "e.g. “Honeymoon cabs”",
     text: (
       <p>
-        What kind of trip a cab is for: Outstation, Airport transfers, Hourly rentals… Each cab page ticks its trip types in its own editor (Admin → Cab pages → Where this cab shows).
+        What kind of trip a cab is for: Outstation, Airport transfers, Hourly rentals… Each cab page ticks its trip types in its own editor (Admin → Cab pages → Top of the page); the first one ticked also decides which tab the search form on that page opens on.
         On every destination, the filter chips above its Cabs page are the trip types its cabs use, in this order. A type with no cab on a destination doesn&apos;t show there. (The cars
         themselves, Hatchback, Sedan, SUV…, are under Admin → Cab fares → Cab types.)
       </p>

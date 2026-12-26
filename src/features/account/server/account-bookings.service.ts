@@ -38,12 +38,12 @@ function peopleOf(d: CabBookingDetails): string | null {
 
 const CARD_FIELDS = {
   ref: true, kind: true, status: true, details: true, pickupDate: true, pickupTime: true, fromPlace: true, toPlace: true,
-  total: true, payNow: true, balance: true, holdUntil: true, confirmedAt: true,
+  total: true, payNow: true, balance: true, holdUntil: true, confirmedAt: true, cancelRequestedAt: true,
 } as const;
 
 type CardRow = {
   ref: string; kind: AccountBookingCard["kind"]; status: "pending_payment" | "confirmed" | "completed" | "expired" | "cancelled"; details: unknown;
-  pickupDate: string; pickupTime: string; fromPlace: string; toPlace: string; total: number; payNow: number; balance: number; holdUntil: Date; confirmedAt: Date | null;
+  pickupDate: string; pickupTime: string; fromPlace: string; toPlace: string; total: number; payNow: number; balance: number; holdUntil: Date; confirmedAt: Date | null; cancelRequestedAt: Date | null;
 };
 
 function toCard(b: CardRow, now: Date): AccountBookingCard {
@@ -71,6 +71,7 @@ function toCard(b: CardRow, now: Date): AccountBookingCard {
     paid,
     balance: b.balance,
     holdUntil: held ? b.holdUntil.toISOString() : null,
+    cancelRequestedAt: status === "confirmed" && tab === "upcoming" ? (b.cancelRequestedAt?.toISOString() ?? null) : null,
   };
 }
 
@@ -159,6 +160,7 @@ export async function getCustomerBooking(customer: { id: string; email: string }
     fareNote: d.fareNote ?? null,
     extras: isCab && extras ? extras : null,
     freeCancelHours: isCab ? d.freeCancelHours : null,
+    canRequestCancel: card.status === "confirmed" && card.tab === "upcoming" && !card.cancelRequestedAt,
     payMode: b.payMode,
     payments: b.payments.map((p) => ({ paidAt: p.paidAt?.toISOString() ?? null, amount: Number(p.amount), method: p.method, id: p.cfPaymentId })),
     office,

@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * Site search: a magnifier in the header opens a drawer from the top. The list
+ * Site search: the header's search (every page but home) and the home page's bar open a drawer
+ * from the top. The list
  * of pages loads on first open (`/api/search-index/`) and matching runs in the
  * browser. Enter opens the top result, so typing a destination ("Meghalaya",
  * "Shillong") and pressing Enter lands on its destination page.
@@ -147,12 +148,34 @@ function SearchHintTicker({ hints }: { hints: readonly string[] }) {
   );
 }
 
+// The header's search: a round icon on phones and tablets, a slim bar from 1024px up, where it fits.
+const HEADER_TRIGGER =
+  "grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-xl transition-colors max-lg:ml-auto max-lg:hover:bg-ink/8 max-[399px]:-mx-1 max-[399px]:size-9 max-[359px]:size-8 max-[359px]:text-lg lg:flex lg:w-auto lg:min-w-0 lg:max-w-md lg:flex-1 lg:items-center lg:gap-2.5 lg:border lg:border-ink/15 lg:bg-white/80 lg:px-4 lg:text-left lg:hover:border-river lg:focus-visible:border-river";
+
+function HeaderTriggerFace() {
+  return (
+    <>
+      <SearchIcon className="shrink-0 lg:text-lg lg:text-moss" />
+      <span className="hidden min-w-0 truncate text-[0.9rem] leading-6 text-moss lg:block">Search destinations, tours, cabs…</span>
+    </>
+  );
+}
+
+/** Holds the header search's place (same look and size) where the page address is not known yet. */
+export function HeaderSearchFallback() {
+  return (
+    <span aria-hidden="true" className={HEADER_TRIGGER}>
+      <HeaderTriggerFace />
+    </span>
+  );
+}
+
 export function SiteSearch({
-  variant = "icon",
+  variant = "header",
   hints = SEARCH_HINTS,
   button = "Search",
 }: {
-  variant?: "icon" | "bar";
+  variant?: "header" | "bar";
   /** The bar's rotating hints and its button text (the home page's, from Admin → Home page). */
   hints?: readonly string[];
   button?: string;
@@ -192,9 +215,11 @@ export function SiteSearch({
       ) : (
         <Dialog.Trigger
           aria-label="Search the site"
-          className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-xl transition-colors hover:bg-ink/8 max-[399px]:size-9 max-[359px]:size-8 max-[359px]:text-lg"
+          onPointerEnter={preload}
+          onFocus={preload}
+          className={HEADER_TRIGGER}
         >
-          <SearchIcon />
+          <HeaderTriggerFace />
         </Dialog.Trigger>
       )}
       <Dialog.Portal>

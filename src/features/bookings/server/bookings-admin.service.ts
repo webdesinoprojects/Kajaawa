@@ -21,17 +21,18 @@ import { BOOKING_TABS, type AdminBooking, type AdminBookingRow, type BookingTab 
 
 const REF = /^KJ-\d{4}-[2-9A-Z]{4}$/;
 
-/** A payment problem nobody has handled yet, or an email that used all its tries. */
+/** A payment problem nobody has handled yet, an email that used all its tries, or a customer asking to cancel. */
 const attention = (): Prisma.BookingWhereInput => ({
-  OR: [{ payments: { some: { problemKind: { not: null }, handledAt: null } } }, { emails: { some: { status: "failed" } } }],
+  OR: [{ payments: { some: { problemKind: { not: null }, handledAt: null } } }, { emails: { some: { status: "failed" } } }, { status: "confirmed", cancelRequestedAt: { not: null } }],
 });
 
-/** Each tab's filter. "Today" is India time. */
+/** Each tab's filter. */
 function tabWhere(tab: BookingTab | "all", now: Date): Prisma.BookingWhereInput {
-  const today = toWhen(now).date;
   switch (tab) {
     case "upcoming":
-      return { status: "confirmed", pickupDate: { gte: today } };
+      // Every confirmed trip, running ones too (client decision, 26 Dec 2026). The worker marks it
+      // completed once its last day is over (completeFinishedTrips), which takes it out of here.
+      return { status: "confirmed" };
     case "attention":
       return attention();
     case "waiting":
@@ -81,6 +82,7 @@ const rowSelect = {
   payNow: true,
   createdAt: true,
   holdUntil: true,
+  cancelRequestedAt: true,
   payments: { where: { problemKind: { not: null }, handledAt: null }, select: { id: true }, take: 1 },
   emails: { where: { status: "failed" as const }, select: { id: true }, take: 1 },
 } satisfies Prisma.BookingSelect;
@@ -104,7 +106,7 @@ function toRow(b: RowData): AdminBookingRow {
     phone: b.phone,
     total: b.total,
     payNow: b.payNow,
-    needsAttention: b.payments.length > 0 || b.emails.length > 0,
+    needsAttention: b.payments.length > 0 || b.emails.length > 0 || (b.status === "confirmed" && b.cancelRequestedAt !== null),
     createdAt: b.createdAt.toISOString(),
   };
 }
@@ -163,6 +165,7 @@ export async function getBooking(user: SessionUser, rawRef: string): Promise<Adm
       holdUntil: true,
       confirmedAt: true,
       cancelledAt: true,
+      cancelRequestReason: true,
       cfOrderId: true,
       paidPaymentId: true,
       updatedAt: true,
@@ -222,6 +225,7 @@ export async function getBooking(user: SessionUser, rawRef: string): Promise<Adm
     holdUntil: b.holdUntil.toISOString(),
     confirmedAt: b.confirmedAt?.toISOString() ?? null,
     cancelledAt: b.cancelledAt?.toISOString() ?? null,
+    cancelRequest: b.cancelRequestedAt ? { at: b.cancelRequestedAt.toISOString(), reason: b.cancelRequestReason } : null,
     cfOrderId: b.cfOrderId,
     updatedAt: b.updatedAt.toISOString(),
     payments: b.payments.map((p) => ({

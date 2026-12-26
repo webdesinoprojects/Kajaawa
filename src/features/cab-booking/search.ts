@@ -62,6 +62,9 @@ export function parseSearch(params: Params): CabSearch {
 export const routeSearchHref = (from: string, to: string, vehicle?: string) =>
   `${SEARCH_PATH}?${new URLSearchParams({ trip: "oneway", from, to, ...(vehicle ? { v: vehicle } : {}) }).toString()}`;
 
+/** A pickup city's id in /taxi-packages/?loc=… and in a taxi page's search form: "Shillong" → "shillong". */
+export const placeId = (name: string) => name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
 export function packagesHref(loc: string, days: number | null): string {
   const p = new URLSearchParams();
   if (loc) p.set("loc", loc);

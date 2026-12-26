@@ -14,15 +14,16 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { FIXED_PAGE_CATEGORIES, GUIDE_CATEGORIES } from "@/content/pages/categories";
 import { pageSchema, type Page } from "@/content/pages/schema";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
-import { FieldShell, fieldId, getAt, List, LongText, Select, SharePhotoField, Text, Toggle, useEditor } from "@/features/admin-shell/components/form-kit";
+import { OnePhoto, PhotoAlt, FieldShell, fieldId, getAt, List, LongText, Select, SharePhotoField, Text, Toggle, useEditor } from "@/features/admin-shell/components/form-kit";
 import { BADGE_ICON_LABELS, BADGE_ICONS, MAX_BADGES, type Badge } from "@/content/pages/taxi-badges";
 import { errorBox, inputClass, labelClass, primaryButton, secondaryButton, spinner } from "@/features/admin-shell/components/ui";
 import { CATEGORY_LABELS, issueFields, PAGE_LIST_KINDS } from "../../pages-admin.schema";
 import type { AdminPage } from "../../pages-admin.types";
 import type { ApiBody } from "@/server/utils/api-response";
 import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
-import { PhotoButtons } from "@/features/media/components/photo-buttons";
 import { BodyEditor } from "@/features/blog/components/editor/body-editor";
+import type { BoxPlaces } from "@/features/cab-booking/cab-inventory.types";
+import { BoxPlaceFields } from "@/features/cab-booking/components/admin/box-places";
 import { PageBlocks } from "./page-blocks";
 import { unpublishWarning } from "./unpublish-warning";
 
@@ -87,12 +88,15 @@ export function PageEditor({
   canEdit,
   tours,
   boxLocations = [],
+  boxPlaces = null,
 }: {
   initial: AdminPage | null;
   canEdit: boolean;
   tours: readonly Option[];
   /** Taxi pages: the sightseeing locations in Cab fares. */
   boxLocations?: readonly Option[];
+  /** Taxi pages: the places their Cabs search form can open with (Cab inventory). */
+  boxPlaces?: BoxPlaces | null;
 }) {
   // Fixed (locked) pages stay published and keep their address: no publish buttons, no address change.
   // Company and legal pages also have their own screen and no kind; the 4 taxi pages stay in Pages.
@@ -134,7 +138,7 @@ export function PageEditor({
               </p>
             ) : null}
             <HeroFields />
-            {data.category === "taxi" ? <TaxiBoxFields locations={boxLocations} /> : null}
+            {data.category === "taxi" ? <TaxiBoxFields locations={boxLocations} places={boxPlaces} /> : null}
             {data.category === "taxi" ? (
               <List
                 path={["badges"]}
@@ -237,33 +241,19 @@ function LastUpdatedField() {
   );
 }
 
-/** The hero photo: a path and its description, or none (null: a plain dark panel). */
+/** The hero photo and its description, or none (null: a plain dark panel). */
 function HeroFields() {
-  const { data, set, errors, disabled } = useEditor();
+  const { data, set } = useEditor();
   const hero = getAt(data, ["hero"]) as { src: string; alt: string } | null | undefined;
-  const change = (part: "src" | "alt", value: string) =>
-    set(["hero"], (current: { src: string; alt: string } | null | undefined) => {
-      const next = { src: current?.src ?? "", alt: current?.alt ?? "", [part]: value };
-      // Both boxes empty: no photo.
-      return next.src === "" && next.alt === "" ? null : next;
-    });
-  const field = (part: "src" | "alt", label: string, hint: string) => {
-    const id = fieldId(["hero", part]);
-    const error = errors[`hero.${part}`] ?? (part === "src" ? errors.hero : undefined);
-    return (
-      <FieldShell id={id} label={label} hint={hint} error={error} wide>
-        <input id={id} value={hero?.[part] ?? ""} disabled={disabled} onChange={(e) => change(part, e.target.value)} aria-invalid={Boolean(error)} className={inputClass(Boolean(error))} />
-      </FieldShell>
-    );
-  };
   return (
-    <>
-      <div className="sm:col-span-2">
-        <PhotoButtons disabled={disabled} onPick={(photo) => set(["hero"], (current: { src: string; alt: string } | null | undefined) => ({ ...(current ?? {}), src: photo.url, alt: "" }))} />
-      </div>
-      {field("src", "Hero photo address", "Behind the title, darkened. Also the photo in link previews. Choose or upload a photo, or type an address. Empty both boxes for a plain dark panel.")}
-      {field("alt", "Description on this page (optional)", "Leave empty to use the photo's description from the Gallery. Type here only to say something different on this page.")}
-    </>
+    <OnePhoto
+      path={["hero", "src"]}
+      label="Hero photo"
+      hint="Behind the title, darkened. Also the photo in link previews. Without one, a plain dark panel."
+      onChange={(src) => set(["hero"], src ? { src, alt: "" } : null)}
+    >
+      {hero?.src ? <PhotoAlt path={["hero", "alt"]} /> : null}
+    </OnePhoto>
   );
 }
 
@@ -359,9 +349,9 @@ type TaxiBox = NonNullable<Page["bookingBox"]>;
 
 /**
  * Taxi pages: what the Cabs search form at the top opens on and fills in, saved with the
- * page. Place names must match Cab fares (cities, airports), or the form can't price them.
+ * page. Places are picked from Cab inventory (26 Dec 2026), like the fares', so the names match.
  */
-function TaxiBoxFields({ locations }: { locations: readonly Option[] }) {
+function TaxiBoxFields({ locations, places }: { locations: readonly Option[]; places: BoxPlaces | null }) {
   const { data, set, disabled } = useEditor();
   const box = (data as Page).bookingBox;
   const id = fieldId(["bookingBox", "tab"]);
@@ -387,7 +377,7 @@ function TaxiBoxFields({ locations }: { locations: readonly Option[] }) {
             </option>
           ))}
         </select>
-        <span className="text-[0.85rem] text-moss">What is chosen and filled in when a visitor arrives. Names must match Cab fares.</span>
+        <span className="text-[0.85rem] text-moss">What is chosen and filled in when a visitor arrives.</span>
       </div>
       {box?.tab === "outstation" ? (
         <Select
@@ -409,14 +399,8 @@ function TaxiBoxFields({ locations }: { locations: readonly Option[] }) {
           ]}
         />
       ) : null}
-      {box?.tab === "outstation" || box?.tab === "airport" ? (
-        <>
-          <Text path={["bookingBox", "from"]} label="Pickup filled in" optional maxLength={100} placeholder={box.tab === "airport" && box.dir !== "to" ? "Shillong Airport (Umroi)" : "Shillong"} />
-          <Text path={["bookingBox", "to"]} label="Drop filled in" optional maxLength={100} hint="Empty: the visitor chooses." />
-        </>
-      ) : null}
+      {places ? <BoxPlaceFields places={places} /> : null}
       {box?.tab === "sightseeing" ? <Select path={["bookingBox", "loc"]} label="Location" optional options={locations} /> : null}
-      {box?.tab === "hourly" ? <Text path={["bookingBox", "city"]} label="City filled in" optional maxLength={100} /> : null}
       <CabCardsFields box={box} locations={locations} />
     </>
   );
@@ -446,7 +430,7 @@ function CabCardsFields({ box, locations }: { box: TaxiBox | undefined; location
         <span className="flex flex-col gap-0.5">
           <span className="font-medium">Show the cab cards</span>
           <span className="text-[0.85rem] text-moss">
-            One card per cab with its price from Admin → Cab fares, like a cab page&apos;s, for what the search form opens on (hourly: the shortest hourly package; airport: that transfer; sightseeing: each cab&apos;s cheapest package there). They open the page, right under the search form, in place of the page&apos;s old vehicle cards. Hidden when Cab fares has no prices for it.
+            One card per cab with its price from Admin → Cab fares, like a cab page&apos;s, for what the search form opens on (hourly: the shortest hourly package; airport: that transfer; sightseeing: each cab&apos;s cheapest package there). They open the page, right under the search form, in place of the page&apos;s old vehicle cards. Hidden when Cab fares has no prices for it (airport and hourly pages then show no cards at all).
           </span>
         </span>
       </label>

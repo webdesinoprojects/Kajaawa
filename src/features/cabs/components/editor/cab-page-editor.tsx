@@ -5,6 +5,7 @@
  * itself (CabIndexEditor). Organized into two tabs ("Page content" in the top-to-bottom
  * order of the live page, and "Settings" for the page address and search-engine metadata).
  */
+import { useEffect, useRef } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { CARS_LOCATIONS_TITLE, CARS_SECTION_TITLES, cabIndexSchema, cabPageSchema, type CabIndexPage, type CabLocation, type CarsSectionKey } from "@/content/cabs/schema";
 import { cabPath } from "@/content/cabs/slugs";
@@ -14,11 +15,13 @@ import { ReviewsNote, type ReviewsNoteInfo } from "@/features/reviews/components
 import { Choices, List, LongText, NumberField, PhotoField, SearchChoices, Select, Text, Toggle, useEditor } from "@/features/admin-shell/components/form-kit";
 import type { Theme } from "@/content/themes/schema";
 import { ThemePicker } from "@/features/settings/components/theme-picker";
-import { inputClass, labelClass } from "@/features/admin-shell/components/ui";
 import { unpublishWarning } from "@/features/pages/components/editor/unpublish-warning";
 import { issueFields } from "../../cab-pages-admin.schema";
 import { bookingBoxSchema } from "@/features/cab-booking/cab-fares-admin.schema";
-import type { AdminCabIndex, AdminCabPage, CabBookingBox, CabPageForm } from "../../cab-pages-admin.types";
+import { boxOfTypes, hasOwnTab, TAB_NAMES, tabOfTypes } from "@/features/cab-booking/trip-type-box";
+import type { BoxPlaces } from "@/features/cab-booking/cab-inventory.types";
+import { BoxPlaceFields } from "@/features/cab-booking/components/admin/box-places";
+import type { AdminCabIndex, AdminCabPage, CabPageForm } from "../../cab-pages-admin.types";
 import { CabBlocks } from "./cab-blocks";
 
 type Option = { value: string; label: string };
@@ -62,12 +65,12 @@ const INDEX_SECTIONS: readonly EditorSection[] = [
 
 /** A cab page also has its URL slug and what its cards on destination pages show. */
 const PAGE_SECTIONS: readonly EditorSection[] = [
-  { tab: "page", id: "hero", title: "Top of the page", roots: ["title", "heroImage", "bookingBox"] },
+  { tab: "page", id: "hero", title: "Top of the page", roots: ["title", "heroImage", "cabTypes", "bookingBox"] },
   { tab: "page", id: "fares", title: "Fares and cab options", roots: [] },
   { tab: "page", id: "article", title: "Article", roots: ["blocks"] },
   { tab: "page", id: "reviews", title: "Reviews", roots: [] },
   { tab: "page", id: "card", title: "Destination card", roots: ["cardFare"] },
-  { tab: "settings", id: "where", title: "Where this cab shows", roots: ["destinations", "cabTypes", "locations"] },
+  { tab: "settings", id: "where", title: "Where this cab shows", roots: ["destinations", "locations"] },
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
   { tab: "settings", id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks"] },
@@ -95,7 +98,7 @@ const INDEX_PREVIEW: LivePreviewConfig<CabIndexPage> = {
   targets: { hero: "top", locations: "#cab-locations", fares: '[aria-labelledby="routes-title"]', article: "article", "taxi-links": "end" },
 };
 
-const blankPage = (): CabPageForm => ({ slug: "", seo: { title: "", description: "", ogImage: null }, title: "", heroImage: null, blocks: [], destinations: [], cabTypes: [], locations: [], bookingBox: null });
+const blankPage = (): CabPageForm => ({ slug: "", seo: { title: "", description: "", ogImage: null }, title: "", heroImage: null, blocks: [], destinations: [], cabTypes: [], locations: [], bookingBox: boxOfTypes([]) });
 
 function SeoSection() {
   return (
@@ -134,6 +137,7 @@ export function CabPageEditor({
   destinations,
   cabTypes,
   locations,
+  places,
   route,
   reviews,
 }: {
@@ -148,6 +152,8 @@ export function CabPageEditor({
   cabTypes: Theme[];
   /** The /cars/ page's cab locations, to tick where it is listed (19 Dec 2026). */
   locations: readonly { value: string; label: string }[];
+  /** The places its search form can open with (Cab inventory). */
+  places: BoxPlaces;
   /** The Cab fares route this page belongs to ("Shillong → Dawki"); its search form then opens on it. */
   route: string | null;
   /** How many reviews this page has (Admin → Reviews). */
@@ -171,10 +177,10 @@ export function CabPageEditor({
     >
       {({ data, isNew }) => (
         <>
-          <EditorSectionCard id="hero" title="Top of the page" text="The dark banner with the title, background photo, and the Cabs search form.">
+          <EditorSectionCard id="hero" title="Top of the page" text="The dark banner with the title, background photo, and the Cabs search form, and what kind of trip the page is about.">
             <Text path={["title"]} label="Title" wide hint="The big heading on the page (h1), in the breadcrumb, and on destination cab cards." />
             <PhotoField path={["heroImage"]} label="Hero photo" nullable hint="Behind the title, darkened. Also the photo in link previews and on destination cab cards. Empty shows a plain dark panel." />
-            <BookingBoxFields route={route} />
+            <TripTypeFields route={route} types={cabTypes} places={places} />
           </EditorSectionCard>
 
           <EditorSectionCard
@@ -202,16 +208,9 @@ export function CabPageEditor({
           <EditorSectionCard
             id="where"
             title="Where this cab shows"
-            text="Tick the destinations this cab page belongs to, its trip types and its cab locations. Each ticked destination lists it as a card on its Cabs page by itself, with these types as its filter chips; the destination only arranges the order."
+            text="Tick the destinations this cab page belongs to and its cab locations. Each ticked destination lists it as a card on its Cabs page by itself; the destination only arranges the order. Its trip type is in Page content → Top of the page."
           >
             <SearchChoices path={["destinations"]} label="Destinations" options={destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="The destinations whose Cabs page lists this cab. Type the first letters to find one; draft destinations are marked. With none ticked it shows on no destination." />
-            <ThemePicker
-              path={["cabTypes"]}
-              kind="cabs"
-              label="Trip types"
-              themes={cabTypes}
-              hint="The filter chips this cab shows under on a destination's Cabs page (Outstation, Airport transfers…); tick more than one if it fits. With none ticked it shows only under “All”. From the Trip types on Admin → Themes."
-            />
             {locations.length ? (
               <Choices
                 path={["locations"]}
@@ -369,70 +368,62 @@ export function CabIndexEditor({ initial, canEdit, tours }: { initial: AdminCabI
   );
 }
 
-const BOX_TABS = [
-  ["", "As on /cars/ (Outstation, nothing filled in)"],
-  ["outstation", "Outstation"],
-  ["sightseeing", "Sightseeing"],
-  ["airport", "Airport"],
-  ["hourly", "Hourly"],
-] as const;
-
 /**
- * How the Cabs search form at the top of the page opens (saved with the page's Save).
- * A page that belongs to a route in Cab fares always opens on that route, so it only
- * gets a note.
+ * The page's trip types (client request, 26 Dec 2026: one place for both): the filter chips its card
+ * shows under, and, by the first one ticked, the tab the Cabs search form opens on, with the places
+ * it fills in. A page that belongs to a route in Cab fares always opens on that route.
  */
-function BookingBoxFields({ route }: { route: string | null }) {
-  const { data, set, disabled } = useEditor();
-  if (route) {
-    return (
-      <p className="text-[0.9rem] text-moss sm:col-span-2">
-        Cabs search form: opens on the route <span className="font-medium text-ink">{route}</span>, because this page belongs to that route in Cab fares. Change it in Cab fares → Routes.
-      </p>
-    );
-  }
-  const box = (data as CabPageForm).bookingBox;
+function TripTypeFields({ route, types, places }: { route: string | null; types: Theme[]; places: BoxPlaces }) {
+  const { data, set } = useEditor();
+  const page = data as CabPageForm;
+  const first = page.cabTypes[0];
+  const seen = useRef(first);
+  // A new first type moves the form to its tab; the places picked stay when the tab is the same.
+  useEffect(() => {
+    if (seen.current === first) return;
+    seen.current = first;
+    const next = boxOfTypes(first ? [first] : [], page.slug);
+    if (page.bookingBox?.tab !== next.tab) set(["bookingBox"], next);
+  }, [first, page.slug, page.bookingBox?.tab, set]);
+
+  const tab = page.bookingBox?.tab ?? tabOfTypes(page.cabTypes);
+  const name = types.find((t) => t.id === first)?.name;
   return (
     <>
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <label htmlFor="booking-box-tab" className={labelClass}>
-          Cabs search form opens on
-        </label>
-        <select
-          id="booking-box-tab"
-          value={box?.tab ?? ""}
-          disabled={disabled}
-          onChange={(e) => {
-            const tab = e.target.value as CabBookingBox["tab"] | "";
-            set(["bookingBox"], tab ? { tab, ...(tab === "airport" ? { dir: "from" } : {}) } : null);
-          }}
-          className={`${inputClass(false)} appearance-auto`}
-        >
-          {BOX_TABS.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <span className="text-[0.85rem] text-moss">What is chosen and filled in when a visitor arrives. It also tells Cab fares where this cab goes (airport, city), for its starting price.</span>
+      <ThemePicker
+        path={["cabTypes"]}
+        kind="cabs"
+        label="Trip type"
+        themes={types}
+        hint="What kind of trip this page is about. Visitors can filter the cab cards by it, and the first one you tick decides which tab the search form on this page opens on."
+      />
+      <div role="status" className="rounded-xl border border-ink/10 bg-fog/60 p-4 text-[0.9rem] text-moss sm:col-span-2">
+        {route ? (
+          <>
+            The search form opens on the route <span className="font-medium text-ink">{route}</span>, because this page belongs to that route in Cab fares. The trip type is only its filter button here. Change the route in Cab fares → Routes.
+          </>
+        ) : (
+          <>
+            The search form opens on <span className="font-medium text-ink">{TAB_NAMES[tab]}</span>
+            {name && !hasOwnTab(first) && tab === "outstation" ? <> ({name} has no tab of its own)</> : name && page.cabTypes.length > 1 ? <>, from the first type ticked ({name})</> : null}.
+          </>
+        )}
       </div>
-      {box?.tab === "airport" ? (
-        <Select
-          path={["bookingBox", "dir"]}
-          label="Direction"
-          options={[
-            { value: "from", label: "Pickup from the airport" },
-            { value: "to", label: "Drop to the airport" },
-          ]}
-        />
-      ) : null}
-      {box?.tab === "outstation" || box?.tab === "airport" ? (
+      {route ? null : (
         <>
-          <Text path={["bookingBox", "from"]} label="Pickup filled in" optional maxLength={100} />
-          <Text path={["bookingBox", "to"]} label="Drop filled in" optional maxLength={100} />
+          {tab === "airport" ? (
+            <Select
+              path={["bookingBox", "dir"]}
+              label="Direction"
+              options={[
+                { value: "from", label: "Pickup from the airport" },
+                { value: "to", label: "Drop to the airport" },
+              ]}
+            />
+          ) : null}
+          <BoxPlaceFields places={places} />
         </>
-      ) : null}
-      {box?.tab === "hourly" ? <Text path={["bookingBox", "city"]} label="City filled in" optional maxLength={100} /> : null}
+      )}
     </>
   );
 }

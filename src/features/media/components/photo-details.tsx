@@ -3,7 +3,7 @@
 /**
  * The step before an upload: each chosen photo with a preview, its description (alt
  * text, required) and its title (optional). Used by the Gallery's upload box (several
- * photos) and by the Upload button of the editors' photo fields (one photo). Nothing is
+ * photos) and by the Upload button of the editors' photo fields (one photo, or many for a photo list). Nothing is
  * sent until every photo has a description; the server checks again.
  */
 import { useState } from "react";
@@ -115,6 +115,9 @@ function Preview({ file }: { file: File }) {
         <img
           src={url}
           alt=""
+          // Up to 100 at once: only the ones on screen are read.
+          loading="lazy"
+          decoding="async"
           onLoad={() => URL.revokeObjectURL(url)}
           onError={() => {
             URL.revokeObjectURL(url);

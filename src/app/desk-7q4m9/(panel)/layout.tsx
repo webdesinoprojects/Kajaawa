@@ -3,6 +3,7 @@ import { AdminShell } from "@/features/admin-shell/components/admin-shell";
 import { ShellSkeleton } from "@/features/admin-shell/components/shell-skeleton";
 import { navFor, shellUser } from "@/features/admin-shell/server/nav";
 import { requireUser } from "@/features/auth/server/guards";
+import { cabsRunningOut } from "@/features/cab-booking/server/cab-dates.service";
 import { countNeedingAttention } from "@/features/bookings/server/bookings-admin.service";
 
 /**
@@ -27,8 +28,13 @@ async function Shell({ children }: { children: React.ReactNode }) {
   const items = user.mustChangePassword ? [] : navFor(user);
   // Bookings that need the office (payment problems, failed emails): a red count in the sidebar.
   const bookings = items.find((i) => i.id === "bookings");
-  const badge = bookings ? await countNeedingAttention(user).catch(() => 0) : 0;
-  const nav = badge ? items.map((i) => (i === bookings ? { ...i, badge } : i)) : items;
+  // Cabs whose filled dates end soon: the same on Cab inventory.
+  const inventory = items.find((i) => i.id === "cab-inventory");
+  const [attention, runningOut] = await Promise.all([
+    bookings ? countNeedingAttention(user).catch(() => 0) : 0,
+    inventory ? cabsRunningOut(user).then((r) => r?.cabs.length ?? 0).catch(() => 0) : 0,
+  ]);
+  const nav = items.map((i) => (i === bookings && attention ? { ...i, badge: attention } : i === inventory && runningOut ? { ...i, badge: runningOut } : i));
   return (
     <AdminShell user={shellUser(user)} nav={nav} locked={user.mustChangePassword}>
       {children}

@@ -11,8 +11,8 @@ import { useState } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ConfirmProvider, useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { card, dangerButton, errorBox, inputClass, primaryButton, secondaryButton, spinner } from "@/features/admin-shell/components/ui";
-import type { ApiBody } from "@/server/utils/api-response";
 import type { InventoryCity } from "../../cab-inventory.types";
+import { useSend } from "./use-send";
 
 /** From this many cities on, the search box shows. */
 const SEARCH_FROM = 9;
@@ -34,8 +34,7 @@ function Bar({ cities, current, canEdit, from }: Props) {
   const [search, setSearch] = useState("");
   const [mode, setMode] = useState<"add" | "rename" | null>(cities.length ? null : "add");
   const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { send, busy, error, setError } = useSend();
   const href = (id: string) => `${ADMIN_PATHS.cabInventory}?city=${id}${from ? `&from=${from}` : ""}`;
   const word = search.trim().toLowerCase();
   const shown = cities.filter((c) => c.name.toLowerCase().includes(word));
@@ -45,26 +44,6 @@ function Bar({ cities, current, canEdit, from }: Props) {
     setName(next === "rename" ? (current?.name ?? "") : "");
     setError("");
   };
-
-  /** Sends one change; the reply's data, or null after showing why not. */
-  async function send<T>(url: string, method: "POST" | "PATCH" | "DELETE", body?: unknown): Promise<{ data?: T } | null> {
-    if (busy) return null;
-    setBusy(true);
-    setError("");
-    try {
-      const res = await fetch(url, { method, ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(30_000) });
-      const reply = (await res.json()) as ApiBody<T>;
-      if (reply.ok) return { data: reply.data };
-      if (reply.error.code === "UNAUTHORIZED") window.location.assign(ADMIN_PATHS.login);
-      setError(Object.values(reply.error.fields ?? {})[0] ?? reply.error.message);
-      return null;
-    } catch {
-      setError("Couldn't reach the server. Nothing was changed. Try again.");
-      return null;
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function save() {
     if (!name.trim()) return setError("Type the city's name.");
@@ -81,7 +60,7 @@ function Bar({ cities, current, canEdit, from }: Props) {
 
   async function remove() {
     if (!current) return;
-    const ok = await confirm({ title: `Remove ${current.name}?`, text: "Its cab numbers go with it, on every date. Refused while a fare or a booking still uses this city.", confirmLabel: "Remove", danger: true });
+    const ok = await confirm({ title: `Remove ${current.name}?`, text: "Its cab numbers and locations go with it. Refused while a fare, page or booking still uses this city.", confirmLabel: "Remove", danger: true });
     if (!ok || !(await send(`${CITIES_API}${current.id}/`, "DELETE"))) return;
     router.replace(ADMIN_PATHS.cabInventory);
     router.refresh();
@@ -137,7 +116,7 @@ function Bar({ cities, current, canEdit, from }: Props) {
               </button>
             ) : null}
           </div>
-          <p className="text-[0.82rem] text-moss">Just the city&apos;s name. “Guwahati” also covers Guwahati Airport, Guwahati City and any Guwahati hotel.</p>
+          <p className="text-[0.82rem] text-moss">{mode === "rename" ? "The new name goes into every fare, package and page that has this city. Its locations keep their own names." : "Just the city’s name. Add its airport and other places as locations afterwards. A place cabs only drop at can be a city with 0 cabs."}</p>
         </form>
       ) : canEdit ? (
         <div className="flex flex-wrap gap-2">

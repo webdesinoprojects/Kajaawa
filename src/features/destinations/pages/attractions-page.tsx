@@ -77,15 +77,15 @@ export async function DestinationAttractionsContent({ destination }: { destinati
         // Its own background photo (Attractions page tab), else the main page's photos and film.
         photo={destination.attractionsPage.photo}
         tabs={
-          <StickyTabs floating={<DestinationTabs slug={slug} current="attractions" counts={tabCounts(destination)} variant="float" />}>
-            <DestinationTabs slug={slug} current="attractions" counts={tabCounts(destination)} variant="glass" />
+          <StickyTabs floating={<DestinationTabs slug={slug} current="attractions" counts={tabCounts(destination)} open={destination.openSections} variant="float" />}>
+            <DestinationTabs slug={slug} current="attractions" counts={tabCounts(destination)} open={destination.openSections} variant="glass" />
           </StickyTabs>
         }
       />
 
       {topThings.length ? (
         <section className="pt-12 md:pt-14">
-          <Rail label={topThingsTitle} heading={{ id: "top-exp-title", title: topThingsTitle, action: seeAll(experiencesHref, "See all") }}>
+          <Rail label={topThingsTitle} heading={{ id: "top-exp-title", title: topThingsTitle, action: destination.openSections.includes("experiences") ? seeAll(experiencesHref, "See all") : undefined }}>
             {topThings.map((c) => (
               <div key={c.kind === "listing" ? c.listing.id : `attraction:${c.place.slug}`} className={RAIL_ITEM}>
                 {c.kind === "listing" ? <TourCard listing={c.listing} sizes={RAIL_SIZES} /> : <PlaceRowCard place={c.place} sizes={RAIL_SIZES} />}
@@ -97,7 +97,7 @@ export async function DestinationAttractionsContent({ destination }: { destinati
 
       {popularTours.length ? (
         <section className="pt-12 md:pt-14">
-          <Rail label={popularTitle} heading={{ id: "pop-title", title: popularTitle, action: seeAll(toursHref, "See all") }}>
+          <Rail label={popularTitle} heading={{ id: "pop-title", title: popularTitle, action: destination.openSections.includes("tours") ? seeAll(toursHref, "See all") : undefined }}>
             {popularTours.map((c) => (
               <div key={c.kind === "listing" ? c.listing.id : `attraction:${c.place.slug}`} className={RAIL_ITEM}>
                 {c.kind === "listing" ? <TourCard listing={c.listing} sizes={RAIL_SIZES} /> : <PlaceRowCard place={c.place} sizes={RAIL_SIZES} />}

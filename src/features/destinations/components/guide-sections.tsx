@@ -55,11 +55,14 @@ export function GuideHero({ destination, crumbs }: { destination: Destination; c
             </h1>
             <p className="hero-fade max-w-[34ch] font-display text-[clamp(1.05rem,1.6vw,1.4rem)] leading-[1.3] font-medium text-fog/90 [--delay:520ms]">{hero.tagline}</p>
           </div>
+          {/* No bar while every page under this one is empty (26 Dec 2026). */}
+          {destination.openSections.length ? (
           <div className="hero-fade w-full [--delay:700ms]">
-            <StickyTabs floating={<DestinationTabs slug={destination.slug} current="overview" counts={tabCounts(destination)} variant="float" />}>
-              <DestinationTabs slug={destination.slug} current="overview" counts={tabCounts(destination)} variant="glass" />
+            <StickyTabs floating={<DestinationTabs slug={destination.slug} current="overview" counts={tabCounts(destination)} open={destination.openSections} variant="float" />}>
+              <DestinationTabs slug={destination.slug} current="overview" counts={tabCounts(destination)} open={destination.openSections} variant="glass" />
             </StickyTabs>
           </div>
+          ) : null}
         </HeroStage>
       </div>
 

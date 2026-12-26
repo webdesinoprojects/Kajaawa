@@ -32,6 +32,9 @@ export type BookingEmailData = {
   notes: string | null;
   /** Null for a booking that never got confirmed (paid after its cab was gone). */
   confirmedAt: Date | null;
+  /** When the customer asked in My bookings to cancel, and why (if they said). */
+  cancelRequestedAt?: Date | null;
+  cancelRequestReason?: string | null;
 };
 
 /** A payment that needs the office (BOOKING_AND_PAYMENT.md 7d, phase 3). */
@@ -123,7 +126,7 @@ export function bookingConfirmedEmail(b: BookingEmailData, office: OfficeContact
     ...tripRows(b),
     ...moneyRows(b, d.tour ? "Balance, to pay before the trip" : "To pay the driver"),
     ...(extras.length ? [row("Extra charges", `${extras.join(", ")}, paid to the driver if used`)] : []),
-    ...(d.experience || d.tour || !d.freeCancelHours ? [] : [row("Free cancellation", `Up to ${d.freeCancelHours} hours before pickup. Call us to cancel.`)]),
+    ...(d.experience || d.tour || !d.freeCancelHours ? [] : [row("Free cancellation", `Up to ${d.freeCancelHours} hours before pickup. Ask to cancel in My bookings, or call us.`)]),
     linkRow("Call us", office.phone, call.tel),
     linkRow("WhatsApp", office.whatsapp, chat.whatsapp),
     // Booking needs no email code since 18 Dec 2026: this is where the customer learns how to
@@ -241,6 +244,25 @@ export function paymentExtraCustomerEmail(b: BookingEmailData, extra: ProblemPay
     footer: `Please quote ${b.ref} when you call or WhatsApp us. ${siteConfig.name}`,
   });
   return { subject: `Extra payment for ${b.ref} will be refunded`, html, text };
+}
+
+/** To the office: the customer asks to cancel (26 Dec 2026). Nothing is cancelled until the office does it. */
+export function cancelRequestOfficeEmail(b: BookingEmailData): EmailMessage {
+  const d = b.details;
+  const { html, text } = renderEmail({
+    heading: "Cancel request",
+    intro: `${b.name} asks to cancel booking ${b.ref} (${titleOf(b)}, ${when(b.pickupDate, b.pickupTime)}). It is NOT cancelled yet: the booking is still confirmed until you cancel it. Open it in the admin, under Bookings, to cancel it or keep it, and tell the customer. A refund, if any, is made in the Cashfree dashboard.`,
+    rows: [
+      row("Reason", b.cancelRequestReason || "Not given"),
+      ...(b.cancelRequestedAt ? [row("Asked", formatReceived(b.cancelRequestedAt))] : []),
+      ...customerRows(b),
+      ...tripRows(b),
+      ...moneyRows(b, "Balance, not paid yet"),
+      ...(d.tour || d.experience || !d.freeCancelHours ? [] : [row("Free cancellation", `Up to ${d.freeCancelHours} hours before pickup`)]),
+    ],
+    footer: FOOTER,
+  });
+  return { subject: `Cancel request ${b.ref}: ${titleOf(b)}, ${formatDay(b.pickupDate)} – ${b.name}`, html, text };
 }
 
 /** To the office: a payment to look at (amount doesn't match, booking cancelled). */

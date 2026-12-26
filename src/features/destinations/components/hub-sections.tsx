@@ -274,7 +274,10 @@ export async function Nearby({
   // destination's first big photo, a tour's card photo… A card whose page isn't live or has no
   // photo is left out; with none left the whole band goes.
   const [isLive, photos] = await Promise.all([liveLinkTest(), pagePhotos()]);
-  const nearby: NearbyCard[] = all.flatMap((n) => {
+  // On a Tours, Things to do… page the card opens that same page of the other destination; while
+  // that one is empty (26 Dec 2026), its main page instead.
+  const toOpenPage = (href: string) => (isLive(href) ? href : (/^\/destinations\/[a-z0-9-]+\//.exec(liveAddressOf(href) ?? "")?.[0] ?? href));
+  const nearby: NearbyCard[] = all.map((n) => ({ ...n, href: toOpenPage(n.href) })).flatMap((n) => {
     const address = liveAddressOf(n.href) ?? "";
     if (destinationsOnly && !/^\/destinations\/[a-z0-9-]+\/$/.test(address)) return [];
     const image = photos.get(address);

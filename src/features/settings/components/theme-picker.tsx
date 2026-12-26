@@ -82,7 +82,7 @@ export function ThemePicker({
 
   return (
     <div className="flex min-w-0 flex-col gap-3 sm:col-span-2">
-      <Choices path={path} label={label} options={themes.map((t) => ({ value: t.id, label: t.name }))} hint={hint} />
+      <Choices path={path} label={label} options={themes.map((t) => ({ value: t.id, label: t.name }))} hint={hint} tickOrder={kind === "cabs"} />
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor={inputId} className="sr-only">
           New {noun}

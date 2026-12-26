@@ -60,7 +60,7 @@ export async function DestinationMainContent({ destination }: { destination: Des
   const tagGroups = await liveTitledGroups(destination.tagGroups);
 
   const ways: Way[] = [
-    { label: `${name} tours`, count: listings.length, unit: "packages, a day to a week", href: toursHref, image: destination.hero.images[0]! },
+    ...(listings.length ? [{ label: `${name} tours`, count: listings.length, unit: "packages, a day to a week", href: toursHref, image: destination.hero.images[0]! }] : []),
     ...(experiences.length ? [{ label: "Things to do", count: experiences.length, unit: "day experiences", href: destinationSectionPath(destination.slug, "experiences"), image: experiences[0]!.images[0]! }] : []),
     ...(attractions.length ? [{ label: "Attractions", count: attractions.length, unit: "places to see", href: destinationSectionPath(destination.slug, "attractions"), image: attractions[0]!.image }] : []),
     ...(cabs.length ? [{ label: "Cabs", count: cabs.length, unit: "routes with drivers", href: destinationSectionPath(destination.slug, "cabs"), image: cabs[0]!.image }] : []),
@@ -83,7 +83,7 @@ export async function DestinationMainContent({ destination }: { destination: Des
 
       {popular.length ? (
         <section aria-labelledby="popular-title" className="flex flex-col gap-8 pt-14 md:pt-18">
-          <Rail label={titles.tours} heading={{ id: "popular-title", title: titles.tours, action: seeAll(toursHref, "See all") }}>
+          <Rail label={titles.tours} heading={{ id: "popular-title", title: titles.tours, action: destination.openSections.includes("tours") ? seeAll(toursHref, "See all") : undefined }}>
             {popular.map((l) => (
               <div key={l.id} className={RAIL_ITEM}>
                 <TourCard listing={l} sizes={RAIL_SIZES} />
