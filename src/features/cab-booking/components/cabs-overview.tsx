@@ -67,6 +67,7 @@ export async function CabsOverview({
                 href={
                   r.page ? `/cars/${r.page}/` : routeSearchHref(r.from, r.to)
                 }
+                prefetch={r.page ? "auto" : true}
                 className="group flex h-full flex-col gap-4 rounded-xl border border-ink/10 bg-fog p-5 transition-[border-color,translate] duration-300 ease-out-expo hover:-translate-y-px hover:border-ink/30"
               >
                 <span className="flex items-center justify-between gap-3">
@@ -106,6 +107,7 @@ export async function CabsOverview({
               action: (
                 <Link
                   href={PACKAGES_PATH}
+                  prefetch
                   className="inline-flex shrink-0 items-center font-display font-semibold whitespace-nowrap underline decoration-mandarin decoration-2 underline-offset-[6px]"
                 >
                   See all
@@ -139,6 +141,7 @@ export async function CabsOverview({
               <li key={t.id} className="border-t border-ink/12">
                 <Link
                   href={airportSearchHref("from", t.airport, t.area)}
+                  prefetch
                   className="group flex items-center justify-between gap-4 py-4 transition-colors hover:text-river"
                 >
                   <span className="flex min-w-0 flex-col gap-0.5">
@@ -179,6 +182,7 @@ export async function CabsOverview({
                 <li key={h.id}>
                   <Link
                     href={hourlySearchHref(h.city, h.id)}
+                    prefetch
                     className="flex h-full flex-col gap-2 rounded-xl bg-cloud p-4 transition-colors hover:bg-ink/8"
                   >
                     <span className="flex flex-col">

@@ -10,6 +10,7 @@
  * Choices are checked here (notice period, 90 days, service hours) and again on
  * the results page on the server, so the rules cannot be skipped.
  */
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { BoxConfig } from "../server/fare-engine";
@@ -159,6 +160,19 @@ export function BookingBox({
     return go({ service: "hourly", city: city.trim(), slab, pickup: hPickup });
   };
 
+  /**
+   * The search as it stands, when the site has fares for it: its results are loaded ahead (the
+   * unseen link in the form), so they open at once on "Search cabs" (client request, 25 Dec 2026).
+   */
+  const has = (pairs: [string, string][], a: string, b: string) => pairs.some(([x, y]) => norm(x) === norm(a) && norm(y) === norm(b));
+  let ahead: string | null = null;
+  if (tab === "sightseeing") ahead = packagesHref(loc, days ? Number(days) : null);
+  else if (tab === "outstation") {
+    if (pickup && ret && has(config.outstation.pairs, from, to)) ahead = searchHref({ service: "outstation", trip, from: from.trim(), to: to.trim(), pickup, ret: trip === "round" ? ret : null });
+  } else if (tab === "airport") {
+    if (aPickup && has(config.airport.pairs, dir === "from" ? aFrom : aTo, dir === "from" ? aTo : aFrom)) ahead = searchHref({ service: "airport", dir, from: aFrom.trim(), to: aTo.trim(), pickup: aPickup });
+  } else if (hPickup && slab) ahead = searchHref({ service: "hourly", city: city.trim(), slab, pickup: hPickup });
+
   const outOfHours = () => setCallOpen(true);
   const card = (on: boolean) =>
     `flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors ${on ? "border-river bg-jade/25" : "border-ink/12 hover:border-ink/30"}`;
@@ -266,7 +280,8 @@ export function BookingBox({
         ))}
       </div>
 
-      <form onSubmit={submit} noValidate className="flex flex-col gap-3 px-1 pb-1 sm:px-2 sm:pb-2">
+      <form onSubmit={submit} noValidate className="relative flex flex-col gap-3 px-1 pb-1 sm:px-2 sm:pb-2">
+        {ahead ? <Link href={ahead} prefetch tabIndex={-1} aria-hidden="true" className="pointer-events-none absolute right-2 bottom-2 size-px opacity-0" /> : null}
         {tab === "outstation" ? (
           <div role="radiogroup" aria-label="Trip type" className="grid grid-cols-2 gap-2 sm:max-w-[28rem]">
             {(["oneway", "round"] as const).map((t) => (

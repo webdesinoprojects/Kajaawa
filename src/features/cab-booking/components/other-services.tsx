@@ -8,7 +8,7 @@ import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import { formatInr } from "@/features/experiences/format";
 import { ArrowUpRightIcon, CarIcon, ClockIcon, DepartIcon } from "@/ui/icons";
 import { norm } from "../rules";
-import { airportSearchHref, hourlySearchHref, routeSearchHref } from "../search";
+import { SEARCH_PATH, airportSearchHref, hourlySearchHref, routeSearchHref } from "../search";
 
 export async function OtherServices({ city, exclude }: { city: string; exclude: string }) {
   const fares = await getCabFares();
@@ -56,7 +56,7 @@ export async function OtherServices({ city, exclude }: { city: string; exclude: 
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((i) => (
             <li key={i.title}>
-              <Link href={i.href} className="group flex h-full items-start gap-4 rounded-xl bg-white/[0.06] p-5 transition-colors hover:bg-white/10">
+              <Link href={i.href} prefetch={i.href.startsWith(SEARCH_PATH) ? true : "auto"} className="group flex h-full items-start gap-4 rounded-xl bg-white/[0.06] p-5 transition-colors hover:bg-white/10">
                 <span className="grid size-11 shrink-0 place-items-center rounded-full bg-jade text-[1.1rem] text-river-deep">{i.icon}</span>
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="font-display text-[1.05rem] font-semibold">{i.title}</span>

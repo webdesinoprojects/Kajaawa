@@ -17,6 +17,7 @@ export function TaxiCabCards({ cards }: { cards: TaxiCabCard[] }) {
         <li key={c.vehicle.id} className="w-[46vw] max-w-52 shrink-0 snap-start md:w-[calc((100%-2rem)/3)] md:max-w-none lg:w-[calc((100%-5rem)/6)]">
           <Link
             href={c.href}
+            prefetch
             className="group flex h-full w-full flex-col gap-3 rounded-xl border border-ink/10 bg-fog p-4 text-left transition-[border-color,translate] duration-300 ease-out-expo hover:-translate-y-px hover:border-ink/30"
           >
             <CabPicture vehicle={c.vehicle} className="aspect-4/3 overflow-hidden" />

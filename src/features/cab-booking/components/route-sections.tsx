@@ -7,7 +7,7 @@
  *    fare). It opens the search for this route with that cab already chosen; the search
  *    knows the date, so it decides "Book now" or "Send query" from the stock.
  */
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { formatInr } from "@/features/experiences/format";
 import { ArrowRightIcon, ClockIcon, RupeeCheckIcon } from "@/ui/icons";
 import { CabPicture } from "./cab-picture";
@@ -38,7 +38,6 @@ export function RouteSummary({ distanceKm, duration, from }: { distanceKm: numbe
 }
 
 export function RouteCabOptions({ from, to, quotes }: { from: string; to: string; quotes: CabQuote[] }) {
-  const router = useRouter();
   const card = "group flex h-full w-full cursor-pointer flex-col gap-3 rounded-xl border border-ink/10 bg-fog p-4 text-left transition-[border-color,translate] duration-300 ease-out-expo hover:-translate-y-px hover:border-ink/30";
   return (
     // From tablets up, rows of 3 (6 on wide screens) at a fixed width, centred, as on the taxi
@@ -46,7 +45,7 @@ export function RouteCabOptions({ from, to, quotes }: { from: string; to: string
     <ul className="scrollbar-none -mx-(--gutter-x) flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-(--gutter-x) px-(--gutter-x) pb-1 md:mx-0 md:flex-wrap md:justify-center md:gap-4 md:overflow-visible md:px-0">
       {quotes.map((q) => (
         <li key={q.vehicle.id} className="w-[46vw] max-w-52 shrink-0 snap-start md:w-[calc((100%-2rem)/3)] md:max-w-none lg:w-[calc((100%-5rem)/6)]">
-          <button type="button" className={card} onClick={() => router.push(routeSearchHref(from, to, q.vehicle.id))}>
+          <Link prefetch className={card} href={routeSearchHref(from, to, q.vehicle.id)}>
             <CabPicture vehicle={q.vehicle} className="aspect-4/3 overflow-hidden" />
             <span className="flex flex-col gap-1">
               <span className="font-display text-[0.98rem] leading-snug font-semibold">{q.vehicle.category}</span>
@@ -63,7 +62,7 @@ export function RouteCabOptions({ from, to, quotes }: { from: string; to: string
                 <ArrowRightIcon />
               </span>
             </span>
-          </button>
+          </Link>
         </li>
       ))}
     </ul>

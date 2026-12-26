@@ -32,7 +32,8 @@ export function quoteLines(q: CabQuote, freeCancelHours: number): { text: string
 
 export const vehicleMeta = (q: CabQuote) => [q.vehicle.category, `${q.vehicle.seats} seats`, q.vehicle.ac ? "AC" : "Non AC"].filter(Boolean);
 
-export function CabRow({ quote, freeCancelHours, onBook, onQuery }: { quote: CabQuote; freeCancelHours: number; onBook: () => void; onQuery: () => void }) {
+/** `checking`: the free-cab check is not back yet, so the button keeps its place without its words. */
+export function CabRow({ quote, freeCancelHours, onBook, onQuery, checking = false }: { quote: CabQuote; freeCancelHours: number; onBook: () => void; onQuery: () => void; checking?: boolean }) {
   const q = quote;
   const v = q.vehicle;
   const query = q.soldOut;
@@ -41,8 +42,8 @@ export function CabRow({ quote, freeCancelHours, onBook, onQuery }: { quote: Cab
   const Row = query ? "a" : "button";
   return (
     <Row
-      {...(query ? { href: "#enquiry" } : { type: "button" as const })}
-      onClick={query ? onQuery : onBook}
+      {...(query ? { href: "#enquiry" } : { type: "button" as const, "aria-disabled": checking || undefined })}
+      onClick={checking ? undefined : query ? onQuery : onBook}
       className="group grid w-full cursor-pointer grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl border border-ink/10 bg-fog p-3 text-left transition-[border-color,box-shadow] duration-300 ease-out-expo hover:border-ink/30 hover:shadow-[0_18px_40px_-24px_rgb(8_44_41/0.5)] sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] sm:gap-5 sm:p-4"
     >
       {/* Car, with its category on a band (as on MakeMyTrip's fuel band). */}
@@ -75,9 +76,9 @@ export function CabRow({ quote, freeCancelHours, onBook, onQuery }: { quote: Cab
         {q.tip ? <span className="hidden max-w-[9rem] text-[0.7rem] font-medium text-river tabular-nums sm:block">{q.tip}</span> : null}
         {q.alt ? <span className="max-w-[9rem] text-[0.7rem] text-moss tabular-nums">Round trip same day {formatInr(q.alt)}</span> : null}
         <span
-          className="mt-2 inline-flex min-w-24 items-center justify-center rounded-full bg-ink px-3 py-1.5 font-display text-[0.78rem] font-semibold text-fog transition-colors group-hover:bg-mandarin group-hover:text-ink sm:px-5 sm:py-2 sm:text-[0.9rem]"
+          className={`mt-2 inline-flex min-w-24 items-center justify-center rounded-full px-3 py-1.5 font-display text-[0.78rem] font-semibold sm:px-5 sm:py-2 sm:text-[0.9rem] ${checking ? "bg-ink/10 text-transparent" : "bg-ink text-fog transition-colors group-hover:bg-mandarin group-hover:text-ink"}`}
         >
-          {query ? "Send query" : "Book now"}
+          {checking ? <span aria-hidden="true">Send query</span> : query ? "Send query" : "Book now"}
         </span>
       </span>
       {/* Phones: how the price is made up gets its own row, so it never squeezes the cab's name. */}

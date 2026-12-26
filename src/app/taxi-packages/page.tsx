@@ -169,6 +169,7 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
                   <li key={l.id}>
                     <Link
                       href={packagesHref(l.id, null)}
+                      prefetch
                       data-scroll-to="pk-results"
                       className="group relative block aspect-square overflow-clip rounded-xl bg-river"
                     >
@@ -214,6 +215,7 @@ function PlaceTile({ href, name, image, count, from }: { href: string; name: str
   return (
     <Link
       href={href}
+      prefetch
       data-scroll-to="pk-results"
       className="group relative flex aspect-[4/3] flex-col justify-end overflow-clip rounded-2xl bg-river text-fog transition-[translate,box-shadow] duration-500 ease-out-expo hover:-translate-y-1 hover:shadow-[0_22px_40px_-20px_rgb(8_44_41/0.65)] sm:aspect-[4/5]"
     >

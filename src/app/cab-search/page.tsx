@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
@@ -12,7 +13,7 @@ import { getCabPage } from "@/features/cabs/server/cab-pages.service";
 import type { ReviewTrip, TravellerKind } from "@/features/cab-booking/cab-booking.types";
 import type { CabTrip } from "@/features/bookings/bookings.schema";
 import { clock, defaultPickup, instant, pickupProblem, returnProblem, toWhen, tripDates, tripDays, whenLabel, type When } from "@/features/cab-booking/rules";
-import { parseSearch } from "@/features/cab-booking/search";
+import { parseSearch, type CabSearch } from "@/features/cab-booking/search";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
@@ -22,7 +23,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-/** Cab search results for Outstation, Airport and Hourly. */
+/**
+ * Cab search results for Outstation, Airport and Hourly.
+ *
+ * It opens at once (client request, 25 Dec 2026): the links to a search load it before the click
+ * (`<Link prefetch>`), with the trip, the cabs and their prices, all from cached reads. Only the
+ * free-cab check, which decides "Book now" or "Send query", waits for the visit itself.
+ */
 export default function CabSearchPage({ searchParams }: PageProps<"/cab-search">) {
   return (
     <SiteShell section="" dockAction={null}>
@@ -36,21 +43,76 @@ export default function CabSearchPage({ searchParams }: PageProps<"/cab-search">
   );
 }
 
+/**
+ * A clock a few minutes old at most, for the part made before the click (Next.js forbids reading
+ * the real one there). The visit works everything out again with the real time.
+ */
+async function recentClock(): Promise<number> {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 60, expire: 3600 });
+  return clock();
+}
+
 async function Results({ searchParams }: { searchParams: PageProps<"/cab-search">["searchParams"] }) {
   const parsed = parseSearch(await searchParams);
   const fares = await getCabFares();
-  const s = fares.settings;
-  const config = fares.boxConfig();
-  // Fares and date checks depend on "now". Partial Prefetching renders ahead of time with
-  // the search params available, and Next.js forbids reading the clock there, so wait for
-  // the real request first. Everything below runs per request, never ahead of time.
+  const early = searchResults(parsed, fares, await recentClock());
+  const route = parsed.service === "outstation" && parsed.from && parsed.to ? fares.findRoute(parsed.from, parsed.to) : null;
+
+  return (
+    <PhotoTextScope data={fares.catalog}>
+      <Suspense fallback={<ResultsView {...early} trip={null} preselect={undefined} checking />}>
+        <LiveResults parsed={parsed} />
+      </Suspense>
+      {/* On its own, so the cabs never wait for it. */}
+      {route?.page ? (
+        <Suspense fallback={null}>
+          <RouteDetail page={route.page} from={route.from} id={route.id} />
+        </Suspense>
+      ) : null}
+    </PhotoTextScope>
+  );
+}
+
+/** The route's own page (its write-up, fare tables, FAQs) without its title, shown under the cabs. */
+async function RouteDetail({ page, from, id }: { page: string; from: string; id: string }) {
+  const detail = await getCabPage(page);
+  if (!detail) return null;
+  return (
+    <PhotoTextScope data={detail}>
+      <div className="flex flex-col gap-10 pt-16 md:pt-14">
+        <article>
+          <CabBlocks blocks={detail.blocks} />
+        </article>
+        <div className="-mx-(--gutter-x)">
+          <OtherServices city={from} exclude={id} />
+        </div>
+      </div>
+    </PhotoTextScope>
+  );
+}
+
+/** The same results at the real time, with the cabs free on the trip's days. Runs on every visit, never ahead of it. */
+async function LiveResults({ parsed }: { parsed: CabSearch }) {
   await connection();
   const now = clock();
-  // Links from route cards carry no date: start from the default pickup (tomorrow, 9 AM).
-  const q = parsed.pickup.date ? parsed : { ...parsed, pickup: defaultPickup(s, now) };
-  // The same fares with this trip's own stock and its days' bookings, so a fully booked cab
-  // shows "Send query" instead of "Book now" and a nearly full one "Only N left" (read fresh: bookings change every minute).
+  const { settings } = await getCabFares();
+  const q = withPickup(parsed, settings, now);
+  // This trip's own stock and its days' bookings, so a fully booked cab shows "Send query"
+  // instead of "Book now" and a nearly full one "Only N left" (read fresh: bookings change every minute).
   const live = await getCabFares(await liveStock(tripDates(q.pickup, q.service === "outstation" && q.trip === "round" ? q.ret : null)));
+  return <ResultsView {...searchResults(parsed, live, now)} />;
+}
+
+/** Links from route cards carry no date: start from the default pickup (tomorrow, 9 AM). */
+const withPickup = (parsed: CabSearch, s: CabFares["settings"], now: number): CabSearch =>
+  parsed.pickup.date ? parsed : { ...parsed, pickup: defaultPickup(s, now) };
+
+/** Everything the results show for a search at `now`. `fares` with live stock marks the cabs that are booked out. */
+function searchResults(parsed: CabSearch, fares: CabFares, now: number): React.ComponentProps<typeof ResultsView> {
+  const s = fares.settings;
+  const config = fares.boxConfig();
+  const q = withPickup(parsed, s, now);
 
   const errors: string[] = [];
   const pickupOk = !!instant(q.pickup);
@@ -68,8 +130,6 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
   let banner: string | null = null;
   let daysNote: string | null = null;
   let quotes: CabQuote[] = [];
-  // The route's own page (its write-up, fare tables, FAQs), shown under the cabs.
-  let routeDetail: { slug: string; from: string; id: string } | null = null;
   let tripBase: { kind: TravellerKind; label: string; from: string; to: string; places: string[]; dropNote?: string } | null = null;
   // What the Review sheet sends to the booking API: the search itself (the server prices it again).
   const booking: CabTrip =
@@ -93,14 +153,13 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
       banner = [route.distanceKm ? `Distance ${route.distanceKm.toLocaleString("en-IN")} km` : "", route.duration].filter(Boolean).join(" | ") + (q.trip === "round" ? " (each way)" : "");
       const days = q.trip === "round" && q.ret && instant(q.ret) ? tripDays(q.pickup, q.ret) : 1;
       if (days > 1) daysNote = `Round trip over ${days} days. The cab stays with you until your return.`;
-      quotes = live.outstationQuotes(route, { trip: q.trip, pickup: q.pickup, ret: q.ret });
-      if (route.page) routeDetail = { slug: route.page, from: route.from, id: route.id };
+      quotes = fares.outstationQuotes(route, { trip: q.trip, pickup: q.pickup, ret: q.ret });
       tripBase = { kind: "outstation", label: q.trip === "round" ? "Outstation Round Trip" : "Outstation One Way Trip", from: route.from, to: route.to, places: [route.from, route.to] };
     }
   } else if (q.service === "airport") {
     initial = { tab: "airport", dir: q.dir, from: q.from, to: q.to, ...(pickupOk ? { pickup: q.pickup } : {}) };
     summary = { title: `${q.from} → ${q.to}`, chip: "Airport", when: `${q.dir === "from" ? "Pickup from Airport" : "Drop to Airport"}${when ? ` · ${when}` : ""}` };
-    const found = q.from && q.to ? live.airportQuotes(q.dir, q.from, q.to, q.pickup) : null;
+    const found = q.from && q.to ? fares.airportQuotes(q.dir, q.from, q.to, q.pickup) : null;
     if (!q.from || !q.to) errors.push("Please enter where the trip starts and ends.");
     else if (!found) missing = `We do not have an online fare for ${q.from} to ${q.to} yet, but we can still arrange your cab.`;
     else {
@@ -111,7 +170,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
     }
   } else {
     initial = { tab: "hourly", city: q.city, slab: q.slab, ...(pickupOk ? { pickup: q.pickup } : {}) };
-    const found = q.slab ? live.hourlyQuotes(q.slab, q.city, q.pickup) : null;
+    const found = q.slab ? fares.hourlyQuotes(q.slab, q.city, q.pickup) : null;
     summary = { title: found ? slabLabel(found.slab) : "Hourly Rental", chip: "Hourly", when: [q.city, when].filter(Boolean).join(" · ") };
     if (!q.city) errors.push("Please enter the city for your pickup.");
     else if (!fares.hourlyOf(q.city).length) missing = `We do not have an online fare for an hourly rental in ${q.city} yet, but we can still arrange your cab.`;
@@ -123,52 +182,32 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cab-search"
     }
   }
 
-  const trip: ReviewTrip | null = tripBase && pickupOk ? reviewTrip(fares, { ...tripBase, booking }, q.pickup, when) : null;
+  const trip: ReviewTrip | null = tripBase && pickupOk ? reviewTrip(fares, { ...tripBase, booking }, q.pickup, when, now) : null;
 
-  const detail = routeDetail ? await getCabPage(routeDetail.slug) : null;
-  // Its write-up without the page's title (the results already name the route).
-  const body = detail ? detail.blocks : [];
-
-  return (
-    <PhotoTextScope data={[live.catalog, detail]}>
-    <>
-      <ResultsView
-        summary={summary}
-        box={{ config, initial }}
-        errors={errors}
-        missing={missing}
-        banner={banner}
-        daysNote={daysNote}
-        quotes={quotes}
-        trip={trip}
-        preselect={q.service === "outstation" ? q.vehicle : undefined}
-      />
-      {detail && routeDetail ? (
-        <div className="flex flex-col gap-10 pt-16 md:pt-14">
-          <article>
-            <CabBlocks blocks={body} />
-          </article>
-          <div className="-mx-(--gutter-x)">
-            <OtherServices city={routeDetail.from} exclude={routeDetail.id} />
-          </div>
-        </div>
-      ) : null}
-    </>
-    </PhotoTextScope>
-  );
+  return {
+    summary,
+    box: { config, initial },
+    errors,
+    missing,
+    banner,
+    daysNote,
+    quotes,
+    trip,
+    preselect: q.service === "outstation" ? q.vehicle : undefined,
+  };
 }
 
 const POLICY_LABEL = { inclusions: "Inclusions", exclusions: "Exclusions", cab: "Cab details", cancellation: "Cancellation policy", luggage: "Luggage", other: "Other" } as const;
 
 /** Terms and notices for the Review booking screen (default set; location-wise sets come with the admin). */
-function reviewTrip(fares: CabFares, base: { kind: TravellerKind; booking: CabTrip; label: string; from: string; to: string; dropNote?: string }, pickup: When, when: string): ReviewTrip {
+function reviewTrip(fares: CabFares, base: { kind: TravellerKind; booking: CabTrip; label: string; from: string; to: string; dropNote?: string }, pickup: When, when: string, now: number): ReviewTrip {
   const { settings: s, terms } = fares.catalog;
   const at = instant(pickup);
   // Free cancellation only while its deadline is still ahead: a pickup sooner than
   // `freeCancelHours` away has none (21 Dec 2026: a ride tomorrow 9 AM, searched at 9 PM, promised
   // "Free cancellation until today, 9:00 AM"). Then the cards, Review sheet and policies leave it out.
   const deadline = s.freeCancelHours && at ? at.getTime() - s.freeCancelHours * 3_600_000 : null;
-  const freeCancelHours = deadline !== null && deadline > Date.now() ? s.freeCancelHours : 0;
+  const freeCancelHours = deadline !== null && deadline > now ? s.freeCancelHours : 0;
   const cancel = freeCancelHours && deadline !== null ? toWhen(new Date(deadline)) : null;
   const cancelLabel = cancel ? whenLabel(cancel, false) : "";
   const policies = (Object.keys(POLICY_LABEL) as (keyof typeof POLICY_LABEL)[])
