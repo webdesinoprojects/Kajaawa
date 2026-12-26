@@ -34,9 +34,11 @@ type Props = {
   quotes: CabQuote[];
   trip: ReviewTrip | null;
   preselect?: string;
+  /** Shown before the free-cab check is back: everything but each cab's button. */
+  checking?: boolean;
 };
 
-export function ResultsView({ summary, box, errors, missing, banner, daysNote, quotes, trip, preselect }: Props) {
+export function ResultsView({ summary, box, errors, missing, banner, daysNote, quotes, trip, preselect, checking = false }: Props) {
   const [modify, setModify] = useState(false);
   // A new search from Modify: close it once the new results are showing.
   const query = useSearchParams().toString();
@@ -68,7 +70,7 @@ export function ResultsView({ summary, box, errors, missing, banner, daysNote, q
           <p className="text-[0.82rem] text-moss md:text-[0.92rem]">{summary.when}</p>
         </div>
         {errors.length ? null : (
-          <button type="button" onClick={() => setModify(true)} className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 font-display text-[0.92rem] font-semibold text-river transition-colors hover:bg-river/10">
+          <button type="button" onClick={() => (checking ? undefined : setModify(true))} className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 font-display text-[0.92rem] font-semibold text-river transition-colors hover:bg-river/10">
             <PencilIcon />
             Modify Search
           </button>
@@ -92,6 +94,7 @@ export function ResultsView({ summary, box, errors, missing, banner, daysNote, q
                 <li key={q.vehicle.id}>
                   <CabRow
                     quote={q}
+                    checking={checking}
                     freeCancelHours={trip?.freeCancelHours ?? 0}
                     onBook={() => {
                       setChosen(q);
