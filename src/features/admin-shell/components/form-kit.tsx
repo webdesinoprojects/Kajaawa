@@ -15,6 +15,7 @@ import { inputClass, labelClass, secondaryButton } from "@/features/admin-shell/
 import { useConfirm } from "./confirm-dialog";
 import { FilmButton } from "@/features/media/components/film-button";
 import { PhotoButtons } from "@/features/media/components/photo-buttons";
+import { thumbnailUrl } from "@/features/media/media-admin.schema";
 import { ChevronDownIcon, CrossIcon, PlusIcon } from "@/ui/icons";
 
 export type Path = readonly (string | number)[];
@@ -598,44 +599,97 @@ export function Optional<T>({ path, label, make, nullable, children }: { path: P
   );
 }
 
-/** The small preview beside a photo's boxes. */
-function PhotoRow({ src, children }: { src: string | null | undefined; children: React.ReactNode }) {
+const PAGE_ALT_HINT = "Leave empty to use the photo's description from the Gallery (edit it there and every page using the photo follows). Type here only to say something different on this page.";
+
+/** One photo: its preview, "Choose from gallery" and "Upload", ✕ to take it off. No address to type (client request, 26 Dec 2026). */
+export function OnePhoto({
+  path,
+  label,
+  hint,
+  onChange,
+  children,
+}: {
+  /** The photo's address. */
+  path: Path;
+  label: string;
+  hint?: string;
+  /** The chosen photo's address, or null when it is taken off. */
+  onChange: (src: string | null) => void;
+  children?: React.ReactNode;
+}) {
+  const { data, errors, disabled } = useEditor();
+  const src = getAt(data, path) as string | null | undefined;
+  const id = fieldId(path);
+  const error = errors[pathKey(path)];
   return (
-    <div className="grid gap-4 sm:col-span-2 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
-      <div className="aspect-[4/3] w-26 overflow-clip rounded-lg border border-ink/10 bg-fog">
-        {src && /^(\/|https:\/\/)/.test(src) ? (
-          // A plain preview of whatever address is typed; next/image would refuse unknown hosts.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt="" className="size-full object-cover" />
-        ) : null}
+    <div id={id} tabIndex={-1} role="group" aria-labelledby={`${id}-label`} className="grid gap-4 sm:col-span-2 sm:grid-cols-[8rem_minmax(0,1fr)]">
+      <div className={`relative aspect-[4/3] w-32 overflow-clip rounded-lg border bg-fog ${error ? "border-alert" : "border-ink/10"}`}>
+        {src ? (
+          <>
+            <PhotoThumb key={src} src={src} />
+            {!disabled ? <RemovePhoto label={`Remove ${label.toLowerCase()}`} onClick={() => onChange(null)} /> : null}
+          </>
+        ) : (
+          <span className="grid size-full place-items-center text-[0.78rem] text-moss">No photo</span>
+        )}
       </div>
-      <div className="grid min-w-0 gap-4">{children}</div>
+      <div className="grid min-w-0 content-start gap-4">
+        <div className="flex flex-col gap-1.5">
+          <p id={`${id}-label`} className={labelClass}>
+            {label}
+          </p>
+          <PhotoButtons disabled={disabled} onPick={(photo) => onChange(photo.url)} />
+          {error ? <p className="text-[0.85rem] text-alert">{error}</p> : hint ? <p className="text-[0.82rem] text-moss">{hint}</p> : null}
+        </div>
+        {children}
+      </div>
     </div>
   );
 }
 
-const PHOTO_HINT = "Choose or upload a photo, or type an address such as /images/…webp.";
-const PAGE_ALT_HINT = "Leave empty to use the photo's description from the Gallery (edit it there and every page using the photo follows). Type here only to say something different on this page.";
+/** ✕ on a photo's corner. */
+export function RemovePhoto({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="absolute top-1 right-1 grid size-7 place-items-center rounded-full bg-ink/75 text-[0.8rem] text-white transition-colors hover:bg-alert disabled:hidden"
+    >
+      <CrossIcon />
+    </button>
+  );
+}
+
+/** A photo's small copy; the photo itself when there is none. */
+export function PhotoThumb({ src }: { src: string }) {
+  const [whole, setWhole] = useState(false);
+  if (!/^(\/|https:\/\/)/.test(src)) return null;
+  return (
+    // Whatever address is saved; next/image would refuse unknown hosts.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={whole || !src.startsWith("/") ? src : thumbnailUrl(src)} alt="" loading="lazy" draggable={false} onError={() => setWhole(true)} className="size-full object-cover" />
+  );
+}
 
 /**
- * One photo address: gallery and upload buttons, and the box to type it. `altPath`:
- * this page's own description of the photo. Choosing a photo empties it, so the page
- * uses the photo's Gallery description (image SEO) until someone types one here.
+ * One photo address. `altPath`: this page's own description of the photo. Choosing a photo empties
+ * it, so the page uses the photo's Gallery description (image SEO) until someone types one here.
  */
 export function PhotoField({ path, altPath, label = "Photo", hint, nullable }: { path: Path; altPath?: Path; label?: string; hint?: string; nullable?: boolean }) {
-  const { data, set, disabled } = useEditor();
-  const src = getAt(data, path) as string | null | undefined;
+  const { set } = useEditor();
   return (
-    <PhotoRow src={src}>
-      <PhotoButtons
-        disabled={disabled}
-        onPick={(photo) => {
-          set(path, photo.url);
-          if (altPath) set(altPath, "");
-        }}
-      />
-      <Text path={path} label={`${label} address`} nullable={nullable} hint={hint ? `${PHOTO_HINT} ${hint}` : PHOTO_HINT} />
-    </PhotoRow>
+    <OnePhoto
+      path={path}
+      label={label}
+      hint={hint}
+      onChange={(src) => {
+        set(path, src ?? (nullable ? null : ""));
+        if (altPath) set(altPath, "");
+      }}
+    />
   );
 }
 
@@ -665,23 +719,26 @@ export function FilmField({ path, label = "Film address", hint, placeholder, max
   );
 }
 
-/** A photo: its address and this page's own description (empty = the Gallery's), with a small preview. */
+/** A photo with this page's own description of it (empty = the Gallery's). */
 export function ImageFields({ path, label = "Photo" }: { path: Path; label?: string }) {
-  const { data, set, disabled } = useEditor();
-  const src = getAt(data, [...path, "src"]) as string | undefined;
+  const { data, set } = useEditor();
   return (
-    <PhotoRow src={src}>
-      <PhotoButtons
-        disabled={disabled}
-        onPick={(photo) => {
-          set([...path, "src"], photo.url);
-          set([...path, "alt"], "");
-        }}
-      />
-      <Text path={[...path, "src"]} label={`${label} address`} hint={PHOTO_HINT} />
-      <Text path={[...path, "alt"]} label="Description on this page (optional)" hint={PAGE_ALT_HINT} />
-    </PhotoRow>
+    <OnePhoto
+      path={[...path, "src"]}
+      label={label}
+      onChange={(src) => {
+        set([...path, "src"], src ?? "");
+        set([...path, "alt"], "");
+      }}
+    >
+      {getAt(data, [...path, "src"]) ? <PhotoAlt path={[...path, "alt"]} /> : null}
+    </OnePhoto>
   );
+}
+
+/** This page's own description of a photo; empty = the Gallery's. */
+export function PhotoAlt({ path }: { path: Path }) {
+  return <Text path={path} label="Description on this page (optional)" hint={PAGE_ALT_HINT} />;
 }
 
 /** Optional share photo in a Search engines box: empty = `fallback`. */
@@ -885,6 +942,7 @@ export function SearchPick({
   options,
   placeholder = "Type to search…",
   emptyText = "None picked.",
+  unset = false,
 }: {
   path: Path;
   label: string;
@@ -892,8 +950,10 @@ export function SearchPick({
   options: readonly { value: string; label: string }[];
   placeholder?: string;
   emptyText?: string;
+  /** ✕ leaves the field out instead of saving null (for an optional text). */
+  unset?: boolean;
 }) {
-  const f = useField<string | null>(path);
+  const f = useField<string | null | undefined>(path);
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -925,7 +985,7 @@ export function SearchPick({
             <button
               type="button"
               disabled={f.disabled}
-              onClick={() => f.set(null)}
+              onClick={() => f.set(unset ? undefined : null)}
               aria-label={`Remove ${pickedOption.label}`}
               className="grid size-5 place-items-center rounded-full text-moss transition-colors hover:bg-ink/10 hover:text-ink disabled:cursor-not-allowed"
             >
@@ -1027,12 +1087,15 @@ export function Choices({
   hint,
   options,
   locked = [],
+  tickOrder = false,
 }: {
   path: Path;
   label: string;
   hint?: string;
   options: readonly { value: string; label: string }[];
   locked?: readonly string[];
+  /** Save them in the order they were ticked (the first one matters), not the list's. */
+  tickOrder?: boolean;
 }) {
   const f = useField<string[]>(path);
   const { errors } = useEditor();
@@ -1044,7 +1107,7 @@ export function Choices({
     const next = new Set(chosen);
     if (on) next.add(value);
     else next.delete(value);
-    f.set(all.map((o) => o.value).filter((v) => next.has(v)));
+    f.set(tickOrder ? [...next] : all.map((o) => o.value).filter((v) => next.has(v)));
   };
   return (
     <fieldset id={f.id} tabIndex={-1} className="flex min-w-0 flex-col gap-2 sm:col-span-2">

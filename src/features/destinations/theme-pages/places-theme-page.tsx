@@ -131,8 +131,8 @@ export async function PlacesThemePage({ slug: destinationSlug, segment, preview 
           intro={[themeLine(name, phrase, places.length), ...content.intro]}
           photo={content.photo}
           tabs={
-            <StickyTabs floating={<DestinationTabs slug={slug} current="attractions" counts={tabCounts(destination)} variant="float" />}>
-              <DestinationTabs slug={slug} current="attractions" counts={tabCounts(destination)} variant="glass" />
+            <StickyTabs floating={<DestinationTabs slug={slug} current="attractions" counts={tabCounts(destination)} open={destination.openSections} variant="float" />}>
+              <DestinationTabs slug={slug} current="attractions" counts={tabCounts(destination)} open={destination.openSections} variant="glass" />
             </StickyTabs>
           }
         />

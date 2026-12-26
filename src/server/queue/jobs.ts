@@ -17,12 +17,13 @@ export type EmailType =
   | "payment_late_customer"
   | "payment_extra_office"
   | "payment_extra_customer"
-  | "payment_check_office";
+  | "payment_check_office"
+  | "cancel_request_office";
 
 /** Job name → job data, per queue. */
 export type JobsByQueue = {
   emails: {
-    /** `resend`: set when the office presses "Send again" (a new attempt with its own Resend key). */
+    /** `resend`: set when the office presses "Send again", and for each cancel request (a new email with its own Resend key). */
     send: { type: EmailType; ref: string; resend?: string };
     /** Health check: `npm run queue:check`. */
     ping: { sentAt: string };

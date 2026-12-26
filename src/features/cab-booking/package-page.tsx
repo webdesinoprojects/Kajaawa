@@ -5,7 +5,7 @@ import { packageFrom } from "@/features/cab-booking/server/fare-engine";
 import { durationBadge, PackageCard } from "@/features/cab-booking/components/package-card";
 import { PackageBooking } from "@/features/cab-booking/components/package-booking";
 import { PackageGallery } from "@/features/cab-booking/components/package-gallery";
-import { packagePath } from "@/features/cab-booking/search";
+import { packagePath, placeId } from "@/features/cab-booking/search";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { breadcrumbLd, packageTrail } from "@/features/breadcrumbs/breadcrumbs";
 import { siteConfig } from "@/config/site";
@@ -46,10 +46,11 @@ export async function TaxiPackagePage({ slug }: { slug: string }) {
   if (!p) notFound();
 
   const options = fares.packageOptions(p);
-  const more = fares.catalog.packages.filter((o) => o.slug !== p.slug && o.locations.some((l) => p.locations.includes(l)));
-  const home = fares.locationName(p.locations[0]!);
-  // Home > Destinations > Delhi > Cabs, from the destination picked on the package (15 Dec 2026).
-  const trail = await packageTrail(p.destination);
+  // The other packages of its pickup city (26 Dec 2026).
+  const home = fares.placeOf(p);
+  const more = fares.packagesIn(placeId(home)).filter((o) => o.slug !== p.slug);
+  // Home > Destinations > Delhi > Cabs, from its first published destination (26 Dec 2026).
+  const trail = await packageTrail(p.destinations);
   // Reviews come from Admin → Reviews (17 Dec 2026).
   const reviews = await getPageReviews("taxi", p.slug);
 

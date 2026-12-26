@@ -30,6 +30,8 @@ const version = z.string().min(1, "Missing version. Reload the page.");
 const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("complete"), version }),
   z.object({ action: z.literal("cancel"), version, reason: z.string().trim().min(3, "Say briefly why (at least 3 characters).").max(500, "At most 500 characters.") }),
+  // The customer asked to cancel and the office keeps the booking; they can ask again.
+  z.object({ action: z.literal("keep"), version }),
   z.object({ action: z.literal("note"), version, adminNote: z.string().trim().max(NOTE_MAX, `Keep the note under ${NOTE_MAX} characters.`) }),
   z.object({
     action: z.literal("handle-payment"),
@@ -38,7 +40,7 @@ const actionSchema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("resend-email"),
-    type: z.enum(["booking_confirmed_customer", "booking_new_office", "payment_late_office", "payment_late_customer", "payment_extra_office", "payment_extra_customer", "payment_check_office"]),
+    type: z.enum(["booking_confirmed_customer", "booking_new_office", "payment_late_office", "payment_late_customer", "payment_extra_office", "payment_extra_customer", "payment_check_office", "cancel_request_office"]),
   }),
 ]);
 
@@ -86,6 +88,14 @@ export async function actOnBooking(user: SessionUser, rawRef: string, raw: unkno
           { field: "reason", before: null, after: input.reason },
         ],
       });
+      break;
+    }
+
+    case "keep": {
+      if (before.status !== "confirmed" || !before.cancelRequest) throw ApiError.conflict("There's no open cancel request on this booking.");
+      const { count } = await db.booking.updateMany({ where: { ...sameVersion(input.version), status: "confirmed" }, data: { cancelRequestedAt: null, cancelRequestReason: null } });
+      if (!count) throw ApiError.conflict(STALE);
+      await recordAudit(user, { action: "booking.update", target, changes: [{ field: "cancel request", before: before.cancelRequest.reason || "asked, no reason given", after: "booking kept" }] });
       break;
     }
 

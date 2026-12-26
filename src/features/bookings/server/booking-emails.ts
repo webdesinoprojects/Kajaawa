@@ -6,6 +6,7 @@ import { sendEmail, type EmailMessage } from "@/server/email/send-email";
 import type { PaymentProblem } from "@/generated/prisma/client";
 import {
   bookingConfirmedEmail,
+  cancelRequestOfficeEmail,
   newBookingOfficeEmail,
   paymentCheckOfficeEmail,
   paymentExtraCustomerEmail,
@@ -71,6 +72,8 @@ function buildMessage(type: EmailType, b: BookingEmailData, p: ProblemPayment | 
       return paymentExtraCustomerEmail(b, need(p), need(office));
     case "payment_check_office":
       return paymentCheckOfficeEmail(b, need(p));
+    case "cancel_request_office":
+      return cancelRequestOfficeEmail(b);
   }
 }
 
@@ -106,7 +109,9 @@ export async function sendBookingEmail(type: EmailType, ref: string, { lastTry, 
       : "No payment with this problem"
     : (b.status !== "confirmed" && b.status !== "completed") || !b.confirmedAt
       ? `Booking is ${b.status}`
-      : null;
+      : type === "cancel_request_office" && (b.status !== "confirmed" || !b.cancelRequestedAt)
+        ? "No open cancel request"
+        : null;
   if (skipReason) {
     await db.emailLog.upsert({
       where: key,

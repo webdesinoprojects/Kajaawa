@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton";
 import { Dashboard } from "@/features/admin-shell/components/dashboard";
 import { requireUser } from "@/features/auth/server/guards";
+import { cabsRunningOut } from "@/features/cab-booking/server/cab-dates.service";
 import { cabPageCounts } from "@/features/cabs/server/cab-pages.service";
 import { cabEnquiryCounts } from "@/features/cabs/server/cabs.service";
 import { bookingsSummary } from "@/features/bookings/server/bookings-admin.service";
@@ -28,7 +29,7 @@ async function DashboardData() {
   const user = await requireUser();
   // The greeting uses the current time: render it at request time, never ahead of time.
   await connection();
-  const [enquiries, cabEnquiries, bookings, tours, destinations, cabPages, pages] = await Promise.all([
+  const [enquiries, cabEnquiries, bookings, tours, destinations, cabPages, pages, runningOut] = await Promise.all([
     hasPermission(user, "enquiries:view") ? enquiryCounts(user) : null,
     hasPermission(user, "cab_enquiries:view") ? cabEnquiryCounts(user) : null,
     bookingsSummary(user),
@@ -36,6 +37,7 @@ async function DashboardData() {
     hasPermission(user, "destinations:view") ? destinationCounts(user) : null,
     hasPermission(user, "cab_pages:view") ? cabPageCounts(user) : null,
     hasPermission(user, "pages:view") ? pageCounts(user) : null,
+    cabsRunningOut(user),
   ]);
-  return <Dashboard name={user.name} enquiries={enquiries} cabEnquiries={cabEnquiries} bookings={bookings} content={{ tours, destinations, cabPages, pages }} now={new Date()} />;
+  return <Dashboard name={user.name} enquiries={enquiries} cabEnquiries={cabEnquiries} bookings={bookings} content={{ tours, destinations, cabPages, pages }} runningOut={runningOut} now={new Date()} />;
 }

@@ -25,6 +25,7 @@ import { tourPath } from "@/content/tours/slugs";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { CodedAddress, Choices, describedBy, FieldShell, fieldId, getAt, ImageFields, Lines, List, LongText, NumberField, Optional, SearchChoices, Select, SharePhotoField, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { PhotoList } from "@/features/admin-shell/components/photo-list";
 import { inputClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import { DEFAULT_PEOPLE_TILES, PER_UNIT_MAX } from "@/features/experiences/pricing";
 import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
@@ -272,9 +273,7 @@ export function TourEditor({
             </EditorSectionCard>
 
             <EditorSectionCard id="photos" title="Photos" text="The photo gallery under the title. Photo 1 is also the cover and the first photo of its cards.">
-              <List path={["gallery"]} label="Photos" make={newImage} min={1} addLabel="Add photo" title={(p: { alt: string; src: string }) => p.alt || p.src || "New photo"}>
-                {(p) => <ImageFields path={p} />}
-              </List>
+              <PhotoList path={["gallery"]} label="Photos" min={1} />
             </EditorSectionCard>
 
             <EditorSectionCard id="facts" title="Key facts" text="The row of icon pills right under the photos. The payment line (“Pay in full”, “Book with a 30% advance”) is added by itself from Settings → Type & payment.">

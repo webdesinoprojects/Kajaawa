@@ -57,8 +57,8 @@ export async function DestinationCabsContent({ destination }: { destination: Des
         photo={destination.cabsPage.photo}
         summary={false}
         tabs={
-          <StickyTabs floating={<DestinationTabs slug={slug} current="cabs" counts={tabCounts(destination)} variant="float" />}>
-            <DestinationTabs slug={slug} current="cabs" counts={tabCounts(destination)} variant="glass" />
+          <StickyTabs floating={<DestinationTabs slug={slug} current="cabs" counts={tabCounts(destination)} open={destination.openSections} variant="float" />}>
+            <DestinationTabs slug={slug} current="cabs" counts={tabCounts(destination)} open={destination.openSections} variant="glass" />
           </StickyTabs>
         }
       />

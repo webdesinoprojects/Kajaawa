@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ListingPage } from "./listing-pages";
+import type { DestinationSection } from "./slugs";
 import { POPULAR, RECOMMENDED, TOP_RATED } from "../labels/schema";
 import { HEADING_KEYS, type HeadingKey } from "./headings";
 import { attractionItemSchema } from "../attractions/schema";
@@ -596,6 +597,13 @@ export type Destination = Omit<DestinationData, "attractions"> & {
   experienceThemes: { id: string; label: string }[];
   /** With `badge`: the first of its labels with a badge (Admin → Labels). */
   attractions: (DestinationData["attractions"][number] & { badge?: string })[];
+  /**
+   * Its own pages that have something in them (client request, 26 Dec 2026): Tours with a tour,
+   * Experiences with a thing to do, Attractions with a place, Cabs with a cab page or a row of the
+   * cab price list. The others have no tab, no links and no sitemap line, and their address goes
+   * to the main page until something is added.
+   */
+  openSections: DestinationSection[];
 };
 export type DestinationAttraction = Destination["attractions"][number];
 

@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * A route's round-trip prices by trip length (client request, 25 Dec 2026): the day each group
- * starts from, then each cab's price per day in every group. The last group always means "and
+ * A route's round-trip prices by trip length (client request, 25 Dec 2026): coming back the same day,
+ * which always has its own price (26 Dec 2026), and the day each longer group starts from, then each cab's price per day in every group. The last group always means "and
  * onwards". Saved as `roundDays` on the route and `perDay` on each fare, in the same order.
  */
 import { fieldId, getAt, useEditor } from "@/features/admin-shell/components/form-kit";
@@ -13,7 +13,7 @@ import type { CabOption } from "./cab-grid";
 
 type Row = { vehicle: string; perDay?: (number | null)[] } & Record<string, unknown>;
 /** Groups a route starts with when this way is picked; staff change them. */
-export const FIRST_GROUPS = [1, 4, 10];
+export const FIRST_GROUPS = [1, 2, 4, 10];
 
 const toNumber = (raw: string) => (raw.trim() === "" ? null : Number(raw));
 const shown = (v: number | null | undefined) => (v === null || v === undefined || Number.isNaN(v) ? "" : String(v));
@@ -62,7 +62,7 @@ export function RoundDaysFields({ cabs }: { cabs: readonly CabOption[] }) {
     <fieldset id={fieldId(["roundDays"])} tabIndex={-1} className="flex min-w-0 flex-col gap-4 sm:col-span-2">
       <legend className="text-[0.9rem] font-medium">Round trip: price per day by trip length</legend>
       <p className="text-[0.82rem] text-moss">
-        First type the day each group starts from; the last one covers that many days and onwards. Then each cab&apos;s full price for one day. The customer pays days × price. Days are calendar days: 27 to 30 December is 4.
+        “Same day” is for going and coming back on one date. For longer trips, type the day each group starts from; the last one covers that many days and onwards. Then each cab&apos;s full price for one day. The customer pays days × price. Days are calendar days: 27 to 30 December is 4.
       </p>
       {problems.length ? (
         <ul className="text-[0.85rem] text-alert">
@@ -75,26 +75,35 @@ export function RoundDaysFields({ cabs }: { cabs: readonly CabOption[] }) {
       <ol className="flex flex-wrap items-start gap-2">
         {starts.map((d, i) => (
           <li key={i} className={`flex flex-col gap-1.5 rounded-xl border bg-fog/40 p-3 ${errors[`roundDays.${i}`] ? "border-alert/50" : "border-ink/10"}`}>
-            <label htmlFor={fieldId(["roundDays", i])} className="text-[0.8rem] text-moss">
-              Starts from day
-            </label>
-            <span className="flex items-center gap-1.5">
-              <input
-                id={fieldId(["roundDays", i])}
-                inputMode="numeric"
-                value={shown(d)}
-                disabled={disabled}
-                readOnly={i === 0}
-                onChange={(e) => set(["roundDays", i], toNumber(e.target.value))}
-                className={`${inputClass(Boolean(errors[`roundDays.${i}`]))} h-10! w-20! px-3! tabular-nums ${i === 0 ? "bg-ink/5! text-moss" : ""}`}
-              />
-              {i > 0 && !disabled ? (
-                <button type="button" onClick={() => remove(i)} aria-label={`Remove the group from day ${shown(d)}`} className="cursor-pointer rounded-lg px-2 py-1.5 text-[0.82rem] text-alert hover:bg-alert/5">
-                  Remove
-                </button>
-              ) : null}
-            </span>
-            <span className="text-[0.82rem] font-medium">{label(i)}</span>
+            {i === 0 ? (
+              <span className="flex h-full max-w-36 flex-col justify-between gap-1.5">
+                <span className="text-[0.8rem] text-moss">Go and come back on one date</span>
+                <span className="text-[0.82rem] font-medium">Same day</span>
+              </span>
+            ) : (
+              <>
+                <label htmlFor={fieldId(["roundDays", i])} className="text-[0.8rem] text-moss">
+                  Starts from day
+                </label>
+                <span className="flex items-center gap-1.5">
+                  <input
+                    id={fieldId(["roundDays", i])}
+                    inputMode="numeric"
+                    value={shown(d)}
+                    disabled={disabled}
+                    readOnly={i === 1}
+                    onChange={(e) => set(["roundDays", i], toNumber(e.target.value))}
+                    className={`${inputClass(Boolean(errors[`roundDays.${i}`]))} h-10! w-20! px-3! tabular-nums ${i === 1 ? "bg-ink/5! text-moss" : ""}`}
+                  />
+                  {i > 1 && !disabled ? (
+                    <button type="button" onClick={() => remove(i)} aria-label={`Remove the group from day ${shown(d)}`} className="cursor-pointer rounded-lg px-2 py-1.5 text-[0.82rem] text-alert hover:bg-alert/5">
+                      Remove
+                    </button>
+                  ) : null}
+                </span>
+                <span className="text-[0.82rem] font-medium">{label(i)}</span>
+              </>
+            )}
           </li>
         ))}
         {starts.length < MAX_DAY_GROUPS && !disabled ? (
@@ -148,7 +157,7 @@ export function RoundDaysFields({ cabs }: { cabs: readonly CabOption[] }) {
           <ul className="mt-1 text-moss">
             {dips.map((d) => (
               <li key={`${d.cab}-${d.days}`}>
-                {d.cab}: {d.days} days cost {formatInr(d.total)}, less than {d.days - 1} days ({formatInr(d.shorter)}).
+                {d.cab}: {d.days} days cost {formatInr(d.total)}, less than {d.days === 2 ? "coming back the same day" : `${d.days - 1} days`} ({formatInr(d.shorter)}).
               </li>
             ))}
           </ul>

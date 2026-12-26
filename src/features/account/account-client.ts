@@ -115,6 +115,16 @@ export async function fetchMyBooking(ref: string): Promise<AccountBookingDetail>
   }
 }
 
+/** Asks the office to cancel a booking (nothing is cancelled yet). Gives the booking as it is now. */
+export async function askToCancel(ref: string, reason: string): Promise<AccountBookingDetail> {
+  try {
+    return (await post<{ booking: AccountBookingDetail }>(`${ACCOUNT_API.bookings}${encodeURIComponent(ref)}/cancel-request/`, { reason })).booking;
+  } catch (e) {
+    if (e instanceof AccountRequestError && e.status === 401) announce(null);
+    throw e;
+  }
+}
+
 /** Saves "My details"; the header and forms hear the new name. */
 export async function saveMyDetails(details: { name: string; phone: string }): Promise<CustomerView> {
   const { customer } = await call<{ customer: CustomerView }>(ACCOUNT_API.me, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(details) });

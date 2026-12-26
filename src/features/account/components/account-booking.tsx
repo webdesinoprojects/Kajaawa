@@ -5,16 +5,17 @@
  * Phase 6): the trip, who travels, the money and payments, and how to reach the office.
  * "Pay now" opens Cashfree again for a booking still held. Read in the browser from
  * `GET /api/account/bookings/<ref>/`; logged out → the login page, coming back here.
- * Cancelling comes with step 6 of BOOKING_AND_PAYMENT.md; until then the office is called.
+ * "Cancel booking" (26 Dec 2026) only asks: the office is emailed and decides.
  */
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ACCOUNT_PATHS, loginPath } from "@/config/account";
+import { CANCEL_REASON_MAX } from "@/features/bookings/bookings.schema";
 import { startCheckout } from "@/features/bookings/start-checkout";
 import { formatInr } from "@/features/experiences/format";
 import { ArrowLeftIcon, PhoneIcon, WhatsAppIcon } from "@/ui/icons";
 import type { AccountBookingDetail } from "../account-bookings.types";
-import { AccountRequestError, fetchMyBooking, getCurrentCustomer, onAccountChange } from "../account-client";
+import { AccountRequestError, askToCancel, fetchMyBooking, getCurrentCustomer, onAccountChange } from "../account-client";
 import { balanceWhere, formatClock, formatMoment, STATUS, whenText } from "../booking-format";
 
 const CARD = "rounded-2xl bg-white p-5 shadow-[0_12px_32px_-24px_rgb(8_44_41/0.4)] sm:p-6";
@@ -147,13 +148,16 @@ export function AccountBooking() {
         ) : null}
       </section>
 
-      {b.office.phone ? (
+      {b.office.phone || b.canRequestCancel || b.cancelRequestedAt ? (
         <section className={CARD}>
           <h2 className="font-display text-[1.1rem] font-semibold">Need to change or cancel?</h2>
-          <p className="mt-1 text-[0.92rem] leading-relaxed text-moss">
-            Call or WhatsApp us and quote <span className="font-mono whitespace-nowrap text-ink">{b.ref}</span>.
+          {b.canRequestCancel || b.cancelRequestedAt ? <CancelRequest booking={b} onUpdate={setBooking} /> : null}
+          {b.office.phone ? (
+          <>
+          <p className="mt-3 text-[0.92rem] leading-relaxed text-moss">
+            {b.canRequestCancel || b.cancelRequestedAt ? "You can also call" : "Call"} or WhatsApp us and quote <span className="font-mono whitespace-nowrap text-ink">{b.ref}</span>.
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             <a href={`tel:+${digits(b.office.phone)}`} className="inline-flex items-center gap-2 rounded-xl border border-ink/15 px-4 py-2.5 text-[0.92rem] font-medium hover:border-ink">
               <PhoneIcon /> {b.office.phone}
             </a>
@@ -168,6 +172,8 @@ export function AccountBooking() {
               </a>
             ) : null}
           </div>
+          </>
+          ) : null}
         </section>
       ) : null}
     </div>
@@ -193,6 +199,75 @@ function Money({ label, value, strong, muted }: { label: string; value: string; 
       <dt className={muted ? "text-moss" : strong ? "font-medium" : "text-moss"}>{label}</dt>
       <dd className={`text-right tabular-nums ${strong ? "font-semibold" : ""}`}>{value}</dd>
     </>
+  );
+}
+
+/** "Cancel booking": asks why, then sends the request to the office. The booking itself doesn't change. */
+function CancelRequest({ booking: b, onUpdate }: { booking: AccountBookingDetail; onUpdate: (b: AccountBookingDetail) => void }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  if (b.cancelRequestedAt) {
+    return (
+      <p role="status" className="mt-3 rounded-xl bg-fog px-4 py-3 text-[0.92rem] leading-relaxed">
+        <strong className="font-medium">We’ve received your cancel request</strong> ({formatMoment(b.cancelRequestedAt)}). Your booking stays confirmed until our team has checked it. We’ll contact you soon.
+      </p>
+    );
+  }
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mt-3 inline-flex cursor-pointer items-center rounded-xl border border-alert/40 px-4 py-2.5 text-[0.92rem] font-medium text-alert transition-colors hover:border-alert hover:bg-alert/5">
+        Cancel booking
+      </button>
+    );
+  }
+  return (
+    <form
+      className="mt-3 flex flex-col gap-3 rounded-xl border border-ink/12 p-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (busy) return;
+        setBusy(true);
+        setMessage(null);
+        try {
+          onUpdate(await askToCancel(b.ref, reason));
+        } catch (error) {
+          setMessage(error instanceof AccountRequestError ? error.message : "Couldn’t send your request. Please try again, or call us.");
+        }
+        setBusy(false);
+      }}
+    >
+      <p className="text-[0.92rem] leading-relaxed">
+        <strong className="font-medium">Ask us to cancel this booking?</strong> It isn’t cancelled right away: our team checks your request and contacts you.
+      </p>
+      <label htmlFor="cancel-reason" className="text-[0.88rem] font-medium">
+        Why do you want to cancel? <span className="font-normal text-moss">(optional)</span>
+      </label>
+      <textarea
+        id="cancel-reason"
+        rows={3}
+        maxLength={CANCEL_REASON_MAX}
+        value={reason}
+        disabled={busy}
+        onChange={(e) => setReason(e.target.value)}
+        className="rounded-xl border border-ink/15 bg-white px-3.5 py-2.5 text-base outline-none focus:border-river"
+      />
+      {message ? (
+        <p role="alert" className="rounded-xl border border-alert/30 bg-alert/5 px-4 py-3 text-[0.9rem] leading-relaxed">
+          {message}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" disabled={busy} aria-busy={busy} className="cursor-pointer rounded-xl bg-alert px-4 py-2.5 text-[0.92rem] font-medium text-white disabled:cursor-wait disabled:opacity-60">
+          {busy ? "Sending…" : "Send cancel request"}
+        </button>
+        <button type="button" disabled={busy} onClick={() => setOpen(false)} className="cursor-pointer rounded-xl border border-ink/15 px-4 py-2.5 text-[0.92rem] font-medium hover:border-ink">
+          Keep my booking
+        </button>
+      </div>
+    </form>
   );
 }
 

@@ -1169,7 +1169,7 @@ async function faresImporter(): Promise<Importer> {
 
       // 8. Booking settings and terms: one record each.
       const records = new Map<string, object>([
-        [CAB_FARE_SETTING_KEYS.booking, plain(bookingSettingsSchema.parse({ ...data.settings, locations: data.locations }))],
+        [CAB_FARE_SETTING_KEYS.booking, plain(bookingSettingsSchema.parse(data.settings))],
         [CAB_FARE_SETTING_KEYS.terms, plain(cabTermsSchema.parse(data.terms))],
       ]);
       const storedRecords = await db.contentSetting.findMany({ where: { key: { in: [...records.keys()] } } });

@@ -20,7 +20,7 @@ const DEFAULT_TAB: BookingTab = "upcoming";
 const TABS = [...BOOKING_TABS, "all" as const].map((id) => ({ id, label: BOOKING_TAB_LABELS[id] }));
 
 const EMPTY: Record<BookingTab | "all", { title: string; text: string }> = {
-  upcoming: { title: "No upcoming trips", text: "Confirmed bookings with a pickup today or later show here, soonest first." },
+  upcoming: { title: "No upcoming trips", text: "Confirmed bookings show here until the trip is over, earliest pickup first." },
   attention: { title: "Nothing needs attention", text: "Payment problems and emails that couldn't be sent show here." },
   waiting: { title: "Nobody is paying right now", text: "Bookings show here while the customer is on the payment page." },
   completed: { title: "No completed trips yet", text: "Trips that are done show here." },

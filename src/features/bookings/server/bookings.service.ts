@@ -183,7 +183,7 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
         }
         for (const day of sale.days) {
           // Stock by city and date (21 Dec 2026): every trip starting in the pickup's city shares
-          // its cabs; a date's own number replaces the normal one.
+          // its cabs.
           const stock = await cityStockOn(tx, sale.cityId, sale.vehicleId, day);
           const taken = await tx.cabHold.count({ where: { vehicleId: sale.vehicleId, cityId: sale.cityId, date: day, booking: holding } });
           if (taken >= stock) {
@@ -434,7 +434,7 @@ async function priceTrip(trip: CabTrip, vehicle: string, now: number) {
 
 /** The stock city whose cabs a trip from `place` uses, or none. */
 async function pickupCity(place: string) {
-  const cities = await getDb().cabStockCity.findMany({ select: { id: true, areaId: true, name: true } });
+  const cities = await getDb().cabStockCity.findMany({ select: { id: true, areaId: true, name: true, locations: { select: { name: true } } } });
   return cityOfPlace(cities, place) ?? null;
 }
 

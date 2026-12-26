@@ -37,9 +37,12 @@ const LISTS: { [K in FareKind]: { add: string; empty: string; summary: (item: Fa
     summary: (t) => ({ title: `${t.airport} ⇄ ${t.area}`, detail: `${t.distanceKm} km${t.duration ? ` · ${t.duration}` : ""} · ${t.fares.length} cabs`, price: from(t.fares.flatMap((f) => [f.pickup, f.drop])) }),
   },
   hourly: {
-    add: "Add package",
-    empty: "No hourly packages yet.",
-    summary: (h) => ({ title: `${h.city ? `${h.city}: ` : ""}${h.hours} hrs / ${h.km} km`, detail: h.city ? `${h.fares.length} cabs` : "No city chosen yet, so it is not on the website. Open it and choose a city.", price: from(h.fares.map((f) => f.fare)) }),
+    add: "Add city",
+    empty: "No cities with hourly packages yet.",
+    summary: (h) => {
+      const packages = h.packages.map((p) => `${p.hours} hrs / ${p.km} km`).join(", ");
+      return { title: h.city || "No city chosen", detail: h.city ? packages : `${packages}. Not on the website until you open it and choose a city.`, price: from(h.packages.flatMap((p) => p.fares.map((f) => f.fare))) };
+    },
   },
   vehicles: {
     add: "Add cab type",

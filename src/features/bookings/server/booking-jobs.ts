@@ -4,6 +4,7 @@ import { getDb } from "@/server/db/prisma";
 import { isCashfreeOn } from "@/server/payments/cashfree";
 import { jobId, type EmailType } from "@/server/queue/jobs";
 import { addJob } from "@/server/queue/queues";
+import { queueCancelRequestEmail } from "./cancel-request.service";
 import { PROBLEM_EMAILS } from "./problem-emails";
 import { reconcileUnpaid } from "./reconcile";
 
@@ -49,6 +50,7 @@ const CONFIRMATION_EMAILS: EmailType[] = ["booking_confirmed_customer", "booking
  *    for the office to see; `skipped` ones stay skipped.
  * 3. Payments flagged for the office (paid late, paid twice…) over 5 minutes ago whose
  *    alert emails were never sent → queue them again.
+ *    The same for a customer's cancel request whose email was never sent.
  * 4. Unpaid bookings with a Cashfree order (on hold, or whose hold ended in the last hour)
  *    → ask Cashfree, in case a webhook was lost. Runs first, so a booking paid without a
  *    webhook is confirmed before step 1 could mark it expired.
@@ -106,6 +108,14 @@ export async function runSweep(): Promise<string> {
       if (await addJob("emails", "send", { type, ref: p.booking.ref }, { jobId: jobId(type, p.booking.ref), replaceFinished: true })) queued++;
     }
   }
+
+  // Cancel requests whose email never went out (the queue was down when the customer asked).
+  const asked = await db.booking.findMany({
+    where: { status: "confirmed", cancelRequestedAt: { lte: new Date(now - EMAIL_GRACE_MS) }, emails: { some: { type: "cancel_request_office", status: "pending" } } },
+    select: { ref: true, cancelRequestedAt: true },
+    take: SWEEP_BATCH,
+  });
+  for (const b of asked) if (await queueCancelRequestEmail(b.ref, b.cancelRequestedAt!, true)) queued++;
 
   const completed = await completeFinishedTrips(new Date(now));
 

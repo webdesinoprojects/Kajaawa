@@ -2,14 +2,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_BASE, ADMIN_PATHS, ADMIN_SESSION_COOKIE } from "@/config/admin";
 import { legacyUrl, SITEMAP_PATH } from "@/config/site";
 import { RESERVED_BLOG_SLUGS } from "@/content/blog/slugs";
-import { oldSectionTarget, oldThemePageTarget, parseThemePageSegment, sectionAt } from "@/content/destinations/slugs";
+import { destinationPath, oldSectionTarget, oldThemePageTarget, parseThemePageSegment, sectionAt } from "@/content/destinations/slugs";
 import { hasAddressCode } from "@/content/address-codes";
 import { packagePath } from "@/features/cab-booking/search";
 import { PAGE_PATH_PATTERN } from "@/content/pages/categories";
 import { accountPaths, isServedPath, servedPaths } from "@/content/served-paths";
 import { isLiveSlug, redirectFor, type RedirectTarget } from "@/server/content/live-slugs";
 import tourArchive from "@/content/tour-archive.json";
-import oldPhotoFiles from "@/content/old-photo-files.json";
+import { originalPhotoFor, photoCopyFor } from "@/content/old-photos";
 import wpIds from "@/content/wp-ids.json";
 
 /**
@@ -21,28 +21,21 @@ import wpIds from "@/content/wp-ids.json";
 const lastPagedUrl = tourArchive.lastPagedUrl;
 
 /**
- * Old WordPress photo addresses (after /wp-content/uploads/) → the same photo in public/media
- * (scripts/build-media-manifest.mjs). On the server nginx serves the old uploads folder itself,
- * so these requests never reach the app; this is for where it doesn't (npm run dev).
+ * True on the server, where nginx serves the old uploads folder at /wp-content/uploads/. There,
+ * links to the leftover copies in public/media go to the original photo (26 Dec 2026). With
+ * `npm run dev` nothing serves that folder, so it is the other way round: the old addresses go
+ * to the copies. Never both, or the two would redirect to each other for ever.
  */
-const oldPhotos = oldPhotoFiles as Record<string, string>;
+const UPLOADS_SERVED = process.env.NODE_ENV === "production";
 
 /**
  * Old WordPress URLs that are not pages: photos (/wp-content/uploads/…, linked from
  * Google Images and other sites) go to the same photo in /media where the uploads folder
- * isn't served (see oldPhotos); the cab archive's page 2,
+ * isn't served (see UPLOADS_SERVED); the cab archive's page 2,
  * and the Yoast sitemaps go to their new equivalents. Returns a path, or null.
  */
 function wordpressTarget(pathname: string): string | null {
-  const upload = pathname.match(/^\/wp-content\/uploads\/(.+)$/);
-  if (upload) {
-    // Only an exact old address, or one of its smaller copies ("-768x512", "-scaled"): any
-    // other file there (a photo uploaded in the admin) is served as it is, never redirected
-    // (dev/HANDOFF-images.md, 19 Dec 2026).
-    const key = decodeURIComponent(upload[1]!);
-    const plain = key.replace(/-\d+x\d+(\.[a-z0-9]+)$/i, "$1");
-    return oldPhotos[key] ?? oldPhotos[plain] ?? oldPhotos[plain.replace(/(\.[a-z0-9]+)$/i, "-scaled$1")] ?? null;
-  }
+  if (pathname.startsWith("/wp-content/uploads/")) return UPLOADS_SERVED ? null : photoCopyFor(pathname);
   if (/^\/cars\/page\/\d+\/?$/.test(pathname)) return "/cars/";
   // The old Yoast sitemaps go to /sitemap.xml, which lists the same old pages (24 Dec 2026).
   if (/^\/(?:[a-z]+-)?sitemap(?:_index)?\.xml$/.test(pathname) && pathname !== SITEMAP_PATH) return SITEMAP_PATH;
@@ -167,6 +160,13 @@ export async function proxy(request: NextRequest) {
 
   if (pathname === ADMIN_BASE || pathname.startsWith(`${ADMIN_BASE}/`)) return adminGate(request);
 
+  // Leftover photo copies, and Next.js's resized versions of them, go to the original photo.
+  // Everything else there (the home film and its poster) is served as it is.
+  if (pathname.startsWith("/media/") || pathname.startsWith("/_next/image")) {
+    const original = UPLOADS_SERVED ? originalPhotoFor(pathname, searchParams.get("url")) : null;
+    return original ? NextResponse.redirect(publicUrl(request, original), 301) : NextResponse.next();
+  }
+
   // WordPress shortlinks (/?p=37, /?page_id=37) 301 to the page, as on the old site.
   if (pathname === "/") {
     const id = searchParams.get("p") ?? searchParams.get("page_id");
@@ -208,6 +208,14 @@ export async function proxy(request: NextRequest) {
     target.search = "";
     return NextResponse.rewrite(target);
   }
+
+  // A destination's page with nothing in it (no tours, say) goes to its main page (client
+  // request, 26 Dec 2026). 307, not 301: the page opens by itself once something is added.
+  const page = pathname.match(/^\/destinations\/([^/]+)\/([^/]+)\/?$/);
+  const section = page && sectionAt(page[1]!, page[2]!);
+  if (page && section && !(await isLiveSlug("sections", `${page[1]}/${section}`, internalOrigin(request)))) {
+    return NextResponse.redirect(publicUrl(request, destinationPath(page[1]!)), 307);
+  }
   return NextResponse.next();
 }
 
@@ -217,5 +225,5 @@ export const config = {
   // style patterns, `next dev` (16.4) never ran the proxy for those URLs and sent back an empty page.
   // The first two are the admin (ADMIN_BASE in src/config/admin.ts): Next needs them written out here.
   // /admin/ itself is no longer special: it is an unknown page (404) via "/:page".
-  matcher: ["/desk-7q4m9", "/desk-7q4m9/:path*", "/tours/:slug", "/tours/page/:n", "/cars/:slug", "/experiences/:slug", "/destinations/:slug", "/destinations/:slug/tours", "/destinations/:slug/tours/:theme", "/destinations/:slug/experiences/:theme", "/destinations/:slug/:section", "/taxi-packages/:slug", "/destinations/:slug/experiences", "/destinations/:slug/attractions", "/destinations/:slug/cabs", "/destinations/:slug/attractions/:place", "/attractions/:slug", "/:page", "/places/:slug", "/blog/:slug", "/", "/cars/page/:n", "/wp-content/uploads/:path*", "/((?:[a-z]+-)?sitemap(?:_index)?\.xml)"],
+  matcher: ["/desk-7q4m9", "/desk-7q4m9/:path*", "/tours/:slug", "/tours/page/:n", "/cars/:slug", "/experiences/:slug", "/destinations/:slug", "/destinations/:slug/tours", "/destinations/:slug/tours/:theme", "/destinations/:slug/experiences/:theme", "/destinations/:slug/:section", "/taxi-packages/:slug", "/destinations/:slug/experiences", "/destinations/:slug/attractions", "/destinations/:slug/cabs", "/destinations/:slug/attractions/:place", "/attractions/:slug", "/:page", "/places/:slug", "/blog/:slug", "/", "/cars/page/:n", "/wp-content/uploads/:path*", "/media/(cabs|home|pages|tours)/:file", "/_next/image", "/((?:[a-z]+-)?sitemap(?:_index)?\.xml)"],
 };

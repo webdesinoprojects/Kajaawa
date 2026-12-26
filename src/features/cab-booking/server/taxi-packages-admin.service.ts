@@ -1,7 +1,7 @@
 import { existingDestinations } from "@/features/destinations/server/where-it-shows";
 import { codedAddress } from "@/server/content/address-code";
 import "server-only";
-import { bookingSettingsSchema, CAB_FARE_SETTING_KEYS, taxiPackageContentSchema } from "@/content/cab-booking/schema";
+import { taxiPackageContentSchema } from "@/content/cab-booking/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import type { Prisma, TaxiPackage, TaxiPackagePrice } from "@/generated/prisma/client";
@@ -20,7 +20,7 @@ import {
 } from "../cab-fares-admin.schema";
 import type { AdminTaxiPackage } from "../cab-fares-admin.types";
 import { packagePath } from "../search";
-import { allow, cabIds, checkCabs, checkPickups, itemChanges, parseVersion, refreshFares, requireId, savedByOthers } from "./cab-fares-admin.shared";
+import { allow, cabIds, checkCabs, checkPlaces, itemChanges, parseVersion, refreshFares, requireId, savedByOthers } from "./cab-fares-admin.shared";
 
 /**
  * Admin changes to the sightseeing taxi packages. Needs cab_fares:view to read,
@@ -69,14 +69,7 @@ async function check(raw: unknown): Promise<TaxiPackageInput> {
   if (!parsed.success) throw ApiError.validation(issueFields(parsed.error));
   const pkg = parsed.data;
   checkCabs(pkg.prices, (await cabIds()).idOf, "prices");
-  await checkPickups({ start: pkg.start });
-  const record = await getDb().contentSetting.findUnique({ where: { key: CAB_FARE_SETTING_KEYS.booking }, select: { content: true } });
-  const known = new Set(bookingSettingsSchema.parse(record?.content).locations.map((l) => l.id));
-  const unknown = pkg.locations.filter((l) => !known.has(l));
-  if (unknown.length) throw ApiError.validation({ locations: `No location "${unknown.join(", ")}". Add it in the booking settings first.` });
-  if (pkg.destination && !(await getDb().destination.findUnique({ where: { slug: pkg.destination }, select: { id: true } }))) {
-    throw ApiError.validation({ destination: `No destination "${pkg.destination}". Choose one from the list.` });
-  }
+  await checkPlaces({ start: pkg.start });
   // Ticks of destinations that no longer exist come off quietly (17 Dec 2026).
   return { ...pkg, destinations: await existingDestinations(pkg.destinations) };
 }

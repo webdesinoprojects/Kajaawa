@@ -127,8 +127,8 @@ export async function ThingsThemePage({ slug: destinationSlug, themeId, preview 
           intro={[themeLine(name, phrase, things.length), ...content.intro]}
           photo={content.photo}
           tabs={
-            <StickyTabs floating={<DestinationTabs slug={slug} current="experiences" counts={tabCounts(destination)} variant="float" />}>
-              <DestinationTabs slug={slug} current="experiences" counts={tabCounts(destination)} variant="glass" />
+            <StickyTabs floating={<DestinationTabs slug={slug} current="experiences" counts={tabCounts(destination)} open={destination.openSections} variant="float" />}>
+              <DestinationTabs slug={slug} current="experiences" counts={tabCounts(destination)} open={destination.openSections} variant="glass" />
             </StickyTabs>
           }
         />

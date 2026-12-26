@@ -94,17 +94,11 @@ const pkg = z.object({
   start: z.string(),
   end: z.string(),
   places: z.array(z.string()),
-  locations: z.array(z.string()).min(1),
-  /**
-   * The destination (by address) in the page's breadcrumb: Home > Destinations > Delhi >
-   * Cabs > this (user's decision, 15 Dec 2026). None, or not published: Home >
-   * Taxi packages > this.
-   */
-  destination: z.string().regex(/^[a-z0-9-]+$/).optional(),
   /**
    * The destinations whose Cabs page lists this package (see `rowDestinationsSchema`; decided
-   * 17 Dec 2026). `destination` above is only the one in its breadcrumb. Before, its
-   * `locations` below picked it (the live site's older code still reads them).
+   * 17 Dec 2026). The first published one is also in its breadcrumb: Home > Destinations >
+   * Delhi > Cabs > this; none: Home > Taxi packages > this (26 Dec 2026; it had a field of its
+   * own). The place it is listed under is not stored: it is the city of `start`.
    */
   destinations: rowDestinationsSchema,
   cover: z.string(),
@@ -161,8 +155,6 @@ export const catalogSchema = z
     routes: z.array(route),
     transfers: z.array(transfer),
     hourly: z.array(hourly),
-    /** `image`: the photo on the "Taxi packages in other places" card (the first package's cover when empty). */
-    locations: z.array(z.object({ id: z.string(), name: z.string(), image: z.string().nullish() })),
     packages: z.array(pkg),
     areas: z.array(z.object({ name: z.string(), cities: z.array(z.string()), stock: z.record(z.string(), z.number().int().nonnegative()) })),
     /** How the booking box opens on a /cars/<slug>/ page that is not an outstation route (airport, hourly…). */
@@ -188,16 +180,14 @@ export const catalogSchema = z
     d.transfers.forEach((t) => t.fares.forEach((f) => check(f.vehicle, `Transfer ${t.id}`)));
     d.hourly.forEach((h) => h.fares.forEach((f) => check(f.vehicle, `Hourly ${h.id}`)));
     d.packages.forEach((p) => p.prices.forEach((f) => check(f.vehicle, `Package ${p.slug}`)));
-    const locs = new Set(d.locations.map((l) => l.id));
-    d.packages.forEach((p) => p.locations.forEach((l) => locs.has(l) || ctx.addIssue({ code: "custom", message: `Package ${p.slug} uses unknown location "${l}"` })));
   });
 /** What the website uses. `areas` (the old service areas) is only in the file, for the import script. */
 export type CabCatalog = Omit<z.infer<typeof catalogSchema>, "areas"> & {
-  /** Every Cab inventory city, with its extra charges by cab key (none = no extra charges). */
-  cityCharges: { name: string; charges: Record<string, CabCharges> }[];
+  /** Every Cab inventory city with its locations, and its extra charges by cab key (none = no extra charges). */
+  cityCharges: { name: string; locations?: { name: string }[]; charges: Record<string, CabCharges> }[];
 };
 /** What a cab costs beyond its fare, in rupees; 0 = not charged and not shown. */
-export type CabCharges = Pick<Vehicle, "extraKm" | "extraHour" | "waiting" | "perExtraDay">;
+export type CabCharges = Pick<Vehicle, "extraKm" | "extraHour" | "waiting">;
 export type CabSettings = CabCatalog["settings"];
 
 /* --------------------------------------------------------------- Database */
@@ -208,10 +198,9 @@ export type CabSettings = CabCatalog["settings"];
  */
 export const CAB_FARE_SETTING_KEYS = { booking: "cabs.booking-settings", terms: "cabs.terms" } as const;
 
-/** The booking rules and the package locations. The phone and WhatsApp numbers come from the site settings. */
+/** The booking rules. The phone and WhatsApp numbers come from the site settings. */
 export const bookingSettingsSchema = catalogSchema.shape.settings
-  .omit({ phone: true, whatsapp: true })
-  .extend({ locations: catalogSchema.shape.locations });
+  .omit({ phone: true, whatsapp: true });
 
 export const cabTermsSchema = catalogSchema.shape.terms;
 

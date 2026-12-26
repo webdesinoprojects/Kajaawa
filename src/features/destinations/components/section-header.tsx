@@ -79,8 +79,8 @@ export function SectionHeader({
           </div>
         </div>
 
-        <StickyTabs floating={<DestinationTabs slug={destination.slug} current={current} counts={tabCounts(destination)} variant="float" />}>
-          <DestinationTabs slug={destination.slug} current={current} counts={tabCounts(destination)} variant="float" />
+        <StickyTabs floating={<DestinationTabs slug={destination.slug} current={current} counts={tabCounts(destination)} open={destination.openSections} variant="float" />}>
+          <DestinationTabs slug={destination.slug} current={current} counts={tabCounts(destination)} open={destination.openSections} variant="float" />
         </StickyTabs>
       </div>
     </section>

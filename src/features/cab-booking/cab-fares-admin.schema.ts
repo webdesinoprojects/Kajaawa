@@ -16,6 +16,8 @@ export const PACKAGE_STATUS_LIST = ["published", "draft"] as const;
 export type PackageStatus = (typeof PACKAGE_STATUS_LIST)[number];
 
 const text = (max: number) => z.string().trim().min(1, "Required.").max(max, `At most ${max} characters.`);
+/** A city or location picked from Cab inventory (null when cleared). */
+const place = z.string({ error: "Pick a place." }).trim().min(1, "Pick a place.").max(100);
 const optionalText = (max: number) => z.string().trim().max(max, `At most ${max} characters.`);
 const whole = (min: number, max: number) =>
   z.number({ error: "Enter a number." }).int("Whole numbers only.").min(min, `At least ${min}.`).max(max, `At most ${max}.`);
@@ -58,8 +60,8 @@ export const vehicleSchema = z.object({
 });
 
 export const routeSchema = z.object({
-  from: text(100),
-  to: text(100),
+  from: place,
+  to: place,
   distanceKm: whole(0, 5000),
   duration: optionalText(40),
   /** Its /cars/<slug>/ page, if any. */
@@ -74,9 +76,18 @@ export const routeSchema = z.object({
   sortOrder,
 })
   .superRefine((r, ctx) => {
-    if (!r.roundDays.length) return;
+    if (!r.roundDays.length) {
+      // Left empty, a 3-day trip would cost the same as a same-day one without anyone noticing (26 Dec 2026).
+      r.fares.forEach((f, at) => {
+        if (f.round && (f.perExtraDay === null || f.perExtraDay === undefined)) ctx.addIssue({ code: "custom", path: ["fares", at, "perExtraDay"], message: "Enter what each extra day adds (0 = nothing)." });
+        if (!f.round && f.perExtraDay) ctx.addIssue({ code: "custom", path: ["fares", at, "round"], message: "Enter the same-day price too." });
+      });
+      return;
+    }
+    if (r.roundDays.length < 2) ctx.addIssue({ code: "custom", path: ["roundDays"], message: "Add a price for trips of 2 days or more." });
     r.roundDays.forEach((d, i) => {
-      if (i === 0 && d !== 1) ctx.addIssue({ code: "custom", path: ["roundDays", 0], message: "The first group starts from day 1." });
+      if (i === 0 && d !== 1) ctx.addIssue({ code: "custom", path: ["roundDays", 0], message: "The first price is for coming back the same day." });
+      if (i === 1 && d !== 2) ctx.addIssue({ code: "custom", path: ["roundDays", 1], message: "The second group starts from day 2." });
       if (i > 0 && d <= r.roundDays[i - 1]!) ctx.addIssue({ code: "custom", path: ["roundDays", i], message: `Must start after day ${r.roundDays[i - 1]}.` });
     });
     let any = false;
@@ -100,8 +111,8 @@ export const routeSchema = z.object({
   }));
 
 export const transferSchema = z.object({
-  airport: text(100),
-  area: text(100),
+  airport: place,
+  area: place,
   distanceKm: whole(0, 5000),
   duration: optionalText(40),
   /** The destinations whose Cabs page lists this transfer (17 Dec 2026). */
@@ -112,14 +123,30 @@ export const transferSchema = z.object({
   sortOrder,
 });
 
+export const MAX_HOURLY_PACKAGES = 12;
+
+/** One city with all its hourly packages (26 Dec 2026; each package was its own entry before). */
 export const hourlySchema = z.object({
-  /** The one city this package is for (25 Dec 2026). */
   city: z.string({ error: "Choose a city." }).trim().min(1, "Choose a city.").max(100),
-  /** The destinations whose Cabs page lists this package. */
+  /** The destinations whose Cabs page lists this city's packages. */
   destinations: rowDestinationsSchema,
-  hours: whole(1, 72),
-  km: whole(0, 2000),
-  fares: onePerCab(z.object({ vehicle: cabKey, fare: money })).refine((f) => f.length, "Add at least one cab fare."),
+  packages: z
+    .array(
+      z.object({
+        /** A saved package's fixed short name (links and searches use it). None on a new one. */
+        key: z.string().max(60).optional(),
+        hours: whole(1, 72),
+        km: whole(0, 2000),
+        fares: onePerCab(z.object({ vehicle: cabKey, fare: money })).refine((f) => f.length, "Add at least one cab fare."),
+      }),
+    )
+    .min(1, "Add at least one package.")
+    .max(MAX_HOURLY_PACKAGES, `At most ${MAX_HOURLY_PACKAGES} packages.`)
+    .superRefine((list, ctx) => {
+      list.forEach((p, i) => {
+        if (list.findIndex((o) => o.hours === p.hours && o.km === p.km) < i) ctx.addIssue({ code: "custom", path: [i, "km"], message: `${p.hours} hrs / ${p.km} km is already in the table.` });
+      });
+    }),
   sortOrder,
 });
 
@@ -142,13 +169,13 @@ export const bookingSettingsEditSchema = z.object({
   defaultPickupHour: whole(0, 23),
   freeCancelHours: whole(0, 720),
   airportFreeWait: whole(0, 600),
-  dropNote: optionalText(600),
-  locations: z.array(z.object({ id: slug, name: text(100), image: photo.nullish() })).max(100).superRefine(noRepeat<{ id: string }>((l) => l.id, "This location is listed twice.")),
 });
 
 const terms = z.array(z.tuple([text(300), optionalText(2000)])).max(40);
 export const termsEditSchema = z.object({
   notices: z.array(text(600)).max(20),
+  // Edited here since 26 Dec 2026 (client request), still stored with the booking settings.
+  dropNote: optionalText(600),
   sections: z.object({ inclusions: terms, exclusions: terms, cab: terms, cancellation: terms, luggage: terms, other: terms }),
 });
 
@@ -161,16 +188,13 @@ export const taxiPackageSchema = z.object({
   about: z.array(text(3000)).max(20),
   days: whole(1, 60),
   nights: whole(0, 60),
-  start: text(100),
+  start: place,
   end: text(100),
   places: z.array(text(100)).max(40),
-  locations: z.array(slug).min(1, "Choose at least one location.").max(20),
-  /** The destination in the page's breadcrumb; none = Home > Taxi packages. */
-  destination: slug.optional(),
-  /** The destinations whose Cabs page lists this package (17 Dec 2026). */
+  /** The destinations whose Cabs page lists this package (17 Dec 2026); the first is in its breadcrumb. */
   destinations: rowDestinationsSchema,
   cover: photo,
-  gallery: z.array(photo).max(30),
+  gallery: z.array(photo).max(100, "At most 100 photos."),
   itinerary: z.array(z.object({ title: text(200), text: optionalText(3000) })).max(60),
   inclusions: z.array(text(300)).max(40),
   exclusions: z.array(text(300)).max(40),

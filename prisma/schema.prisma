@@ -735,6 +735,27 @@ model CabServiceArea {
   @@map("cab_service_areas")
 }
 
+/// A named place in a city ("Shillong Airport"), made in Cab inventory (client request, 26 Dec 2026).
+/// Fares, taxi packages and the pages' search forms pick a city or one of these; they store its
+/// name, and a rename changes it in all of them (place-names.service.ts). It has no cabs of its
+/// own: trips from it use its city's.
+model CabPlace {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  cityId        String   @map("city_id") @db.Uuid
+  name          String   @unique @db.VarChar(100)
+  /// Offered as the airport of an airport transfer.
+  airport       Boolean  @default(false)
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+  updatedByName String?  @map("updated_by_name") @db.VarChar(80)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  city CabStockCity @relation(fields: [cityId], references: [id], onDelete: Cascade)
+
+  @@index([cityId])
+  @@map("cab_places")
+}
+
 /// How many cabs of a type an area has.
 model CabAreaStock {
   id        String @id @default(uuid(7)) @db.Uuid
@@ -792,13 +813,15 @@ model CabStockCity {
   changes CabCityStockChange[]
   charges CabCityCharge[]
   holds   CabHold[]
+  /// Its named places (26 Dec 2026). The `places` list above is the old pickup points, unused.
+  locations CabPlace[]
 
   @@index([areaId])
   @@map("cab_stock_cities")
 }
 
-/// A city's normal number of cabs of one type, used on every date without its own change.
-/// No row for a cab = none of it.
+/// Unused since 26 Dec 2026 (cabs are filled by dates only): a city's old everyday number of cabs
+/// of one type. The migration `cabs_by_date_only` wrote these onto dates.
 model CabCityStock {
   id            String   @id @default(uuid(7)) @db.Uuid
   cityId        String   @map("city_id") @db.Uuid
@@ -828,7 +851,7 @@ model CabCityCharge {
   extraHour     Int      @default(0) @map("extra_hour")
   /// ₹ per hour of waiting.
   waiting       Int      @default(0)
-  /// ₹ for each extra day a round-trip cab stays, unless the route says otherwise.
+  /// Unused since 26 Dec 2026: extra days are priced on the route.
   perExtraDay   Int      @default(0) @map("per_extra_day")
   updatedById   String?  @map("updated_by_id") @db.Uuid
   updatedByName String?  @map("updated_by_name") @db.VarChar(80)
@@ -842,8 +865,8 @@ model CabCityCharge {
   @@map("cab_city_charges")
 }
 
-/// A city's number of cabs of one type on one date, instead of its normal number (e.g. 25 Dec:
-/// 3 Dzires). A range of dates is saved as one row per date.
+/// A city's number of cabs of one type on one date (e.g. 25 Dec: 3 Dzires). A range of dates is
+/// saved as one row per date. No row = none that day: the website shows Send query.
 model CabCityStockChange {
   id            String   @id @default(uuid(7)) @db.Uuid
   cityId        String   @map("city_id") @db.Uuid
@@ -929,6 +952,10 @@ model Booking {
   holdUntil        DateTime       @map("hold_until") @db.Timestamptz(3)
   confirmedAt      DateTime?      @map("confirmed_at") @db.Timestamptz(3)
   cancelledAt      DateTime?      @map("cancelled_at") @db.Timestamptz(3)
+  /// The customer asked in My bookings to cancel (26 Dec 2026). Only a request: the office
+  /// decides. Emptied when the office keeps the booking, so the customer can ask again.
+  cancelRequestedAt   DateTime?   @map("cancel_requested_at") @db.Timestamptz(3)
+  cancelRequestReason String?     @map("cancel_request_reason") @db.VarChar(500)
   adminNote        String?        @map("admin_note")
   /// Why the status is what it is, when it isn't obvious, e.g. "Payment couldn't start:
   /// Cashfree timeout" for a booking released at once. Shown in the admin (step 5).
@@ -1093,6 +1120,8 @@ enum EmailType {
   payment_extra_customer
   /// Anything else the office must look at (amount doesn't match, paid for a cancelled booking).
   payment_check_office
+  /// The customer asked in My bookings to cancel: the office decides.
+  cancel_request_office
 }
 
 enum EmailStatus {

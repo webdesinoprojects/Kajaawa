@@ -53,7 +53,7 @@ export async function CabPageView({
     <SiteShell section={slug ? "" : "/cars/"} dockAction={null} taxiLinks={page.taxiLinks ?? true}>
       <section aria-labelledby={title ? "cab-title" : undefined} className="wrap pt-[calc(var(--header-h)+1.5rem)] md:pt-[calc(var(--header-h)+2.5rem)]">
         {/* Inset "window" (like the homepage panorama) so the header always sits on the light page. */}
-        <div className={`relative isolate rounded-tl-[2.5rem] rounded-br-[2.5rem] bg-river-deep px-5 py-10 sm:px-8 md:px-12 md:py-10`}>
+        <div className={`relative isolate rounded-tl-[2.5rem] rounded-br-[2.5rem] bg-river-deep px-4 py-6 sm:px-8 sm:py-10 md:px-12 md:py-10`}>
         {page.heroImage ? (
           <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-clip rounded-tl-[2.5rem] rounded-br-[2.5rem]">
             <div data-speed="0.12" className="absolute -inset-y-[10%] inset-x-0">
@@ -63,8 +63,8 @@ export async function CabPageView({
           </div>
         ) : null}
 
-        <div className="grid items-end gap-8 lg:grid-cols-12 lg:gap-10">
-          <div className="flex flex-col gap-6 text-cloud lg:col-span-12">
+        <div className="grid items-end gap-5 sm:gap-8 lg:grid-cols-12 lg:gap-10">
+          <div className="flex flex-col gap-3 text-cloud sm:gap-6 lg:col-span-12">
             <Breadcrumbs
               trail={crumbs}
               current={current}

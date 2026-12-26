@@ -8,7 +8,7 @@ import { siteConfig } from "@/config/site";
 import { BLOG_CATEGORIES_PATH, BLOG_DESTINATIONS_PATH, blogCategoryPath, blogDestinationCategoryPath, blogDestinationPath } from "@/content/blog/slugs";
 import { destinationPath, destinationSectionPath } from "@/content/destinations/slugs";
 import { PACKAGES_PATH } from "@/features/cab-booking/search";
-import { listLiveDestinations } from "@/features/destinations/server/destinations.service";
+import { getDestination, listLiveDestinations } from "@/features/destinations/server/destinations.service";
 import { getBlogCategories } from "@/features/settings/server/settings.service";
 
 export type Crumb = { label: string; href: string };
@@ -67,24 +67,31 @@ export async function mainDestinationOf(item: { destinations: readonly string[];
   return main ?? item.destinations.map(find).find(Boolean) ?? null;
 }
 
+/** The trail down to a destination's page, or to the destination itself while that page is empty (26 Dec 2026). */
+async function openSectionTrail(destination: { slug: string; name: string }, section: DestinationSectionPage): Promise<Crumb[]> {
+  const open = (await getDestination(destination.slug))?.openSections.includes(section);
+  return destinationSectionTrail(destination, open ? section : undefined);
+}
+
 /**
  * Above a tour or experience page: always Home > Destinations > Delhi > Tours, whichever
  * pages it shows on (client request, 21 Dec 2026: never "Things to Do"). With no published
- * destination: Home > Tours.
+ * destination: Home > Tours. No "Tours" step while the destination's Tours page is empty.
  */
 export async function listingTrail(item: { destinations: readonly string[]; mainDestination?: string; pages?: readonly string[] }): Promise<Crumb[]> {
   const destination = await mainDestinationOf(item);
   if (!destination) return [HOME_CRUMB, { label: "Tours", href: "/tours/" }];
-  return destinationSectionTrail(destination, "tours");
+  return openSectionTrail(destination, "tours");
 }
 
 /**
  * Above a taxi package page: Home > Destinations > Delhi > Cabs, from the
- * destination picked on the package. None, or not published: Home > Taxi packages.
+ * first published destination it ticks (26 Dec 2026). None: Home > Taxi packages.
  */
-export async function packageTrail(destinationSlug: string | undefined): Promise<Crumb[]> {
-  const destination = destinationSlug ? (await listLiveDestinations()).find((d) => d.slug === destinationSlug) : undefined;
-  return destination ? destinationSectionTrail(destination, "cabs") : [HOME_CRUMB, { label: "Taxi packages", href: PACKAGES_PATH }];
+export async function packageTrail(ticked: readonly string[]): Promise<Crumb[]> {
+  const live = ticked.length ? await listLiveDestinations() : [];
+  const destination = ticked.map((slug) => live.find((d) => d.slug === slug)).find(Boolean);
+  return destination ? openSectionTrail(destination, "cabs") : [HOME_CRUMB, { label: "Taxi packages", href: PACKAGES_PATH }];
 }
 
 export const BLOG_CRUMB: Crumb = { label: "Blog", href: "/blog/" };

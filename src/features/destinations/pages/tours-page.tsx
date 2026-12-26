@@ -85,8 +85,8 @@ export async function DestinationToursContent({ destination }: { destination: De
         photo={toursPagePhoto(destination)}
         tabs={
           // Same glass bar as the destination page; its sticky copy stays under the header.
-          <StickyTabs floating={<DestinationTabs slug={destination.slug} current="tours" counts={tabCounts(destination)} variant="float" />}>
-            <DestinationTabs slug={destination.slug} current="tours" counts={tabCounts(destination)} variant="glass" />
+          <StickyTabs floating={<DestinationTabs slug={destination.slug} current="tours" counts={tabCounts(destination)} open={destination.openSections} variant="float" />}>
+            <DestinationTabs slug={destination.slug} current="tours" counts={tabCounts(destination)} open={destination.openSections} variant="glass" />
           </StickyTabs>
         }
       />

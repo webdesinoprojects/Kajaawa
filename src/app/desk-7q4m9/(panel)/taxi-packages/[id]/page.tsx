@@ -58,7 +58,7 @@ async function View({ params }: { params: Promise<{ id: string }> }) {
         </p>
       </div>
 
-      <PackageEditor key={record?.id ?? "new"} initial={record} canEdit={canEdit} cabs={options.cabs} locations={options.locations} destinations={destinations} reviews={{ counts: record ? await reviewCountsFor("taxi", record.slug) : null, canOpen: hasPermission(user, "reviews:view") }} />
+      <PackageEditor key={record?.id ?? "new"} initial={record} canEdit={canEdit} cabs={options.cabs} places={options.places} destinations={destinations} reviews={{ counts: record ? await reviewCountsFor("taxi", record.slug) : null, canOpen: hasPermission(user, "reviews:view") }} />
 
       {record ? (
         <div className="mx-auto mt-10 flex max-w-6xl flex-col gap-8 lg:pl-[15rem]">

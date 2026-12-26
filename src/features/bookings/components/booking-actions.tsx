@@ -119,6 +119,27 @@ export function StatusActions({ refId, version, status, waiting }: { refId: stri
   );
 }
 
+/** The customer asked to cancel (26 Dec 2026): keep the booking. Cancelling is "Cancel booking…" in Status. */
+export function KeepBooking({ refId, version }: { refId: string; version: string }) {
+  const { state, run, busy } = useAction(refId);
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          if (window.confirm("Keep this booking? The request is closed. Tell the customer yourself: they are not emailed.")) void run({ action: "keep", version }, "Booking kept.");
+        }}
+        className={secondaryButton}
+      >
+        {busy ? <Spin /> : null}
+        Keep the booking
+      </button>
+      <Feedback state={state} />
+    </div>
+  );
+}
+
 /** The private team note. */
 export function TeamNote({ refId, version, note }: { refId: string; version: string; note: string }) {
   const uid = useId();

@@ -97,7 +97,7 @@ export function PageHero({
   const TitleTag = titleTag;
   return (
     <section className="wrap pt-[calc(var(--header-h)+1.25rem)] md:pt-[calc(var(--header-h)+2rem)]">
-      <div className="relative isolate overflow-clip rounded-2xl bg-river-deep px-5 py-10 text-cloud sm:px-8 md:px-12 md:py-10">
+      <div className={`relative isolate overflow-clip rounded-2xl bg-river-deep text-cloud sm:px-8 md:px-12 md:py-10 ${bookingBox ? "px-4 py-6 sm:py-10" : "px-5 py-10"}`}>
         {heroImage ? (
           <div aria-hidden="true" className="absolute inset-0 -z-10">
             <Image src={heroImage} alt="" fill preload sizes="100vw" className="object-cover" />
@@ -117,7 +117,7 @@ export function PageHero({
         ) : null}
         {note ? <p className="mt-4 label text-cloud/70">{note}</p> : null}
         {bookingBox ? (
-          <div id="book" className="mt-8 scroll-mt-28 text-ink">
+          <div id="book" className="mt-5 scroll-mt-28 text-ink sm:mt-8">
             <Suspense fallback={<div className="h-48 rounded-2xl bg-fog/90" />}>
               {/* No sticky tabs bar on these pages (client request, 20 Dec 2026). */}
               <SiteBookingBox initial={bookingInitial} />

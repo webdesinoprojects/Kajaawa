@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Martian_Mono, Schibsted_Grotesk } from "next/font/google";
+import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
+import { SiteTracking } from "@/features/analytics/components/site-tracking";
 import { sharePhoto } from "@/features/media/server/photo-text";
 import { getHomeSettings, getShareImage } from "@/features/settings/server/settings.service";
 import "./globals.css";
@@ -54,7 +56,13 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* Reads the address, which is only known per request on some pages: hence Suspense. */}
+        <Suspense fallback={null}>
+          <SiteTracking />
+        </Suspense>
+      </body>
     </html>
   );
 }

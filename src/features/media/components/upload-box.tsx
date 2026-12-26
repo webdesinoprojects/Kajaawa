@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Add photos to the gallery (WebP only, 20 Dec 2026): choose them or drop them in, up to 20 at once, then give
+ * Add photos to the gallery (WebP only, 20 Dec 2026): choose them or drop them in, up to 100 at once, then give
  * each a description (required) and a title (PhotoDetails). They are sent one after
  * another; a file that is refused is named with the reason and the others still go
  * (decision 10.30).

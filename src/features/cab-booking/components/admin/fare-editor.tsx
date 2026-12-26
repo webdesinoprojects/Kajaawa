@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Add or change one cab type, route, airport transfer or hourly package.
+ * Add or change one cab type, route, airport transfer or a city's hourly packages.
  * The shared editor frame (save, errors, leave warning) in its single-record mode;
  * this file only lays out each kind's fields.
  */
@@ -14,6 +14,7 @@ import { FARE_SCHEMAS, issueFields, type FareItems, type FareKind } from "../../
 import type { AdminFare } from "../../cab-fares-admin.types";
 import { norm } from "../../rules";
 import { CabGrid, type CabOption } from "./cab-grid";
+import { HourlyPackages } from "./hourly-packages";
 import { FIRST_GROUPS, RoundDaysFields } from "./round-days-fields";
 
 export type FareOptions = {
@@ -22,19 +23,22 @@ export type FareOptions = {
   destinations: { value: string; label: string }[];
   /** Cab inventory's cities, A–Z. */
   cities: string[];
+  /** Every city and location in Cab inventory, and those that are airports. */
+  places: { value: string; label: string }[];
+  airports: { value: string; label: string }[];
 };
 
 const BLANK: { [K in FareKind]: () => FareItems[K] } = {
   vehicles: () => ({ name: "", category: "", seats: 4, ac: true, shape: "sedan", image: null, active: true }),
   routes: () => ({ from: "", to: "", distanceKm: 0, duration: "", page: null, destinations: [], roundDays: [], fares: [] }),
   transfers: () => ({ airport: "", area: "", distanceKm: 0, duration: "", destinations: [], fares: [] }),
-  hourly: () => ({ city: "", destinations: [], hours: 4, km: 40, fares: [] }),
+  hourly: () => ({ city: "", destinations: [], packages: [{ hours: 4, km: 40, fares: [] }] }),
 };
 
 const NAMES: Record<string, string> = {
   name: "Name", category: "Category", seats: "Seats", perExtraDay: "Extra day",
   image: "Photo", from: "Pickup", to: "Drop", distanceKm: "Distance", duration: "Duration", page: "Cab page", fares: "Fare", airport: "Airport",
-  city: "City", area: "Area", hours: "Hours", km: "Km", cities: "City", stock: "Cab count", sortOrder: "Position",
+  city: "City", area: "Area", hours: "Hours", km: "Km", cities: "City", packages: "Package", vehicle: "Cab", stock: "Cab count", sortOrder: "Position",
   destinations: "Destination", oneWay: "One way", round: "Round trip", roundDays: "Day group", perDay: "Price per day", pickup: "From the airport", drop: "To the airport", fare: "Fare", count: "Cabs",
 };
 
@@ -53,21 +57,35 @@ const SECTIONS: Record<FareKind, readonly EditorSection[]> = {
     { id: "fares", title: "Fares", roots: ["fares"] },
   ],
   hourly: [
-    { id: "basics", title: "Package", roots: ["city", "hours", "km", "sortOrder"] },
-    { id: "where", title: "Where this package shows", roots: ["destinations"] },
-    { id: "fares", title: "Fares", roots: ["fares"] },
+    { id: "basics", title: "City", roots: ["city", "sortOrder"] },
+    { id: "packages", title: "Packages and prices", roots: ["packages"] },
+    { id: "where", title: "Where they show", roots: ["destinations"] },
   ],
 };
 
-const Position = () => <NumberField path={["sortOrder"]} label="Position in lists" optional hint="Smaller comes first. Empty keeps the current place." />;
+const Position = ({ hint = "Smaller comes first. Empty keeps the current place." }: { hint?: string }) => <NumberField path={["sortOrder"]} label="Position in lists" optional hint={hint} />;
 
-/** Old search links name the cities, so a rename stops them finding the fare. */
+/** A fare's pickup or drop: a city or location from Cab inventory, so names always match (26 Dec 2026). */
+function PlacePick({ field, label, options, airport }: { field: string; label: string; options: { value: string; label: string }[]; airport?: boolean }) {
+  return (
+    <SearchPick
+      path={[field]}
+      label={label}
+      options={options}
+      placeholder={airport ? "Search airports" : "Search, e.g. “shi” for Shillong"}
+      emptyText="Not picked yet."
+      hint={airport ? "Locations marked “This is an airport” in Cab inventory. A new one is added there." : "The cities and locations in Cab inventory. A new one is added there."}
+    />
+  );
+}
+
+/** Old search links name the places, so another pick stops them finding the fare. */
 function RenameWarning({ before, after }: { before: string[]; after: string[] }) {
   const renamed = before.flatMap((old, i) => (old && norm(old) !== norm(after[i] ?? "") ? [old] : []));
   if (!renamed.length) return null;
   return (
     <p role="alert" className={`${errorBox} sm:col-span-2`}>
-      You are renaming {renamed.join(" and ")}. Links and bookmarks that search for the old name will stop finding this fare and will ask the visitor to call instead.
+      This fare will no longer be for {renamed.join(" and ")}: links and bookmarks that search for it will ask the visitor to call instead. If the place only has a new name, rename it in Cab inventory; it then changes everywhere.
     </p>
   );
 }
@@ -117,8 +135,8 @@ export function FareEditor({ kind, initial, canEdit, options }: { kind: FareKind
           return (
             <>
               <EditorSectionCard id="basics" title="Route" text="One direction. Add the return as its own route.">
-                <Text path={["from"]} label="Pickup city" hint="Must have the name of a city in Cab inventory in it, e.g. Guwahati Airport for Guwahati." />
-                <Text path={["to"]} label="Drop city" />
+                <PlacePick field="from" label="Pickup" options={options.places} />
+                <PlacePick field="to" label="Drop" options={options.places} />
                 {before ? <RenameWarning before={[before.from as string, before.to as string]} after={[now.from ?? "", now.to ?? ""]} /> : null}
                 <NumberField path={["distanceKm"]} label="Distance (km)" />
                 <Text path={["duration"]} label="Duration" placeholder="3 hrs" />
@@ -154,8 +172,8 @@ export function FareEditor({ kind, initial, canEdit, options }: { kind: FareKind
           return (
             <>
               <EditorSectionCard id="basics" title="Airport transfer" text="Covers the pickup from the airport and the drop back.">
-                <Text path={["airport"]} label="Airport" placeholder="Guwahati Airport" />
-                <Text path={["area"]} label="Town or area" />
+                <PlacePick field="airport" label="Airport" options={options.airports} airport />
+                <PlacePick field="area" label="Town or area" options={options.places} />
                 {before ? <RenameWarning before={[before.airport as string, before.area as string]} after={[now.airport ?? "", now.area ?? ""]} /> : null}
                 <NumberField path={["distanceKm"]} label="Distance (km)" />
                 <Text path={["duration"]} label="Duration" placeholder="1 hr 30 min" />
@@ -173,17 +191,15 @@ export function FareEditor({ kind, initial, canEdit, options }: { kind: FareKind
         if (kind === "hourly") {
           return (
             <>
-              <EditorSectionCard id="basics" title="Hourly package" text="One city's package, with its own prices. For the same hours in another city, add another package.">
+              <EditorSectionCard id="basics" title="City" text="Each city is added once, with all its packages in it.">
                 <HourlyCity options={options} />
-                <NumberField path={["hours"]} label="Hours" />
-                <NumberField path={["km"]} label="Km included" />
-                <Position />
+                <Position hint="The order of the cities: smaller comes first. Empty keeps the current place. Packages in a city sort themselves, shortest first." />
               </EditorSectionCard>
-              <EditorSectionCard id="where" title="Where this package shows" text="It always shows in the Hourly search for its city, on /cars/ and on the city's own taxi page (Shillong: /shillong-taxi/). Tick the destinations whose Cabs page should list it too.">
+              <EditorSectionCard id="packages" title="Packages and prices" text="One column per package. Leave a box empty if that cab isn't offered in that package.">
+                <HourlyPackages cabs={options.cabs} />
+              </EditorSectionCard>
+              <EditorSectionCard id="where" title="Where they show" text="All packages of this city always show in the Hourly search, on /cars/ and on the city's own taxi page (Shillong: /shillong-taxi/). Tick the destinations whose Cabs page should list them too.">
                 <SearchChoices path={["destinations"]} label="Destinations" options={options.destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="Type the first letters to find one; draft destinations are marked. With none ticked it shows on no destination's Cabs page." />
-              </EditorSectionCard>
-              <EditorSectionCard id="fares" title="Fares">
-                <CabGrid path={["fares"]} cabs={options.cabs} label="Price per cab" hint="Leave a row empty if that cab isn't offered." columns={[{ name: "fare", label: "Fare", money: true }]} />
               </EditorSectionCard>
             </>
           );
@@ -195,7 +211,7 @@ export function FareEditor({ kind, initial, canEdit, options }: { kind: FareKind
 }
 
 /**
- * The package's city, found by typing (there may be dozens). From Cab inventory's cities, so its name
+ * The packages' city, found by typing (there may be dozens). From Cab inventory's cities, so its name
  * always matches the cabs' city; one since renamed or removed shows as "(not in the list)".
  */
 function HourlyCity({ options }: { options: FareOptions }) {
@@ -289,8 +305,8 @@ function RouteFares({ cabs }: { cabs: readonly CabOption[] }) {
         <fieldset disabled={disabled} className="grid gap-3 sm:grid-cols-2">
           <legend className="mb-2 text-[0.9rem] font-medium">How round trips are priced</legend>
           {[
-            { on: !byLength, label: "Same price for every extra day", text: "A same-day price, plus one amount for each extra day.", pick: () => { setLastGroups(groups); set(["roundDays"], []); } },
-            { on: byLength, label: "Price per day changes with trip length", text: "E.g. 4 days at ₹3,500 a day, 10 days and onwards at ₹2,500 a day.", pick: () => set(["roundDays"], lastGroups) },
+            { on: !byLength, label: "Same-day price + a fixed amount per extra day", text: "E.g. ₹4,000 the same day, and ₹1,000 more for each extra day.", pick: () => { setLastGroups(groups); set(["roundDays"], []); } },
+            { on: byLength, label: "Same-day price + a price per day by trip length", text: "E.g. ₹4,000 the same day, 2–3 days at ₹3,500 a day, 10 days and onwards at ₹2,500 a day.", pick: () => set(["roundDays"], lastGroups) },
           ].map((o) => (
             <label key={o.label} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${o.on ? "border-river bg-river/6" : "border-ink/10 bg-fog/40"}`}>
               <input type="radio" name="round-pricing" checked={o.on} onChange={() => (o.on ? undefined : o.pick())} className="mt-1 size-4 accent-river" />
@@ -310,7 +326,7 @@ function RouteFares({ cabs }: { cabs: readonly CabOption[] }) {
             path={["fares"]}
             cabs={roundCabs}
             label="Round trip"
-            hint="Same-day price, and what each extra day adds when the trip lasts longer. Leave a cab empty if it doesn't do round trips; an empty extra day uses the pickup city's own (Cab inventory → Extra charges). Only cabs with a one-way price are listed."
+            hint="The price for going and coming back on the same day, and what each extra day adds when the trip lasts longer. Leave a cab empty if it doesn't do round trips. Type 0 if extra days cost nothing. Only cabs with a one-way price are listed."
             columns={[
               { name: "round", label: "Same day", money: true },
               { name: "perExtraDay", label: "Each extra day", money: true },

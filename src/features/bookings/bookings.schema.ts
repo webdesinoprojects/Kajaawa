@@ -134,3 +134,6 @@ export const cabsText = (c: { count: number; seats: number; models?: string }) =
 
 /** What was booked, in a few words: the cab, the experience's package, or the tour's price tier. */
 export const itemName = (d: Pick<CabBookingDetails, "vehicle" | "experience" | "tour">) => d.vehicle?.name ?? d.experience?.packageName ?? d.tour?.tier ?? "";
+
+/** The longest reason a customer can give when asking to cancel. */
+export const CANCEL_REASON_MAX = 500;

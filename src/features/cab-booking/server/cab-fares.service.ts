@@ -12,6 +12,8 @@ import {
 import { getContact } from "@/features/settings/server/settings.service";
 import { previewOverrides } from "@/features/live-preview/server/preview-override";
 import { getDb } from "@/server/db/prisma";
+import { norm } from "../rules";
+import { boxOfContent } from "../trip-type-box";
 import type { LiveStock } from "../stock-pools";
 import { makeCabFares, type CabFares } from "./fare-engine";
 
@@ -94,8 +96,8 @@ async function loadCatalog(): Promise<StoredCatalog> {
     db.cabHourlySlab.findMany({ include: { fares }, orderBy: ordered }),
     db.taxiPackage.findMany({ where: { status: "published" }, include: { prices: fares }, orderBy: [{ sortOrder: "asc" }, { slug: "asc" }] }),
     db.contentSetting.findMany({ where: { key: { in: Object.values(CAB_FARE_SETTING_KEYS) } } }),
-    db.cabPage.findMany({ select: { slug: true, bookingPrefill: true } }),
-    db.cabStockCity.findMany({ select: { name: true, charges: { select: { extraKm: true, extraHour: true, waiting: true, perExtraDay: true, vehicle: cab } } }, orderBy: { name: "asc" } }),
+    db.cabPage.findMany({ select: { slug: true, bookingPrefill: true, content: true } }),
+    db.cabStockCity.findMany({ select: { name: true, locations: { select: { name: true } }, charges: { select: { extraKm: true, extraHour: true, waiting: true, vehicle: cab } } }, orderBy: { name: "asc" } }),
   ]);
 
   const record = (key: string) => {
@@ -103,11 +105,10 @@ async function loadCatalog(): Promise<StoredCatalog> {
     if (!row) throw new Error(`"${key}" is not in the database. Run npm run content:import.`);
     return row.content;
   };
-  const { locations, ...settings } = bookingSettingsSchema.parse(record(CAB_FARE_SETTING_KEYS.booking));
+  const settings = bookingSettingsSchema.parse(record(CAB_FARE_SETTING_KEYS.booking));
 
   return {
     settings,
-    locations,
     terms: cabTermsSchema.parse(record(CAB_FARE_SETTING_KEYS.terms)),
     vehicles: vehicles.flatMap((v) => {
       const { key: id, sortOrder: order, image, ...rest } = v; // zod drops the other columns
@@ -141,18 +142,20 @@ async function loadCatalog(): Promise<StoredCatalog> {
       }))
       .filter((t) => t.fares.length),
     // A package with no city yet (made before 25 Dec 2026) is left out until one is picked.
-    hourly: hourly.filter((h) => h.fares.length && h.city.trim()).map((h) => ({ id: h.key, city: h.city, destinations: h.destinations, hours: h.hours, km: h.km, fares: h.fares.map((f) => ({ vehicle: f.vehicle.key, fare: f.fare })) })),
+    // Destination ticks are the city's, shared by all its packages (26 Dec 2026), as in the admin.
+    hourly: hourly.filter((h) => h.fares.length && h.city.trim()).map((h) => ({ id: h.key, city: h.city, destinations: [...new Set(hourly.filter((o) => norm(o.city) === norm(h.city)).flatMap((o) => o.destinations))], hours: h.hours, km: h.km, fares: h.fares.map((f) => ({ vehicle: f.vehicle.key, fare: f.fare })) })),
     packages: packages.flatMap((p) => {
       const parsed = taxiPackageContentSchema.safeParse(p.content);
       if (parsed.success) return [{ slug: p.slug, ...parsed.data, prices: p.prices.map((x) => ({ vehicle: x.vehicle.key, price: x.price })) }];
       console.error(`[cab-fares] Taxi package "${p.slug}" fails the check and is hidden.`);
       return [];
     }),
-    cityCharges: cities.map((c) => ({ name: c.name, charges: Object.fromEntries(c.charges.map(({ vehicle, ...charges }) => [vehicle.key, charges])) })),
+    cityCharges: cities.map((c) => ({ name: c.name, locations: c.locations, charges: Object.fromEntries(c.charges.map(({ vehicle, ...charges }) => [vehicle.key, charges])) })),
     pagePrefill: Object.fromEntries(
       cabPages.flatMap((p) => {
         const parsed = pagePrefillSchema.safeParse(p.bookingPrefill);
-        return parsed.success ? [[p.slug, parsed.data] as const] : [];
+        // None saved: its trip types decide the tab (26 Dec 2026).
+        return [[p.slug, parsed.success ? parsed.data : boxOfContent(p.content, p.slug)] as const];
       }),
     ),
   };

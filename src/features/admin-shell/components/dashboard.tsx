@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ADMIN_PATHS } from "@/config/admin";
 import { BookingsDashboard } from "@/features/bookings/components/bookings-dashboard";
+import type { RunningOut } from "@/features/cab-booking/cab-inventory.types";
+import { RunningOutNotice } from "@/features/cab-booking/components/admin/running-out";
 import type { BookingsSummary } from "@/features/bookings/server/bookings-admin.service";
 import { BUSINESS_TIME_ZONE } from "@/ui/business-date";
 import { ArrowRightIcon, CarIcon, DepartIcon, MailIcon, PageIcon, PinIcon, SteeringIcon } from "@/ui/icons";
@@ -15,6 +17,7 @@ export function Dashboard({
   cabEnquiries,
   bookings,
   content,
+  runningOut,
   now,
 }: {
   name: string;
@@ -24,6 +27,8 @@ export function Dashboard({
   bookings: BookingsSummary | null;
   /** Published / draft counts per content section, null where the user has no access. */
   content: { tours: ContentCounts; destinations: ContentCounts; cabPages: ContentCounts; pages: ContentCounts };
+  /** Cabs whose filled dates end soon; null without the Cab inventory permission. */
+  runningOut: RunningOut | null;
   now: Date;
 }) {
   const firstName = name.split(/\s+/)[0] || name;
@@ -52,6 +57,8 @@ export function Dashboard({
         {greeting(now)}, {firstName}
       </h1>
       <p className="mt-2 max-w-xl text-moss">{intro}</p>
+
+      <RunningOutNotice data={runningOut} className="mt-8" />
 
       {bookings ? <BookingsDashboard summary={bookings} /> : null}
 

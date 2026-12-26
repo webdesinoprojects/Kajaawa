@@ -22,7 +22,7 @@ import type { LinkablePage } from "../link-page.types";
  * It is the site search's list (every live tour, experience, destination, attraction, cab and
  * taxi package, old-site guide, place page and blog post) plus the list pages:
  * - the main lists: all tours, destinations, cabs, taxi packages and blog posts;
- * - each published destination's own pages: Tours, Things to do, Places to visit and Cabs, and
+ * - each published destination's own pages that aren't empty: Tours, Things to do, Places to visit and Cabs, and
  *   a page for each tour theme its Tours page uses ("Meghalaya → Tours → Family").
  *
  * Cached ("use cache") and tagged like what it reads, so saving, publishing or unpublishing any
@@ -50,10 +50,10 @@ export async function linkablePages(): Promise<LinkablePage[]> {
       if (!d) continue;
       const own = (title: string, text: string, href: string, words: string): LinkablePage => ({ title: `${d.name} → ${title}`, text, href, type: "List", words: `${d.name} ${words}` });
       lists.push(
-        own("Tours", `${d.name} tours`, destinationSectionPath(d.slug, "tours"), "tour packages"),
-        own("Things to do", `Things to do in ${d.name}`, destinationSectionPath(d.slug, "experiences"), "experiences things to do"),
-        own("Places to visit", `Places to visit in ${d.name}`, destinationSectionPath(d.slug, "attractions"), "attractions places to visit"),
-        own("Cabs", `${d.name} cabs`, destinationSectionPath(d.slug, "cabs"), "cabs taxi"),
+        ...(d.openSections.includes("tours") ? [own("Tours", `${d.name} tours`, destinationSectionPath(d.slug, "tours"), "tour packages")] : []),
+        ...(d.openSections.includes("experiences") ? [own("Things to do", `Things to do in ${d.name}`, destinationSectionPath(d.slug, "experiences"), "experiences things to do")] : []),
+        ...(d.openSections.includes("attractions") ? [own("Places to visit", `Places to visit in ${d.name}`, destinationSectionPath(d.slug, "attractions"), "attractions places to visit")] : []),
+        ...(d.openSections.includes("cabs") ? [own("Cabs", `${d.name} cabs`, destinationSectionPath(d.slug, "cabs"), "cabs taxi")] : []),
         // Theme pages switched on in Theme pages only (21 Dec 2026).
         ...d.categories.filter((c) => hasThemePage(d, c.id)).map((c) => own(`Tours → ${c.label}`, `${c.label} tours in ${d.name}`, destinationThemePath(d.slug, c.id), `tour packages ${c.label}`)),
         ...d.experienceThemes.filter((t) => hasExperienceThemePage(d, t.id)).map((t) => own(`Things to do → ${t.label}`, `${t.label} experiences in ${d.name}`, destinationExperienceThemePath(d.slug, t.id), `experiences things to do ${t.label}`)),

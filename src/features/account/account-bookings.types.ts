@@ -33,6 +33,8 @@ export type AccountBookingCard = {
   balance: number;
   /** For a booking waiting for payment: when its hold ends (ISO). */
   holdUntil: string | null;
+  /** When the customer asked to cancel (ISO), while the office hasn't decided; else null. */
+  cancelRequestedAt: string | null;
 };
 
 /** One booking in full, for its page in the account (Phase 6). Only the customer's own. */
@@ -51,6 +53,8 @@ export type AccountBookingDetail = AccountBookingCard & {
   extras: string | null;
   /** Hours before pickup that a cab can be cancelled free (cabs and packages); null otherwise. */
   freeCancelHours: number | null;
+  /** "Cancel booking" shows: a confirmed trip still ahead (or under way), not asked for yet. */
+  canRequestCancel: boolean;
   payMode: "part" | "full";
   /** Successful payments: when, how much, how (UPI / card …), Cashfree's payment id. */
   payments: { paidAt: string | null; amount: number; method: string | null; id: string }[];

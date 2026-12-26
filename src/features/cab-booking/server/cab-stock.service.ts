@@ -1,7 +1,7 @@
 import "server-only";
 
 /**
- * Reads cab stock (by city since 21 Dec 2026): each city's normal numbers and date changes, and
+ * Reads cab stock (by city since 21 Dec 2026): each city's number on each date, and
  * how many cabs bookings take on given days. A cab is taken by a confirmed booking, and by one
  * waiting for payment until its hold ends (holds.ts). The booking rules and the website's
  * "Sold out" / "Only N left" use these. `getStockCounts` (per-trip stock) stays for the Cab
@@ -24,26 +24,24 @@ export async function getStockCounts(): Promise<StockCounts> {
 
 /** The stock cities, read fresh. */
 export async function getStockCities() {
-  return getDb().cabStockCity.findMany({ select: { id: true, name: true, areaId: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
+  return getDb().cabStockCity.findMany({ select: { id: true, name: true, areaId: true, locations: { select: { name: true } } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
 }
 
 /**
- * The stock, date changes and bookings for these days, read fresh (never cached: staff change
+ * The stock and bookings for these days, read fresh (never cached: staff change
  * them while customers book), for "Sold out" and "Only N left".
  */
 export async function liveStock(days: readonly string[], now = new Date()): Promise<LiveStock> {
   const db = getDb();
   const list = [...new Set(days)];
-  const [cities, normal, changes, holds] = await Promise.all([
+  const [cities, numbers, holds] = await Promise.all([
     getStockCities(),
-    db.cabCityStock.findMany({ select: { cityId: true, count: true, vehicle: { select: { key: true } } } }),
     list.length ? db.cabCityStockChange.findMany({ where: { date: { in: list } }, select: { cityId: true, date: true, count: true, vehicle: { select: { key: true } } } }) : [],
     list.length
       ? db.cabHold.findMany({ where: { date: { in: list }, cityId: { not: null }, booking: holdingAt(now) }, select: { cityId: true, date: true, vehicle: { select: { key: true } } } })
       : [],
   ]);
-  const normalOf = new Map(normal.map((r) => [`${r.cityId}|${r.vehicle.key}`, r.count]));
-  const changeOf = new Map(changes.map((r) => [`${r.cityId}|${r.vehicle.key}|${r.date}`, r.count]));
+  const numberOf = new Map(numbers.map((r) => [`${r.cityId}|${r.vehicle.key}|${r.date}`, r.count]));
   const takenOf = new Map<string, number>();
   for (const h of holds) {
     const k = `${h.cityId}|${h.vehicle.key}|${h.date}`;
@@ -51,19 +49,17 @@ export async function liveStock(days: readonly string[], now = new Date()): Prom
   }
   return {
     cityOf: (place) => cityOfPlace(cities, place)?.id ?? null,
-    stock: (city, vehicle, date) => changeOf.get(`${city}|${vehicle}|${date}`) ?? normalOf.get(`${city}|${vehicle}`) ?? 0,
+    stock: (city, vehicle, date) => numberOf.get(`${city}|${vehicle}|${date}`) ?? 0,
     taken: (city, vehicle, date) => takenOf.get(`${city}|${vehicle}|${date}`) ?? 0,
   };
 }
 
 /**
  * A city's cabs of one type (by ids) on one date, inside a booking or payment transaction:
- * that date's change, else the normal number, else none.
+ * the number filled in for that date, else none (dates only since 26 Dec 2026).
  */
 export async function cityStockOn(tx: Prisma.TransactionClient, cityId: string, vehicleId: string, date: string): Promise<number> {
-  const change = await tx.cabCityStockChange.findUnique({ where: { cityId_vehicleId_date: { cityId, vehicleId, date } }, select: { count: true } });
-  if (change) return change.count;
-  return (await tx.cabCityStock.findUnique({ where: { cityId_vehicleId: { cityId, vehicleId } }, select: { count: true } }))?.count ?? 0;
+  return (await tx.cabCityStockChange.findUnique({ where: { cityId_vehicleId_date: { cityId, vehicleId, date } }, select: { count: true } }))?.count ?? 0;
 }
 
 /**

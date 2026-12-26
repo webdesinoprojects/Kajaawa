@@ -1,6 +1,6 @@
 /**
- * Cab stock. Since 21 Dec 2026 (client decisions) stock is kept per CITY and cab type: a normal
- * daily number plus changes on single dates. A trip uses the city whose name is in its start
+ * Cab stock. Since 21 Dec 2026 (client decisions) stock is kept per CITY and cab type, by
+ * date (dates only since 26 Dec 2026). A trip uses the city whose name is in its start
  * place (Guwahati covers Guwahati Airport, Guwahati City and Guwahati hotel too), and every booking takes one cab
  * from its pickup city for each day of the trip: a one-way trip only its pickup day, a round trip
  * or taxi package every day. Safe for the browser.
@@ -95,13 +95,20 @@ export type StockCounts = ReadonlyMap<string, Readonly<Record<string, number>>>;
 /** Words only, padded: "Shillong Airport (Umroi)" → " shillong airport umroi ". */
 const words = (s: string) => ` ${norm(s).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 
+/** A stock city with the names of its locations. */
+export type CityNames = { name: string; locations?: readonly { name: string }[] };
+
 /**
  * The city whose cabs a trip starting at `place` uses: the one whose name is in the place's name
  * (client decision, 21 Dec 2026: no pickup-point lists). "Guwahati Airport" and "Guwahati hotel"
  * use Guwahati's cabs. Whole words only, case and spaces ignored; when two names fit, the longer
- * one wins ("Shillong Peak" over "Shillong").
+ * one wins ("Shillong Peak" over "Shillong"). A location listed under a city in Cab inventory is
+ * always that city's, whatever its name (26 Dec 2026: "Umroi Airport" under Shillong).
  */
-export function cityOfPlace<C extends { name: string }>(cities: readonly C[], place: string): C | undefined {
+export function cityOfPlace<C extends CityNames>(cities: readonly C[], place: string): C | undefined {
+  const exact = norm(place);
+  const listed = cities.find((c) => norm(c.name) === exact) ?? cities.find((c) => c.locations?.some((l) => norm(l.name) === exact));
+  if (listed) return listed;
   const p = words(place);
   let best: C | undefined;
   for (const c of cities) {
@@ -112,7 +119,7 @@ export function cityOfPlace<C extends { name: string }>(cities: readonly C[], pl
 }
 
 /** Start places (each once, A–Z) with no city's name in them: trips from them show Sold out. */
-export function placesWithoutCity(places: readonly string[], cities: readonly { name: string }[]): string[] {
+export function placesWithoutCity(places: readonly string[], cities: readonly CityNames[]): string[] {
   const out = new Map<string, string>();
   for (const p of places) if (!cityOfPlace(cities, p) && !out.has(norm(p))) out.set(norm(p), p.trim());
   return [...out.values()].sort((a, b) => a.localeCompare(b));
@@ -125,7 +132,7 @@ export function placesWithoutCity(places: readonly string[], cities: readonly { 
 export type LiveStock = {
   /** The city a pickup place takes its cabs from; null when no city covers it (no cabs). */
   cityOf: (place: string) => string | null;
-  /** The city's cabs of a type on a date: that date's change, else its normal number. */
+  /** The city's cabs of a type on a date: the number filled in for it, else none. */
   stock: (city: string, vehicle: string, date: string) => number;
   /** How many of them bookings take on that date (booked, or held while unpaid). */
   taken: (city: string, vehicle: string, date: string) => number;

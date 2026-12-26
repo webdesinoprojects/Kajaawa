@@ -21,8 +21,10 @@ import {
   type FareKind,
 } from "../cab-fares-admin.schema";
 import type { AdminFare, AdminFareRecord } from "../cab-fares-admin.types";
+import { withSameDay } from "../round-days";
 import { norm, pairKey } from "../rules";
-import { allow, cabIds, checkCabs, checkPickups, itemChanges, newKey, parseVersion, refreshFares, requireId, savedByOthers } from "./cab-fares-admin.shared";
+import { placeOptions } from "./place-names.service";
+import { allow, cabIds, checkCabs, checkPickups, checkPlaces, itemChanges, newKey, parseVersion, refreshFares, requireId, savedByOthers } from "./cab-fares-admin.shared";
 
 /**
  * Admin changes to cab types, route / airport / hourly fares, the
@@ -37,7 +39,8 @@ type Stamp = { updatedById: string; updatedByName: string };
 type Kind<K extends FareKind> = {
   /** "route", for messages. */
   noun: string;
-  list: () => Promise<{ row: Row; item: FareItems[K] }[]>;
+  /** `also`: other ids that open the same record. */
+  list: () => Promise<{ row: Row; also?: string[]; item: FareItems[K] }[]>;
   /** The name in the history, e.g. "route Guwahati → Shillong". */
   label: (item: FareItems[K]) => string;
   /** Checks that need the database. Throws 422. `id` is the record being changed. */
@@ -120,8 +123,8 @@ const routes: Kind<"routes"> = {
         duration: r.duration,
         page: r.pageSlug,
         destinations: r.destinations,
-        roundDays: r.roundDays,
-        fares: r.fares.map((f) => ({ vehicle: keyOf.get(f.vehicleId)!, oneWay: f.oneWay, round: f.round, perExtraDay: f.perExtraDay, perDay: f.perDay })),
+        roundDays: withSameDay(r.roundDays, []).starts,
+        fares: r.fares.map((f) => ({ vehicle: keyOf.get(f.vehicleId)!, oneWay: f.oneWay, round: f.round, perExtraDay: f.perExtraDay, perDay: withSameDay(r.roundDays, f.perDay).perDay })),
         sortOrder: r.sortOrder,
       },
     }));
@@ -133,7 +136,7 @@ const routes: Kind<"routes"> = {
     const same = await db.cabRoute.findUnique({ where: { pairKey: pairKey(item.from, item.to) }, select: { id: true } });
     if (same && same.id !== id) throw ApiError.validation({ to: `A route from ${item.from} to ${item.to} already exists.` });
     checkCabs(item.fares, (await cabIds()).idOf, "fares");
-    await checkPickups({ from: item.from });
+    await checkPlaces({ from: item.from, to: item.to });
     if (item.page) {
       if (!(await db.cabPage.findUnique({ where: { slug: item.page }, select: { id: true } }))) throw ApiError.validation({ page: `No cab page with the address "${item.page}".` });
       const other = await db.cabRoute.findFirst({ where: { pageSlug: item.page, ...(id ? { NOT: { id } } : {}) }, select: { fromCity: true, toCity: true } });
@@ -201,7 +204,7 @@ const transfers: Kind<"transfers"> = {
     const same = await getDb().cabTransfer.findUnique({ where: { pairKey: pairKey(item.airport, item.area) }, select: { id: true } });
     if (same && same.id !== id) throw ApiError.validation({ area: `A transfer between ${item.airport} and ${item.area} already exists.` });
     checkCabs(item.fares, (await cabIds()).idOf, "fares");
-    await checkPickups({ airport: item.airport, area: item.area });
+    await checkPlaces({ airport: item.airport, area: item.area }, "airport");
   },
   keyFrom: (t) => `${t.airport} ${t.area}`,
   create: async (key, { fares, sortOrder, ...t }, stamp) => {
@@ -230,36 +233,95 @@ const transfers: Kind<"transfers"> = {
 
 // ─── Hourly packages ─────────────────────────────────────────────────────────
 
+/**
+ * One entry per city holding all its packages (client request, 26 Dec 2026). Each package is still
+ * its own `cab_hourly_slabs` row, so nothing changes for the website. The entry's id is its oldest
+ * row's, which every save keeps. A package with no city yet is an entry of its own.
+ */
+async function hourlyEntries() {
+  const slabs = await getDb().cabHourlySlab.findMany({ include: faresByCab, orderBy: byOrder });
+  const groups = new Map<string, typeof slabs>();
+  for (const h of slabs) {
+    const group = norm(h.city) || h.id;
+    groups.set(group, [...(groups.get(group) ?? []), h]);
+  }
+  return [...groups.values()].map((all) => ({
+    // uuid v7: the smallest id is the oldest row.
+    row: all.reduce((a, b) => (b.id < a.id ? b : a)),
+    packages: all.toSorted((a, b) => a.hours - b.hours || a.km - b.km),
+  }));
+}
+
+async function hourlyEntry(id: string) {
+  const entry = (await hourlyEntries()).find((e) => e.row.id === id);
+  if (!entry) throw ApiError.notFound("No hourly packages with this id.");
+  return entry;
+}
+
+/** The rows to store for a city's packages, each with its short name: the one it had, or a new one. */
+async function hourlyRows({ city, destinations, packages }: FareItems["hourly"], sortOrder: number, stamp: Stamp, own: readonly string[]) {
+  const { idOf } = await cabIds();
+  const shared = { city, destinations: await existingDestinations(destinations), sortOrder, ...stamp };
+  const kept = new Set(packages.flatMap((p) => (p.key && own.includes(p.key) ? [p.key] : [])));
+  // A removed package's name is free again, so removing and re-adding one keeps its links working.
+  const freed = new Set(own.filter((key) => !kept.has(key)));
+  const taken = new Set((await getDb().cabHourlySlab.findMany({ select: { key: true } })).map((h) => h.key).filter((key) => !freed.has(key)));
+  return packages.map(({ key: had, hours, km, fares }) => {
+    const key = had && kept.delete(had) ? had : newKey(`${city} ${hours}h ${km}km`, taken);
+    taken.add(key);
+    return { key, ...shared, hours, km, fares: { create: rows(fares, idOf) } };
+  });
+}
+
 const hourly: Kind<"hourly"> = {
-  noun: "hourly package",
+  noun: "city's hourly packages",
   list: async () => {
     const { keyOf } = await cabIds();
-    return (await getDb().cabHourlySlab.findMany({ include: faresByCab, orderBy: byOrder })).map((h) => ({
-      row: h,
-      item: { city: h.city, destinations: h.destinations, hours: h.hours, km: h.km, fares: h.fares.map((f) => ({ vehicle: keyOf.get(f.vehicleId)!, fare: f.fare })), sortOrder: h.sortOrder },
+    return (await hourlyEntries()).map(({ row, packages }) => ({
+      row,
+      also: packages.map((h) => h.id),
+      item: {
+        city: row.city,
+        // Packages saved one by one before may have had different ticks: all of them are kept.
+        destinations: [...new Set(packages.flatMap((h) => h.destinations))],
+        packages: packages.map((h) => ({ key: h.key, hours: h.hours, km: h.km, fares: h.fares.map((f) => ({ vehicle: keyOf.get(f.vehicleId)!, fare: f.fare })) })),
+        sortOrder: Math.min(...packages.map((h) => h.sortOrder)),
+      },
     }));
   },
-  label: (h) => `hourly package ${h.city ? `${h.city} ` : ""}${h.hours} hrs ${h.km} km`,
+  label: (h) => `hourly packages ${h.city || "(no city)"}`,
   check: async (item, id) => {
-    // The same hours and km may be in many cities, once in each.
-    const alike = await getDb().cabHourlySlab.findMany({ where: { hours: item.hours, km: item.km, ...(id ? { NOT: { id } } : {}) }, select: { city: true } });
-    if (alike.some((h) => norm(h.city) === norm(item.city))) throw ApiError.validation({ km: `${item.city} already has a ${item.hours} hrs ${item.km} km package.` });
-    checkCabs(item.fares, (await cabIds()).idOf, "fares");
+    if ((await hourlyEntries()).some((e) => e.row.id !== id && norm(e.row.city) === norm(item.city))) {
+      throw ApiError.validation({ city: `${item.city} already has hourly packages. Open ${item.city} in the Hourly list and add this package there.` });
+    }
+    const { idOf } = await cabIds();
+    item.packages.forEach((p, i) => checkCabs(p.fares, idOf, `packages.${i}.fares`));
     await checkPickups({ city: item.city });
   },
-  keyFrom: (h) => `${h.city} ${h.hours}h ${h.km}km`,
-  create: async (key, { fares, sortOrder, ...h }, stamp) => {
-    const { idOf } = await cabIds();
-    return getDb().cabHourlySlab.create({
-      data: { key, ...h, destinations: await existingDestinations(h.destinations), sortOrder: sortOrder ?? nextOrder(await getDb().cabHourlySlab.findFirst(lastBy)), ...stamp, fares: { create: rows(fares, idOf) } },
-    });
+  keyFrom: (h) => h.city,
+  // Each package gets its own short name (hourlyRows), so the one made for the entry isn't used.
+  create: async (_key, item, stamp) => {
+    const db = getDb();
+    const data = await hourlyRows(item, item.sortOrder ?? nextOrder(await db.cabHourlySlab.findFirst(lastBy)), stamp, []);
+    const made = await db.$transaction(data.map((d) => db.cabHourlySlab.create({ data: d })));
+    return { id: made[0]!.id };
   },
-  update: async (id, version, { fares, sortOrder, ...h }, stamp) => {
-    const { idOf } = await cabIds();
-    return getDb().cabHourlySlab.update({ where: { id, updatedAt: version }, data: { ...h, destinations: await existingDestinations(h.destinations), sortOrder, ...stamp, fares: { deleteMany: {}, create: rows(fares, idOf) } } });
+  update: async (id, version, item, stamp) => {
+    const { row, packages } = await hourlyEntry(id);
+    const [first, ...others] = await hourlyRows(item, item.sortOrder ?? row.sortOrder, stamp, packages.map((h) => h.key));
+    const { fares, ...data } = first!;
+    const db = getDb();
+    // The oldest row always stays (its id is the entry's address) and carries the first package. It is
+    // written on every save, so its `updatedAt` is the whole city's version: a stale save undoes all of this.
+    await db.$transaction([
+      db.cabHourlySlab.deleteMany({ where: { id: { in: packages.map((h) => h.id).filter((other) => other !== id) } } }),
+      db.cabHourlySlab.update({ where: { id, updatedAt: version }, data: { ...data, fares: { deleteMany: {}, ...fares } } }),
+      ...others.map((d) => db.cabHourlySlab.create({ data: d })),
+    ]);
   },
   remove: async (id) => {
-    await getDb().cabHourlySlab.delete({ where: { id } });
+    const { packages } = await hourlyEntry(id);
+    await getDb().cabHourlySlab.deleteMany({ where: { id: { in: packages.map((h) => h.id) } } });
   },
 };
 
@@ -295,7 +357,7 @@ async function find(kind: FareKind, id: string) {
   const { noun, list } = handlers(kind);
   requireId(id, noun);
   // These lists are a few dozen rows at most.
-  const found = (await list()).find((r) => r.row.id === id);
+  const found = (await list()).find((r) => r.row.id === id || r.also?.includes(id));
   if (!found) throw ApiError.notFound(`No ${noun} with this id.`);
   return found;
 }
@@ -332,12 +394,13 @@ export async function createFare(user: SessionUser, kind: FareKind, raw: unknown
   return toAdmin(await find(kind, created.id));
 }
 
-export async function saveFare(user: SessionUser, kind: FareKind, id: string, raw: unknown): Promise<AdminFare<unknown>> {
+export async function saveFare(user: SessionUser, kind: FareKind, askedId: string, raw: unknown): Promise<AdminFare<unknown>> {
   allow(user, "edit");
   const body = saveItemSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const k = handlers(kind);
-  const before = await find(kind, id);
+  const before = await find(kind, askedId);
+  const id = before.row.id;
   const parsed = parseItem(kind, body.data.item);
   // No position sent = keep the current one.
   const item = { ...parsed, sortOrder: parsed.sortOrder ?? before.item.sortOrder };
@@ -357,10 +420,11 @@ export async function saveFare(user: SessionUser, kind: FareKind, id: string, ra
   return toAdmin(after);
 }
 
-export async function removeFare(user: SessionUser, kind: FareKind, id: string): Promise<void> {
+export async function removeFare(user: SessionUser, kind: FareKind, askedId: string): Promise<void> {
   allow(user, "edit");
   const k = handlers(kind);
-  const before = await find(kind, id);
+  const before = await find(kind, askedId);
+  const id = before.row.id;
   await k.remove(id, before.item);
   await recordAudit(user, { action: "cab_fare.delete", target: { type: "cab_fare", id, label: k.label(before.item) }, changes: itemChanges(before.item, null) });
   refreshFares();
@@ -389,9 +453,26 @@ const toRecord = (row: Awaited<ReturnType<typeof findRecord>>): AdminFareRecord<
   updatedBy: row.updatedByName,
 });
 
+/**
+ * The drop address note is edited with the terms (client request, 26 Dec 2026) but stays stored
+ * in the booking settings, where the website reads it.
+ */
+type DropNote = Pick<ReturnType<typeof bookingSettingsSchema.parse>, "dropNote">;
+const noteOf = (content: unknown): DropNote => ({ dropNote: ((content ?? {}) as Partial<DropNote>).dropNote ?? "" });
+
+/** A record as its screen edits it: the terms with the drop address note, the settings without it. */
+async function forScreen(name: FareRecord, row: Awaited<ReturnType<typeof findRecord>>): Promise<AdminFareRecord<unknown>> {
+  const record = toRecord(row);
+  const content = { ...(row.content as Record<string, unknown>) };
+  if (name === "terms") return { ...record, content: { ...content, ...noteOf((await findRecord("settings")).content) } };
+  delete content.locations; // The old package locations, until the next save drops them.
+  delete content.dropNote;
+  return { ...record, content };
+}
+
 export async function getFareRecord(user: SessionUser, name: FareRecord): Promise<AdminFareRecord<unknown>> {
   allow(user, "view");
-  return toRecord(await findRecord(name));
+  return forScreen(name, await findRecord(name));
 }
 
 export async function saveFareRecord(user: SessionUser, name: FareRecord, raw: unknown): Promise<AdminFareRecord<unknown>> {
@@ -401,32 +482,30 @@ export async function saveFareRecord(user: SessionUser, name: FareRecord, raw: u
   const { label, edit, stored } = RECORDS[name];
   const checked = edit.safeParse(body.data.content);
   if (!checked.success) throw ApiError.validation(issueFields(checked.error));
-  const content = stored.parse(checked.data) as Record<string, unknown>;
-  if (name === "settings") await checkSettings(bookingSettingsSchema.parse(content));
-  const before = await findRecord(name);
+  const [before, settings] = await Promise.all([findRecord(name), findRecord("settings")]);
+  const oldNote = noteOf(settings.content);
+  const content = stored.parse(name === "settings" ? { ...checked.data, ...oldNote } : checked.data) as Record<string, unknown>;
+  const newNote = name === "terms" ? noteOf(checked.data) : oldNote;
+  const noteChanges = contentChanges(oldNote, newNote);
 
+  const db = getDb();
+  const by = { updatedById: user.id, updatedByName: user.name };
   let row;
   try {
-    row = await getDb().contentSetting.update({
-      where: { id: before.id, updatedAt: parseVersion(body.data.version) },
-      data: { content: content as Prisma.InputJsonObject, updatedById: user.id, updatedByName: user.name },
-    });
+    [row] = await db.$transaction([
+      db.contentSetting.update({ where: { id: before.id, updatedAt: parseVersion(body.data.version) }, data: { content: content as Prisma.InputJsonObject, ...by } }),
+      ...(noteChanges.length
+        ? [db.contentSetting.update({ where: { id: settings.id, updatedAt: settings.updatedAt }, data: { content: { ...(settings.content as object), ...newNote } as Prisma.InputJsonObject, ...by } })]
+        : []),
+    ]);
   } catch (error) {
     if (isPrismaError(error, PRISMA_ERRORS.notFound)) throw savedByOthers(label.replace(/^the /, ""));
     throw error;
   }
-  const changes = contentChanges(before.content as Record<string, unknown>, content);
-  if (changes.length) await recordAudit(user, { action: "content_setting.update", target: { type: "content_setting", id: row.id, label }, changes });
+  const changes = [...contentChanges(before.content as Record<string, unknown>, content), ...noteChanges];
+  if (changes.length) await recordAudit(user, { action: "content_setting.update", target: { type: "content_setting", id: row!.id, label }, changes });
   refreshFares();
-  return toRecord(row);
-}
-
-async function checkSettings(settings: ReturnType<typeof bookingSettingsSchema.parse>): Promise<void> {
-  // A location that packages are filed under can't be removed.
-  const kept = new Set(settings.locations.map((l) => l.id));
-  const packages = await getDb().taxiPackage.findMany({ select: { title: true, content: true } });
-  const orphaned = packages.flatMap((p) => ((p.content as { locations?: string[] }).locations ?? []).filter((l) => !kept.has(l)).map((l) => `${l} (${p.title})`));
-  if (orphaned.length) throw ApiError.validation({ locations: `Still used by packages: ${orphaned.slice(0, 6).join(", ")}.` });
+  return forScreen(name, row!);
 }
 
 // ─── What the screens' pickers offer ────────────────────────────────────────
@@ -434,19 +513,18 @@ async function checkSettings(settings: ReturnType<typeof bookingSettingsSchema.p
 export async function fareFormOptions(user: SessionUser) {
   allow(user, "view");
   const db = getDb();
-  const [cabs, pages, record, cities] = await Promise.all([
+  const [cabs, pages, places] = await Promise.all([
     db.cabVehicle.findMany({ select: { key: true, name: true, active: true }, orderBy: byOrder }),
     db.cabPage.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
-    db.contentSetting.findUnique({ where: { key: CAB_FARE_SETTING_KEYS.booking }, select: { content: true } }),
-    db.cabStockCity.findMany({ select: { name: true }, orderBy: { name: "asc" } }),
+    placeOptions(),
   ]);
-  const settings = bookingSettingsSchema.safeParse(record?.content);
   return {
     cabs,
     cabPages: pages.map((p) => ({ value: p.slug, label: `${p.title || p.slug}${p.status === "draft" ? " (draft)" : ""}` })),
-    locations: settings.success ? settings.data.locations.map((l) => ({ value: l.id, label: l.name })) : [],
     destinations: await destinationChoices(),
     /** Cab inventory's cities, A–Z. */
-    cities: cities.map((c) => c.name),
+    cities: places.cities.map((c) => c.value),
+    places: places.places,
+    airports: places.airports,
   };
 }

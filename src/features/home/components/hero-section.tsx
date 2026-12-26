@@ -60,7 +60,7 @@ export async function HeroSection() {
             {lead}
           </p>
 
-          {/* Search lives here now, not in the header (client request, 10 Dec 2026). On tablet up the
+          {/* Home's search lives here; the header shows one on every other page (client request, 26 Dec 2026). On tablet up the
               column is only as wide as the buttons row, so the bar lines up with it. */}
           <div className="flex w-full flex-col gap-3 md:w-fit">
             <div

@@ -12,7 +12,7 @@ import { requirePermission } from "@/features/auth/server/guards";
 import type { AdminBooking, AdminEmail, AdminPayment } from "@/features/bookings/bookings-admin.types";
 import { AttentionTag, BookingStatusPill, dayAndTime } from "@/features/bookings/components/booking-status-pill";
 import { getBooking } from "@/features/bookings/server/bookings-admin.service";
-import { HandleProblem, ResendEmail, StatusActions, TeamNote } from "@/features/bookings/components/booking-actions";
+import { HandleProblem, KeepBooking, ResendEmail, StatusActions, TeamNote } from "@/features/bookings/components/booking-actions";
 import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { hasPermission } from "@/server/auth/permissions";
 import { ContactActions } from "@/features/enquiry/components/contact-actions";
@@ -31,6 +31,7 @@ const EMAIL_LABELS: Record<string, string> = {
   payment_extra_office: "Paid twice: refund (office)",
   payment_extra_customer: "Extra payment refund (customer)",
   payment_check_office: "Payment needs checking (office)",
+  cancel_request_office: "Customer asks to cancel (office)",
 };
 
 const PROBLEM_LABELS: Record<NonNullable<AdminPayment["problemKind"]>, string> = {
@@ -85,6 +86,24 @@ async function BookingView({ params }: { params: Promise<{ ref: string }> }) {
         <span className="font-mono text-ink">{b.ref}</span> · {dayAndTime(formatIsoDay(b.pickupDate), b.pickupTime)} · Booked {formatDateTime(b.createdAt)}
       </p>
       {b.statusNote ? <p className="mt-3 max-w-3xl rounded-xl bg-fog px-4 py-3 text-[0.9rem]">{b.statusNote}</p> : null}
+
+      {b.cancelRequest && b.status === "confirmed" ? (
+        <section aria-labelledby="cancel-request" className="mt-5 flex max-w-3xl flex-col gap-3 rounded-2xl border border-alert/30 bg-alert/5 p-5">
+          <div className="text-[0.95rem]">
+            <h2 id="cancel-request" className="font-display text-[1.1rem] font-semibold">
+              The customer asks to cancel
+            </h2>
+            <p className="mt-1 text-moss">Asked {formatDateTime(b.cancelRequest.at)}. The booking is still confirmed.</p>
+            <p className="mt-2 [overflow-wrap:anywhere] whitespace-pre-line">{b.cancelRequest.reason ? `“${b.cancelRequest.reason}”` : "No reason given."}</p>
+          </div>
+          {canEdit ? (
+            <>
+              <p className="text-[0.88rem] text-moss">To cancel it, use “Cancel booking…” below. Or:</p>
+              <KeepBooking refId={b.ref} version={b.version} />
+            </>
+          ) : null}
+        </section>
+      ) : null}
 
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex flex-col gap-6">

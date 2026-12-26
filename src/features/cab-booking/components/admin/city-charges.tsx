@@ -16,7 +16,6 @@ const COLUMNS: Record<ChargeKey, { label: string; hint: string }> = {
   extraKm: { label: "Extra km", hint: "each km after those included" },
   extraHour: { label: "Extra hour", hint: "hourly packages" },
   waiting: { label: "Waiting", hint: "per hour" },
-  perExtraDay: { label: "Extra day", hint: "round trips" },
 };
 
 type Draft = Record<string, Record<ChargeKey, string>>;
@@ -90,12 +89,12 @@ export function ChargesCard({ data, onDirty }: { data: CityStock; onDirty: (dirt
       <div>
         <h2 className="font-display text-[1.2rem] font-semibold tracking-[-0.01em]">Extra charges in {city.name}</h2>
         <p className="text-[0.88rem] text-moss">
-          In rupees, for every trip that starts in {city.name}. Empty = no charge, and customers don&apos;t see it. Extra day is added to the online price of longer round trips; the others are shown to the customer and paid to the driver.
+          In rupees, for every trip that starts in {city.name}. Empty = no charge, and customers don&apos;t see it. Shown to the customer and paid to the driver. What extra days of a round trip cost is set on each route, in Cab fares.
         </p>
       </div>
       <fieldset disabled={!data.canEditCharges || busy} className="overflow-x-auto">
         <legend className="sr-only">Extra charges of each cab</legend>
-        <table className="w-full min-w-[38rem] border-collapse text-[0.92rem]">
+        <table className="w-full min-w-[32rem] border-collapse text-[0.92rem]">
           <thead>
             <tr className="border-b border-ink/10 text-left">
               <th scope="col" className="py-2 pr-3 font-medium">Cab</th>

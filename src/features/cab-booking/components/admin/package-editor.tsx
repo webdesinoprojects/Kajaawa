@@ -5,7 +5,8 @@ import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
 import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { ReviewsNote, type ReviewsNoteInfo } from "@/features/reviews/components/reviews-note";
-import { CodedAddress, Choices, Lines, List, LongText, NumberField, PhotoField, SearchChoices, Select, Text, Toggle } from "@/features/admin-shell/components/form-kit";
+import { CodedAddress, Lines, List, LongText, NumberField, PhotoField, SearchChoices, SearchPick, Text, Toggle } from "@/features/admin-shell/components/form-kit";
+import { PhotoList } from "@/features/admin-shell/components/photo-list";
 import { issueFields, packageSlugSchema, taxiPackageSchema } from "../../cab-fares-admin.schema";
 import type { AdminTaxiPackage } from "../../cab-fares-admin.types";
 import { packagePath } from "../../search";
@@ -28,13 +29,13 @@ const SECTIONS: readonly EditorSection[] = [
   { id: "included", title: "Included / Not included", roots: ["inclusions", "exclusions"] },
   { id: "note", title: "Please note", roots: ["notes"] },
   { id: "reviews", title: "Reviews", roots: [] },
-  { id: "lists", title: "Where it's listed", roots: ["destinations", "locations", "destination", "sortOrder"] },
+  { id: "lists", title: "Where it's listed", roots: ["destinations", "sortOrder"] },
   { id: "address", title: "Page address", roots: ["slug"] },
   { id: "seo", title: "Search engines", roots: ["seo", "excerpt"] },
 ];
 
 const NAMES: Record<string, string> = {
-  excerpt: "Description", seo: "Search engines", image: "Share photo", days: "Days", nights: "Nights", start: "Pickup", end: "Drop", locations: "Location", destinations: "Destination", destination: "Breadcrumb destination", prices: "Price",
+  excerpt: "Description", seo: "Search engines", image: "Share photo", days: "Days", nights: "Nights", start: "Pickup", end: "Drop", destinations: "Destination", prices: "Price",
   cover: "Cover photo", gallery: "Photo", about: "About", places: "Places", itinerary: "Day", inclusions: "Included", exclusions: "Not included", notes: "Please note", heading: "Subheading", text: "Note", onlineBooking: "Book online", sortOrder: "Position",
 };
 
@@ -51,7 +52,7 @@ const PREVIEW_TARGETS: Record<string, string> = {
 };
 
 const blank = (): Data => ({
-  slug: "", title: "", excerpt: "", seo: {}, about: [], days: 1, nights: 0, start: "", end: "", places: [], locations: [], destinations: [], cover: "", gallery: [],
+  slug: "", title: "", excerpt: "", seo: {}, about: [], days: 1, nights: 0, start: "", end: "", places: [], destinations: [], cover: "", gallery: [],
   itinerary: [], inclusions: [], exclusions: [], notes: [], onlineBooking: true, prices: [], cabOrder: [],
 });
 
@@ -59,15 +60,16 @@ export function PackageEditor({
   initial,
   canEdit,
   cabs,
-  locations,
+  places,
   destinations,
   reviews,
 }: {
   initial: AdminTaxiPackage | null;
   canEdit: boolean;
   cabs: CabOption[];
-  locations: { value: string; label: string }[];
-  /** Every destination (drafts marked), for the breadcrumb's destination. */
+  /** Cab inventory's cities and locations, for the pickup. */
+  places: { value: string; label: string }[];
+  /** Every destination (drafts marked). */
   destinations: { value: string; label: string }[];
   /** How many reviews this package has (Admin → Reviews). */
   reviews: ReviewsNoteInfo;
@@ -82,11 +84,10 @@ export function PackageEditor({
   const livePreview: LivePreviewConfig<Data> = {
     kind: "taxi-package",
     targets: PREVIEW_TARGETS,
-    // What a new package can't have yet: its address, and a location (its "More … packages").
+    // What a new package can't have yet: its address.
     prepare: (data) => ({
       ...data,
       slug: initial?.slug || data.slug || "new-package",
-      locations: (data.locations as string[] | undefined)?.length ? data.locations : [locations[0]?.value ?? "none-yet"],
     }),
   };
 
@@ -108,15 +109,13 @@ export function PackageEditor({
         <>
           <EditorSectionCard id="top" title="Top of the page" text="The big title and the Pickup / Drop chips under it.">
             <Text path={["title"]} label="Title" wide hint="Also on the package's cards and in the breadcrumb." />
-            <Text path={["start"]} label="Pickup city" hint="The “Pickup” chip. Must have the name of a city in Cab inventory in it: that city's cabs are the ones booked." />
+            <SearchPick path={["start"]} label="Pickup" options={places} placeholder="Search, e.g. “shi” for Shillong" emptyText="Not picked yet." hint="The “Pickup” chip: a city or location from Cab inventory. Its city's cabs are the ones booked, and the package is listed under that city." />
             <Text path={["end"]} label="Drop city" hint="The “Drop” chip under the title." />
             <NumberField path={["days"]} label="Days" hint="The badge in the booking box and on the cards, e.g. “3 Days”." />
           </EditorSectionCard>
 
           <EditorSectionCard id="photos" title="Photos" text="The photos under the title, in order.">
-            <List<string> path={["gallery"]} label="Photos" hint="Empty shows the cover photo." addLabel="Add photo" make={() => ""} title={(src) => src.split("/").pop() || "New photo"}>
-              {(p) => <PhotoField path={p} />}
-            </List>
+            <PhotoList path={["gallery"]} label="Photos" hint="Empty shows the cover photo." plain max={100} />
             <PhotoField path={["cover"]} label="Cover photo" hint="The photo on the package's cards and in link previews (WhatsApp, Facebook…). On this page only when there are no photos above." />
           </EditorSectionCard>
 
@@ -177,17 +176,9 @@ export function PackageEditor({
           <EditorSectionCard
             id="lists"
             title="Where it's listed"
-            text="Not on this page: where its card shows. The “More … packages” row at the bottom of this page shows the other packages of the same locations."
+            text="The package is listed under its pickup city by itself: on /taxi-packages/, in the Sightseeing search and in “More … packages”. Here you only choose the destinations it also shows on."
           >
-            <SearchChoices path={["destinations"]} label="Destinations (Cabs page)" options={destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="The destinations whose Cabs page lists this package in its “Sightseeing taxi packages” (with its prices). Type the first letters to find one; draft destinations are marked. With none ticked it shows on no destination's Cabs page." />
-            <Choices path={["locations"]} label="Show under these locations" options={locations} hint="On /taxi-packages/, in the booking box's Sightseeing search and in “More … packages”. Add new locations in Cab fares → Settings." />
-            <Select
-              path={["destination"]}
-              label="Destination"
-              optional
-              options={destinations}
-              hint="The destination in this page's breadcrumb: Home › Destinations › Delhi › Cabs › this package. None shows Home › Taxi packages › this package. A draft destination counts as none until it is published."
-            />
+            <SearchChoices path={["destinations"]} label="Destinations (optional)" options={destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="Shows this package on the Cabs page of these destinations. The first one is also in the line at the top of the package page, e.g. Home › Destinations › Meghalaya › Cabs. Leave empty if none fits." />
             <NumberField path={["sortOrder"]} label="Position in lists" optional hint="Smaller comes first. Empty keeps the current place." />
           </EditorSectionCard>
 

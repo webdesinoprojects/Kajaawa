@@ -22,14 +22,17 @@ export function ExploreWays({ name, ways, title }: { name: string; ways: Way[]; 
           <li
             key={w.label}
             className={
+              // Fewer than four (an empty page has no tile, 26 Dec 2026): they widen to fill the block.
               i === 0
-                ? "col-span-2 md:col-span-6 md:row-span-2"
+                ? `col-span-2 md:row-span-2 ${ways.length === 1 ? "md:col-span-12" : "md:col-span-6"}`
                 : i === 1
-                  ? "col-span-2 md:col-span-6"
-                  : "md:col-span-3"
+                  ? `col-span-2 md:col-span-6 ${ways.length === 2 ? "md:row-span-2" : ""}`
+                  : ways.length === 3
+                    ? "col-span-2 md:col-span-6"
+                    : "md:col-span-3"
             }
           >
-            <Tile way={w} big={i === 0} wide={i === 1} />
+            <Tile way={w} big={i === 0} wide={i === 1 || (i === 2 && ways.length === 3)} />
           </li>
         ))}
       </ul>
