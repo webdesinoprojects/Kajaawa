@@ -26,8 +26,9 @@ export async function readJsonBody(request: Request, maxBytes = DEFAULT_MAX_BYTE
 
 /**
  * The client's IP, used as the rate-limit key.
- * Behind nginx/Vercel the real address is the first entry of X-Forwarded-For.
+ * nginx sets X-Real-IP to the address that really connected. Not X-Forwarded-For: nginx adds to
+ * what the visitor sent there, so its first entry can be faked to get around the limits.
  */
 export function getClientIp(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  return request.headers.get("x-real-ip")?.trim() || "unknown";
 }

@@ -77,7 +77,7 @@ export function PanelSwitcher({
 }
 
 /** One item's fields; opens itself when the error list jumps to a field inside it. */
-function Panel({ hidden, onReveal, children }: { hidden: boolean; onReveal: () => void; children: React.ReactNode }) {
+export function Panel({ hidden, onReveal, children }: { hidden: boolean; onReveal: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const reveal = useRef(onReveal);
   useEffect(() => {

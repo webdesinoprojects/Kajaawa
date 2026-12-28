@@ -61,7 +61,7 @@ export const createPackageBookingSchema = z.object({
   /** The package's page address, e.g. "shillong-cherrapunji-2n-3d". */
   package: z.string().trim().min(1).max(120),
   pickup: when,
-  adults: z.number({ error: "Enter the number of adults." }).int().min(1, "At least 1 adult.").max(40),
+  adults: z.number({ error: "Enter the number of travellers." }).int().min(1, "At least 1 traveller.").max(40),
   children: z.number({ error: "Enter the number of children." }).int().min(0).max(20),
 });
 export type CreatePackageBooking = z.infer<typeof createPackageBookingSchema>;
@@ -77,7 +77,7 @@ export const createExperienceBookingSchema = z.object({
   /** The package's id inside the experience. */
   package: z.string().trim().min(1).max(120),
   /** The same boxes as a tour booking; the server turns them into the package's price. */
-  adults: z.number({ error: "Enter the number of adults." }).int().min(1, "At least 1 adult.").max(100),
+  adults: z.number({ error: "Enter the number of travellers." }).int().min(1, "At least 1 traveller.").max(100),
   children: z.number({ error: "Enter the number of children." }).int().min(0).max(100),
   date,
   customer: z.object({

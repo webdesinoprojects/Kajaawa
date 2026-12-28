@@ -130,16 +130,61 @@ then `REDIS_URL=redis://127.0.0.1:6379` in `.env.local`.
 
    ```bash
    npm install -g pm2
-   npm ci                                # plain, not --omit=dev: the build and the worker need dev packages
-   npm run db:deploy && npm run build
-   pm2 start ecosystem.config.cjs
-   pm2 save && pm2 startup               # start both again after a reboot (run the command it prints)
-   npm run queue:check                   # both queues should answer
+   bash scripts/deploy.sh                # from the git checkout; installs, builds and starts both
+   pm2 startup                           # start both again after a reboot (run the command it prints)
+   cd /var/www/kajaawa-current && npm run queue:check   # both queues should answer
    ```
 
-3. **After every update**: `git pull`, `npm ci`, `npm run db:deploy`, `npm run build`, then
-   `pm2 reload ecosystem.config.cjs`, which restarts the website **and** the worker on the new code.
-   Logs: `pm2 logs kajaawa-worker`.
+3. **After every update**: see "Updating the live site" below. Logs: `pm2 logs kajaawa-worker`.
+
+### Updating the live site
+
+`scripts/deploy.sh` builds each version in its own folder, so visitors keep using the old one until
+the new one is ready. **Don't run `git pull`, `npm ci` or `npm run build` in `/var/www/kajaawa` any more.**
+
+| Folder | What it is |
+|---|---|
+| `/var/www/kajaawa` | The git checkout and `.env.local`. The script only reads it. |
+| `/var/www/kajaawa-releases/<time>-<commit>` | One version each. The newest 3 are kept, and always the live and the previous one. |
+| `/var/www/kajaawa-current` | Link to the live version; pm2 runs from here. Run `npm run …` commands here too. |
+
+**Deploy** the newest commit on GitHub of the branch checked out in `/var/www/kajaawa`:
+
+```bash
+bash /var/www/kajaawa-current/scripts/deploy.sh
+```
+
+It backs up the database (`/root/backup-db.sh`), installs, updates the database, builds, tries the new
+version on port 3121, then switches. Anything that fails before the switch leaves the live site alone.
+If the new version doesn't answer after the switch, the script goes back by itself. Don't save changes in the
+admin while it runs: they are kept, but a page may show the old text for up to about an hour.
+
+**Go back** to the version before (run it again to return):
+
+```bash
+bash /var/www/kajaawa-current/scripts/deploy.sh rollback
+```
+
+This changes the code only. The database keeps its changes, so check the update's migrations first: added
+columns are harmless, removed or renamed ones are not.
+
+**The first time only.** These show anything that depends on the old folder (Nginx, scheduled jobs, files not in git):
+
+```bash
+grep -RnE "/var/www/kajaawa(/|;|$)" /etc/nginx /etc/cron* /var/spool/cron /root/*.sh 2>/dev/null
+git -C /var/www/kajaawa status --short --ignored
+```
+
+Then deploy with a copy of the script, as `kajaawa-current` doesn't exist yet:
+
+```bash
+cd /var/www/kajaawa && git fetch origin
+git show "origin/$(git symbolic-ref --short HEAD):scripts/deploy.sh" > /root/kajaawa-deploy.sh
+bash /root/kajaawa-deploy.sh
+```
+
+Going back after the first deploy returns to `/var/www/kajaawa` as it is, so leave that folder's build alone.
+The copy works for that too: `bash /root/kajaawa-deploy.sh rollback`.
 
 ## Payments (Cashfree)
 

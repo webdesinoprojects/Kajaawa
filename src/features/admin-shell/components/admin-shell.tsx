@@ -102,12 +102,13 @@ export function AdminShell({ user, nav, locked, children }: { user: ShellUser; n
   );
 }
 
+/** No link here prefetches: every save calls router.refresh(), which makes Next.js prefetch all visible links again. */
 function Sidebar({ nav, pathname, locked, onNavigate }: { nav: NavItem[]; pathname: string; locked: boolean; onNavigate?: () => void }) {
   return (
     <nav aria-label="Admin" className="relative isolate flex h-full flex-col overflow-y-auto bg-river-deep px-4 py-6 text-cloud">
       <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-[radial-gradient(ellipse_at_bottom_left,rgb(147_220_198/0.12),transparent_70%)]" />
 
-      <Link href={ADMIN_PATHS.home} onClick={onNavigate} className="flex items-baseline gap-2 px-3 pb-8">
+      <Link href={ADMIN_PATHS.home} prefetch={false} onClick={onNavigate} className="flex items-baseline gap-2 px-3 pb-8">
         <span className="font-display text-[1.45rem] leading-none font-bold tracking-[-0.03em]">Kajaawa</span>
         <span className="label text-jade">Admin</span>
       </Link>
@@ -139,6 +140,7 @@ function Sidebar({ nav, pathname, locked, onNavigate }: { nav: NavItem[]; pathna
             <li key={item.id}>
               <Link
                 href={item.href}
+                prefetch={false}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 className={`${base} ${active ? "bg-white/9 text-cloud" : "text-cloud/70 hover:bg-white/5 hover:text-cloud"}`}
@@ -159,7 +161,7 @@ function Sidebar({ nav, pathname, locked, onNavigate }: { nav: NavItem[]; pathna
       </ul>
 
       <div className="mt-auto px-3 pt-8">
-        <Link href="/" className="label text-cloud/45 transition-colors hover:text-cloud/80">
+        <Link href="/" prefetch={false} className="label text-cloud/45 transition-colors hover:text-cloud/80">
           ← View the website
         </Link>
       </div>

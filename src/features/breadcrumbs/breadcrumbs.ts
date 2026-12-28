@@ -114,16 +114,17 @@ export function blogDestinationsTrail(destination?: { slug: string; name: string
 }
 
 /**
- * Above a post (decided 16 Dec 2026), from its main destination and its category:
- * Home > Blog > Destinations > Delhi > Travel Guides. Without a published destination:
- * Home > Blog > Categories > Travel Guides; without a category: Home > Blog >
- * Destinations > Delhi; with neither: Home > Blog.
+ * Above a post, from its main destination and its category: Home > Blog > Delhi >
+ * Travel Guides, with no "Destinations" step (client's document, 28 Dec 2026; the blog's
+ * destination pages keep theirs). Without a published destination: Home > Blog >
+ * Categories > Travel Guides; without a category: Home > Blog > Delhi; with neither:
+ * Home > Blog.
  */
 export async function blogPostTrail(post: { category?: string; destinations: readonly string[]; mainDestination?: string }): Promise<Crumb[]> {
   const [destination, categories] = await Promise.all([mainDestinationOf(post), getBlogCategories()]);
   const category = post.category ? categories.find((c) => c.id === post.category) : undefined;
   if (destination) {
-    const trail = blogDestinationsTrail(destination);
+    const trail = [...blogTrail(), { label: destination.name, href: blogDestinationPath(destination.slug) }];
     return category ? [...trail, { label: category.name, href: blogDestinationCategoryPath(destination.slug, category.id) }] : trail;
   }
   return category ? [...blogCategoriesTrail(), { label: category.name, href: blogCategoryPath(category.id) }] : blogTrail();

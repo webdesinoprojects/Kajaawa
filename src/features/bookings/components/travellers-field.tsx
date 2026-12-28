@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * The booking form's one "Travellers" box: shows "2 adults, 1 kid" and opens a small panel with
- * just Adults and Kids, their ages, "Minimum: 1, Maximum: 15" and − / + (client request, 25 Dec
+ * The booking form's one "Travellers" box: shows "Travellers: 2, Kids: 1" (the client's word
+ * for adults, 28 Dec 2026) and opens a small panel with just those two, their ages, "Minimum: 1, Maximum: 15" and − / + (client request, 25 Dec
  * 2026). The rows come from `guestRows` (features/experiences/pricing.ts). The price follows
  * every tap; Apply only closes the panel.
  */
@@ -38,7 +38,7 @@ export function TravellersField({
       <Popover.Root>
         <Popover.Trigger
           id={id}
-          aria-label={`Travellers: ${plural(values.adults, "adult", "adults")}, ${plural(values.children, "kid", "kids")}`}
+          aria-label={`Travellers: ${values.adults}, Kids: ${values.children}`}
           aria-describedby={error ? `${id}-err` : undefined}
           data-invalid={error ? "" : undefined}
           className="group flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border border-ink/15 bg-cloud px-3.5 py-3 text-left text-[0.98rem] transition-colors focus:border-ink focus:outline-none data-invalid:border-alert data-[state=open]:border-ink"
@@ -46,8 +46,8 @@ export function TravellersField({
           <span className="flex min-w-0 items-center gap-2">
             <UserIcon className="shrink-0 text-moss" />
             <span className="truncate">
-              {plural(values.adults, "adult", "adults")}
-              {values.children ? `, ${plural(values.children, "kid", "kids")}` : ""}
+              Travellers: {values.adults}
+              {values.children ? `, Kids: ${values.children}` : ""}
             </span>
           </span>
           <ChevronDownIcon className="shrink-0 text-moss transition-transform group-data-[state=open]:rotate-180" />

@@ -13,7 +13,7 @@ import { PackagePicker, type BookingInfo } from "@/features/experiences/componen
 import { PriceTicket } from "@/features/experiences/components/price-ticket";
 import { SectionNav, type SectionLink } from "@/features/experiences/components/section-nav";
 import { SelectionSummary } from "@/features/experiences/components/selection-summary";
-import { StickyTicket } from "@/features/experiences/components/sticky-ticket";
+import { StickyTicket, TicketColumn } from "@/features/experiences/components/sticky-ticket";
 import { TagGroups } from "@/features/experiences/components/tag-groups";
 import { fromPrice } from "@/features/experiences/pricing";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
@@ -71,6 +71,7 @@ export function ExperiencePageView({
         Price ticket: desktop only (lg up), pinned in a right-hand column for the whole
         content (overview → FAQ). Once a package is picked the ticket shows it, with "Book now".
       */}
+      <TicketColumn>
       <div className="relative">
         <StickyTicket>
           <PriceTicket from={from} packageCount={experience.packages.length} />
@@ -93,6 +94,7 @@ export function ExperiencePageView({
           </div>
         </div>
       </div>
+      </TicketColumn>
 
       {related}
 

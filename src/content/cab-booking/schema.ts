@@ -169,6 +169,20 @@ export const catalogSchema = z
         luggage: z.array(item),
         other: z.array(item),
       }),
+      /** A city's own text for single parts, by Cab inventory city id (28 Dec 2026, cab-terms.ts). Missing part = the common one. */
+      cities: z
+        .record(
+          z.string(),
+          z.object({
+            notices: z.array(z.string()).optional(),
+            dropNote: z.string().optional(),
+            sections: z
+              .object({ inclusions: z.array(item), exclusions: z.array(item), cab: z.array(item), cancellation: z.array(item), luggage: z.array(item), other: z.array(item) })
+              .partial()
+              .optional(),
+          }),
+        )
+        .default({}),
     }),
   })
   .superRefine((d, ctx) => {
@@ -184,7 +198,7 @@ export const catalogSchema = z
 /** What the website uses. `areas` (the old service areas) is only in the file, for the import script. */
 export type CabCatalog = Omit<z.infer<typeof catalogSchema>, "areas"> & {
   /** Every Cab inventory city with its locations, and its extra charges by cab key (none = no extra charges). */
-  cityCharges: { name: string; locations?: { name: string }[]; charges: Record<string, CabCharges> }[];
+  cityCharges: { id: string; name: string; locations?: { name: string }[]; charges: Record<string, CabCharges> }[];
 };
 /** What a cab costs beyond its fare, in rupees; 0 = not charged and not shown. */
 export type CabCharges = Pick<Vehicle, "extraKm" | "extraHour" | "waiting">;

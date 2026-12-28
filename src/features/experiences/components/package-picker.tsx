@@ -8,16 +8,18 @@
  * enquiry popup with the selection filled in. The pick is shared (selection-store)
  * so the price ticket, the phone bar, the drawer and the popup show it.
  */
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { ExperiencePackage, KidsAge, PriceOption } from "@/content/experiences/schema";
 import { StayList } from "@/features/hotels/components/stay-list";
 import type { PublicHotel } from "@/features/hotels/hotel-card.types";
 import type { DayAttraction } from "@/features/attractions/day-attraction.types";
 import { BlurImage as Image } from "@/ui/blur-image";
-import { ArrowRightIcon, CheckIcon, MinusIcon, PlusIcon } from "@/ui/icons";
+import { ArrowRightIcon, CheckIcon, ChevronDownIcon, MinusIcon, PlusIcon } from "@/ui/icons";
 import { formatPrice as formatInr, plural } from "../format";
 import { ItineraryTimeline } from "./itinerary-timeline";
 import { bookOrEnquire, setPackageSelection, type PackageSelection } from "./selection-store";
+import { useTicketSlot } from "./sticky-ticket";
 import { ExperienceBooking } from "./experience-booking";
 import { cabOf, travellersText, peopleTilesOf, perUnitMax, groupRange, freeKidsLine, initialSelection, quote, START_TRAVELLERS, type Quote, type Selection } from "../pricing";
 
@@ -43,6 +45,9 @@ type PackagePickerProps = {
 
 export function PackagePicker({ experienceSlug, experienceTitle, packages, kidsAge, booking, hotels = {}, attractions = {} }: PackagePickerProps) {
   const uid = useId();
+  const slot = useTicketSlot();
+  // Kept here, so it stays open past a package without a group size.
+  const [groupOpen, setGroupOpen] = useState(false);
   const [active, setActive] = useState(0);
   const pkg = packages[active] ?? packages[0];
   const [selection, setSelection] = useState<Selection>(() => initialSelection(pkg));
@@ -99,6 +104,30 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, kidsA
     bookOrEnquire(e);
   };
 
+  const kidsLine = freeKidsLine(kidsAge);
+  const freeKids = kidsLine ? <p className="text-[0.9rem] text-moss">{kidsLine}</p> : null;
+  const groupSize =
+    !pkg.askGroupSize || (selection.mode === "per-unit" && pkg.priceOptions.length !== 1) ? null : (
+      <>
+        {selection.mode === "group" ? (
+          <GroupStepper key={pkg.id} pkg={pkg} label={pkg.travellersLabel || "Travellers"} travellers={selection.travellers} onChange={(n) => changeTravellers({ mode: "group", travellers: n })} />
+        ) : (
+          // A flat price per person (the former tours): the experience's Group size look,
+          // each tile showing the person price × people (client request, 19 Dec 2026).
+          <PerPersonStepper
+            key={pkg.id}
+            option={pkg.priceOptions[0]!}
+            max={perUnitMax(pkg)}
+            tiles={peopleTilesOf(pkg)}
+            label={pkg.travellersLabel || "Travellers"}
+            travellers={selection.counts[pkg.priceOptions[0]!.id] ?? 0}
+            onChange={(n) => changeTravellers({ mode: "per-unit", counts: { [pkg.priceOptions[0]!.id]: n } })}
+          />
+        )}
+      </>
+    );
+  const groupTitle = pkg.groupSizeTitle || "Group size";
+
   return (
     <section id="packages" aria-labelledby="packages-title" className="scroll-mt-32 md:scroll-mt-36 bg-cloud py-12 md:py-16">
       <ExperienceBooking experienceSlug={experienceSlug} experienceTitle={experienceTitle} packages={packages} kidsAge={kidsAge} advancePercent={booking?.advancePercent ?? null} noun={booking?.noun ?? "experience"} />
@@ -133,25 +162,26 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, kidsA
             {/* No old "Tickets" counters anywhere (client request, 19 Dec 2026): a per-person package
                 with several prices (adult / child…) has no step 02; its booking form asks the numbers.
                 "Show Group size" off hides it for any package (client request, 19 Dec 2026). */}
-            {!pkg.askGroupSize || (selection.mode === "per-unit" && pkg.priceOptions.length !== 1) ? null : (
-            <Step n="02" title={pkg.groupSizeTitle || "Group size"}>
-              {selection.mode === "group" ? (
-                <GroupStepper pkg={pkg} label={pkg.travellersLabel || "Travellers"} travellers={selection.travellers} onChange={(n) => changeTravellers({ mode: "group", travellers: n })} />
-              ) : (
-                // A flat price per person (the former tours): the experience's Group size look,
-                // each tile showing the person price × people (client request, 19 Dec 2026).
-                <PerPersonStepper
-                  option={pkg.priceOptions[0]!}
-                  max={perUnitMax(pkg)}
-                  tiles={peopleTilesOf(pkg)}
-                  label={pkg.travellersLabel || "Travellers"}
-                  travellers={selection.counts[pkg.priceOptions[0]!.id] ?? 0}
-                  onChange={(n) => changeTravellers({ mode: "per-unit", counts: { [pkg.priceOptions[0]!.id]: n } })}
-                />
-              )}
-            </Step>
+            {groupSize ? (
+              <div className={`flex flex-col gap-6 ${slot ? "lg:hidden" : ""}`}>
+                <Step n="02" title={groupTitle}>
+                  {groupSize}
+                </Step>
+                {freeKids}
+              </div>
+            ) : (
+              freeKids
             )}
-            {freeKidsLine(kidsAge) ? <p className="-mt-4 text-[0.9rem] text-moss">{freeKidsLine(kidsAge)}</p> : null}
+            {/* Desktop: under the price ticket on the right (client request, 28 Dec 2026). */}
+            {groupSize && slot
+              ? createPortal(
+                  <GroupPanel title={groupTitle} chosen={travellersText(q)} open={groupOpen} onToggle={() => setGroupOpen((o) => !o)}>
+                    {groupSize}
+                    {freeKids}
+                  </GroupPanel>,
+                  slot,
+                )
+              : null}
           </div>
 
           {/* Details of the selected package. Re-keyed so it animates on change. */}
@@ -181,6 +211,31 @@ function Step({ n, title, children }: { n: string; title: string; children: Reac
       </legend>
       {children}
     </fieldset>
+  );
+}
+
+/** Group size under the desktop ticket: one line with the number chosen; a click opens and closes it (client request, 28 Dec 2026). */
+function GroupPanel({ title, chosen, open, onToggle, children }: { title: string; chosen: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  const id = useId();
+  return (
+    <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-ink/12 bg-cloud">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={onToggle}
+        className="flex shrink-0 cursor-pointer items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-fog/60 focus-visible:-outline-offset-2"
+      >
+        <span className="min-w-0 font-display text-[1.1rem] font-semibold tracking-[-0.01em]">{title}</span>
+        <span className="flex shrink-0 items-center gap-2.5 text-[0.92rem] text-moss">
+          {chosen}
+          <ChevronDownIcon className={`text-ink transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+        </span>
+      </button>
+      <div id={id} hidden={!open} className="min-h-0 [scrollbar-width:thin] overflow-y-auto px-5 pb-3.5 motion-safe:animate-[fade-in_0.3s_var(--ease-out-expo)]">
+        <div className="flex flex-col gap-2.5">{children}</div>
+      </div>
+    </div>
   );
 }
 
@@ -285,13 +340,15 @@ function GroupStepper({ pkg, label, travellers, onChange }: { pkg: ExperiencePac
   const { min, max } = groupRange(pkg);
   const tiles = groupTiles(pkg);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <div className="rounded-2xl bg-fog px-5">
         <Counter label={label} hint={`${min} – ${max} people`} value={travellers} min={min} max={max} onChange={onChange} />
       </div>
+      {/* Said once, above: "/person" in each tile didn't fit (28 Dec 2026). */}
+      {tiles.length > 1 && pkg.pricingMode === "per-person-by-size" ? <p className="-mb-1 text-[0.82rem] text-moss">Price per person, by group size</p> : null}
       {tiles.length > 1 ? (
-        // Bracket scale: shows which price band the group falls into. Wraps on phones so no price is cut off.
-        <ol aria-label="Price by group size" className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-2">
+        // Bracket scale: shows which price band the group falls into.
+        <PriceRow chosen={tiles.findIndex((o) => travellers >= o.min && travellers <= o.max)}>
           {tiles.map((o) => {
             const on = travellers >= o.min && travellers <= o.max;
             return (
@@ -300,15 +357,15 @@ function GroupStepper({ pkg, label, travellers, onChange }: { pkg: ExperiencePac
                   type="button"
                   onClick={() => onChange(Math.max(o.min, Math.min(o.max, travellers)))}
                   aria-pressed={on}
-                  className="flex w-full flex-col gap-1 rounded-xl border border-ink/12 px-2 py-2.5 text-left transition-colors hover:border-ink/40 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-fog"
+                  className="flex w-full flex-col gap-0.5 rounded-xl border border-ink/12 px-2 py-2 text-left transition-colors hover:border-ink/40 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-fog"
                 >
-                  <span className="font-mono text-[0.7rem] tabular-nums opacity-70">{o.label}</span>
-                  <span className="font-mono text-[0.85rem] font-semibold whitespace-nowrap tabular-nums">{formatInr(o.price)}{pkg.pricingMode === "per-person-by-size" ? <span className="font-normal opacity-70"> /person</span> : null}</span>
+                  <span className="text-[0.78rem] whitespace-nowrap tabular-nums opacity-70">{o.label}</span>
+                  <span className="font-mono text-[0.85rem] font-semibold whitespace-nowrap tabular-nums">{formatInr(o.price)}</span>
                 </button>
               </li>
             );
           })}
-        </ol>
+        </PriceRow>
       ) : null}
     </div>
   );
@@ -317,28 +374,82 @@ function GroupStepper({ pkg, label, travellers, onChange }: { pkg: ExperiencePac
 /** Group size for a flat per-person price: a Travellers counter and tiles showing price × people. */
 function PerPersonStepper({ option, max, tiles, label, travellers, onChange }: { option: PriceOption; max: number; tiles: number[]; label: string; travellers: number; onChange: (n: number) => void }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <div className="rounded-2xl bg-fog px-5">
         <Counter label={label} hint={max === 1 ? "1 person" : `1 – ${max} people`} value={travellers} min={1} max={max} onChange={onChange} />
       </div>
       {option.price > 0 && tiles.length ? (
-        // Tiles wrap to a new row when a price would not fit (phones), so it is never cut off.
-        <ol aria-label="Price by group size" className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-2">
+        <PriceRow chosen={tiles.indexOf(travellers)}>
           {tiles.map((n) => (
             <li key={n}>
               <button
                 type="button"
                 onClick={() => onChange(n)}
                 aria-pressed={n === travellers}
-                className="flex w-full flex-col gap-1 rounded-xl border border-ink/12 px-2 py-2.5 text-left transition-colors hover:border-ink/40 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-fog"
+                className="flex w-full flex-col gap-0.5 rounded-xl border border-ink/12 px-2 py-2 text-left transition-colors hover:border-ink/40 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-fog"
               >
-                <span className="font-mono text-[0.7rem] tabular-nums opacity-70">{plural(n, "person", "people")}</span>
+                <span className="text-[0.78rem] whitespace-nowrap tabular-nums opacity-70">{plural(n, "person", "people")}</span>
                 <span className="font-mono text-[0.85rem] font-semibold whitespace-nowrap tabular-nums">{formatInr(option.price * n)}</span>
               </button>
             </li>
           ))}
-        </ol>
+        </PriceRow>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * The group prices in one row that scrolls sideways when they don't all fit (client request,
+ * 28 Dec 2026; they went onto new lines). Swipe on a phone; arrows at the ends for a mouse.
+ * The chosen price is kept in sight. From four on, a phone cuts one off at the edge, so the row looks swipeable.
+ */
+function PriceRow({ chosen, children }: { /** Its place in the row; -1 = none. */ chosen: number; children: React.ReactNode }) {
+  const ref = useRef<HTMLOListElement>(null);
+  const [more, setMore] = useState({ left: false, right: false });
+
+  useEffect(() => {
+    const row = ref.current;
+    if (!row) return;
+    const measure = () => {
+      const left = row.scrollLeft > 4;
+      const right = row.scrollLeft + row.clientWidth < row.scrollWidth - 4;
+      setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
+    };
+    // Only the row moves, never the page. Runs again when the row gets its size (Group size opened).
+    const show = () => {
+      const tile = row.children[chosen];
+      if (tile instanceof HTMLElement) row.scrollTo({ left: tile.offsetLeft - (row.clientWidth - tile.offsetWidth) / 2 });
+      measure();
+    };
+    const sizes = new ResizeObserver(show);
+    sizes.observe(row);
+    row.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      sizes.disconnect();
+      row.removeEventListener("scroll", measure);
+    };
+  }, [chosen]);
+
+  const arrow = (side: "left" | "right") =>
+    more[side] ? (
+      <button
+        type="button"
+        aria-label={side === "left" ? "Earlier prices" : "More prices"}
+        onClick={() => ref.current?.scrollBy({ left: (side === "left" ? -0.8 : 0.8) * ref.current.clientWidth, behavior: "smooth" })}
+        className={`absolute top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-ink/15 bg-white text-ink shadow-md transition-colors hover:bg-ink hover:text-fog pointer-coarse:hidden ${side === "left" ? "-left-2.5" : "-right-2.5"}`}
+      >
+        <ChevronDownIcon className={side === "left" ? "rotate-90" : "-rotate-90"} />
+      </button>
+    ) : null;
+
+  return (
+    <div className="relative min-w-0">
+      <ol ref={ref} aria-label="Price by group size" className="relative scrollbar-none flex gap-2 overflow-x-auto overscroll-x-contain *:min-w-26 *:flex-[1_0_auto] max-lg:has-[>:nth-child(4)]:*:min-w-30">
+        {children}
+      </ol>
+      {arrow("left")}
+      {arrow("right")}
     </div>
   );
 }
@@ -346,7 +457,7 @@ function PerPersonStepper({ option, max, tiles, label, travellers, onChange }: {
 function Counter({ label, hint, value, min, max, onChange }: { label: string; hint?: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
   const id = useId();
   return (
-    <div className="flex items-center justify-between gap-4 py-4">
+    <div className="flex items-center justify-between gap-4 py-2.5">
       <span className="flex flex-col">
         <span id={id} className="font-medium">
           {label}

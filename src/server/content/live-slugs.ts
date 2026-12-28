@@ -9,9 +9,10 @@
  *
  * So a page published in the admin is reachable at once, and an unpublished one
  * gets its 404 here within about REFRESH_MS. If the lists can't be read (app starting, database
- * down), every slug counts as known: the page itself then decides (it shows the
- * not-found page if the record doesn't exist), which is better than 404-ing real
- * pages.
+ * down), the last good ones stay in use and a slug that isn't on them counts as known: the
+ * page itself then decides (it shows the not-found page if the record doesn't exist), which
+ * is better than 404-ing real pages. After a failure nothing asks again until a pause is
+ * over (RETRY_MS, doubling up to RETRY_MAX_MS), so visitors don't each wait for a timeout.
  *
  * No server-only imports: the proxy is bundled apart from the app.
  */
@@ -27,16 +28,23 @@ const REFRESH_MS = 15_000;
 /** "Not found" answers older than this are checked again before a 404. */
 const RECHECK_MS = 2_000;
 const FETCH_TIMEOUT_MS = 3_000;
+/** Pause after a failed load; doubles with each failure in a row, up to RETRY_MAX_MS. */
+const RETRY_MS = 2_000;
+const RETRY_MAX_MS = 15_000;
 
 const store = globalThis as typeof globalThis & {
   __kajaawaLiveSlugs?: {
+    /** When the lists were last read successfully. */
     at: number;
+    /** Failed loads in a row since then; no new load before `retryAt`. */
+    failures: number;
+    retryAt: number;
     slugs: LiveSlugs | null;
     redirects: ReadonlyMap<string, RedirectTarget> | null;
     loading: Promise<void> | null;
   };
 };
-const state = (store.__kajaawaLiveSlugs ??= { at: 0, slugs: null, redirects: null, loading: null });
+const state = (store.__kajaawaLiveSlugs ??= { at: 0, failures: 0, retryAt: 0, slugs: null, redirects: null, loading: null });
 
 /**
  * True when `slug` is published, or when that can't be known right now.
@@ -50,9 +58,10 @@ export async function isLiveSlug(kind: Kind, slug: string, origin: string): Prom
   // in the background once the list is old; a page unpublished a moment ago may pass for a
   // few seconds.
   const due = known ? age > REFRESH_MS : age > RECHECK_MS;
-  if (due && !state.loading) state.loading = load(origin);
+  if (due) refresh(origin);
   if (!known && state.loading) await state.loading;
-  return state.slugs?.[kind] ? state.slugs[kind].has(slug) : true;
+  if (state.failures > 0 || !state.slugs?.[kind]) return true;
+  return state.slugs[kind].has(slug);
 }
 
 /**
@@ -64,9 +73,17 @@ export async function isLiveSlug(kind: Kind, slug: string, origin: string): Prom
  */
 export async function redirectFor(path: string, origin: string): Promise<RedirectTarget | null> {
   const due = !state.redirects || Date.now() - state.at > REFRESH_MS;
-  if (due && !state.loading) state.loading = load(origin);
+  if (due) refresh(origin);
   if (!state.redirects && state.loading) await state.loading;
   return state.redirects?.get(path) ?? null;
+}
+
+/** Starts a load, unless one is running or the pause after a failure isn't over. */
+function refresh(origin: string): void {
+  if (state.loading || Date.now() < state.retryAt) return;
+  state.loading = load(origin).finally(() => {
+    state.loading = null;
+  });
 }
 
 async function load(origin: string): Promise<void> {
@@ -104,11 +121,13 @@ async function load(origin: string): Promise<void> {
     };
     state.redirects = redirects;
     state.at = Date.now();
+    state.failures = 0;
+    state.retryAt = 0;
   } catch (error) {
-    // Keep the last good answer (or none); try again on the next request after a short pause.
-    console.error("[proxy] Could not read the live content slugs:", error);
-    state.at = Date.now() - REFRESH_MS + RECHECK_MS;
-  } finally {
-    state.loading = null;
+    // Keep the last good answer (or none); try again on the first request after the pause.
+    const pause = Math.min(RETRY_MS * 2 ** state.failures, RETRY_MAX_MS);
+    state.failures += 1;
+    state.retryAt = Date.now() + pause;
+    console.error(`[proxy] Could not read the live content slugs (failure ${state.failures} in a row, next try in ${pause / 1000} s):`, error);
   }
 }

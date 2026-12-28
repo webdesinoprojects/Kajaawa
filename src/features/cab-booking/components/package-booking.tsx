@@ -23,7 +23,7 @@ import { BookingEmail, bookingEmailProblem, ConfirmationLine, useBookingAccount 
 import type { CabSettings, Vehicle } from "@/content/cab-booking/schema";
 import { checkGuests, guestCount, GuestFields, useGuests } from "@/features/bookings/components/guest-fields";
 import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
-import { formatInr } from "@/features/experiences/format";
+import { CARD_PRICE, formatInr } from "@/features/experiences/format";
 import { PhoneIcon, WhatsAppIcon } from "@/ui/icons";
 import { CabPicture } from "./cab-picture";
 import { Drawer, DRAWER_BODY } from "./drawer";
@@ -99,9 +99,9 @@ export function PackageBooking({ slug, title, badge, start, options, settings, o
           <span className="self-start rounded-full bg-jade px-3 py-0.5 font-mono text-[0.78rem] font-semibold text-river-deep">{badge}</span>
           {opt ? (
             <>
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1.5">
                 <span className="text-[0.82rem] text-fog/60">Package price · {opt.vehicle.name}</span>
-                <span className="font-mono text-[2rem] leading-none font-semibold tabular-nums">{formatInr(opt.price)}</span>
+                <span className={CARD_PRICE}>{formatInr(opt.price)}</span>
                 <span className="text-[0.8rem] text-fog/60">per cab, for the full trip</span>
               </div>
               <p className="text-[0.88rem] text-fog/75">Pickup: {start}</p>
@@ -202,8 +202,8 @@ function BookForm({ slug, title, badge, start, options, picked, onPick, settings
   const [whenPick, setWhen] = useState<When | null>(null);
   const when = whenPick ?? (now ? defaultPickup(s, now) : null);
   const [mode, setMode] = useState<"part" | "full">("part");
-  // The same Adults and Children boxes as the tour form: they can be emptied and typed over;
-  // an empty Adults box is caught when Pay is pressed (client request, 19 Dec 2026).
+  // The Travellers and Children boxes: they can be emptied and typed over;
+  // an empty Travellers box is caught when Pay is pressed (client request, 19 Dec 2026).
   const guests = useGuests({ adults: 2, children: 0 });
   const adults = guestCount(guests.adults);
   const children = guestCount(guests.children);

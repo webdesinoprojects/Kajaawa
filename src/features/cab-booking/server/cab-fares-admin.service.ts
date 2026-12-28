@@ -1,7 +1,9 @@
 import { destinationChoices, existingDestinations } from "@/features/destinations/server/where-it-shows";
 import "server-only";
+import { isDeepStrictEqual } from "node:util";
 import { bookingSettingsSchema, CAB_FARE_SETTING_KEYS, cabTermsSchema } from "@/content/cab-booking/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
+import type { AuditChange } from "@/features/audit/audit.types";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import type { Prisma } from "@/generated/prisma/client";
 import { contentChanges } from "@/server/content/content-changes";
@@ -21,6 +23,7 @@ import {
   type FareKind,
 } from "../cab-fares-admin.schema";
 import type { AdminFare, AdminFareRecord } from "../cab-fares-admin.types";
+import { TERM_PARTS, type CabTerms } from "../cab-terms";
 import { withSameDay } from "../round-days";
 import { norm, pairKey } from "../rules";
 import { placeOptions } from "./place-names.service";
@@ -460,11 +463,44 @@ const toRecord = (row: Awaited<ReturnType<typeof findRecord>>): AdminFareRecord<
 type DropNote = Pick<ReturnType<typeof bookingSettingsSchema.parse>, "dropNote">;
 const noteOf = (content: unknown): DropNote => ({ dropNote: ((content ?? {}) as Partial<DropNote>).dropNote ?? "" });
 
+/** The cities the Terms screen offers: Cab inventory's, A–Z. */
+export async function termsCities(user: SessionUser): Promise<{ id: string; name: string }[]> {
+  allow(user, "view");
+  return cityNames();
+}
+const cityNames = () => getDb().cabStockCity.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } });
+
+/** The cities' own terms without empty ones and those of a removed city. */
+function tidyCityTerms(cities: CabTerms["cities"] | undefined, known: readonly { id: string }[]): CabTerms["cities"] {
+  return Object.fromEntries(
+    Object.entries(cities ?? {}).flatMap(([id, { sections, ...rest }]) => {
+      if (!known.some((c) => c.id === id)) return [];
+      const own = { ...rest, ...(sections && Object.keys(sections).length ? { sections } : {}) };
+      return Object.keys(own).length ? [[id, own]] : [];
+    }),
+  );
+}
+
+/** For the history: one line per part a city got, lost or changed ("Shillong: Notices"). */
+function cityTermsChanges(before: CabTerms["cities"], after: CabTerms["cities"], known: readonly { id: string; name: string }[]): AuditChange[] {
+  const part = (terms: CabTerms["cities"], id: string, path: readonly string[]) => path.reduce<unknown>((v, k) => (v as Record<string, unknown> | undefined)?.[k], terms[id]);
+  return known.flatMap(({ id, name }) =>
+    TERM_PARTS.flatMap(({ path, label }): AuditChange[] => {
+      const [b, a] = [part(before, id, path), part(after, id, path)];
+      if (isDeepStrictEqual(b, a)) return [];
+      return [{ field: `${name}: ${label}`, before: b === undefined ? "same as All cities" : null, after: a === undefined ? "same as All cities" : b === undefined ? "own text" : "edited" }];
+    }),
+  );
+}
+
 /** A record as its screen edits it: the terms with the drop address note, the settings without it. */
 async function forScreen(name: FareRecord, row: Awaited<ReturnType<typeof findRecord>>): Promise<AdminFareRecord<unknown>> {
   const record = toRecord(row);
   const content = { ...(row.content as Record<string, unknown>) };
-  if (name === "terms") return { ...record, content: { ...content, ...noteOf((await findRecord("settings")).content) } };
+  if (name === "terms") {
+    const [settings, known] = await Promise.all([findRecord("settings"), cityNames()]);
+    return { ...record, content: { ...content, ...noteOf(settings.content), cities: tidyCityTerms(content.cities as CabTerms["cities"] | undefined, known) } };
+  }
   delete content.locations; // The old package locations, until the next save drops them.
   delete content.dropNote;
   return { ...record, content };
@@ -485,6 +521,13 @@ export async function saveFareRecord(user: SessionUser, name: FareRecord, raw: u
   const [before, settings] = await Promise.all([findRecord(name), findRecord("settings")]);
   const oldNote = noteOf(settings.content);
   const content = stored.parse(name === "settings" ? { ...checked.data, ...oldNote } : checked.data) as Record<string, unknown>;
+  const changes: AuditChange[] = [];
+  if (name === "terms") {
+    const known = await cityNames();
+    const was = before.content as Record<string, unknown>;
+    content.cities = tidyCityTerms(content.cities as CabTerms["cities"], known);
+    changes.push(...cityTermsChanges((was.cities ?? {}) as CabTerms["cities"], content.cities as CabTerms["cities"], known));
+  }
   const newNote = name === "terms" ? noteOf(checked.data) : oldNote;
   const noteChanges = contentChanges(oldNote, newNote);
 
@@ -502,7 +545,7 @@ export async function saveFareRecord(user: SessionUser, name: FareRecord, raw: u
     if (isPrismaError(error, PRISMA_ERRORS.notFound)) throw savedByOthers(label.replace(/^the /, ""));
     throw error;
   }
-  const changes = [...contentChanges(before.content as Record<string, unknown>, content), ...noteChanges];
+  changes.unshift(...contentChanges(before.content as Record<string, unknown>, content).filter((c) => c.field !== "cities"), ...noteChanges);
   if (changes.length) await recordAudit(user, { action: "content_setting.update", target: { type: "content_setting", id: row!.id, label }, changes });
   refreshFares();
   return forScreen(name, row!);

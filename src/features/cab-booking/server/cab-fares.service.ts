@@ -97,7 +97,7 @@ async function loadCatalog(): Promise<StoredCatalog> {
     db.taxiPackage.findMany({ where: { status: "published" }, include: { prices: fares }, orderBy: [{ sortOrder: "asc" }, { slug: "asc" }] }),
     db.contentSetting.findMany({ where: { key: { in: Object.values(CAB_FARE_SETTING_KEYS) } } }),
     db.cabPage.findMany({ select: { slug: true, bookingPrefill: true, content: true } }),
-    db.cabStockCity.findMany({ select: { name: true, locations: { select: { name: true } }, charges: { select: { extraKm: true, extraHour: true, waiting: true, vehicle: cab } } }, orderBy: { name: "asc" } }),
+    db.cabStockCity.findMany({ select: { id: true, name: true, locations: { select: { name: true } }, charges: { select: { extraKm: true, extraHour: true, waiting: true, vehicle: cab } } }, orderBy: { name: "asc" } }),
   ]);
 
   const record = (key: string) => {
@@ -150,7 +150,7 @@ async function loadCatalog(): Promise<StoredCatalog> {
       console.error(`[cab-fares] Taxi package "${p.slug}" fails the check and is hidden.`);
       return [];
     }),
-    cityCharges: cities.map((c) => ({ name: c.name, locations: c.locations, charges: Object.fromEntries(c.charges.map(({ vehicle, ...charges }) => [vehicle.key, charges])) })),
+    cityCharges: cities.map((c) => ({ id: c.id, name: c.name, locations: c.locations, charges: Object.fromEntries(c.charges.map(({ vehicle, ...charges }) => [vehicle.key, charges])) })),
     pagePrefill: Object.fromEntries(
       cabPages.flatMap((p) => {
         const parsed = pagePrefillSchema.safeParse(p.bookingPrefill);

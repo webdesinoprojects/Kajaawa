@@ -172,11 +172,15 @@ export const bookingSettingsEditSchema = z.object({
 });
 
 const terms = z.array(z.tuple([text(300), optionalText(2000)])).max(40);
+const termSections = z.object({ inclusions: terms, exclusions: terms, cab: terms, cancellation: terms, luggage: terms, other: terms });
+const notices = z.array(text(600)).max(20);
 export const termsEditSchema = z.object({
-  notices: z.array(text(600)).max(20),
+  notices,
   // Edited here since 26 Dec 2026 (client request), still stored with the booking settings.
   dropNote: optionalText(600),
-  sections: z.object({ inclusions: terms, exclusions: terms, cab: terms, cancellation: terms, luggage: terms, other: terms }),
+  sections: termSections,
+  /** City id → the parts it has its own text for (28 Dec 2026). */
+  cities: z.record(z.string().uuid(), z.object({ notices: notices.optional(), dropNote: optionalText(600).optional(), sections: termSections.partial().optional() })).default({}),
 });
 
 export const taxiPackageSchema = z.object({

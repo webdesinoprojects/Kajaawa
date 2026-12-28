@@ -13,6 +13,8 @@ import { getCabPage } from "@/features/cabs/server/cab-pages.service";
 import type { ReviewTrip, TravellerKind } from "@/features/cab-booking/cab-booking.types";
 import type { CabTrip } from "@/features/bookings/bookings.schema";
 import { clock, defaultPickup, instant, pickupProblem, returnProblem, toWhen, tripDates, tripDays, whenLabel, type When } from "@/features/cab-booking/rules";
+import { cityOfPlace } from "@/features/cab-booking/stock-pools";
+import { termsOfCity } from "@/features/cab-booking/cab-terms";
 import { parseSearch, type CabSearch } from "@/features/cab-booking/search";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
@@ -130,7 +132,7 @@ function searchResults(parsed: CabSearch, fares: CabFares, now: number): React.C
   let banner: string | null = null;
   let daysNote: string | null = null;
   let quotes: CabQuote[] = [];
-  let tripBase: { kind: TravellerKind; label: string; from: string; to: string; places: string[]; dropNote?: string } | null = null;
+  let tripBase: { kind: TravellerKind; label: string; from: string; to: string; places: string[] } | null = null;
   // What the Review sheet sends to the booking API: the search itself (the server prices it again).
   const booking: CabTrip =
     q.service === "outstation"
@@ -178,7 +180,7 @@ function searchResults(parsed: CabSearch, fares: CabFares, now: number): React.C
     else {
       banner = `Hourly rental · ${found.slab.hours} hrs / ${found.slab.km} km included`;
       quotes = found.quotes;
-      tripBase = { kind: "hourly", label: `Hourly Rental · ${slabLabel(found.slab)}`, from: q.city, to: "Back to pickup point", places: [q.city], dropNote: s.dropNote };
+      tripBase = { kind: "hourly", label: `Hourly Rental · ${slabLabel(found.slab)}`, from: q.city, to: "Back to pickup point", places: [q.city] };
     }
   }
 
@@ -199,9 +201,10 @@ function searchResults(parsed: CabSearch, fares: CabFares, now: number): React.C
 
 const POLICY_LABEL = { inclusions: "Inclusions", exclusions: "Exclusions", cab: "Cab details", cancellation: "Cancellation policy", luggage: "Luggage", other: "Other" } as const;
 
-/** Terms and notices for the Review booking screen (default set; location-wise sets come with the admin). */
-function reviewTrip(fares: CabFares, base: { kind: TravellerKind; booking: CabTrip; label: string; from: string; to: string; dropNote?: string }, pickup: When, when: string, now: number): ReviewTrip {
-  const { settings: s, terms } = fares.catalog;
+/** Terms and notices for the Review booking screen: the pickup city's own text where it has some, else the common terms (28 Dec 2026). */
+function reviewTrip(fares: CabFares, base: { kind: TravellerKind; booking: CabTrip; label: string; from: string; to: string }, pickup: When, when: string, now: number): ReviewTrip {
+  const { settings: s, cityCharges: cities } = fares.catalog;
+  const terms = termsOfCity(fares.catalog.terms, s.dropNote, cityOfPlace(cities, base.from)?.id);
   const at = instant(pickup);
   // Free cancellation only while its deadline is still ahead: a pickup sooner than
   // `freeCancelHours` away has none (21 Dec 2026: a ride tomorrow 9 AM, searched at 9 PM, promised
@@ -232,6 +235,7 @@ function reviewTrip(fares: CabFares, base: { kind: TravellerKind; booking: CabTr
     partPercent: s.partPercent,
     phone: s.phone,
     ...(s.whatsapp ? { whatsapp: s.whatsapp } : {}),
-    ...(base.dropNote ? { dropNote: base.dropNote } : {}),
+    // Only hourly rentals have no drop place of their own to price.
+    ...(base.kind === "hourly" && terms.dropNote ? { dropNote: terms.dropNote } : {}),
   };
 }
