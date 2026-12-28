@@ -1,10 +1,10 @@
 "use client";
 
-/** The cab booking settings and the booking terms: one record each, always live. */
+/** The cab booking settings: one record, always live. (The booking terms: terms-editor.tsx.) */
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
-import { Choices, Lines, List, LongText, NumberField, Text } from "@/features/admin-shell/components/form-kit";
-import { bookingSettingsEditSchema, issueFields, termsEditSchema } from "../../cab-fares-admin.schema";
+import { Choices, NumberField } from "@/features/admin-shell/components/form-kit";
+import { bookingSettingsEditSchema, issueFields } from "../../cab-fares-admin.schema";
 import type { AdminFareRecord } from "../../cab-fares-admin.types";
 
 type Data = Record<string, unknown>;
@@ -20,7 +20,8 @@ const NAMES: Record<string, string> = {
   dropNote: "Drop note", notices: "Notice", sections: "Terms",
 };
 
-function recordProps(name: "settings" | "terms", initial: AdminFareRecord<unknown>) {
+/** What the editors of both records share. */
+export function recordProps(name: "settings" | "terms", initial: AdminFareRecord<unknown>) {
   return {
     bodyKey: "content",
     api: `${ADMIN_API}/cab-fares/${name}/`,
@@ -65,59 +66,6 @@ export function BookingSettingsEditor({ initial, canEdit }: { initial: AdminFare
             />
             <NumberField path={["defaultPickupHour"]} label="Pickup hour filled in by default" />
             <NumberField path={["airportFreeWait"]} label="Free waiting after landing (minutes)" />
-          </EditorSectionCard>
-        </>
-      )}
-    </ContentEditor>
-  );
-}
-
-const TERM_GROUPS = [
-  ["inclusions", "Inclusions"],
-  ["exclusions", "Exclusions"],
-  ["cab", "Cab details"],
-  ["cancellation", "Cancellation policy"],
-  ["luggage", "Luggage"],
-  ["other", "Other"],
-] as const;
-
-const TERMS_SECTIONS: readonly EditorSection[] = [
-  { id: "notices", title: "Notices", roots: ["notices"] },
-  { id: "tabs", title: "Policy tabs", roots: ["sections"] },
-  { id: "places", title: "Drop address note", roots: ["dropNote"] },
-];
-
-export function TermsEditor({ initial, canEdit }: { initial: AdminFareRecord<unknown>; canEdit: boolean }) {
-  return (
-    <ContentEditor<Data>
-      {...recordProps("terms", initial)}
-      canEdit={canEdit}
-      sections={TERMS_SECTIONS}
-      check={(data) => {
-        const parsed = termsEditSchema.safeParse(data);
-        return parsed.success ? null : issueFields(parsed.error);
-      }}
-    >
-      {() => (
-        <>
-          <EditorSectionCard id="notices" title="Notices" text="Shown on the Review booking screen.">
-            <Lines path={["notices"]} label="Notices" rows={5} />
-          </EditorSectionCard>
-          <EditorSectionCard id="tabs" title="Policy tabs" text="Each tab of “All inclusions and policies”. An empty tab is not shown.">
-            {TERM_GROUPS.map(([group, label]) => (
-              <List<[string, string]> key={group} path={["sections", group]} label={label} addLabel="Add line" make={() => ["", ""]} title={(item) => item[0] || "New line"}>
-                {(p) => (
-                  <>
-                    <Text path={[...p, 0]} label="Heading" wide />
-                    <LongText path={[...p, 1]} label="Details" rows={2} />
-                  </>
-                )}
-              </List>
-            ))}
-          </EditorSectionCard>
-
-          <EditorSectionCard id="places" title="Drop address note">
-            <LongText path={["dropNote"]} label="Note about the drop address" rows={3} />
           </EditorSectionCard>
         </>
       )}

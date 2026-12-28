@@ -192,7 +192,7 @@ export function BookingBox({
           onChange={setFrom}
           options={config.outstation.cities}
           action={
-            // Phones (fields stacked): swap pickup and drop, on the line between the two boxes.
+            // Swap pickup and drop, on the line between the two boxes: one above the other on phones, side by side from tablet up (28 Dec 2026).
             <button
               type="button"
               aria-label="Swap pickup and drop"
@@ -200,7 +200,7 @@ export function BookingBox({
                 setFrom(to);
                 setTo(from);
               }}
-              className="absolute right-3 -bottom-[1.1875rem] z-10 grid size-8 cursor-pointer place-items-center rounded-full border border-ink/15 bg-fog text-river shadow-sm sm:hidden"
+              className="absolute right-3 -bottom-[1.1875rem] z-10 grid size-8 cursor-pointer place-items-center rounded-full border border-ink/15 bg-fog text-river shadow-sm transition-colors hover:border-river hover:bg-river hover:text-fog sm:top-1/2 sm:-right-5 sm:bottom-auto sm:-translate-y-1/2 sm:[&>svg]:rotate-90"
             >
               <SwapIcon />
             </button>

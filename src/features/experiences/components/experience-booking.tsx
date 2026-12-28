@@ -207,7 +207,7 @@ function Form({
                   ) : null}
                 </>
               ) : (
-                <dt className="col-span-2 text-moss">{problem?.message ?? "Enter at least 1 adult to see the price."}</dt>
+                <dt className="col-span-2 text-moss">{problem?.message ?? "Enter at least 1 traveller to see the price."}</dt>
               )}
             </dl>
           </section>

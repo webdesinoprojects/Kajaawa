@@ -8,14 +8,20 @@
  */
 import type { FromPrice } from "@/features/experiences/pricing";
 import { ArrowRightIcon } from "@/ui/icons";
-import { formatPrice as formatInr, plural, savingPercent } from "../format";
+import { CARD_PRICE, formatPrice as formatInr, plural, savingPercent } from "../format";
 import { bookOrEnquire, usePackageSelection } from "./selection-store";
 import { SmoothAnchor } from "./smooth-anchor";
 
 const BUTTON =
   "group inline-flex shrink-0 items-center gap-3 rounded-full bg-mandarin py-2 pr-2 pl-5 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px";
 const ARROW = "grid size-9 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5";
-const PRICE = "font-display text-[clamp(2rem,3.4vw,2.75rem)] leading-none font-bold tracking-[-0.03em] tabular-nums";
+
+/**
+ * Short screens: while Group size is open under the ticket (sticky-ticket.tsx), the ticket is one
+ * line, the package and its price, so every group price fits without scrolling (28 Dec 2026).
+ */
+const ROOM_FOR_GROUP = "[@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:hidden";
+const ONE_LINE = "[@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:flex-1 [@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:flex-row [@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:items-center [@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:justify-between [@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:gap-4";
 
 export function PriceTicket({ from, packageCount }: { from: FromPrice; packageCount: number }) {
   const picked = usePackageSelection();
@@ -30,31 +36,31 @@ export function PriceTicket({ from, packageCount }: { from: FromPrice; packageCo
 
   return (
     <div className="relative flex flex-col overflow-hidden rounded-[1.75rem] bg-ink text-fog" aria-live="polite">
-      <div className="flex items-start justify-between gap-4 p-6 pb-5">
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="label text-jade">{picked ? "Your selection" : onRequest ? "Custom package" : "From"}</span>
-          {picked ? <span className="font-display text-[1.05rem] leading-snug font-semibold">{picked.packageName}</span> : null}
+      <div className="flex items-start justify-between gap-4 p-6 pb-5 [@media(max-height:820px)]:p-5 [@media(max-height:820px)]:pb-4 [@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:py-3">
+        <div className={`flex min-w-0 flex-col gap-1 ${ONE_LINE}`}>
+          <span className={`label text-jade ${picked ? ROOM_FOR_GROUP : ""}`}>{picked ? "Your selection" : onRequest ? "Custom package" : "From"}</span>
+          {picked ? <span title={picked.packageName} className="font-display text-[1.05rem] leading-snug font-semibold [@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:min-w-0 [@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:truncate">{picked.packageName}</span> : null}
           <span className="flex flex-wrap items-baseline gap-x-2">
             {onRequest || (picked && picked.total == null) ? (
               <span className="font-display text-[1.6rem] leading-tight font-bold">{onRequest ? "Price on request" : "Quote on request"}</span>
             ) : (
-              <span key={picked?.total ?? from.price} className={`${PRICE} motion-safe:animate-[fade-in_0.4s_var(--ease-out-expo)]`}>
+              <span key={picked?.total ?? from.price} className={`${CARD_PRICE} motion-safe:animate-[fade-in_0.4s_var(--ease-out-expo)]`}>
                 {formatInr(picked?.total ?? from.price)}
               </span>
             )}
             {compareAt && saving ? <s className="font-mono text-[0.85rem] text-fog/50 tabular-nums">{formatInr(compareAt)}</s> : null}
           </span>
-          <span className="text-[0.85rem] text-fog/60">{picked ? (onRequest ? picked.travellers : `Price for ${picked.travellers}`) : onRequest ? "We'll send you a quote" : from.unit}</span>
+          <span className={`text-[0.85rem] text-fog/60 ${picked ? ROOM_FOR_GROUP : ""}`}>{picked ? (onRequest ? picked.travellers : `Price for ${picked.travellers}`) : onRequest ? "We'll send you a quote" : from.unit}</span>
         </div>
-        {saving ? <span className="shrink-0 rounded-full bg-jade px-3 py-1 label text-river-deep">{saving}% off</span> : null}
+        {saving ? <span className={`shrink-0 rounded-full bg-jade px-3 py-1 label text-river-deep ${ROOM_FOR_GROUP}`}>{saving}% off</span> : null}
       </div>
 
-      <div aria-hidden="true" className="relative mx-6 border-t border-dashed border-white/20">
+      <div aria-hidden="true" className={`relative mx-6 ${ROOM_FOR_GROUP} border-t border-dashed border-white/20`}>
         <span className="absolute -top-3 -left-9 size-6 rounded-full bg-fog" />
         <span className="absolute -top-3 -right-9 size-6 rounded-full bg-fog" />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 p-6 pt-5">
+      <div className={`flex flex-wrap items-center justify-between gap-4 p-6 pt-5 ${ROOM_FOR_GROUP} [@media(max-height:820px)]:p-5 [@media(max-height:820px)]:pt-4`}>
         {picked ? (
           <SmoothAnchor href="#packages" className="font-mono text-[0.75rem] leading-relaxed text-fog/60 underline underline-offset-4 transition-colors hover:text-fog">
             Change package

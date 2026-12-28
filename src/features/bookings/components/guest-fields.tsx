@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * The Adults and Children boxes, the same in every booking form (tours and experiences).
+ * The Travellers (adults; the client's word, 28 Dec 2026) and Children boxes of the taxi package form.
  * A box can be emptied while typing: `guestCount` reads that as 0, so the price and the
- * Pay button never break (an empty Adults box is caught when Pay is pressed).
+ * Pay button never break (an empty Travellers box is caught when Pay is pressed).
  */
 import { NO_SPIN } from "@/ui/no-spin";
 import { useState } from "react";
@@ -26,8 +26,8 @@ export function checkGuests(guests: { adults: number; children: number }, max: {
   const errors: Record<string, string> = {};
   const { adults } = guests;
   const children = Number.isNaN(guests.children) ? 0 : guests.children;
-  if (!Number.isInteger(adults) || adults < 1) errors.adults = "At least 1 adult.";
-  else if (max.adults != null && adults > max.adults) errors.adults = `Up to ${max.adults} adults online. For a bigger group, please call us.`;
+  if (!Number.isInteger(adults) || adults < 1) errors.adults = "At least 1 traveller.";
+  else if (max.adults != null && adults > max.adults) errors.adults = `Up to ${max.adults} travellers online. For a bigger group, please call us.`;
   if (!Number.isInteger(children) || children < 0) errors.children = "Enter 0 or more.";
   else if (max.children != null && children > max.children) errors.children = `Up to ${max.children} children online. For a bigger group, please call us.`;
   return errors;
@@ -50,7 +50,7 @@ export function GuestFields({
 }) {
   return (
     <>
-      <Box id={`${idPrefix}-adults`} label="Adults" name="adults" required min={1} max={max.adults} value={guests.adults} onChange={guests.setAdults} error={errors.adults} />
+      <Box id={`${idPrefix}-adults`} label="Travellers" name="adults" required min={1} max={max.adults} value={guests.adults} onChange={guests.setAdults} error={errors.adults} />
       <Box id={`${idPrefix}-children`} label="Children" name="children" min={0} max={max.children} value={guests.children} onChange={guests.setChildren} error={errors.children} hint={childHint} />
     </>
   );

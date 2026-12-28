@@ -1,0 +1,13 @@
+/*
+ * The ₹ of every price (client request, 28 Dec 2026: it was too big and touched the line above).
+ * The price font, Martian Mono, has no ₹, so browsers took Arial's at 157% of its size. This is
+ * Schibsted Grotesk's (the site's text font, latin-ext file, SIL Open Font License), a little
+ * lower than the digits, for this one character. First in --font-mono (globals.css).
+ */
+@font-face {
+  font-family: "Kajaawa Rupee";
+  src: url("./fonts/rupee.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+  unicode-range: U+20B9;
+}

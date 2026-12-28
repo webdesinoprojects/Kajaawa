@@ -22,7 +22,7 @@ export function quoteLines(q: CabQuote, freeCancelHours: number): { text: string
     const extras = [v.extraKm ? `Extra ₹${rate(v.extraKm)}/km` : "", v.extraHour ? `Extra ₹${rate(v.extraHour)}/hr` : ""].filter(Boolean);
     if (extras.length) out.push({ text: extras.join(" · ") });
   } else if (q.km) {
-    out.push({ text: v.extraKm ? `${q.km.toLocaleString("en-IN")} km included · ₹${rate(v.extraKm)}/km after` : `${q.km.toLocaleString("en-IN")} km included` });
+    out.push({ text: v.extraKm ? `₹${rate(v.extraKm)}/km after ${q.km.toLocaleString("en-IN")} km included` : `${q.km.toLocaleString("en-IN")} km included` });
   }
   if (q.wait) out.push({ text: `${q.wait} min free waiting after landing` });
   else if (v.waiting && !q.hours) out.push({ text: `Waiting ₹${rate(v.waiting)}/hour` });

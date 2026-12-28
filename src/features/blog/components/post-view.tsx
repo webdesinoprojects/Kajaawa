@@ -20,7 +20,7 @@ const DEFAULT_TOURS = 6;
 
 /** One blog post: cover, title, date and author, the article, then suggested tours. */
 export async function BlogPostView({ post }: { post: BlogPost }) {
-  // Home > Blog > Destinations > Delhi > Travel Guides, from its main destination and category (16 Dec 2026).
+  // Home > Blog > Delhi > Travel Guides, from its main destination and category (28 Dec 2026).
   const trail = await blogPostTrail(post);
   return (
     <PhotoTextScope data={post}>

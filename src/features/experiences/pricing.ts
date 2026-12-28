@@ -101,7 +101,7 @@ export function quote(pkg: ExperiencePackage, selection: Selection): Quote {
         childPricing === "adult" || children === 0
           ? [{ label: `${inr(option.price)} per person`, qty: people, amount: option.price * people }]
           : [
-              ...(adults ? [{ label: `${inr(option.price)} per adult`, qty: adults, amount: option.price * adults }] : []),
+              ...(adults ? [{ label: `${inr(option.price)} per traveller`, qty: adults, amount: option.price * adults }] : []),
               { label: childRate ? `${inr(childRate)} per child` : "child (free)", qty: children, amount: childRate * children },
             ];
       const total = lines.reduce((sum, l) => sum + l.amount, 0);
@@ -178,7 +178,7 @@ export function guestsOf(pkg: ExperiencePackage, selection: Selection): { adults
 export type GuestRow = { key: "adults" | "children"; label: string; min: number; max: number };
 
 /**
- * The booking form's two rows, Adults and Kids (client request, 25 Dec 2026): the ages from the
+ * The booking form's two rows, Travellers (the adults; the client's word, 28 Dec 2026) and Kids (25 Dec 2026): the ages from the
  * tour's Settings → Kids' ages, the most of each from the package. `total` is the most people
  * together, for a package whose limit is the whole group (null: each row has its own).
  */
@@ -189,7 +189,7 @@ export function guestRows(pkg: ExperiencePackage, kids: KidsAge = {}): { rows: G
   const ages = kids.to !== undefined ? ` (age ${from === kids.to ? from : `${from}–${kids.to}`})` : from ? ` (age ${from}+)` : "";
   return {
     rows: [
-      { key: "adults", label: `Adults${kids.to !== undefined ? ` (age ${kids.to + 1}+)` : ""}`, min: 1, max: most },
+      { key: "adults", label: `Travellers${kids.to !== undefined ? ` (age ${kids.to + 1}+)` : ""}`, min: 1, max: most },
       { key: "children", label: `Kids${ages}`, min: 0, max: perPerson ? most : most - 1 },
     ],
     total: perPerson ? null : most,
@@ -217,7 +217,7 @@ export function guestProblem(pkg: ExperiencePackage, adults: number, children: n
     return null;
   }
   const max = perUnitMax(pkg);
-  if (adults > max) return { field: "adults", message: `Up to ${max} adults online. For a bigger group, please call us.` };
+  if (adults > max) return { field: "adults", message: `Up to ${max} travellers online. For a bigger group, please call us.` };
   if (children > max) return { field: "children", message: `Up to ${max} children online. For a bigger group, please call us.` };
   return null;
 }

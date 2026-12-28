@@ -42,10 +42,13 @@ export function photoCopyFor(pathname: string): string | null {
 /**
  * The WordPress address of the photo a leftover link shows, else null (our own files, such as
  * the home film and its poster). The link is the copy itself (/media/home/x.jpg), or Next.js's
- * resized version of it (/_next/image/?url=/media/home/x.jpg&w=1080&q=70).
+ * resized version of it (/_next/image/?url=/media/home/x.jpg&w=1080&q=70). A resized version of
+ * a WordPress address goes there too: only nginx serves that folder, so Next.js can't resize it.
  */
 export function originalPhotoFor(pathname: string, resized: string | null): string | null {
-  const copy = /^\/_next\/image\/?$/.test(pathname) ? resized : decoded(pathname);
+  const isResized = /^\/_next\/image\/?$/.test(pathname);
+  if (isResized && resized?.startsWith(UPLOADS)) return resized;
+  const copy = isResized ? resized : decoded(pathname);
   const address = copy ? originals.get(copy) : undefined;
   return address ? `${UPLOADS}${address}` : null;
 }

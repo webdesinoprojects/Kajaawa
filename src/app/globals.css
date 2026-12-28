@@ -44,7 +44,8 @@ html[data-preview-form="narrow"] main {
 
   --font-display: var(--font-bricolage), "Arial Narrow", system-ui, sans-serif;
   --font-sans: var(--font-schibsted), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: var(--font-martian), ui-monospace, "Cascadia Mono", Menlo, monospace;
+  /* Martian Mono has no ₹: rupee.css adds that one character. */
+  --font-mono: "Kajaawa Rupee", var(--font-martian), ui-monospace, "Cascadia Mono", Menlo, monospace;
 
   /* 10.2vw keeps the longest line ("Service Provider") inside a 343px phone column. */
   --text-hero: clamp(2.2rem, 5vw, 4.75rem);

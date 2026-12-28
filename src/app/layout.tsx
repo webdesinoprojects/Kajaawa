@@ -6,6 +6,7 @@ import { SiteTracking } from "@/features/analytics/components/site-tracking";
 import { sharePhoto } from "@/features/media/server/photo-text";
 import { getHomeSettings, getShareImage } from "@/features/settings/server/settings.service";
 import "./globals.css";
+import "./rupee.css";
 
 const display = Bricolage_Grotesque({
   subsets: ["latin"],

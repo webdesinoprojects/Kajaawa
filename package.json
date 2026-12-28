@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "tsx --conditions=react-server --tsconfig tsconfig.json --test \"src/**/*.test.ts\"",
     "postinstall": "prisma generate",
     "prebuild": "node scripts/build-media-manifest.mjs",
     "admin:create": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/create-admin.ts",

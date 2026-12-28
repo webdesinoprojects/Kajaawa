@@ -19,3 +19,6 @@ export const savingPercent = (price: number, compareAt?: number) =>
 
 /** "1 rating", "11,479 ratings" (Indian commas: "1,23,456"). */
 export const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
+
+/** The big price on a page's booking card: the same on tours and taxi packages (client request, 28 Dec 2026). */
+export const CARD_PRICE = "font-display text-[2rem] leading-none font-bold tracking-[-0.02em] tabular-nums";

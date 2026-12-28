@@ -305,10 +305,10 @@ bookings. New limits: at most 2 unpaid bookings per email and 3 per connection a
 **When deploying:** no database change, no migration, no script. Restart the site. Until then
 the live site still asks for the code.
 
-**Check after deploy:** the per-connection limit needs the visitor's address from the
-`x-forwarded-for` header (`getClientIp`). If Hostinger doesn't send it, every visitor counts as
-"unknown" and that limit is skipped (the email and phone limits still apply). Check once that
-requests reaching the site carry `x-forwarded-for` (Hostinger's proxy normally adds it).
+**Nginx must send the visitor's address:** the limits read `X-Real-IP` (`getClientIp`), so every
+site's `location /` block needs `proxy_set_header X-Real-IP $remote_addr;` (both have it, 28 Dec
+2026). Without it every visitor counts as "unknown": the limit of 3 unpaid bookings per connection
+is skipped, and all visitors share the other limits.
 
 **Docs:** CUSTOMER_ACCOUNTS.md (Phase 4) still says booking needs a login; update it when you
 next edit it.
