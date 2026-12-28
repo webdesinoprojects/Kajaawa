@@ -9,9 +9,10 @@
  *   ... --undo <backup>      puts back what that run changed, except rows edited since then
  *
  * It works on the database in .env.local / .env (its host is printed first). Descriptions and
- * each row's "last saved" stay as they are. Running it again changes nothing. Restart the site
- * afterwards: cached pages keep the old photo until then. The photo's file and its Gallery entry
- * are not touched; delete those only once every page has changed.
+ * each row's "last saved" stay as they are. Running it again changes nothing. The live site shows
+ * it within about an hour: its stored pages keep the old photo until they are made again (a restart
+ * doesn't clear them; saving a change to a page in the admin does, for the pages of that kind). The
+ * photo's file and its Gallery entry are not touched; delete those only once every page has changed.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -130,7 +131,7 @@ async function main(): Promise<void> {
   writeFileSync(file, JSON.stringify({ changes }, null, 1));
   console.log(`Backup: ${file}`);
   const done = await write(changes.map((c) => ({ table: c.table, id: c.id, from: c.before, to: c.after })), true);
-  console.log(`Changed ${done.size} rows. Restart the site to see it.`);
+  console.log(`Changed ${done.size} rows. The live site shows it within about an hour.`);
 }
 
 main().then(

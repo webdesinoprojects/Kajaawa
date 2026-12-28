@@ -22,8 +22,8 @@ function guessHidden(labels: string[]): number {
   return hide;
 }
 
-/** A step; without `href` it is plain text (no page there yet). */
-export type TrailStep = { label: string; href?: string };
+/** A step; without `href` it is plain text (no page there yet). `scrollTo`: the section its page opens at. */
+export type TrailStep = { label: string; href?: string; scrollTo?: string };
 
 export function Breadcrumbs({
   trail,
@@ -43,7 +43,7 @@ export function Breadcrumbs({
   linkClassName?: string;
   currentClassName?: string;
 }) {
-  const steps = trail.map((c) => ({ label: c.label, href: c.href && resolveSitePath(c.href) }));
+  const steps = trail.map((c) => ({ label: c.label, href: c.href && resolveSitePath(c.href), scrollTo: c.scrollTo }));
   const middle = steps.slice(1);
   return (
     <nav aria-label="Breadcrumb" className={className}>

@@ -19,6 +19,7 @@ import { Rail } from "@/ui/rail";
 import { PackageCard } from "./package-card";
 import {
   PACKAGES_PATH,
+  PACKAGES_ROW_ID,
   airportSearchHref,
   hourlySearchHref,
   routeSearchHref,
@@ -96,8 +97,9 @@ export async function CabsOverview({
 
       {packages.length ? (
         <section
+          id={PACKAGES_ROW_ID}
           aria-labelledby="pk-title"
-          className="flex flex-col gap-8 pt-12 md:pt-16"
+          className="flex scroll-mt-28 flex-col gap-8 pt-12 md:scroll-mt-36 md:pt-16"
         >
           <Rail
             label="Sightseeing taxi packages"
