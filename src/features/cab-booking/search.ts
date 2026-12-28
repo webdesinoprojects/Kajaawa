@@ -8,6 +8,8 @@ import { hasAddressCode } from "@/content/address-codes";
 
 export const SEARCH_PATH = "/cab-search/";
 export const PACKAGES_PATH = "/taxi-packages/";
+/** The id of the taxi packages row on a destination's Cabs page and /cars/: the package breadcrumb opens it. */
+export const PACKAGES_ROW_ID = "taxi-packages";
 /**
  * A taxi package's page. One added in the client's address style (code "-tp101", 21 Dec 2026)
  * lives with the cab pages at /cars/<slug>/; the earlier ones stay at /taxi-packages/<slug>/.

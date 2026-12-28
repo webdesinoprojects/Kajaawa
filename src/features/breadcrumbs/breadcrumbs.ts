@@ -7,11 +7,12 @@
 import { siteConfig } from "@/config/site";
 import { BLOG_CATEGORIES_PATH, BLOG_DESTINATIONS_PATH, blogCategoryPath, blogDestinationCategoryPath, blogDestinationPath } from "@/content/blog/slugs";
 import { destinationPath, destinationSectionPath } from "@/content/destinations/slugs";
-import { PACKAGES_PATH } from "@/features/cab-booking/search";
+import { PACKAGES_PATH, PACKAGES_ROW_ID } from "@/features/cab-booking/search";
 import { getDestination, listLiveDestinations } from "@/features/destinations/server/destinations.service";
 import { getBlogCategories } from "@/features/settings/server/settings.service";
 
-export type Crumb = { label: string; href: string };
+/** `scrollTo`: the id of the section the step opens its page at (no "#" in addresses, see hash-free-links.tsx). */
+export type Crumb = { label: string; href: string; scrollTo?: string };
 
 export const HOME_CRUMB: Crumb = { label: "Home", href: "/" };
 export const DESTINATIONS_CRUMB: Crumb = { label: "Destinations", href: "/destinations/" };
@@ -85,13 +86,18 @@ export async function listingTrail(item: { destinations: readonly string[]; main
 }
 
 /**
- * Above a taxi package page: Home > Destinations > Delhi > Cabs, from the
- * first published destination it ticks (26 Dec 2026). None: Home > Taxi packages.
+ * Above a taxi package page: Home > Destinations > Delhi > Taxi Packages (client's document,
+ * 28 Dec 2026), from the first published destination it ticks. There is no such page: the step
+ * opens the packages row of Delhi's Cabs page, which keeps the name "Cabs" itself. No step while
+ * that page is empty. No destination: Home > Taxi packages.
  */
 export async function packageTrail(ticked: readonly string[]): Promise<Crumb[]> {
   const live = ticked.length ? await listLiveDestinations() : [];
   const destination = ticked.map((slug) => live.find((d) => d.slug === slug)).find(Boolean);
-  return destination ? openSectionTrail(destination, "cabs") : [HOME_CRUMB, { label: "Taxi packages", href: PACKAGES_PATH }];
+  if (!destination) return [HOME_CRUMB, { label: "Taxi packages", href: PACKAGES_PATH }];
+  const open = (await getDestination(destination.slug))?.openSections.includes("cabs");
+  const trail = destinationSectionTrail(destination);
+  return open ? [...trail, { label: "Taxi Packages", href: destinationSectionPath(destination.slug, "cabs"), scrollTo: PACKAGES_ROW_ID }] : trail;
 }
 
 export const BLOG_CRUMB: Crumb = { label: "Blog", href: "/blog/" };

@@ -42,7 +42,7 @@ export function BreadcrumbMiddle({
   initialHidden,
   linkClassName,
 }: {
-  steps: { label: string; href?: string }[];
+  steps: { label: string; href?: string; scrollTo?: string }[];
   /** The server's guess at how many hide, shown until the real widths are known. */
   initialHidden: number;
   linkClassName: string;
@@ -93,7 +93,7 @@ export function BreadcrumbMiddle({
       {steps.map((s, i) => (
         <li key={`${s.label}-${s.href ?? ""}`} className={i < hidden ? "hidden md:inline" : "inline"}>
           {s.href ? (
-            <a ref={i === 0 ? first : undefined} href={s.href} className={linkClassName}>
+            <a ref={i === 0 ? first : undefined} href={s.href} data-scroll-to={s.scrollTo} className={linkClassName}>
               {s.label}
             </a>
           ) : (

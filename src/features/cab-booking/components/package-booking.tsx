@@ -74,15 +74,16 @@ export function PackageBooking({ slug, title, badge, start, options, settings, o
                   className="group flex cursor-pointer items-center gap-4 rounded-xl border border-ink/12 bg-fog p-4 text-left transition-colors hover:border-ink/40 aria-checked:border-ink aria-checked:bg-ink aria-checked:text-fog"
                 >
                   <CabPicture vehicle={o.vehicle} className="aspect-[4/3] w-20 shrink-0 overflow-hidden" />
+                  {/* The price has its own line: beside the name it covered it when two cards share a row (28 Dec 2026). */}
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="font-display font-semibold">{o.vehicle.name}</span>
+                    <span className="font-display leading-snug font-semibold [overflow-wrap:anywhere]">{o.vehicle.name}</span>
                     <span className="text-[0.82rem] opacity-70">
                       {o.vehicle.category} · {o.vehicle.seats} seats · {o.vehicle.ac ? "AC" : "Non AC"}
                     </span>
-                  </span>
-                  <span className="flex flex-col items-end">
-                    <span className="font-mono text-[1.05rem] font-semibold tabular-nums">{formatInr(o.price)}</span>
-                    <span className="text-[0.7rem] opacity-70">per cab</span>
+                    <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
+                      <span className="font-mono text-[1.05rem] font-semibold tabular-nums">{formatInr(o.price)}</span>
+                      <span className="text-[0.75rem] opacity-70">per cab</span>
+                    </span>
                   </span>
                 </button>
               ))}
