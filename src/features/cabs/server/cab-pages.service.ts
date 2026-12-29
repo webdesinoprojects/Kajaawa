@@ -1,6 +1,8 @@
 import { checkCabShows } from "@/features/destinations/server/where-it-shows";
 import { hasAddressCode } from "@/content/address-codes";
 import "server-only";
+import { withoutEmptyText } from "@/features/admin-shell/article-text";
+import { splitLinkSections } from "@/content/links/link-sections";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import {
   CAB_SETTING_KEYS,
@@ -16,7 +18,7 @@ import { cabPath, CAB_SLUG_PATTERN } from "@/content/cabs/slugs";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import type { Prisma } from "@/generated/prisma/client";
-import { hasPermission } from "@/server/auth/permissions";
+import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
@@ -145,6 +147,7 @@ type StoredCabPage = {
   content: unknown;
   /** How the page's Cabs search form opens (`pagePrefillSchema`); null = as on /cars/. */
   bookingPrefill: unknown;
+  createdById: string | null;
   updatedByName: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -211,7 +214,7 @@ export async function getCabPageAdmin(user: SessionUser, id: string): Promise<Ad
 
 /** Adds a new cab page as a draft. Its slug (address) can't be changed later. */
 export async function createCabPage(user: SessionUser, raw: unknown): Promise<AdminCabPage> {
-  if (!hasPermission(user, "cab_pages:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "cab_pages:edit_own")) throw ApiError.forbidden();
   const body = createCabPageSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const page = await checkPageForSave(body.data.page);
@@ -237,6 +240,7 @@ export async function createCabPage(user: SessionUser, raw: unknown): Promise<Ad
         content: asJson(content),
         title: content.title,
         ...(box ? { bookingPrefill: box } : {}),
+        createdById: user.id,
         updatedById: user.id,
         updatedByName: user.name,
       },
@@ -262,10 +266,11 @@ export async function createCabPage(user: SessionUser, raw: unknown): Promise<Ad
  * editing at once can't silently overwrite each other (409 instead).
  */
 export async function saveCabPage(user: SessionUser, id: string, raw: unknown): Promise<AdminCabPage> {
-  if (!hasPermission(user, "cab_pages:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "cab_pages:edit_own")) throw ApiError.forbidden();
   const body = saveCabPageSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const before = await findById(id);
+  assertCanChange(user, "cab_pages", before.createdById);
   // The address is fixed: whatever slug the body carries, the saved slug is kept.
   const content = withoutSlug(await checkPageForSave({ ...(body.data.page as object), slug: before.slug }));
   // undefined: the body didn't send a booking box, so the saved one is kept.
@@ -305,12 +310,13 @@ export async function saveCabPage(user: SessionUser, id: string, raw: unknown): 
 
 /** Publishes or unpublishes (draft = hidden: its page answers 404 and destination cards leave it out). */
 export async function setCabPageStatus(user: SessionUser, id: string, raw: unknown): Promise<AdminCabPage> {
-  if (!hasPermission(user, "cab_pages:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "cab_pages:edit_own")) throw ApiError.forbidden();
   const body = cabPageStatusSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const { status } = body.data;
 
   const before = await findById(id);
+  assertCanChange(user, "cab_pages", before.createdById);
   if (before.status === status) return toAdmin(before);
   if (status === "published") {
     // Never publish something the website would refuse to show, or that shows missing tours.
@@ -342,7 +348,8 @@ export async function setCabPageStatus(user: SessionUser, id: string, raw: unkno
 export async function getCabIndexAdmin(user: SessionUser): Promise<AdminCabIndex> {
   if (!hasPermission(user, "cab_pages:view")) throw ApiError.forbidden();
   const row = await findSetting(CAB_SETTING_KEYS.index);
-  return toSetting(row, cabIndexSchema.safeParse(row.content));
+  const setting = toSetting(row, cabIndexSchema.safeParse(row.content));
+  return { ...setting, content: withLinkSections(setting.content) };
 }
 
 /** Saves the /cars/ page. 409 if someone saved in between. */
@@ -354,7 +361,7 @@ export async function saveCabIndex(user: SessionUser, raw: unknown): Promise<Adm
       const checked = checkCabIndex(content);
       if (!checked.ok) throw ApiError.validation(checked.fields);
       await checkTourRails(checked.value.blocks);
-      return checked.value;
+      return { ...checked.value, blocks: withoutEmptyText(checked.value.blocks) };
     },
     refresh: refreshPages,
   });
@@ -433,6 +440,13 @@ function toSetting<T>(row: StoredSetting, parsed: { success: true; data: T } | {
   };
 }
 
+/** For the editor: a page saved before the Links section existed gets its last headings with links there (29 Dec 2026). */
+function withLinkSections<P extends Pick<CabPage, "blocks" | "linkSections">>(page: P): P {
+  if (page.linkSections || !Array.isArray(page.blocks)) return page;
+  const { blocks, sections } = splitLinkSections(page.blocks);
+  return { ...page, blocks, linkSections: sections };
+}
+
 // ─── Admin helpers ───────────────────────────────────────────────────────────
 
 /**
@@ -443,6 +457,8 @@ async function checkPageForSave(raw: unknown, message?: string): Promise<CabPage
   const checked = checkCabPage(raw);
   if (!checked.ok) throw ApiError.validation(checked.fields, message);
   await checkTourRails(checked.value.blocks, message);
+  // Text boxes left empty in the form are not kept.
+  checked.value.blocks = withoutEmptyText(checked.value.blocks);
   // Ticks of deleted destinations and trip types come off quietly (17 Dec 2026), and of
   // removed cab locations (19 Dec 2026).
   const [page, known] = await Promise.all([checkCabShows(checked.value), cabLocationIds()]);
@@ -530,12 +546,13 @@ function toAdmin(p: StoredCabPage): AdminCabPage {
     id: p.id,
     slug: p.slug,
     status: statusOf(p.status),
-    page: { ...(parsed.success ? parsed.data : (raw as CabPage)), bookingBox: boxOf(p) },
+    page: { ...withLinkSections(parsed.success ? parsed.data : (raw as CabPage)), bookingBox: boxOf(p) },
     // The "someone else saved first" check sends this back with the next save.
     version: p.updatedAt.toISOString(),
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
     updatedBy: p.updatedByName,
+    createdById: p.createdById,
   };
 }
 

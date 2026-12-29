@@ -53,7 +53,7 @@ function accessText(v: string | null): string {
   const perms = v.split(",").map((p) => p.trim());
   const sections = [...new Set(perms.map((p) => p.split(":")[0]!))];
   return sections
-    .map((s) => `${SECTION_LABELS[s] ?? s} (${perms.includes(`${s}:edit`) ? "edit" : "view"})`)
+    .map((s) => `${SECTION_LABELS[s] ?? s} (${perms.includes(`${s}:edit`) ? "edit" : perms.includes(`${s}:edit_own`) ? "edit own" : "view"})`)
     .join(", ");
 }
 

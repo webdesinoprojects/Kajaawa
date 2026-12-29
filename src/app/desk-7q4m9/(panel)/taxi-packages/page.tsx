@@ -37,7 +37,7 @@ async function PackageList() {
           <h1 className="font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Taxi packages</h1>
           <p className="mt-2 text-moss">Sightseeing trips with a private cab, priced per cab. Drafts are not on the website.</p>
         </div>
-        {hasPermission(user, "cab_fares:edit") ? (
+        {hasPermission(user, "cab_fares:edit_own") ? (
           <Link href={`${BASE}new/`} className={primaryButton}>
             <PlusIcon /> Add package
           </Link>

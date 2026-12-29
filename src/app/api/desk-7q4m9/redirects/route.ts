@@ -13,8 +13,8 @@ export const GET = withErrorHandler(async (request: Request) => {
   return apiSuccess(await listRedirectsAdmin(user, parseListQuery(params, REDIRECT_KIND_LIST, "all")));
 });
 
-/** POST { redirect: { from, to, status } }: adds a redirect (works within ~15 seconds). Needs redirects:edit. */
+/** POST { redirect: { from, to, status } }: adds a redirect (works within ~15 seconds). Needs redirects:edit (or edit_own, for their own). */
 export const POST = withErrorHandler(async (request: Request) => {
-  const user = await requirePermissionApi(request, "redirects:edit");
+  const user = await requirePermissionApi(request, "redirects:edit_own");
   return apiCreated(await createRedirect(user, await readJsonBody(request)), "Redirect added.");
 });

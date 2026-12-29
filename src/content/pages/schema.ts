@@ -8,6 +8,7 @@
  * Safe for the browser (the admin editor will use it too).
  */
 import { z } from "zod";
+import { linkSectionsSchema } from "@/content/links/link-sections";
 import { blogDocSchema } from "@/content/blog/schema";
 import { TOUR_SLUG_PATTERN } from "@/content/tours/schema";
 import { SERVICES } from "@/content/cab-booking/schema";
@@ -137,6 +138,11 @@ export const pageSchema = z
     /** Hero photo, also the link-preview photo; null shows the plain hero. */
     hero: z.object({ src: imageSrc, alt: z.string().max(300) }).nullable(),
     blocks: z.array(block),
+    /**
+     * The link sections at the end of the page (29 Dec 2026). Absent: the page wasn't saved
+     * since; its links are still the last blocks (link-sections.ts).
+     */
+    linkSections: linkSectionsSchema.optional(),
     /** Company and legal pages: written in the Word-style editor instead of blocks. */
     body: blogDocSchema.optional(),
     /** Legal pages: "Last updated", as YYYY-MM-DD. */

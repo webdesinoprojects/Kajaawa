@@ -31,6 +31,8 @@ export type AdminPage = {
   createdAt: string;
   updatedAt: string;
   updatedBy: string | null;
+  /** Who added it: "Edit own" staff may change only their own. null = older or imported. */
+  createdById: string | null;
 };
 
 /** What the editor's pickers offer: every tour (drafts too, marked) for the tour cards. */

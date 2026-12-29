@@ -32,6 +32,25 @@ export const MEDIA_FILTERS = ["uploaded", "old_site", "unused", "no_alt"] as con
 export type MediaFilter = (typeof MEDIA_FILTERS)[number];
 export const MEDIA_FILTER_LABELS: Record<MediaFilter, string> = { uploaded: "Uploaded", old_site: "Old site photos", unused: "Not used", no_alt: "No description" };
 
+/**
+ * "Used on": the part of the site a photo is on (client request, 29 Dec 2026). Never typed in:
+ * worked out from the saved content (server/media-usage.ts), so a photo on a hotel and on a
+ * tour is in both, and one used nowhere is in none (the "Not used" tab has it).
+ */
+export const MEDIA_USED_ON = ["hotels", "tours", "destinations", "attractions", "cabs", "blog", "pages"] as const;
+export type MediaUsedOn = (typeof MEDIA_USED_ON)[number];
+export const MEDIA_USED_ON_LABELS: Record<MediaUsedOn, string> = {
+  hotels: "Hotels",
+  tours: "Tours & experiences",
+  destinations: "Destinations",
+  attractions: "Attractions",
+  cabs: "Cabs & taxi packages",
+  blog: "Blog",
+  pages: "Home & other pages",
+};
+/** The `on` value of a list's address; anything unknown = no filter. */
+export const parseUsedOn = (value: unknown): MediaUsedOn | null => MEDIA_USED_ON.find((on) => on === value) ?? null;
+
 /** Photos per gallery page. */
 export const GALLERY_PAGE_SIZE = 30;
 

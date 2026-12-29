@@ -47,7 +47,7 @@ async function HotelList({ searchParams }: { searchParams: Promise<Record<string
             otherwise tours show just its name.
           </p>
         </div>
-        {hasPermission(user, "tours:edit") ? (
+        {hasPermission(user, "tours:edit_own") ? (
           <Link href={`${BASE}new/`} className={primaryButton}>
             <PlusIcon /> Add hotel
           </Link>

@@ -160,6 +160,8 @@ export const experiencePackageSchema = z.preprocess(withCabRow, z.object({
   priceOptions: z.array(priceOption).min(1),
   /** Off: the button says "Send query". Not edited per package since 24 Dec 2026: the page fills it from the tour's own switch (tour-as-experience.ts). */
   onlineBooking: z.boolean().default(true),
+  /** The tour's inventory item it uses (`inventory`, 29 Dec 2026); unset or removed = no limit. */
+  stockItem: z.string().max(60).optional(),
   itinerary: z.array(day).min(1),
   hotels: z.array(hotel).default([]),
 }).superRefine((p, ctx) => {

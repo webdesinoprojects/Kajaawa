@@ -10,8 +10,8 @@ export const GET = withErrorHandler(async (request: Request) => {
   return apiSuccess(await listTaxiPackages(user));
 });
 
-/** POST { package: { slug, … } }: adds a package as a draft. Needs cab_fares:edit. */
+/** POST { package: { slug, … } }: adds a package as a draft. Needs cab_fares:edit (or edit_own, for their own). */
 export const POST = withErrorHandler(async (request: Request) => {
-  const user = await requirePermissionApi(request, "cab_fares:edit");
+  const user = await requirePermissionApi(request, "cab_fares:edit_own");
   return apiCreated(await createTaxiPackage(user, await readJsonBody(request, 256 * 1024)), "Taxi package added as a draft.");
 });

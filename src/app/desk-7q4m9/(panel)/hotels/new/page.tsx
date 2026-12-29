@@ -19,7 +19,7 @@ export default function NewHotelPage() {
 }
 
 async function NewHotel() {
-  await requirePermission("tours:edit");
+  await requirePermission("tours:edit_own");
   return (
     <div>
       <div className="mx-auto max-w-6xl">

@@ -12,15 +12,15 @@ export const GET = withErrorHandler(async (request: Request, { params }: Ctx) =>
   return apiSuccess(await getReviewAdmin(user, (await params).id));
 });
 
-/** PUT { review, version }: changes it. 409 if someone saved in between. Needs reviews:edit. */
+/** PUT { review, version }: changes it. 409 if someone saved in between. Needs reviews:edit (or edit_own, for their own). */
 export const PUT = withErrorHandler(async (request: Request, { params }: Ctx) => {
-  const user = await requirePermissionApi(request, "reviews:edit");
+  const user = await requirePermissionApi(request, "reviews:edit_own");
   return apiSuccess(await saveReview(user, (await params).id, await readJsonBody(request)), "Saved.");
 });
 
-/** DELETE: deletes it for good. Needs reviews:edit. */
+/** DELETE: deletes it for good. Needs reviews:edit (or edit_own, for their own). */
 export const DELETE = withErrorHandler(async (request: Request, { params }: Ctx) => {
-  const user = await requirePermissionApi(request, "reviews:edit");
+  const user = await requirePermissionApi(request, "reviews:edit_own");
   await deleteReview(user, (await params).id);
   return apiSuccess(undefined, "Review deleted.");
 });

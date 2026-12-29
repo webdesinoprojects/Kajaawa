@@ -31,7 +31,7 @@ async function NewStaff() {
       <h1 className="mt-3 font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Add staff</h1>
       <p className="mt-2 text-moss">They&apos;ll get a temporary password and choose their own when they first log in.</p>
       <div className={`${card} mt-8 p-6 sm:p-8`}>
-        <StaffForm sections={PERMISSION_SECTIONS.map((s) => ({ id: s.id, label: s.label }))} />
+        <StaffForm sections={PERMISSION_SECTIONS.map((s) => ({ id: s.id, label: s.label, own: s.own }))} />
       </div>
     </div>
   );

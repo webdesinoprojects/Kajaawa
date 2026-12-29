@@ -3,7 +3,8 @@
 /**
  * A photo's name, description (alt text, required) and title, replacing its picture at the
  * same address (21 Dec 2026), and deleting it. Saving is refused if someone else saved in
- * between (`version`); deleting is refused while it is used.
+ * between (`version`). Only the role admin deletes, any photo, used ones after a warning that
+ * names the places (29 Dec 2026).
  */
 import { isUploadPath } from "@/ui/upload-photos";
 import { useRouter } from "next/navigation";
@@ -19,7 +20,7 @@ import { MEDIA_API } from "../upload-photo";
 
 type Status = { kind: "idle" } | { kind: "busy" } | { kind: "failed"; message: string } | { kind: "saved" } | { kind: "replaced" };
 
-export function MediaForm(props: { initial: AdminMediaDetail; canEdit: boolean }) {
+export function MediaForm(props: { initial: AdminMediaDetail; canEdit: boolean; canDelete: boolean }) {
   return (
     <ConfirmProvider>
       <Form {...props} />
@@ -27,7 +28,7 @@ export function MediaForm(props: { initial: AdminMediaDetail; canEdit: boolean }
   );
 }
 
-function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolean }) {
+function Form({ initial, canEdit, canDelete }: { initial: AdminMediaDetail; canEdit: boolean; canDelete: boolean }) {
   const router = useRouter();
   const confirm = useConfirm();
   const [fileName, setFileName] = useState(initial.fileName);
@@ -38,13 +39,14 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const busy = status.kind === "busy";
   const disabled = !canEdit || busy;
-  const deletable = initial.kind === "upload" && initial.uses.length === 0;
   const replaceable = isUploadPath(initial.url);
+  // The few old files outside the uploads folders are part of the site's code.
+  const deletable = canDelete && replaceable;
   const picker = useRef<HTMLInputElement>(null);
 
-  async function send(method: string, body?: unknown): Promise<ApiBody<AdminMediaDetail> | null> {
+  async function send(method: string, body?: unknown, query = ""): Promise<ApiBody<AdminMediaDetail> | null> {
     try {
-      const res = await fetch(`${MEDIA_API}${initial.id}/`, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(90_000) });
+      const res = await fetch(`${MEDIA_API}${initial.id}/${query}`, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(90_000) });
       const reply = (await res.json()) as ApiBody<AdminMediaDetail>;
       if (!reply.ok && reply.error.code === "UNAUTHORIZED") window.location.assign(ADMIN_PATHS.login);
       return reply;
@@ -80,10 +82,17 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
 
   async function remove() {
     if (busy) return;
-    const yes = await confirm({ title: "Delete this photo for good?", text: `“${initial.fileName}” is removed from the gallery and from the server. This can't be undone.`, confirmLabel: "Delete", danger: true });
+    const uses = initial.uses;
+    const named = uses.slice(0, 5).map((u) => u.label).join(", ") + (uses.length > 5 ? ` and ${uses.length - 5} more` : "");
+    const warning = uses.length
+      ? ` It is still used in ${uses.length === 1 ? "1 place" : `${uses.length} places`}: ${named}. The photo will be missing there until you choose another one. To swap the picture, use “Replace photo” instead.`
+      : initial.kind === "old_site"
+        ? " Nothing saved in the admin uses it, but the site's own design still may."
+        : "";
+    const yes = await confirm({ title: uses.length ? "This photo is in use. Delete it anyway?" : "Delete this photo for good?", text: `“${initial.fileName}” is removed from the gallery and from the server. This can't be undone.${warning}`, confirmLabel: uses.length ? "Delete anyway" : "Delete", danger: true });
     if (!yes) return;
     setStatus({ kind: "busy" });
-    const reply = await send("DELETE");
+    const reply = await send("DELETE", undefined, uses.length ? "?used=1" : "");
     if (!reply) return;
     if (!reply.ok) {
       router.refresh();
@@ -150,7 +159,7 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-5">
-      {!canEdit ? <p className="text-[0.9rem] text-moss">View only. Ask an admin for Gallery edit access to rename or delete photos.</p> : null}
+      {!canEdit ? <p className="text-[0.9rem] text-moss">View only. Ask an admin if this photo needs changing.</p> : null}
       {field("fileName", "Name", "Shown in the gallery and used by its search.", fileName, setFileName)}
       {!initial.alt ? <p className={errorBox}>This photo has no description yet. Search engines and screen readers can&apos;t tell what it shows. Add one below.</p> : null}
       {field("alt", "Description (alt text)", `${ALT_HINT} Every page using this photo shows it, unless that page wrote its own.`, alt, setAlt, ALT_MAX)}
@@ -195,7 +204,7 @@ function Form({ initial, canEdit }: { initial: AdminMediaDetail; canEdit: boolea
               Delete photo
             </button>
           ) : (
-            <p className="text-[0.85rem] text-moss sm:ml-auto">{initial.kind === "old_site" ? "Old site photos can't be deleted." : "Can't be deleted while it is used."}</p>
+            <p className="text-[0.85rem] text-moss sm:ml-auto">{canDelete ? "Part of the site's design, so it can't be deleted here." : "Only an admin can delete photos."}</p>
           )}
         </div>
       ) : null}

@@ -23,7 +23,7 @@ export default function NewReviewPage({ searchParams }: { searchParams: Promise<
 
 /** ?tour=, ?experience=, ?cab= or ?taxi=<slug> (from "Add a review" in that editor) picks it already, if it exists. */
 async function NewReview({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const user = await requirePermission("reviews:edit");
+  const user = await requirePermission("reviews:edit_own");
   const options = await reviewFormOptions(user);
   const params = await searchParams;
   const lists = { tour: options.tours, experience: options.experiences, cab: options.cabs, taxi: options.taxis } as const;

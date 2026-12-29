@@ -13,9 +13,9 @@ export const GET = withErrorHandler(async (request: Request, { params }: Ctx) =>
   return apiSuccess(await listFares(user, fareKind((await params).kind)));
 });
 
-/** POST { item }: adds one. Needs cab_fares:edit. */
+/** POST { item }: adds one. Needs cab_fares:edit (or edit_own, for their own). */
 export const POST = withErrorHandler(async (request: Request, { params }: Ctx) => {
-  const user = await requirePermissionApi(request, "cab_fares:edit");
+  const user = await requirePermissionApi(request, "cab_fares:edit_own");
   const kind = fareKind((await params).kind);
   return apiCreated(await createFare(user, kind, await readJsonBody(request, 64 * 1024)), "Added.");
 });

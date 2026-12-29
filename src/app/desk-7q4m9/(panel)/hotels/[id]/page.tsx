@@ -9,7 +9,7 @@ import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { requirePermission } from "@/features/auth/server/guards";
 import { HotelEditor } from "@/features/hotels/components/hotel-editor";
 import { getHotelAdmin, toursUsingHotel } from "@/features/hotels/server/hotels.service";
-import { hasPermission } from "@/server/auth/permissions";
+import { canChange } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
 
@@ -47,7 +47,7 @@ async function HotelView({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       {/* The editor keeps its own state after a save (it gets the saved record back), so it isn't remounted. */}
-      <HotelEditor key={record.id} initial={record} canEdit={hasPermission(user, "tours:edit")} />
+      <HotelEditor key={record.id} initial={record} canEdit={canChange(user, "tours", record.createdById)} />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <UsedIn tours={await toursUsingHotel(record.slug)} />

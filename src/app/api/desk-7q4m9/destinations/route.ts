@@ -13,9 +13,9 @@ export const GET = withErrorHandler(async (request: Request) => {
   return apiSuccess(await listDestinationsAdmin(user, parseListQuery(params, DESTINATION_STATUS_LIST, "all")));
 });
 
-/** POST { destination }: adds a new destination as a draft. Needs destinations:edit. */
+/** POST { destination }: adds a new destination as a draft. Needs destinations:edit (or edit_own, for their own). */
 export const POST = withErrorHandler(async (request: Request) => {
-  const user = await requirePermissionApi(request, "destinations:edit");
+  const user = await requirePermissionApi(request, "destinations:edit_own");
   // A destination is larger than an experience (listings, attractions, travel info…).
   return apiCreated(await createDestination(user, await readJsonBody(request, 1024 * 1024)), "Destination added as a draft.");
 });

@@ -12,15 +12,15 @@ export const GET = withErrorHandler(async (request: Request, { params }: Ctx) =>
   return apiSuccess(await getRedirectAdmin(user, (await params).id));
 });
 
-/** PUT { redirect, version }: changes it. 409 if someone saved in between. Needs redirects:edit. */
+/** PUT { redirect, version }: changes it. 409 if someone saved in between. Needs redirects:edit (or edit_own, for their own). */
 export const PUT = withErrorHandler(async (request: Request, { params }: Ctx) => {
-  const user = await requirePermissionApi(request, "redirects:edit");
+  const user = await requirePermissionApi(request, "redirects:edit_own");
   return apiSuccess(await saveRedirect(user, (await params).id, await readJsonBody(request)), "Saved.");
 });
 
-/** DELETE: removes it. Needs redirects:edit. */
+/** DELETE: removes it. Needs redirects:edit (or edit_own, for their own). */
 export const DELETE = withErrorHandler(async (request: Request, { params }: Ctx) => {
-  const user = await requirePermissionApi(request, "redirects:edit");
+  const user = await requirePermissionApi(request, "redirects:edit_own");
   await deleteRedirect(user, (await params).id);
   return apiSuccess(undefined, "Redirect removed.");
 });

@@ -39,9 +39,17 @@ export type BoxInitial = {
 /** Tab row columns by how many tabs show (written out so Tailwind finds each class). */
 const GRID_COLS: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4" };
 
+/**
+ * Phones (client request, 29 Dec 2026): the tabs and the choice buttons stay on one line on any
+ * phone. Each is as wide as its words need, and the text shrinks with the row (cqi = 1% of its
+ * width), so a narrow phone or one set to large text can't push the words into each other.
+ */
+const PHONE_ROW = "max-sm:@container max-sm:flex";
+const PHONE_FIT = "whitespace-nowrap max-sm:flex-auto max-sm:text-[min(0.8rem,4.7cqi)]";
+
 const TABS: { id: Service; label: string; Icon: typeof CarIcon }[] = [
   { id: "outstation", label: "Outstation", Icon: CarIcon },
-  { id: "sightseeing", label: "Sightseeing Taxi", Icon: BinocularsIcon },
+  { id: "sightseeing", label: "Sightseeing", Icon: BinocularsIcon },
   { id: "airport", label: "Airport", Icon: DepartIcon },
   { id: "hourly", label: "Hourly", Icon: ClockIcon },
 ];
@@ -175,9 +183,9 @@ export function BookingBox({
 
   const outOfHours = () => setCallOpen(true);
   const card = (on: boolean) =>
-    `flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-left sm:py-2.5 transition-colors ${on ? "border-river bg-jade/25" : "border-ink/12 hover:border-ink/30"}`;
+    `flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-left sm:gap-2.5 sm:py-2.5 transition-colors ${on ? "border-river bg-jade/25" : "border-ink/12 hover:border-ink/30"}`;
   const toggle = (on: boolean) =>
-    `relative cursor-pointer rounded-full px-1 py-2 font-display text-[0.78rem] whitespace-nowrap max-sm:flex-auto max-[359px]:text-[0.7rem] sm:px-4 sm:py-2 sm:text-[0.9rem] font-semibold transition-colors ${on ? "bg-ink text-fog" : "text-moss hover:text-ink"}`;
+    `relative min-h-9 cursor-pointer rounded-full px-1 py-1.5 font-display ${PHONE_FIT} sm:px-4 sm:py-2 sm:text-[0.9rem] font-semibold transition-colors ${on ? "bg-ink text-fog" : "text-moss hover:text-ink"}`;
   const tel = `tel:${s.phone.replace(/[^0-9+]/g, "")}`;
 
   let fields: React.ReactNode;
@@ -261,7 +269,7 @@ export function BookingBox({
 
   return (
     <div data-compact="" className="flex flex-col gap-2.5 rounded-2xl border border-ink/10 bg-fog p-2 shadow-[0_30px_80px_-40px_rgb(8_44_41/0.45)] sm:gap-4 sm:p-3">
-      <div role="tablist" aria-label="Booking type" className={`grid ${GRID_COLS[tabs.length] ?? "grid-cols-4"} gap-1 rounded-xl bg-cloud p-1`}>
+      <div role="tablist" aria-label="Booking type" className={`grid ${PHONE_ROW} ${GRID_COLS[tabs.length] ?? "grid-cols-4"} gap-1 rounded-xl bg-cloud p-1 max-sm:gap-0.5`}>
         {tabs.map(({ id, label, Icon }) => (
           <button
             key={id}
@@ -272,11 +280,14 @@ export function BookingBox({
               setTab(id);
               setMsg("");
             }}
-            className="flex min-h-9 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-1 py-1.5 font-display text-[0.78rem] leading-tight font-semibold text-moss transition-colors hover:text-ink aria-selected:bg-ink aria-selected:text-fog sm:gap-2 sm:px-3 sm:py-2.5 sm:text-[0.92rem]"
+            className={`flex min-h-9 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-1 py-1.5 font-display leading-tight font-semibold text-moss transition-colors hover:text-ink aria-selected:bg-ink aria-selected:text-fog sm:gap-2 sm:px-3 sm:py-2.5 sm:text-[0.92rem] ${PHONE_FIT}`}
           >
             {/* Four tabs side by side leave no room for icons on a phone. */}
             <Icon className={`shrink-0 text-[1em] ${tabs.length > 3 ? "max-sm:hidden" : "max-[359px]:hidden"}`} />
-            <span className="text-center sm:whitespace-nowrap">{label}</span>
+            <span>
+              {label}
+              {id === "sightseeing" ? <span className="max-sm:hidden"> Taxi</span> : null}
+            </span>
           </button>
         ))}
       </div>
@@ -284,19 +295,19 @@ export function BookingBox({
       <form onSubmit={submit} noValidate className="relative flex flex-col gap-2 px-1 pb-1 sm:gap-3 sm:px-2 sm:pb-2">
         {ahead ? <Link href={ahead} prefetch tabIndex={-1} aria-hidden="true" className="pointer-events-none absolute right-2 bottom-2 size-px opacity-0" /> : null}
         {tab === "outstation" ? (
-          <div role="radiogroup" aria-label="Trip type" className="grid grid-cols-2 gap-2 sm:max-w-[28rem]">
+          <div role="radiogroup" aria-label="Trip type" className="grid grid-cols-2 gap-1.5 max-sm:@container sm:max-w-[28rem] sm:gap-2">
             {(["oneway", "round"] as const).map((t) => (
               <button key={t} type="button" role="radio" aria-checked={trip === t} onClick={() => setTrip(t)} className={card(trip === t)}>
                 <Dot on={trip === t} />
                 <span className="flex min-w-0 flex-col">
-                  <span className="font-display text-[0.95rem] font-semibold">{t === "oneway" ? "One Way" : "Round Trip"}</span>
+                  <span className="font-display font-semibold whitespace-nowrap max-sm:text-[min(0.85rem,4.6cqi)] sm:text-[0.95rem]">{t === "oneway" ? "One Way" : "Round Trip"}</span>
                   <span className="text-[0.75rem] text-moss max-sm:hidden">{t === "oneway" ? "Get dropped off" : "Keep the cab till return"}</span>
                 </span>
               </button>
             ))}
           </div>
         ) : tab === "airport" ? (
-          <div role="radiogroup" aria-label="Transfer type" className="flex gap-1 rounded-full sm:self-start border border-ink/10 p-1">
+          <div role="radiogroup" aria-label="Transfer type" className="flex gap-1 rounded-full max-sm:@container sm:self-start border border-ink/10 p-1">
             {(["from", "to"] as const).map((d) => (
               <button
                 key={d}
@@ -354,8 +365,8 @@ export function BookingBox({
 
 function Dot({ on }: { on: boolean }) {
   return (
-    <span aria-hidden="true" className={`grid size-4.5 shrink-0 place-items-center rounded-full border-2 ${on ? "border-river" : "border-ink/25"}`}>
-      {on ? <span className="size-2 rounded-full bg-river" /> : null}
+    <span aria-hidden="true" className={`grid size-4 shrink-0 place-items-center rounded-full border-2 sm:size-4.5 ${on ? "border-river" : "border-ink/25"}`}>
+      {on ? <span className="size-1.5 rounded-full bg-river sm:size-2" /> : null}
     </span>
   );
 }

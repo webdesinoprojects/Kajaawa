@@ -3,7 +3,7 @@ import { pagePrefillSchema } from "@/content/cab-booking/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { Prisma } from "@/generated/prisma/client";
-import { hasPermission } from "@/server/auth/permissions";
+import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { getDb } from "@/server/db/prisma";
 import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "@/server/utils/api-error";
@@ -15,7 +15,7 @@ import { itemChanges, parseVersion, refreshFares, requireId, savedByOthers } fro
  * cab page permissions (not cab_fares).
  */
 
-const select = { id: true, title: true, bookingPrefill: true, updatedAt: true } as const;
+const select = { createdById: true, id: true, title: true, bookingPrefill: true, updatedAt: true } as const;
 
 async function find(id: string) {
   const row = await getDb().cabPage.findUnique({ where: { id: requireId(id, "cab page") }, select });
@@ -41,12 +41,13 @@ export async function getBookingBox(user: SessionUser, id: string) {
 }
 
 export async function saveBookingBox(user: SessionUser, id: string, raw: unknown) {
-  if (!hasPermission(user, "cab_pages:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "cab_pages:edit_own")) throw ApiError.forbidden();
   const body = saveBookingBoxSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const checked = bookingBoxSchema.safeParse(body.data.bookingBox);
   if (!checked.success) throw ApiError.validation(issueFields(checked.error));
   const before = await find(id);
+  assertCanChange(user, "cab_pages", before.createdById);
 
   let row;
   try {

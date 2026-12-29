@@ -86,13 +86,13 @@ const CLASSES = {
 };
 
 /** A full-width month calendar with 44px day buttons. `from` / `to` are the first and last pickable days. */
-export function PhoneCalendar({ selected, onSelect, from, to }: { selected: Date | undefined; onSelect: (d: Date) => void; from: Date; to: Date }) {
+export function PhoneCalendar({ selected, onSelect, from, to, isOff }: { selected: Date | undefined; onSelect: (d: Date) => void; from: Date; to: Date; /** Other days that can't be picked (sold out). */ isOff?: (d: Date) => boolean }) {
   return (
     <DayPicker
       mode="single"
       selected={selected}
       onSelect={(d) => d && onSelect(d)}
-      disabled={[{ before: from }, { after: to }]}
+      disabled={[{ before: from }, { after: to }, ...(isOff ? [isOff] : [])]}
       startMonth={from}
       endMonth={to}
       defaultMonth={selected ?? from}

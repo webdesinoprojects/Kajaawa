@@ -2,10 +2,9 @@ import { resolveSitePath } from "@/content/routes";
 import { hiddenPagePaths } from "@/features/pages/components/legacy-page-view";
 import { getHomeSettings } from "@/features/settings/server/settings.service";
 import { ArrowUpRightIcon } from "@/ui/icons";
-import { FlapText } from "./flap-text";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
-/** "Our Cab Services" as a departure board: one row per route, flips on hover. */
+/** "Our Cab Services": one row per route. Its titles don't animate (client request, 29 Dec 2026). */
 export async function CabServicesSection() {
   const [{ cabServices }, hidden] = await Promise.all([getHomeSettings(), hiddenPagePaths()]);
   // A route whose page isn't published is left out (decision 10.3).
@@ -18,7 +17,6 @@ export async function CabServicesSection() {
       <div className="wrap flex flex-col gap-10 md:gap-12">
         <h2
           id="cabs-title"
-          data-motion="lines"
           className="font-display text-display font-bold tracking-[-0.04em] uppercase"
         >
           {cabServices.title}
@@ -31,7 +29,7 @@ export async function CabServicesSection() {
                 href={resolveSitePath(route.href)}
                 className="group flex items-center justify-between gap-4 py-5 transition-colors duration-300 hover:text-jade md:py-6"
               >
-                <FlapText text={route.label} className="font-mono text-[clamp(0.8rem,1.35vw,1.05rem)] tracking-[0.04em] uppercase" />
+                <span className="font-mono text-[clamp(0.8rem,1.35vw,1.05rem)] tracking-[0.04em] uppercase tabular-nums">{route.label}</span>
                 <ArrowUpRightIcon className="shrink-0 text-xl text-mandarin transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-px" />
               </a>
             </li>

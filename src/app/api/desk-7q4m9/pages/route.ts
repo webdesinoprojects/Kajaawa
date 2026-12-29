@@ -13,9 +13,9 @@ export const GET = withErrorHandler(async (request: Request) => {
   return apiSuccess(await listPagesAdmin(user, parseListQuery(params, PAGE_STATUS_LIST, "all"), pageKindOf(params.kind)));
 });
 
-/** POST { page }: adds a new page as a draft. Needs pages:edit. */
+/** POST { page }: adds a new page as a draft. Needs pages:edit (or edit_own, for their own). */
 export const POST = withErrorHandler(async (request: Request) => {
-  const user = await requirePermissionApi(request, "pages:edit");
+  const user = await requirePermissionApi(request, "pages:edit_own");
   // The largest page today is about 120 KB; 1 MB leaves plenty of room.
   return apiCreated(await createPage(user, await readJsonBody(request, 1024 * 1024)), "Page added as a draft.");
 });

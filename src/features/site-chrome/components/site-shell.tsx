@@ -22,6 +22,7 @@ export function SiteShell({
   dockAction,
   enquiry = true,
   taxiLinks = false,
+  notice,
 }: {
   children: React.ReactNode;
   section?: string;
@@ -34,6 +35,8 @@ export function SiteShell({
   enquiry?: boolean;
   /** Pages carried over from the old site keep its "Our Taxi Service" links, just above the footer. */
   taxiLinks?: boolean;
+  /** The notification bar above the menu (home page). */
+  notice?: React.ReactNode;
 }) {
   return (
     <>
@@ -43,7 +46,8 @@ export function SiteShell({
       >
         Skip to content
       </a>
-      <SiteHeader section={section} />
+      {notice}
+      <SiteHeader section={section} underNotice={Boolean(notice)} />
       <main id="content">{children}</main>
       {taxiLinks ? <TaxiLinks /> : null}
       <SiteFooter />

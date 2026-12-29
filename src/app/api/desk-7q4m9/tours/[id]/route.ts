@@ -12,9 +12,9 @@ export const GET = withErrorHandler(async (request: Request, { params }: Ctx) =>
   return apiSuccess(await getTourAdmin(user, (await params).id));
 });
 
-/** PUT { tour, version, sortOrder? }: saves the whole tour. 409 if someone saved in between. Needs tours:edit. */
+/** PUT { tour, version, sortOrder? }: saves the whole tour. 409 if someone saved in between. Needs tours:edit (or edit_own, for their own). */
 export const PUT = withErrorHandler(async (request: Request, { params }: Ctx) => {
-  const user = await requirePermissionApi(request, "tours:edit");
+  const user = await requirePermissionApi(request, "tours:edit_own");
   const saved = await saveTour(user, (await params).id, await readJsonBody(request, 1024 * 1024));
   return apiSuccess(saved, "Saved.");
 });

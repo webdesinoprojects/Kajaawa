@@ -5,15 +5,28 @@
  *  - nothing picked yet, or scrolled away from the package options → "Select package"
  *    (scrolls back to `#packages`);
  *  - a package picked while viewing the package options → "Book now" (or "Send query").
+ * Under the words, the price (client request, 29 Dec 2026: phones showed none until the visitor
+ * scrolled to the packages): the lowest one, then the picked package's total. Not on desktop,
+ * where the price ticket beside the page has it.
  */
 import { useEffect, useState } from "react";
+import type { FromPrice } from "@/features/experiences/pricing";
+import { formatPrice } from "../format";
 import { bookOrEnquire, usePackageSelection } from "./selection-store";
 import { SmoothAnchor } from "./smooth-anchor";
 
-const CLASS = "flex flex-1 items-center justify-center rounded-full bg-mandarin px-5 py-3 font-display text-base font-semibold text-ink transition-colors hover:bg-jade md:flex-none md:px-6";
+const CLASS = "flex min-w-0 flex-1 flex-col items-center justify-center rounded-full bg-mandarin px-4 py-1 max-[359px]:px-2 font-display text-base leading-tight font-semibold text-ink transition-colors hover:bg-jade md:flex-none md:px-6 lg:py-3";
 
-export function BookingDockButton() {
+export function BookingDockButton({ from }: { from: FromPrice }) {
   const picked = usePackageSelection();
+  const price = picked
+    ? { before: "", amount: picked.total != null ? formatPrice(picked.total) : "Quote on request", after: picked.total != null ? `for ${picked.travellers}` : "" }
+    : { before: from.price > 0 ? "From" : "", amount: formatPrice(from.price), after: from.price > 0 ? from.unit : "" };
+  const priceLine = (
+    <span className="max-w-full truncate text-[0.82rem] leading-tight font-medium tabular-nums max-[359px]:text-[0.76rem] lg:hidden">
+      {price.before} <strong className="text-[0.92rem] font-bold">{price.amount}</strong> {price.after}
+    </span>
+  );
   const [packagesVisible, setPackagesVisible] = useState(false);
 
   useEffect(() => {
@@ -31,12 +44,14 @@ export function BookingDockButton() {
     return (
       <a href="#enquiry" onClick={bookOrEnquire} data-book-online={picked.bookable ? "" : undefined} className={CLASS}>
         {picked.bookable ? "Book now" : "Send query"}
+        {priceLine}
       </a>
     );
   }
   return (
     <SmoothAnchor href="#packages" className={CLASS}>
       Select package
+      {priceLine}
     </SmoothAnchor>
   );
 }

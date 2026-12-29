@@ -2,7 +2,7 @@
 
 /**
  * The fields of one review (who wrote it, stars, words, reply, shown or hidden), shared by
- * Admin → Reviews and the Reviews section inside a tour's editor (18 Dec 2026). What it is
+ * Admin → Reviews and the Reviews section inside the tour, cab page and taxi package editors. What it is
  * about is picked by the caller.
  */
 import type { Review } from "@/content/reviews/schema";
@@ -67,14 +67,14 @@ export function ReviewDetailsFields({ value, change, errors, disabled, today, id
           <label htmlFor={id("rating")} className={labelClass}>
             Stars
           </label>
-          <select id={id("rating")} value={value.rating} disabled={disabled} onChange={(e) => change({ rating: Number(e.target.value) })} aria-describedby={`${id("rating")}-note`} className={inputClass(Boolean(errors.rating))}>
+          <select id={id("rating")} value={value.rating} disabled={disabled} onChange={(e) => change({ rating: Number(e.target.value) })} aria-describedby={errors.rating || (value.subject !== "cab" && value.subject !== "taxi") ? `${id("rating")}-note` : undefined} className={inputClass(Boolean(errors.rating))}>
             {[5, 4, 3, 2, 1].map((n) => (
               <option key={n} value={n}>
                 {"★".repeat(n)} {n}
               </option>
             ))}
           </select>
-          {note("rating", "A tour's star rating is the average of its shown reviews.")}
+          {note("rating", value.subject === "cab" || value.subject === "taxi" ? undefined : "A tour's star rating is the average of its shown reviews.")}
         </div>
       </div>
 

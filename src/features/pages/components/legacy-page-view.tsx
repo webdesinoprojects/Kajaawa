@@ -19,7 +19,9 @@ import { listHiddenPagePaths } from "@/features/pages/server/pages.service";
 import { liveTourCardsBySlug } from "@/features/tours/server/tours.service";
 import { RippleTile, TourCard } from "@/features/tours/components/tour-card";
 import { CardPhotos } from "./card-photos";
-import { LinkChips, linksOfList, splitHead, TABLE_HEAD, TABLE_HEAD_CELL } from "./page-look";
+import { joinLinkParagraphs, linksOfList } from "@/content/links/link-blocks";
+import { LinkChips, splitHead, TABLE_HEAD, TABLE_HEAD_CELL } from "./page-look";
+import { IconStrip } from "@/ui/icon-strip";
 import { ArrowRightIcon, CarIcon, CheckIcon, ChevronDownIcon, ClockIcon, HeadsetIcon, RupeeCheckIcon, ShieldCheckIcon, SteeringIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
 import { Breadcrumbs, type TrailStep } from "@/ui/breadcrumbs";
@@ -135,19 +137,14 @@ export function PageHero({
  * request, 20 Dec 2026).
  */
 export function PageBadges({ badges }: { badges: readonly Badge[] }) {
-  if (!badges.length) return null;
   return (
-    <ul className="grid grid-cols-2 gap-x-6 lg:grid-cols-4">
-      {badges.map((b, i) => {
+    <IconStrip
+      label="Why book with us"
+      items={badges.map((b) => {
         const Icon = BADGE_ICON[b.icon] ?? CheckIcon;
-        return (
-          <li key={`${b.text}-${i}`} className="flex items-center gap-2.5 border-t border-ink/15 py-4 font-semibold">
-            <Icon className="shrink-0 text-[1.15rem] text-mandarin" />
-            {b.text}
-          </li>
-        );
+        return { icon: <Icon />, text: b.text };
       })}
-    </ul>
+    />
   );
 }
 
@@ -167,7 +164,8 @@ const BADGE_ICON: Record<BadgeIcon, typeof CheckIcon> = {
  * cards and link-list items that point to a moved page that isn't published
  * (decision 10.3); a card group with none left is hidden.
  */
-async function withoutUnpublishedLinks(page: LegacyPage): Promise<LegacyPage> {
+async function withoutUnpublishedLinks(original: LegacyPage): Promise<LegacyPage> {
+  const page = { ...original, blocks: joinLinkParagraphs(original.blocks) };
   if (!page.blocks.some((b) => b.type === "cards" || b.type === "list")) return page;
   const [live, hidden] = await Promise.all([liveTourCardsBySlug(), hiddenPagePaths()]);
   const blocks = page.blocks.flatMap<PageBlock>((block) => {

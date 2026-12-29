@@ -112,17 +112,17 @@ function Stars({ n }: { n: number }) {
   );
 }
 
-/** A hotel's pop-up: its photos (tap one for the full-screen viewer), what it is, its description and facilities. */
+/** A hotel's pop-up, in the middle of the screen (phones: rises from the bottom): its photos (tap one for the full-screen viewer), what it is, its description and facilities. */
 function HotelDialog({ hotel, onClose }: { hotel: PublicHotel | null; onClose: () => void }) {
   const [viewer, setViewer] = useState(false);
   const [index, setIndex] = useState(0);
   const facilities = HOTEL_FACILITIES.filter((f) => hotel?.facilities.includes(f.id));
   return (
     <>
-      <Drawer open={Boolean(hotel)} onOpenChange={(o) => !o && onClose()} title={hotel?.name ?? ""} wide>
+      <Drawer open={Boolean(hotel)} onOpenChange={(o) => !o && onClose()} title={hotel?.name ?? ""} popup>
         {hotel ? (
           <div className={`${DRAWER_BODY} flex flex-col gap-6 pb-8`}>
-            <ul className="scrollbar-none flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pt-4 md:px-6">
+            <ul className="scrollbar-none flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 pt-4 md:scroll-px-6 md:px-6">
               {hotel.photos.map((p, i) => (
                 <li key={p.src} className={`shrink-0 snap-start ${hotel.photos.length === 1 ? "w-full" : "w-[85%]"}`}>
                   <button
@@ -134,7 +134,7 @@ function HotelDialog({ hotel, onClose }: { hotel: PublicHotel | null; onClose: (
                     aria-label={`View photo ${i + 1} of ${hotel.photos.length} full screen`}
                     className="relative block aspect-[16/10] w-full cursor-zoom-in overflow-hidden rounded-xl focus-visible:outline-offset-2"
                   >
-                    <Image src={p.src} alt={p.alt} fill sizes="(min-width: 768px) 540px, 85vw" className="object-cover" />
+                    <Image src={p.src} alt={p.alt} fill sizes="(min-width: 768px) 690px, 85vw" className="object-cover" />
                   </button>
                 </li>
               ))}

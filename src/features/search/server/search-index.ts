@@ -28,6 +28,8 @@ export type SearchEntry = {
   k: SearchKind;
   /** Extra words that should find it (places, durations, slug words). */
   x?: string;
+  /** What the site search calls it, when not `k`: a tour package list (found under Tours), or About, Contact and the legal pages. */
+  l?: "Tour packages" | "Page";
 };
 
 export type SearchKind = "Destination" | "Tour" | "Experience" | "Attraction" | "Cab" | "Taxi package" | "Place" | "Guide" | "Blog";
@@ -111,7 +113,10 @@ async function buildSearchIndex(): Promise<SearchEntry[]> {
     for (const path of await listLivePagePaths()) {
       const page = await getPage(path);
       if (!page || page.seo.robots?.includes("noindex")) continue;
-      entries.push({ t: page.title, u: path, k: path.startsWith("/places/") ? "Place" : "Guide", x: slugWords(path) });
+      // Every old page can be found (client request, 29 Dec 2026): the taxi pages (/shillong-taxi/…)
+      // under Cabs, the package and camping lists under Tours, the guides under Destinations.
+      const taxi = page.layout === "taxi";
+      entries.push({ t: page.title, u: path, k: taxi ? "Cab" : path.startsWith("/places/") ? "Place" : "Guide", x: taxi ? `${slugWords(path)} taxi` : slugWords(path), ...(page.category === "package_list" ? { l: "Tour packages" } : page.category === "company" || page.category === "legal" ? { l: "Page" } : {}) });
     }
   } catch (error) {
     console.error("[search] Could not read pages for the search index:", error);

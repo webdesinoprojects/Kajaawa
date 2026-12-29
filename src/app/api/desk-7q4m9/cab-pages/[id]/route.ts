@@ -12,9 +12,9 @@ export const GET = withErrorHandler(async (request: Request, { params }: Ctx) =>
   return apiSuccess(await getCabPageAdmin(user, (await params).id));
 });
 
-/** PUT { page, version }: saves the whole page. 409 if someone saved in between. Needs cab_pages:edit. */
+/** PUT { page, version }: saves the whole page. 409 if someone saved in between. Needs cab_pages:edit (or edit_own, for their own). */
 export const PUT = withErrorHandler(async (request: Request, { params }: Ctx) => {
-  const user = await requirePermissionApi(request, "cab_pages:edit");
+  const user = await requirePermissionApi(request, "cab_pages:edit_own");
   const saved = await saveCabPage(user, (await params).id, await readJsonBody(request, 1024 * 1024));
   return apiSuccess(saved, "Saved.");
 });

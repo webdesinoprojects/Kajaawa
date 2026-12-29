@@ -13,16 +13,16 @@ export const GET = withErrorHandler(async (request: Request, { params }: Ctx) =>
   return apiSuccess(await getFare(user, fareKind(kind), id));
 });
 
-/** PUT { item, version }: saves the whole record. 409 if someone saved in between. Needs cab_fares:edit. */
+/** PUT { item, version }: saves the whole record. 409 if someone saved in between. Needs cab_fares:edit (or edit_own, for their own). */
 export const PUT = withErrorHandler(async (request: Request, { params }: Ctx) => {
-  const user = await requirePermissionApi(request, "cab_fares:edit");
+  const user = await requirePermissionApi(request, "cab_fares:edit_own");
   const { kind, id } = await params;
   return apiSuccess(await saveFare(user, fareKind(kind), id, await readJsonBody(request, 64 * 1024)), "Saved.");
 });
 
-/** DELETE: removes it (a cab type still in use is refused). Needs cab_fares:edit. */
+/** DELETE: removes it (a cab type still in use is refused). Needs cab_fares:edit (or edit_own, for their own). */
 export const DELETE = withErrorHandler(async (request: Request, { params }: Ctx) => {
-  const user = await requirePermissionApi(request, "cab_fares:edit");
+  const user = await requirePermissionApi(request, "cab_fares:edit_own");
   const { kind, id } = await params;
   await removeFare(user, fareKind(kind), id);
   return apiSuccess(undefined, "Removed.");

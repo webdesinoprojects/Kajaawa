@@ -12,8 +12,8 @@ export const GET = withErrorHandler(async (request: Request, { params }: Ctx) =>
   return apiSuccess(await getBookingBox(user, (await params).id));
 });
 
-/** PUT { bookingBox: { tab, dir?, from?, to?, city? } | null, version }. Needs cab_pages:edit. */
+/** PUT { bookingBox: { tab, dir?, from?, to?, city? } | null, version }. Needs cab_pages:edit (or edit_own, for their own). */
 export const PUT = withErrorHandler(async (request: Request, { params }: Ctx) => {
-  const user = await requirePermissionApi(request, "cab_pages:edit");
+  const user = await requirePermissionApi(request, "cab_pages:edit_own");
   return apiSuccess(await saveBookingBox(user, (await params).id, await readJsonBody(request)), "Saved.");
 });

@@ -2,7 +2,7 @@ import "server-only";
 import type { AuditChange } from "@/features/audit/audit.types";
 import { diffFields } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
-import { hasPermission } from "@/server/auth/permissions";
+import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { isUuid } from "@/server/db/ids";
 import { getDb } from "@/server/db/prisma";
 import { ApiError } from "@/server/utils/api-error";
@@ -13,9 +13,12 @@ import { CAB_FARES_TAG } from "./cab-fares.service";
 
 /** Helpers the fare and taxi package admin services share. */
 
-export function allow(user: SessionUser, access: "view" | "edit"): void {
+export function allow(user: SessionUser, access: "view" | "edit_own" | "edit"): void {
   if (!hasPermission(user, `cab_fares:${access}`)) throw ApiError.forbidden();
 }
+
+/** "Edit own" staff may change only the fares and packages they added. */
+export const allowChange = (user: SessionUser, item: { createdById: string | null }): void => assertCanChange(user, "cab_fares", item.createdById);
 
 /** After any change: the website's cached fares and packages are dropped at once. */
 export function refreshFares(): void {

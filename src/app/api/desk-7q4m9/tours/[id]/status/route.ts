@@ -6,9 +6,9 @@ import { withErrorHandler } from "@/server/utils/with-error-handler";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-/** PATCH { status: "published" | "draft" }: shows or hides it on the website. Needs tours:edit. */
+/** PATCH { status: "published" | "draft" }: shows or hides it on the website. Needs tours:edit (or edit_own, for their own). */
 export const PATCH = withErrorHandler(async (request: Request, { params }: Ctx) => {
-  const user = await requirePermissionApi(request, "tours:edit");
+  const user = await requirePermissionApi(request, "tours:edit_own");
   const saved = await setTourStatus(user, (await params).id, await readJsonBody(request));
   return apiSuccess(saved, saved.status === "published" ? "Published." : "Unpublished.");
 });

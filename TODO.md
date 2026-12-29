@@ -540,3 +540,22 @@ days" at the same price in the editor: type the real same-day price and save.
 
 Migration `20261226200000_close_fee_only_payment_flags` closes the flags left from before the
 Cashfree fee fix (4 on live). It runs with the same `npx prisma migrate deploy`; nothing else to do.
+
+## "Edit own" staff access: deploy steps (29 Dec 2026)
+
+Database change: migration `20261229090000_created_by` adds an empty `created_by_id` to the 14 item
+tables (tours, hotels, destinations, attractions, blog posts, cab pages, cab types, routes, transfers,
+hourly, taxi packages, pages, reviews, redirects). Run `npx prisma migrate deploy` on the live
+database before the new code starts. Adds only: the older code keeps working.
+
+Items added before then have no creator, so "Edit own" staff can only view them. Photos already
+stored who uploaded them, so there "Edit own" also covers photos uploaded earlier.
+
+## Tour inventory: deploy steps (29 Dec 2026)
+
+Database change: migration `20261229120000_tour_inventory` adds the tables `tour_stock_days` and
+`tour_holds`. Run `npx prisma migrate deploy` on the live database before the new code starts, and
+restart the worker with the site (late payments check the inventory too). Adds only.
+
+Nothing is limited until items are added in Admin → Tours → a tour → Inventory, and the limit only
+works on tours with "Book online" on (all live tours are Send query since 24 Dec 2026).

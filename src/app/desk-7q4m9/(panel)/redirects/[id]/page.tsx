@@ -10,7 +10,7 @@ import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { requirePermission } from "@/features/auth/server/guards";
 import { RedirectForm } from "@/features/redirects/components/redirect-form";
 import { getRedirectAdmin } from "@/features/redirects/server/redirects.service";
-import { hasPermission } from "@/server/auth/permissions";
+import { canChange } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
 
@@ -44,7 +44,7 @@ async function RedirectView({ params }: { params: Promise<{ id: string }> }) {
         {record.updatedBy ? ` by ${record.updatedBy}` : " (imported from the JSON files)"}
       </p>
       <div className={`${card} p-5 sm:p-7`}>
-        <RedirectForm key={record.id} initial={record} canEdit={hasPermission(user, "redirects:edit")} />
+        <RedirectForm key={record.id} initial={record} canEdit={canChange(user, "redirects", record.createdById)} />
       </div>
       <div className="mt-8">
         <HistoryPanel user={user} type="redirect" id={record.id} />

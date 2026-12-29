@@ -29,16 +29,19 @@ type DatePickerProps = {
   describedBy?: string;
   /** Called when the visitor picks a date, so the parent form can re-validate. */
   onPick?: (iso: string | undefined) => void;
+  /** Days in the range that can't be picked, e.g. sold out. */
+  isOff?: (iso: string) => boolean;
 };
 
 const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const display = new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", weekday: "short" });
 
-export function DatePicker({ id, name, placeholder, minDaysFromToday = 0, maxYearsAhead = 2, min, max, variant = "line", invalid, describedBy, onPick }: DatePickerProps) {
+export function DatePicker({ id, name, placeholder, minDaysFromToday = 0, maxYearsAhead = 2, min, max, variant = "line", invalid, describedBy, onPick, isOff }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<Date>();
   const [range, setRange] = useState<{ from: Date; to: Date }>();
   const phone = useIsPhone();
+  const off = isOff ? (d: Date) => isOff(toIso(d)) : undefined;
 
   const onOpenChange = (next: boolean) => {
     if (next) {
@@ -84,6 +87,7 @@ export function DatePicker({ id, name, placeholder, minDaysFromToday = 0, maxYea
               selected={selected}
               from={range.from}
               to={range.to}
+              isOff={off}
               onSelect={(d) => {
                 setSelected(d);
                 onPick?.(toIso(d));
@@ -116,7 +120,7 @@ export function DatePicker({ id, name, placeholder, minDaysFromToday = 0, maxYea
               setOpen(false);
               onPick?.(d ? toIso(d) : undefined);
             }}
-            disabled={range ? [{ before: range.from }, { after: range.to }] : undefined}
+            disabled={range ? [{ before: range.from }, { after: range.to }, ...(off ? [off] : [])] : undefined}
             startMonth={range?.from}
             endMonth={range?.to}
             defaultMonth={selected ?? range?.from}

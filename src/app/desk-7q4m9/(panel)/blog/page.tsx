@@ -42,7 +42,7 @@ async function PostList({ searchParams }: { searchParams: Promise<Record<string,
           <h1 className="font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Blog</h1>
           <p className="mt-2 text-moss">Travel articles on /blog/. Only published ones are on the website.</p>
         </div>
-        {hasPermission(user, "blog:edit") ? (
+        {hasPermission(user, "blog:edit_own") ? (
           <Link href={`${BASE}new/`} className={primaryButton}>
             <PlusIcon /> Write a post
           </Link>

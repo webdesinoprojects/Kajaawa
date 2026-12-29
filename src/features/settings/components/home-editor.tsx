@@ -11,7 +11,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
-import { HOME_FILM_DEFAULTS, homeSchema, type HomeRowPick, type HomeSettings } from "@/content/settings/schema";
+import { LINK_ICON_LABELS, LINK_ICONS } from "@/content/settings/icon-links";
+import { DestinationCardsPicker } from "./destination-cards-picker";
+import { HOME_FILM_DEFAULTS, homeSchema, MAX_TOP_DESTINATIONS, type HomeRowPick, type HomeSettings } from "@/content/settings/schema";
 import { LinkPagesProvider, PageLinkPicker, useLinkPages } from "@/features/links/components/page-link-picker";
 import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
@@ -26,7 +28,10 @@ import type { AdminSetting, HomeOptions, LinkablePage } from "../settings-admin.
 /** The menu and the error list, from the form as it is: the boxes take their headings as typed. */
 function sectionsOf(data: HomeSettings): readonly EditorSection[] {
   return [
+    { id: "notice", title: "Notification bar", roots: ["notices"] },
     { id: "top", title: "Top of the page", roots: ["headline", "heroPhotos", "intro.0", "heroTexts", "showHeroFilm", "heroMedia"] },
+    { id: "icon-links", title: "Icon links under the search", roots: ["iconLinks"] },
+    { id: "top-destinations", title: data.topDestinations?.title || "Top destinations", roots: ["topDestinations"] },
     { id: "about", title: "About (the large statement)", roots: ["intro", "introPhotos", "readMore"] },
     { id: "tours", title: "Tour packages (tabs)", roots: ["tourRows"] },
     { id: "day", title: data.dayTours?.title || "Day tours", roots: ["dayTours"] },
@@ -41,6 +46,8 @@ function sectionsOf(data: HomeSettings): readonly EditorSection[] {
 }
 
 const NAMES: Record<string, string> = {
+  iconLinks: "Icon link", icon: "Icon", topDestinations: "Top destinations",
+  notices: "Notification", bold: "Bold text", link: "Link", label: "Link text", from: "First day", until: "Last day", colour: "Colour",
   headline: "Headline", heroPhotos: "Top photo", intro: "Intro", introPhotos: "Intro photo", tourRows: "Tour tab", tours: "Tour",
   dayTours: "Day tours", pageRows: "Photo-card row", order: "Card order", cabServices: "Cab services", links: "Link", description: "Description", src: "Photo address", alt: "Description",
   showHeroFilm: "Looping film", heroTexts: "Top of the page", enquiryButton: "Enquiry button", whatsappLabel: "WhatsApp text", searchHints: "Search hint", searchButton: "Search button", filmDescription: "Film description",
@@ -55,7 +62,7 @@ const ROW_TARGETS = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`ro
 /** Which part of the home page each section edits, for the live preview beside the form. */
 const LIVE_PREVIEW: LivePreviewConfig<HomeSettings> = {
   kind: "home",
-  targets: { top: "top", about: "#about", tours: "#tours", day: "#day-tours", find: "#find", reviews: "#reviews", why: "#why", cabs: "#cabs", "taxi-links": "end", ...ROW_TARGETS },
+  targets: { notice: "top", top: "top", "icon-links": "#icon-links", "top-destinations": "#top-destinations", about: "#about", tours: "#tours", day: "#day-tours", find: "#find", reviews: "#reviews", why: "#why", cabs: "#cabs", "taxi-links": "end", ...ROW_TARGETS },
 };
 
 const check = (data: HomeSettings) => {
@@ -144,6 +151,50 @@ function PagePicker({ path, pages, fill }: { path: Path; pages: LinkablePage[]; 
   );
 }
 
+/** A day a notification starts or ends on; empty = no limit. */
+function DayField({ path, label, hint }: { path: Path; label: string; hint: string }) {
+  const { data, set, errors, disabled } = useEditor();
+  const id = fieldId(path);
+  const error = errors[path.join(".")];
+  return (
+    <FieldShell id={id} label={label} hint={hint} error={error}>
+      <input id={id} type="date" value={(getAt(data, path) as string | undefined) ?? ""} disabled={disabled} onChange={(e) => set(path, e.target.value)} aria-invalid={Boolean(error)} className={inputClass(Boolean(error))} />
+    </FieldShell>
+  );
+}
+
+/** The bar above the menu (client request, 29 Dec 2026). */
+function NoticeFields() {
+  return (
+    <>
+      <Toggle path={["notices", "show"]} label="Show on the website" hint="Off: the bar is hidden and your notifications are kept here for next time." />
+      <Select
+        path={["notices", "colour"]}
+        label="Colour"
+        options={[
+          { value: "dark", label: "Dark green" },
+          { value: "green", label: "Bright green" },
+          { value: "mint", label: "Light mint" },
+        ]}
+      />
+      <List path={["notices", "items"]} label="Notifications" hint="With more than one, they take turns every few seconds, in this order." make={() => ({ bold: "", text: "", from: "", until: "" })} title={(n: { bold: string; text: string }) => [n.bold, n.text].filter(Boolean).join(" · ") || "New notification"} max={6} addLabel="Add notification">
+        {(p) => (
+          <>
+            <Text path={[...p, "bold"]} label="Bold text" optional maxLength={40} hint="e.g. “Festive Sale”. Comes first." />
+            <Text path={[...p, "text"]} label="Text" wide maxLength={140} hint="e.g. “Save up to 40% on your trip”. Short texts look best on phones." />
+            <Optional path={[...p, "link"]} label="Add a link" make={() => ({ label: "View offers", href: "" })}>
+              <Text path={[...p, "link", "label"]} label="Link text" maxLength={30} />
+              <PageLinkPicker path={[...p, "link", "href"]} label="Opens" />
+            </Optional>
+            <DayField path={[...p, "from"]} label="First day (optional)" hint="Empty: shows right away." />
+            <DayField path={[...p, "until"]} label="Last day (optional)" hint="Shows until the end of this day, then goes away by itself. Empty: no end." />
+          </>
+        )}
+      </List>
+    </>
+  );
+}
+
 export function HomeEditor({ initial, canEdit, options }: { initial: AdminSetting<HomeSettings>; canEdit: boolean; options: HomeOptions }) {
   return (
     <LinkPagesProvider pages={options.linkPages}>
@@ -171,7 +222,11 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
             .
           </p>
 
-          <EditorSectionCard id="top" title="Top of the page" text={<OnPage hash="top">The big heading, the paragraph under it, the three photos, the search bar, the two buttons, and the looping film or photo under them (switch it off, or put another film or one photo there, below).</OnPage>}>
+          <EditorSectionCard id="notice" title="Notification bar" text="A thin line above the menu, on the home page only: a sale, an offer, a notice. Visitors can close it; it is back on their next visit.">
+            <NoticeFields />
+          </EditorSectionCard>
+
+          <EditorSectionCard id="top" title="Top of the page" text={<OnPage hash="top">The big heading, the paragraph under it, the three photos, the search bar, and the looping film or photo under them (switch it off, or put another film or one photo there, below).</OnPage>}>
             <Row>
               {["Line 1", "Line 2 (indented)", "Line 3 (narrow)", "Line 4 (green)"].map((label, i) => (
                 <Text key={label} path={["headline", i]} label={label} maxLength={18} />
@@ -183,10 +238,6 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
             </List>
             <Row>
               <Text path={["heroTexts", "searchButton"]} label="Search button" maxLength={20} />
-              <Text path={["heroTexts", "enquiryButton"]} label="Enquiry button" maxLength={30} hint="Opens the enquiry form. Only this button: the floating buttons on every page keep their own text." />
-            </Row>
-            <Row>
-              <Text path={["heroTexts", "whatsappLabel"]} label="WhatsApp button text" maxLength={30} hint="Shown before the number, which comes from Site settings." />
               <Text path={["heroTexts", "filmDescription"]} label="Background film description" maxLength={200} hint="Not shown: read aloud to people using a screen reader." />
             </Row>
             {["Large photo", "Small photo, left", "Small photo, right"].map((label, i) => (
@@ -198,6 +249,23 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
               hint="The wide film (or photo) under the top of the page on tablets and computers (phones never show it). Off: the page goes straight on without it."
             />
             {data.showHeroFilm !== false ? <HeroMediaFields /> : null}
+          </EditorSectionCard>
+
+          <EditorSectionCard id="icon-links" title="Icon links under the search" text={<OnPage hash="icon-links">The icons in one line under the search bar, each opening a page: Destinations, Tours, Cabs or anything else. A link whose page isn&apos;t live is hidden; with none, there are no icons.</OnPage>}>
+            <List path={["iconLinks"]} label="Links, in order" hint="Four fit side by side on a computer and three on a phone. With more, the line scrolls sideways." make={() => ({ icon: "destination" as const, label: "", href: "" })} title={(l: { label: string }) => l.label || "New link"} max={12} addLabel="Add icon link">
+              {(p) => (
+                <>
+                  <Select path={[...p, "icon"]} label="Icon" options={LINK_ICONS.map((value) => ({ value, label: LINK_ICON_LABELS[value] }))} />
+                  <Text path={[...p, "label"]} label="Text under it" maxLength={24} />
+                  <PageLinkPicker path={[...p, "href"]} label="Opens" />
+                </>
+              )}
+            </List>
+          </EditorSectionCard>
+
+          <EditorSectionCard id="top-destinations" title={data.topDestinations?.title || "Top destinations"} text={<OnPage hash="top-destinations">A row of destination cards just before the film. Each card shows the destination&apos;s own name and first photo.</OnPage>}>
+            <Text path={["topDestinations", "title"]} label="Section title" wide maxLength={80} />
+            <DestinationCardsPicker path={["topDestinations", "picks"]} destinations={options.destinations} max={MAX_TOP_DESTINATIONS} />
           </EditorSectionCard>
 
           <EditorSectionCard id="about" title="About (the large statement)" text={<OnPage hash="about">The part under the top of the page: the large statement, the text after it, and two side photos.</OnPage>}>

@@ -1,3 +1,4 @@
+import { linkablePages } from "@/features/links/server/linkable-pages";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -38,7 +39,7 @@ async function CarsPageView() {
           {record.updatedBy ? ` by ${record.updatedBy}` : " (imported from the JSON files)"}
         </p>
       </div>
-      <CabIndexEditor key={record.id} initial={record} canEdit={hasPermission(user, "cab_pages:edit")} tours={options.tours} />
+      <CabIndexEditor key={record.id} initial={record} canEdit={hasPermission(user, "cab_pages:edit")} tours={options.tours} linkPages={await linkablePages()} />
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <HistoryPanel user={user} type="content_setting" id={record.id} />
       </div>

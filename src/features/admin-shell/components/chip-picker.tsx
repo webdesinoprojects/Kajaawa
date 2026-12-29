@@ -10,6 +10,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { fieldId, getAt, pathKey, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass, labelClass } from "@/features/admin-shell/components/ui";
 import { ArrowUpRightIcon, CrossIcon } from "@/ui/icons";
+import { ScrollRow } from "@/ui/scroll-row";
 
 /** One record the picker offers. `detail` follows its name ("· Shillong"); drafts are marked in the list. */
 export type ChipChoice = { slug: string; name: string; detail: string; draft: boolean };
@@ -37,6 +38,7 @@ export function ChipPicker({
   add,
   hint,
   wide = true,
+  oneRow = false,
   searchFilter,
   controls,
 }: {
@@ -61,6 +63,8 @@ export function ChipPicker({
   add?: { href: string; label: string };
   hint: ReactNode;
   wide?: boolean;
+  /** Picked ones stay on one row that scrolls sideways, instead of making the form longer. */
+  oneRow?: boolean;
   /**
    * Narrows only the search list (e.g. the hotel filters, 18 Dec 2026); picked ones always show
    * as chips, whatever the filters.
@@ -94,37 +98,46 @@ export function ChipPicker({
     setActive(0);
   };
 
+  const chips = chosen.map((slug) => {
+    const c = bySlug.get(slug);
+    const note = !c ? missingNote : chipNote(c);
+    return (
+      <li
+        key={slug}
+        className={`flex items-center gap-1.5 rounded-full border py-1 pr-1.5 pl-3 text-[0.88rem] ${c ? "border-river bg-river/8 text-ink" : "border-alert/40 text-alert"}`}
+      >
+        <span>
+          {c?.name ?? slug}
+          {c && c.detail && showDetail(c) ? <span className="text-moss"> · {c.detail}</span> : null}
+          {note ? <span className="text-[0.78rem] text-moss"> ({note})</span> : null}
+        </span>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => toggle(slug)}
+          aria-label={`Remove ${c?.name ?? slug}`}
+          className="grid size-5 place-items-center rounded-full text-moss transition-colors hover:bg-ink/10 hover:text-ink disabled:cursor-not-allowed"
+        >
+          <CrossIcon className="text-[0.7rem]" />
+        </button>
+      </li>
+    );
+  });
+  const chipsLabel = `Picked ${label.toLowerCase()}, in page order`;
+
   return (
     <fieldset id={id} tabIndex={-1} className={`flex min-w-0 flex-col gap-2 ${wide ? "sm:col-span-2" : ""}`}>
       <legend className={`${labelClass} mb-1`}>{label}</legend>
       {chosen.length ? (
-        <ol className="flex flex-wrap gap-2" aria-label={`Picked ${label.toLowerCase()}, in page order`}>
-          {chosen.map((slug) => {
-            const c = bySlug.get(slug);
-            const note = !c ? missingNote : chipNote(c);
-            return (
-              <li
-                key={slug}
-                className={`flex items-center gap-1.5 rounded-full border py-1 pr-1.5 pl-3 text-[0.88rem] ${c ? "border-river bg-river/8 text-ink" : "border-alert/40 text-alert"}`}
-              >
-                <span>
-                  {c?.name ?? slug}
-                  {c && c.detail && showDetail(c) ? <span className="text-moss"> · {c.detail}</span> : null}
-                  {note ? <span className="text-[0.78rem] text-moss"> ({note})</span> : null}
-                </span>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => toggle(slug)}
-                  aria-label={`Remove ${c?.name ?? slug}`}
-                  className="grid size-5 place-items-center rounded-full text-moss transition-colors hover:bg-ink/10 hover:text-ink disabled:cursor-not-allowed"
-                >
-                  <CrossIcon className="text-[0.7rem]" />
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+        oneRow ? (
+          <ScrollRow label={chipsLabel} count={chosen.length}>
+            {chips}
+          </ScrollRow>
+        ) : (
+          <ol className="flex flex-wrap gap-2" aria-label={chipsLabel}>
+            {chips}
+          </ol>
+        )
       ) : (
         <p className="text-[0.85rem] text-moss">{emptyText}</p>
       )}

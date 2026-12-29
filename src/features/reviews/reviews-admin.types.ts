@@ -13,6 +13,8 @@ export type AdminReview = Review & {
   createdAt: string;
   updatedAt: string;
   updatedBy: string | null;
+  /** Who added it: "Edit own" staff may change only their own. null = older or imported. */
+  createdById: string | null;
 };
 
 /** One choice in the form's pickers: an address and its name ("(draft)" marked). */

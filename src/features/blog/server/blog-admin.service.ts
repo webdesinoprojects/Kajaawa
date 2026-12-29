@@ -5,7 +5,7 @@ import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import type { Prisma } from "@/generated/prisma/client";
-import { hasPermission } from "@/server/auth/permissions";
+import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
@@ -31,6 +31,7 @@ type StoredPost = {
   slug: string;
   status: string;
   content: unknown;
+  createdById: string | null;
   updatedByName: string | null;
   updatedAt: Date;
 };
@@ -94,14 +95,14 @@ export async function getPostAdmin(user: SessionUser, id: string): Promise<Admin
 
 /** Adds a post as a draft. Its address (slug) can't be changed later. */
 export async function createPost(user: SessionUser, raw: unknown): Promise<AdminBlogPost> {
-  if (!hasPermission(user, "blog:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "blog:edit_own")) throw ApiError.forbidden();
   const body = createPostSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const { slug, ...content } = await checkForSave(body.data.post);
 
   let row;
   try {
-    row = await getDb().blogPost.create({ data: { slug, status: "draft", content: asJson(content), ...columns(content), updatedById: user.id, updatedByName: user.name } });
+    row = await getDb().blogPost.create({ data: { slug, status: "draft", content: asJson(content), ...columns(content), createdById: user.id, updatedById: user.id, updatedByName: user.name } });
   } catch (error) {
     if (isPrismaError(error, PRISMA_ERRORS.uniqueViolation)) throw ApiError.validation({ slug: "A post with this address already exists." });
     throw error;
@@ -112,10 +113,11 @@ export async function createPost(user: SessionUser, raw: unknown): Promise<Admin
 
 /** Saves the whole post. `version` must match, so two people can't overwrite each other (409). */
 export async function savePost(user: SessionUser, id: string, raw: unknown): Promise<AdminBlogPost> {
-  if (!hasPermission(user, "blog:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "blog:edit_own")) throw ApiError.forbidden();
   const body = savePostSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const before = await findById(id);
+  assertCanChange(user, "blog", before.createdById);
   const post = await checkForSave({ ...(body.data.post as object), slug: before.slug });
   const content: Partial<BlogPost> = { ...post };
   delete content.slug;
@@ -143,11 +145,12 @@ export async function savePost(user: SessionUser, id: string, raw: unknown): Pro
 
 /** Publishes or unpublishes. */
 export async function setPostStatus(user: SessionUser, id: string, raw: unknown): Promise<AdminBlogPost> {
-  if (!hasPermission(user, "blog:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "blog:edit_own")) throw ApiError.forbidden();
   const body = postStatusSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const { status } = body.data;
   const before = await findById(id);
+  assertCanChange(user, "blog", before.createdById);
   if (before.status === status) return toAdmin(before);
   // Never publish something the website would refuse to show.
   if (status === "published") {
@@ -163,8 +166,9 @@ export async function setPostStatus(user: SessionUser, id: string, raw: unknown)
 
 /** Deletes a draft for good. A published post has to be unpublished first. */
 export async function deletePost(user: SessionUser, id: string): Promise<void> {
-  if (!hasPermission(user, "blog:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "blog:edit_own")) throw ApiError.forbidden();
   const before = await findById(id);
+  assertCanChange(user, "blog", before.createdById);
   const { count } = await getDb().blogPost.deleteMany({ where: { id: before.id, status: "draft" } });
   if (!count) throw ApiError.conflict("Unpublish this post before deleting it.");
   await recordAudit(user, { action: "blog_post.delete", target: { type: "blog_post", id, label: titleOf(before) } });
@@ -238,5 +242,6 @@ function toAdmin(p: StoredPost): AdminBlogPost {
     version: p.updatedAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
     updatedBy: p.updatedByName,
+    createdById: p.createdById,
   };
 }

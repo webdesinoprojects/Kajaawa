@@ -11,6 +11,7 @@
  * every read. Safe for the browser (the admin editor uses it too).
  */
 import { z } from "zod";
+import { linkSectionsSchema } from "@/content/links/link-sections";
 import { TOUR_SLUG_PATTERN } from "@/content/tours/schema";
 import { CAB_SLUG_PATTERN } from "./slugs";
 import { CAB_TYPE_IDS } from "./types";
@@ -107,6 +108,11 @@ const pageFields = {
   /** Hero photo, also the link-preview photo; null shows the plain hero. */
   heroImage: z.string().max(500).nullable(),
   blocks: z.array(block),
+  /**
+   * The link sections at the end of the page (29 Dec 2026). Absent: the page wasn't saved
+   * since; its links are still the last blocks (link-sections.ts).
+   */
+  linkSections: linkSectionsSchema.optional(),
   /** The "Our Taxi Service" strip above the footer (21 Dec 2026). Unset = shown, as before. */
   taxiLinks: z.boolean().optional(),
 };

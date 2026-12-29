@@ -2,8 +2,8 @@
 
 /**
  * The tour edit form: one editor for tours and experiences (client decisions, 18 Dec 2026).
- * Two tabs: "Page content" in the exact top-to-bottom order of the live /tours/<slug>/ page, and
- * "Settings" (type, payment, address, where it shows, search engines, card, enquiry form).
+ * Three tabs: "Page content" in the exact top-to-bottom order of the live /tours/<slug>/ page, and
+ * "Inventory" (what it can run out of, by date; 29 Dec 2026) and "Settings" (type, payment, address, where it shows, search engines, card, enquiry form).
  *
  * Every tour has experience-style packages: each with its own prices, day plan and stays, and a
  * "Copy day plan from" control so a plan is typed once. The type (Tour / Experience) only names
@@ -36,6 +36,7 @@ import { RelatedPicker } from "@/features/experiences/components/editor/related-
 import type { RelatedChoice } from "@/features/experiences/related-choice.types";
 import { newDay, newHotel, newImage, newPackage, newPriceOption, newStop } from "@/features/experiences/components/editor/blanks";
 import { SubjectReviews, type SubjectReviewsInfo } from "@/features/reviews/components/subject-reviews";
+import { InventoryDates, InventoryItems } from "./inventory-fields";
 import { IncludeIconPicker } from "./include-icon-picker";
 import { PackageSwitcher } from "./package-switcher";
 import { blankTour } from "./one-tour-blanks";
@@ -44,6 +45,7 @@ import type { AdminTour } from "../../tours-admin.types";
 
 const TABS: readonly EditorTab[] = [
   { id: "page", label: "Page content", text: "Sections in the exact top-to-bottom order of the live page.", href: tourPath },
+  { id: "inventory", label: "Inventory", text: "What this tour can run out of, such as tents, rooms or boats, so online booking never sells more than you have." },
   { id: "settings", label: "Settings", text: "Type, payment, the page address, where it shows, search engines, its card and the enquiry form." },
 ];
 
@@ -63,6 +65,9 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "reviews", title: "Reviews", roots: ["rating"] },
   { tab: "page", id: "faqs", title: "FAQs", roots: ["faqs"] },
   { tab: "page", id: "links", title: "Related & links", roots: ["relatedTitle", "related", "tagGroups"] },
+  // Inventory.
+  { tab: "inventory", id: "stock-items", title: "Items", roots: ["inventory"] },
+  { tab: "inventory", id: "stock-dates", title: "Dates", roots: [] },
   // Settings.
   { tab: "settings", id: "type", title: "Type & payment", roots: ["type", "payment", "onlineBooking"] },
   { tab: "settings", id: "guests", title: "Kids’ ages", roots: ["kidsAge"] },
@@ -134,6 +139,7 @@ const NAMES: Record<string, string> = {
   rating: "Rating", average: "Average", count: "Number of ratings", breakdown: "Score", score: "Score",
   faqs: "FAQ", question: "Question", answer: "Answer", related: "You might also like", relatedTitle: "Heading of the row", tagGroups: "Link block", links: "Link",
   kidsAge: "Kids’ ages", from: "Kids from age", to: "Kids up to age",
+  inventory: "Inventory item", sleeps: "People in one", stockItem: "Inventory item",
   payment: "Payment", mode: "How customers pay", percent: "Advance",
   enquiry: "Enquiry form", formTitle: "Form title", card: "Card", route: "Route",
 };
@@ -249,7 +255,7 @@ export function TourEditor({
         names={NAMES}
         livePreview={LIVE_PREVIEW}
       >
-        {({ data, isNew }) => (
+        {({ data, isNew, version }) => (
           <>
             {/* ------------------------------------------------ Page content */}
 
@@ -377,6 +383,26 @@ export function TourEditor({
                   </>
                 )}
               </List>
+            </EditorSectionCard>
+
+            {/* ------------------------------------------------ Inventory */}
+
+            <EditorSectionCard
+              id="stock-items"
+              title="Items"
+              text={
+                data.onlineBooking === false ? (
+                  <p>Add each thing you have a fixed number of. This tour takes queries only (Settings → Type &amp; payment), so the limit starts working once “Book online” is on.</p>
+                ) : (
+                  "Add each thing you have a fixed number of. A booking takes as many as its group needs, and is refused when too few are free. Save the tour to keep changes here."
+                )
+              }
+            >
+              <InventoryItems />
+            </EditorSectionCard>
+
+            <EditorSectionCard id="stock-dates" title="Dates" text="What is free on each date. Bookings by phone or WhatsApp aren't known to the website: add them here so they count.">
+              <InventoryDates tourId={initial?.id ?? null} version={version} canEdit={canEdit} />
             </EditorSectionCard>
 
             {/* ------------------------------------------------ Settings */}

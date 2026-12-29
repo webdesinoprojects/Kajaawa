@@ -12,15 +12,15 @@ export const GET = withErrorHandler(async (request: Request, { params }: Ctx) =>
   return apiSuccess(await getTaxiPackage(user, (await params).id));
 });
 
-/** PUT { package, version }: saves the whole package. 409 if someone saved in between. Needs cab_fares:edit. */
+/** PUT { package, version }: saves the whole package. 409 if someone saved in between. Needs cab_fares:edit (or edit_own, for their own). */
 export const PUT = withErrorHandler(async (request: Request, { params }: Ctx) => {
-  const user = await requirePermissionApi(request, "cab_fares:edit");
+  const user = await requirePermissionApi(request, "cab_fares:edit_own");
   return apiSuccess(await saveTaxiPackage(user, (await params).id, await readJsonBody(request, 256 * 1024)), "Saved.");
 });
 
-/** DELETE: removes a draft. Needs cab_fares:edit. */
+/** DELETE: removes a draft. Needs cab_fares:edit (or edit_own, for their own). */
 export const DELETE = withErrorHandler(async (request: Request, { params }: Ctx) => {
-  const user = await requirePermissionApi(request, "cab_fares:edit");
+  const user = await requirePermissionApi(request, "cab_fares:edit_own");
   await removeTaxiPackage(user, (await params).id);
   return apiSuccess(undefined, "Taxi package deleted.");
 });

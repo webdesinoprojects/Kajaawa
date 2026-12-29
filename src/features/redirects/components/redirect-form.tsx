@@ -11,6 +11,7 @@ import { useState } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { redirectSchema, type Redirect } from "@/content/redirects/schema";
 import { ConfirmProvider, useConfirm } from "@/features/admin-shell/components/confirm-dialog";
+import { useFreshForm } from "@/features/admin-shell/components/use-fresh-form";
 import { dangerButton, errorBox, inputClass, labelClass, primaryButton, secondaryButton, spinner, successBox } from "@/features/admin-shell/components/ui";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import type { ApiBody } from "@/server/utils/api-response";
@@ -22,14 +23,15 @@ const API = `${ADMIN_API}/redirects/`;
 type Status = { kind: "idle" } | { kind: "busy" } | { kind: "failed"; message: string; conflict?: boolean } | { kind: "saved"; message: string };
 
 export function RedirectForm(props: { initial: AdminRedirect | null; canEdit: boolean }) {
+  const [formKey, finish] = useFreshForm();
   return (
     <ConfirmProvider>
-      <Form {...props} />
+      <Form key={formKey} {...props} finish={finish} />
     </ConfirmProvider>
   );
 }
 
-function Form({ initial, canEdit }: { initial: AdminRedirect | null; canEdit: boolean }) {
+function Form({ initial, canEdit, finish }: { initial: AdminRedirect | null; canEdit: boolean; finish: () => void }) {
   const router = useRouter();
   const confirm = useConfirm();
   const [value, setValue] = useState<Redirect>(() => (initial ? { from: initial.from, to: initial.to, status: initial.status } : { from: "", to: "", status: 301 }));
@@ -77,6 +79,7 @@ function Form({ initial, canEdit }: { initial: AdminRedirect | null; canEdit: bo
       return setStatus({ kind: "failed", message: reply.error.message, conflict: reply.error.code === "CONFLICT" });
     }
     if (!initial) {
+      finish();
       router.replace(`${ADMIN_PATHS.redirects}${reply.data!.id}/`);
       return;
     }
@@ -125,7 +128,7 @@ function Form({ initial, canEdit }: { initial: AdminRedirect | null; canEdit: bo
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-6">
-      {!canEdit ? <p className="text-[0.9rem] text-moss">View only. Ask an admin for edit access.</p> : null}
+      {!canEdit ? <p className="text-[0.9rem] text-moss">View only. Ask an admin if this needs changing.</p> : null}
       {field("from", "Old address", "An address on this site, like /old-page/ or /cars/old-name/. It must not be a published page; unpublish it first.", "/cars/old-name/")}
       {field("to", "New address", "A page on this site (/cars/new-name/) or a full web address (https://…). Not an address that is itself redirected.", "/cars/new-name/")}
 

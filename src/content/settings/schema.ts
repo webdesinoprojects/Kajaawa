@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import { GALLERY_PHOTO_ADDRESS, GALLERY_PHOTO_MESSAGE } from "@/ui/upload-photos";
+import { ICON_LINK_DEFAULTS, LINK_ICONS } from "./icon-links";
 import { labelIdFrom } from "@/content/labels/schema";
 
 export const SETTING_KEYS = { home: "home", toursIndex: "tours.index", site: "site", labels: "labels", themes: "themes", themeLists: "themes.lists", blogCategories: "blog.categories" } as const;
@@ -202,6 +203,28 @@ function withRowIds(value: unknown) {
   };
 }
 
+/** The notification bar's colours: site colours only, each readable with its text. */
+export const NOTICE_COLOURS = ["dark", "green", "mint"] as const;
+export type NoticeColour = (typeof NOTICE_COLOURS)[number];
+
+/** The most destinations in the home page's "Top destinations". */
+export const MAX_TOP_DESTINATIONS = 20;
+export const TOP_DESTINATIONS_TITLE = "Top destinations";
+
+const optionalDay = z.union([z.literal(""), z.iso.date("Pick a date.")]).default("");
+
+/** One line of the notification bar: "Festive Sale · Save up to 40% on your trip · View offers". */
+const notice = z
+  .object({
+    bold: z.string().trim().max(40, "At most 40 characters.").default(""),
+    text: shortText(140),
+    link: z.object({ label: shortText(30), href: z.string().max(160).regex(/^\/(?!\/)[a-z0-9/-]*$/, "Pick a page.") }).optional(),
+    /** First and last day it shows (India time); empty = no limit. */
+    from: optionalDay,
+    until: optionalDay,
+  })
+  .refine((n) => !n.from || !n.until || n.from <= n.until, { path: ["until"], message: "The last day is before the first day." });
+
 export const homeSchema = z.preprocess(withRowIds, z.object({
   seo,
   /** The "Our Taxi Service" strip above the footer (21 Dec 2026). Unset = shown, as before. */
@@ -223,7 +246,10 @@ export const homeSchema = z.preprocess(withRowIds, z.object({
     .refine(uniqueTitles, "Two rows have the same title.")
     .refine((rows) => new Set(rows.map((r) => r.id)).size === rows.length, "Two rows have the same id."),
   cabServices: z.object({ title, links: z.array(z.object({ label: title, href: sitePath })).max(24) }),
-  /** The top of the page's buttons, search bar and film description (screen readers only). */
+  /**
+   * The top of the page's search bar and film description (screen readers only). `enquiryButton` and
+   * `whatsappLabel` aren't shown since 29 Dec 2026 (icon links took their place); kept for older code.
+   */
   heroTexts: z
     .object({
       enquiryButton: shortText(30),
@@ -271,6 +297,12 @@ export const homeSchema = z.preprocess(withRowIds, z.object({
     }),
     )
     .default({ kind: "film", film: HOME_FILM_DEFAULTS.film, poster: HOME_FILM_DEFAULTS.poster }),
+  /** The bar above the menu, on the home page only (client request, 29 Dec 2026). Off until someone switches it on. */
+  notices: z.object({ show: z.boolean(), colour: z.enum(NOTICE_COLOURS), items: z.array(notice).max(6, "At most 6 notifications.") }).default({ show: false, colour: "dark", items: [] }),
+  /** The icons under the search bar, each opening a page (client request, 29 Dec 2026). Settings saved before then show Destinations, Tours and Cabs. */
+  iconLinks: z.array(z.object({ icon: z.enum(LINK_ICONS), label: shortText(24), href: sitePath })).max(12, "At most 12 links.").default(ICON_LINK_DEFAULTS),
+  /** The row of destination cards before the film (client request, 29 Dec 2026), by destination address. None picked = hidden. */
+  topDestinations: z.object({ title, picks: z.array(slug).max(MAX_TOP_DESTINATIONS) }).default({ title: TOP_DESTINATIONS_TITLE, picks: [] }),
   /** The reviews band before "Why choose us" (client request, 19 Dec 2026). Settings saved before then show it. */
   reviews: z.object({ show: z.boolean(), title }).default(HOME_TEXT_DEFAULTS.reviews),
 }));

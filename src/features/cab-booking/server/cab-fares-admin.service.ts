@@ -27,16 +27,17 @@ import { TERM_PARTS, type CabTerms } from "../cab-terms";
 import { withSameDay } from "../round-days";
 import { norm, pairKey } from "../rules";
 import { placeOptions } from "./place-names.service";
-import { allow, cabIds, checkCabs, checkPickups, checkPlaces, itemChanges, newKey, parseVersion, refreshFares, requireId, savedByOthers } from "./cab-fares-admin.shared";
+import { allow, allowChange, cabIds, checkCabs, checkPickups, checkPlaces, itemChanges, newKey, parseVersion, refreshFares, requireId, savedByOthers } from "./cab-fares-admin.shared";
 
 /**
  * Admin changes to cab types, route / airport / hourly fares, the
  * booking settings and the terms. Needs cab_fares:view to read, cab_fares:edit to
- * change. Every change is recorded in the history and shows on the website at once.
+ * change (cab_fares:edit_own: add, and change what they added; not the settings or terms). Every change is recorded in the history and shows on the website at once.
  */
 
-type Row = { id: string; key: string; updatedAt: Date; updatedByName: string | null };
-type Stamp = { updatedById: string; updatedByName: string };
+type Row = { id: string; key: string; updatedAt: Date; updatedByName: string | null; createdById: string | null };
+/** `createdById` only when adding: a save keeps who added it. */
+type Stamp = { createdById?: string | null; updatedById: string; updatedByName: string };
 
 /** How one kind is read, checked and written. */
 type Kind<K extends FareKind> = {
@@ -319,7 +320,7 @@ const hourly: Kind<"hourly"> = {
     await db.$transaction([
       db.cabHourlySlab.deleteMany({ where: { id: { in: packages.map((h) => h.id).filter((other) => other !== id) } } }),
       db.cabHourlySlab.update({ where: { id, updatedAt: version }, data: { ...data, fares: { deleteMany: {}, ...fares } } }),
-      ...others.map((d) => db.cabHourlySlab.create({ data: d })),
+      ...others.map((d) => db.cabHourlySlab.create({ data: { ...d, createdById: row.createdById } })),
     ]);
   },
   remove: async (id) => {
@@ -348,6 +349,7 @@ const toAdmin = ({ row, item }: { row: Row; item: unknown }): AdminFare<unknown>
   version: row.updatedAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
   updatedBy: row.updatedByName,
+  createdById: row.createdById,
 });
 
 function parseItem(kind: FareKind, raw: unknown): FareItems["routes"] {
@@ -376,7 +378,7 @@ export async function getFare(user: SessionUser, kind: FareKind, id: string): Pr
 }
 
 export async function createFare(user: SessionUser, kind: FareKind, raw: unknown): Promise<AdminFare<unknown>> {
-  allow(user, "edit");
+  allow(user, "edit_own");
   const body = createItemSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const k = handlers(kind);
@@ -386,7 +388,7 @@ export async function createFare(user: SessionUser, kind: FareKind, raw: unknown
 
   let created;
   try {
-    created = await k.create(key, item, { updatedById: user.id, updatedByName: user.name });
+    created = await k.create(key, item, { createdById: user.id, updatedById: user.id, updatedByName: user.name });
   } catch (error) {
     // Someone added the same one a moment ago.
     if (isPrismaError(error, PRISMA_ERRORS.uniqueViolation)) throw ApiError.conflict(`That ${k.noun} already exists.`);
@@ -398,11 +400,12 @@ export async function createFare(user: SessionUser, kind: FareKind, raw: unknown
 }
 
 export async function saveFare(user: SessionUser, kind: FareKind, askedId: string, raw: unknown): Promise<AdminFare<unknown>> {
-  allow(user, "edit");
+  allow(user, "edit_own");
   const body = saveItemSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const k = handlers(kind);
   const before = await find(kind, askedId);
+  allowChange(user, before.row);
   const id = before.row.id;
   const parsed = parseItem(kind, body.data.item);
   // No position sent = keep the current one.
@@ -424,9 +427,10 @@ export async function saveFare(user: SessionUser, kind: FareKind, askedId: strin
 }
 
 export async function removeFare(user: SessionUser, kind: FareKind, askedId: string): Promise<void> {
-  allow(user, "edit");
+  allow(user, "edit_own");
   const k = handlers(kind);
   const before = await find(kind, askedId);
+  allowChange(user, before.row);
   const id = before.row.id;
   await k.remove(id, before.item);
   await recordAudit(user, { action: "cab_fare.delete", target: { type: "cab_fare", id, label: k.label(before.item) }, changes: itemChanges(before.item, null) });

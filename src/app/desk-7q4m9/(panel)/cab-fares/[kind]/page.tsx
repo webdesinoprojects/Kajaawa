@@ -77,7 +77,7 @@ async function FareList({ params }: { params: Promise<{ kind: string }> }) {
       <FareHeading
         current={kind}
         action={
-          hasPermission(user, "cab_fares:edit") ? (
+          hasPermission(user, "cab_fares:edit_own") ? (
             <Link href={`${base}new/`} className={primaryButton}>
               <PlusIcon /> {add}
             </Link>

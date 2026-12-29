@@ -13,8 +13,8 @@ export const GET = withErrorHandler(async (request: Request) => {
   return apiSuccess(await listAttractionsAdmin(user, parseListQuery(params, ATTRACTION_STATUS_LIST, "all")));
 });
 
-/** POST { attraction }: adds a new attraction as a draft. Needs destinations:edit. */
+/** POST { attraction }: adds a new attraction as a draft. Needs destinations:edit (or edit_own, for their own). */
 export const POST = withErrorHandler(async (request: Request) => {
-  const user = await requirePermissionApi(request, "destinations:edit");
+  const user = await requirePermissionApi(request, "destinations:edit_own");
   return apiCreated(await createAttraction(user, await readJsonBody(request, 256 * 1024)), "Attraction added as a draft.");
 });

@@ -32,4 +32,6 @@ export type AdminHotel = {
   createdAt: string;
   updatedAt: string;
   updatedBy: string | null;
+  /** Who added it: "Edit own" staff may change only their own. null = older or imported. */
+  createdById: string | null;
 };

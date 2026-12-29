@@ -12,7 +12,7 @@ import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { requirePermission } from "@/features/auth/server/guards";
 import { destinationChoices } from "@/features/destinations/server/where-it-shows";
 import { getLabels, getThemeLists } from "@/features/settings/server/settings.service";
-import { hasPermission } from "@/server/auth/permissions";
+import { canChange } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
 
@@ -55,7 +55,7 @@ async function AttractionView({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       {/* The editor keeps its own state after a save (it gets the saved record back), so it isn't remounted. */}
-      <AttractionEditor key={record.id} initial={record} canEdit={hasPermission(user, "destinations:edit")} destinations={destinations} labels={labels} themes={themes.attractions} visitors={await attractionVisitors(record.slug)} />
+      <AttractionEditor key={record.id} initial={record} canEdit={canChange(user, "destinations", record.createdById)} destinations={destinations} labels={labels} themes={themes.attractions} visitors={await attractionVisitors(record.slug)} />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <HistoryPanel user={user} type="attraction" id={record.id} />

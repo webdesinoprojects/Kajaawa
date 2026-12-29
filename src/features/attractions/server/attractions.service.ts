@@ -7,7 +7,7 @@ import type { SessionUser } from "@/features/auth/server/auth.service";
 import { DESTINATIONS_TAG } from "@/features/destinations/server/destinations.service";
 import { getThemeLists } from "@/features/settings/server/settings.service";
 import type { Prisma } from "@/generated/prisma/client";
-import { hasPermission } from "@/server/auth/permissions";
+import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
@@ -51,6 +51,7 @@ type StoredAttraction = {
   status: string;
   content: unknown;
   name: string;
+  createdById: string | null;
   updatedByName: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -115,7 +116,7 @@ export async function attractionsOfDestination(
 
 /** Adds a new attraction as a draft. Its address and destination can't be changed later. */
 export async function createAttraction(user: SessionUser, raw: unknown): Promise<AdminAttraction> {
-  if (!hasPermission(user, "destinations:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "destinations:edit_own")) throw ApiError.forbidden();
   const body = createAttractionSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const { slug: name, destination, content } = await checkForSave(body.data.attraction);
@@ -129,7 +130,7 @@ export async function createAttraction(user: SessionUser, raw: unknown): Promise
   let doc;
   try {
     doc = await db.attraction.create({
-      data: { slug, destinationSlug: destination, status: "draft", content: asJson(content), name: content.name, updatedById: user.id, updatedByName: user.name },
+      data: { slug, destinationSlug: destination, status: "draft", content: asJson(content), name: content.name, createdById: user.id, updatedById: user.id, updatedByName: user.name },
     });
   } catch (error) {
     // slug is the only unique column a new attraction can clash on (unique across every destination).
@@ -152,10 +153,11 @@ export async function createAttraction(user: SessionUser, raw: unknown): Promise
  * are kept as saved, whatever the body carries.
  */
 export async function saveAttraction(user: SessionUser, id: string, raw: unknown): Promise<AdminAttraction> {
-  if (!hasPermission(user, "destinations:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "destinations:edit_own")) throw ApiError.forbidden();
   const body = saveAttractionSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const before = await findById(id);
+  assertCanChange(user, "destinations", before.createdById);
   const { content } = await checkForSave({ ...(body.data.attraction as object), slug: before.slug, destination: before.destinationSlug });
 
   const version = new Date(body.data.version);
@@ -188,12 +190,13 @@ export async function saveAttraction(user: SessionUser, id: string, raw: unknown
 
 /** Publishes or unpublishes (draft = off the website: its page answers 404). */
 export async function setAttractionStatus(user: SessionUser, id: string, raw: unknown): Promise<AdminAttraction> {
-  if (!hasPermission(user, "destinations:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "destinations:edit_own")) throw ApiError.forbidden();
   const body = attractionStatusSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const { status } = body.data;
 
   const before = await findById(id);
+  assertCanChange(user, "destinations", before.createdById);
   if (before.status === status) return toAdmin(before);
   if (status === "published") {
     // Never publish something the website would refuse to show.
@@ -283,5 +286,6 @@ function toAdmin(d: StoredAttraction): AdminAttraction {
     createdAt: d.createdAt.toISOString(),
     updatedAt: d.updatedAt.toISOString(),
     updatedBy: d.updatedByName,
+    createdById: d.createdById,
   };
 }

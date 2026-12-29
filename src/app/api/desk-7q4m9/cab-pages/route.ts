@@ -13,9 +13,9 @@ export const GET = withErrorHandler(async (request: Request) => {
   return apiSuccess(await listCabPagesAdmin(user, parseListQuery(params, CAB_PAGE_STATUS_LIST, "all")));
 });
 
-/** POST { page }: adds a new cab page as a draft. Needs cab_pages:edit. */
+/** POST { page }: adds a new cab page as a draft. Needs cab_pages:edit (or edit_own, for their own). */
 export const POST = withErrorHandler(async (request: Request) => {
-  const user = await requirePermissionApi(request, "cab_pages:edit");
+  const user = await requirePermissionApi(request, "cab_pages:edit_own");
   // The largest cab page today is about 40 KB; 1 MB leaves plenty of room.
   return apiCreated(await createCabPage(user, await readJsonBody(request, 1024 * 1024)), "Cab page added as a draft.");
 });

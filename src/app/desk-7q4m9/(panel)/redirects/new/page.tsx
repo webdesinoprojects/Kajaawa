@@ -20,7 +20,7 @@ export default function NewRedirectPage() {
 }
 
 async function NewRedirect() {
-  await requirePermission("redirects:edit");
+  await requirePermission("redirects:edit_own");
   return (
     <div className="mx-auto max-w-3xl">
       <Link href={ADMIN_PATHS.redirects} className="inline-flex items-center gap-1.5 text-[0.9rem] text-moss hover:text-ink">

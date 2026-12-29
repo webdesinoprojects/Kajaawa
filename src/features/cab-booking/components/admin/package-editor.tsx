@@ -4,7 +4,7 @@
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
 import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
-import { ReviewsNote, type ReviewsNoteInfo } from "@/features/reviews/components/reviews-note";
+import { SubjectReviews, type SubjectReviewsInfo } from "@/features/reviews/components/subject-reviews";
 import { CodedAddress, Lines, List, LongText, NumberField, PhotoField, SearchChoices, SearchPick, Text, Toggle } from "@/features/admin-shell/components/form-kit";
 import { PhotoList } from "@/features/admin-shell/components/photo-list";
 import { issueFields, packageSlugSchema, taxiPackageSchema } from "../../cab-fares-admin.schema";
@@ -71,8 +71,8 @@ export function PackageEditor({
   places: { value: string; label: string }[];
   /** Every destination (drafts marked). */
   destinations: { value: string; label: string }[];
-  /** How many reviews this package has (Admin → Reviews). */
-  reviews: ReviewsNoteInfo;
+  /** This package's reviews, and what the user may do with them. */
+  reviews: SubjectReviewsInfo;
 }) {
   const check = (data: Data) => {
     const body = taxiPackageSchema.safeParse(data);
@@ -111,7 +111,7 @@ export function PackageEditor({
             <Text path={["title"]} label="Title" wide hint="Also on the package's cards and in the breadcrumb." />
             <SearchPick path={["start"]} label="Pickup" options={places} placeholder="Search, e.g. “shi” for Shillong" emptyText="Not picked yet." hint="The “Pickup” chip: a city or location from Cab inventory. Its city's cabs are the ones booked, and the package is listed under that city." />
             <Text path={["end"]} label="Drop city" hint="The “Drop” chip under the title." />
-            <NumberField path={["days"]} label="Days" hint="The badge in the booking box and on the cards, e.g. “3 Days”." />
+            <NumberField path={["days"]} label="Days" hint="The badge in the booking box and on the cards, e.g. “3 Days”. A booking also takes one cab from the pickup city's Cab inventory for each of these days." />
           </EditorSectionCard>
 
           <EditorSectionCard id="photos" title="Photos" text="The photos under the title, in order.">
@@ -169,8 +169,8 @@ export function PackageEditor({
             </List>
           </EditorSectionCard>
 
-          <EditorSectionCard id="reviews" title="Reviews" text="Customer reviews, after Please note. Each is written once in Admin → Reviews and shows here and on the Cabs page of the destinations this package ticks. With none, this section isn't on the page.">
-            <ReviewsNote subject="taxi" slug={initial?.slug ?? ""} info={reviews} />
+          <EditorSectionCard id="reviews" title="Reviews" text="Its reviews, after Please note: add, change, hide or delete them here (they also appear in Admin → Reviews). They also show on the Cabs page of the destinations this package ticks.">
+            <SubjectReviews subject="taxi" slug={initial?.slug ?? null} {...reviews} />
           </EditorSectionCard>
 
           <EditorSectionCard

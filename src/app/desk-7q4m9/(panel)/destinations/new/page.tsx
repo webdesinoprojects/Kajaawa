@@ -23,7 +23,7 @@ export default function NewDestinationPage() {
 }
 
 async function NewDestination() {
-  const user = await requirePermission("destinations:edit");
+  const user = await requirePermission("destinations:edit_own");
   const options = await destinationLinkOptions(user);
   return (
     <div>
