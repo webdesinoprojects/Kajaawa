@@ -19,7 +19,7 @@ import { inputClass, primaryButton, secondaryButton, spinner } from "@/features/
 import type { ApiBody } from "@/server/utils/api-response";
 import type { Paged } from "@/server/utils/list-query";
 import { CrossIcon, PhotoIcon, UploadIcon } from "@/ui/icons";
-import { MAX_PHOTOS_AT_ONCE, MEDIA_FILTER_LABELS, PHOTO_ACCEPT, type MediaFilter } from "../media-admin.schema";
+import { MAX_PHOTOS_AT_ONCE, MEDIA_FILTER_LABELS, MEDIA_USED_ON, MEDIA_USED_ON_LABELS, parseUsedOn, PHOTO_ACCEPT, type MediaFilter, type MediaUsedOn } from "../media-admin.schema";
 import type { AdminMedia } from "../media-admin.types";
 import { MEDIA_API, uploadPhoto } from "../upload-photo";
 import { PhotoDetails, type DescribedPhoto } from "./photo-details";
@@ -187,10 +187,11 @@ function Picker({ onPick, many, limit }: { onPick: (photos: PickedPhoto[]) => vo
     setTicked((current) => (current.some((p) => p.url === photo.url) ? current.filter((p) => p.url !== photo.url) : current.length < limit ? [...current, photo] : current));
   };
   const [status, setStatus] = useState<MediaFilter | "all">("all");
+  const [usedOn, setUsedOn] = useState<MediaUsedOn | null>(null);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<Result>({ key: "", list: null, error: "" });
-  const key = new URLSearchParams({ status, q: q.trim(), page: String(page), uses: "0" }).toString();
+  const key = new URLSearchParams({ status, on: usedOn ?? "", q: q.trim(), page: String(page), uses: "0" }).toString();
 
   useEffect(() => {
     const stop = new AbortController();
@@ -232,6 +233,22 @@ function Picker({ onPick, many, limit }: { onPick: (photos: PickedPhoto[]) => vo
             </button>
           ))}
         </div>
+        <select
+          aria-label="Used on"
+          value={usedOn ?? ""}
+          onChange={(e) => {
+            setUsedOn(parseUsedOn(e.target.value));
+            setPage(1);
+          }}
+          className={`${inputClass()} h-10 py-0 text-[0.92rem] sm:ml-auto sm:w-56`}
+        >
+          <option value="">Used anywhere</option>
+          {MEDIA_USED_ON.map((id) => (
+            <option key={id} value={id}>
+              Used on: {MEDIA_USED_ON_LABELS[id]}
+            </option>
+          ))}
+        </select>
         <input
           type="search"
           aria-label="Search photos"

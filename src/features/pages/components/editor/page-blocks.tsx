@@ -2,12 +2,12 @@
 
 /**
  * The block kinds a page uses (`PageBlock` in src/content/pages/schema.ts), for the
- * shared block editor. Headings, paragraphs, lists, tables, FAQs and photos are the
+ * shared article editor, besides headings and text. Tables, FAQs and photos are the
  * same as on cab pages (cab-blocks.tsx); tour cards, link cards, buttons and vehicles
  * are the pages' own.
  */
 import type { PageBlock } from "@/content/pages/schema";
-import { BlockList, shorten, type BlockKind } from "@/features/admin-shell/components/block-editor";
+import { ArticleEditor, shorten, type BlockKind } from "@/features/admin-shell/components/article-editor";
 import { FieldShell, fieldId, getAt, Lines, List, PhotoField, Row, Text, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass } from "@/features/admin-shell/components/ui";
 import { cabBlockKinds } from "@/features/cabs/components/editor/cab-blocks";
@@ -17,7 +17,7 @@ type Of<T extends PageBlock["type"]> = Extract<PageBlock, { type: T }>;
 type Option = { value: string; label: string };
 
 /** The kinds pages share with cab pages, in the order the "Add" menu shows them. */
-const SHARED = ["heading", "p", "list", "table", "faq", "image"];
+const SHARED = ["table", "faq", "image"];
 
 const LAYOUTS: Option[] = [
   { value: "rail", label: "A row of small cards" },
@@ -28,7 +28,6 @@ export function pageBlockKinds(tours: readonly Option[]): readonly BlockKind[] {
   const tourLabel = (slug: string) => tours.find((t) => t.value === slug)?.label ?? slug;
   const shared = cabBlockKinds(tours).filter((k) => SHARED.includes(k.type));
   return [
-    ...shared.slice(0, 2),
     {
       type: "tours",
       label: "Tour cards",
@@ -66,7 +65,7 @@ export function pageBlockKinds(tours: readonly Option[]): readonly BlockKind[] {
         </>
       ),
     },
-    ...shared.slice(2),
+    ...shared,
     {
       type: "button",
       label: "Button",
@@ -159,13 +158,5 @@ function ToursFields({ path, tours }: { path: Path; tours: readonly Option[] }) 
 
 /** A page's blocks: everything under the title, top to bottom. */
 export function PageBlocks({ path, tours }: { path: Path; tours: readonly Option[] }) {
-  return (
-    <BlockList
-      path={path}
-      label="Blocks"
-      kinds={pageBlockKinds(tours)}
-      hint="The page under its title, top to bottom. The title (h1) is set above. Headings are in bold; the Outline jumps to one."
-      outline={(b) => (b.type === "heading" ? { text: String(b.text ?? ""), level: Number(b.level ?? 2) } : null)}
-    />
-  );
+  return <ArticleEditor path={path} kinds={pageBlockKinds(tours)} hint="Click a heading to edit everything under it. The page's title is set above; lists of links go in the Links section, below." />;
 }

@@ -1,19 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { ADMIN_PATHS } from "@/config/admin";
 import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton";
-import { inputClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import { requirePermission } from "@/features/auth/server/guards";
 import { CityBar } from "@/features/cab-booking/components/admin/city-bar";
 import { CityPlaces } from "@/features/cab-booking/components/admin/city-places";
 import { CityStockEditor } from "@/features/cab-booking/components/admin/city-stock";
+import { InventoryDates } from "@/features/cab-booking/components/admin/inventory-dates";
 import { InventoryHeading } from "@/features/cab-booking/components/admin/inventory-frame";
 import { RunningOutNotice } from "@/features/cab-booking/components/admin/running-out";
 import { cabsRunningOut } from "@/features/cab-booking/server/cab-dates.service";
 import { getCityStock } from "@/features/cab-booking/server/cab-inventory.service";
-import { INVENTORY_DAYS } from "@/features/cab-booking/cab-inventory.types";
-import { shiftIsoDate } from "@/ui/business-date";
 
 export const metadata: Metadata = { title: "Cab inventory" };
 
@@ -36,7 +33,6 @@ async function View({ searchParams }: { searchParams: Promise<Record<string, str
   const params = await searchParams;
   const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
   const [data, runningOut] = await Promise.all([getCityStock(user, { city: one(params.city), from: one(params.from) }), cabsRunningOut(user)]);
-  const href = (city: string, from?: string) => `${PATH}?city=${city}${from && from !== data.today ? `&from=${from}` : ""}`;
   const step = params.step === "2" ? 2 : 1;
 
   return (
@@ -63,30 +59,7 @@ async function View({ searchParams }: { searchParams: Promise<Record<string, str
           data={data}
           step={step}
           nav={
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href={href(data.city.id, shiftIsoDate(data.from, { days: -INVENTORY_DAYS }))} className={secondaryButton}>
-              ← Earlier
-            </Link>
-            {/* A plain GET form: works without script, and the date stays in the address. */}
-            <form action={PATH} className="flex items-center gap-2">
-              <input type="hidden" name="city" value={data.city.id} />
-              <label htmlFor="inv-from" className="sr-only">
-                First day shown
-              </label>
-              <input id="inv-from" type="date" name="from" defaultValue={data.from} className={`${inputClass()} h-11! w-auto! px-3!`} />
-              <button type="submit" className={secondaryButton}>
-                Show
-              </button>
-            </form>
-            <Link href={href(data.city.id, shiftIsoDate(data.from, { days: INVENTORY_DAYS }))} className={secondaryButton}>
-              Later →
-            </Link>
-            {data.from !== data.today ? (
-              <Link href={href(data.city.id)} className="px-2 text-[0.9rem] text-river underline-offset-4 hover:underline">
-                Back to today
-              </Link>
-            ) : null}
-          </div>
+            <InventoryDates key={data.from} path={PATH} city={data.city.id} from={data.from} today={data.today} />
           }
         />
       ) : null}

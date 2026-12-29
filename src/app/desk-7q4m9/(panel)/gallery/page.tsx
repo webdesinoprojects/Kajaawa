@@ -6,7 +6,7 @@ import { EmptyList, listHref, Pagination, SearchBox, StatusTabs } from "@/featur
 import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton";
 import { requireUser } from "@/features/auth/server/guards";
 import { UploadBox } from "@/features/media/components/upload-box";
-import { GALLERY_PAGE_SIZE, MEDIA_FILTER_LABELS, MEDIA_FILTERS } from "@/features/media/media-admin.schema";
+import { GALLERY_PAGE_SIZE, MEDIA_FILTER_LABELS, MEDIA_FILTERS, MEDIA_USED_ON, MEDIA_USED_ON_LABELS, parseUsedOn, type MediaUsedOn } from "@/features/media/media-admin.schema";
 import type { AdminMedia } from "@/features/media/media-admin.types";
 import { listMedia } from "@/features/media/server/media.service";
 import { parseListQuery } from "@/server/utils/list-query";
@@ -28,8 +28,11 @@ export default function GalleryPage({ searchParams }: { searchParams: Promise<Re
 
 async function Gallery({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireUser();
-  const query = parseListQuery(await searchParams, MEDIA_FILTERS, DEFAULT_STATUS);
-  const list = await listMedia(query);
+  const params = await searchParams;
+  const query = parseListQuery(params, MEDIA_FILTERS, DEFAULT_STATUS);
+  const usedOn = parseUsedOn(params.on);
+  const keep = { on: usedOn ?? "" };
+  const list = await listMedia(query, { usedOn });
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -38,9 +41,11 @@ async function Gallery({ searchParams }: { searchParams: Promise<Record<string, 
 
       <UploadBox />
 
-      <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <StatusTabs basePath={BASE} tabs={TABS} current={query.status} counts={list.counts} q={query.q} defaultStatus={DEFAULT_STATUS} />
-        <SearchBox basePath={BASE} status={query.status} q={query.q} defaultStatus={DEFAULT_STATUS} placeholder="Name, description or title" />
+      <UsedOnFilter current={usedOn} counts={list.usedOn} status={query.status} q={query.q} />
+
+      <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <StatusTabs basePath={BASE} tabs={TABS} current={query.status} counts={list.counts} q={query.q} defaultStatus={DEFAULT_STATUS} keep={keep} />
+        <SearchBox basePath={BASE} status={query.status} q={query.q} defaultStatus={DEFAULT_STATUS} placeholder="Name, description or title" keep={keep} />
       </div>
 
       <div className="mt-6">
@@ -49,16 +54,41 @@ async function Gallery({ searchParams }: { searchParams: Promise<Record<string, 
         ) : (
           <EmptyList
             title={query.q ? "No matches" : "No photos here"}
-            text={query.q ? `Nothing matches “${query.q}” here.` : "Photos you upload show up here."}
-            clearHref={query.q ? listHref(BASE, { status: query.status, q: "" }, DEFAULT_STATUS) : undefined}
+            text={query.q ? `Nothing matches “${query.q}” here.` : usedOn ? `Photos used on ${MEDIA_USED_ON_LABELS[usedOn].toLowerCase()} show up here by themselves.` : "Photos you upload show up here."}
+            clearHref={query.q ? listHref(BASE, { status: query.status, q: "" }, DEFAULT_STATUS, keep) : undefined}
           />
         )}
       </div>
 
       <div className="mt-5">
-        <Pagination basePath={BASE} status={query.status} q={query.q} page={list.page} pageCount={list.pageCount} total={list.total} pageSize={GALLERY_PAGE_SIZE} defaultStatus={DEFAULT_STATUS} />
+        <Pagination basePath={BASE} status={query.status} q={query.q} page={list.page} pageCount={list.pageCount} total={list.total} pageSize={GALLERY_PAGE_SIZE} defaultStatus={DEFAULT_STATUS} keep={keep} />
       </div>
     </div>
+  );
+}
+
+/** "Used on": Hotels, Tours…, worked out from where each photo is used. Works together with the tabs and the search. */
+function UsedOnFilter({ current, counts, status, q }: { current: MediaUsedOn | null; counts: Record<MediaUsedOn, number> | null; status: string; q: string }) {
+  const options = [{ id: null, label: "Anywhere" }, ...MEDIA_USED_ON.map((id) => ({ id, label: MEDIA_USED_ON_LABELS[id] }))];
+  return (
+    <nav aria-label="Filter by where photos are used" className="mt-8 flex flex-wrap items-center gap-2">
+      <span className="mr-1 text-[0.9rem] font-medium">Used on</span>
+      {options.map(({ id, label }) => {
+        const active = id === current;
+        return (
+          <Link
+            key={label}
+            // "Not used" and a place can't both be true: choosing a place leaves that tab.
+            href={listHref(BASE, { status: id && status === "unused" ? DEFAULT_STATUS : status, q }, DEFAULT_STATUS, { on: id ?? "" })}
+            aria-current={active ? "page" : undefined}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.88rem] transition-colors ${active ? "border-river bg-river font-medium text-cloud" : "border-ink/15 bg-white text-ink hover:border-ink/35"}`}
+          >
+            {label}
+            {id && counts ? <span className={`font-mono text-[0.75rem] tabular-nums ${active ? "text-cloud" : "text-moss"}`}>{counts[id]}</span> : null}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 

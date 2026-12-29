@@ -15,6 +15,7 @@ import { ArrowRightIcon, CrossIcon, SearchIcon } from "@/ui/icons";
 import { useBackToClose } from "@/ui/use-back-to-close";
 import type { SearchEntry, SearchKind } from "../server/search-index";
 
+/** The most results listed in one group. */
 const MAX_RESULTS = 30;
 
 /** How strongly each kind is preferred when titles match equally well. */
@@ -32,38 +33,42 @@ const KIND_WEIGHT: Record<SearchKind, number> = {
 
 /** Spellings people use for the same place. */
 const ALIASES: [RegExp, string][] = [
-  [/\bcherrapunj(i|ee)\b/g, "cherrapunji cherrapunjee sohra"],
-  [/\bsohra\b/g, "sohra cherrapunji"],
-  [/\bguwahati\b/g, "guwahati gauhati"],
-  [/\bcab(s)?\b/g, "cab cabs taxi"],
-  [/\btaxi(s)?\b/g, "taxi cab cabs"],
+  [/\bcherrapunj(i|ee)\b/, "cherrapunji cherrapunjee sohra"],
+  [/\bsohra\b/, "sohra cherrapunji"],
+  [/\bguwahati\b/, "guwahati gauhati"],
+  [/\bcabs?\b/, "cab cabs taxi"],
+  [/\btaxis?\b/, "taxi cab cabs"],
+  [/\btours?\b/, "tour tours"],
+  [/\bpackages?\b/, "package packages"],
 ];
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim();
 const withAliases = (s: string) => ALIASES.reduce((acc, [re, add]) => (re.test(acc) ? `${acc} ${add}` : acc), s);
 
 type Prepared = SearchEntry & { title: string; hay: string };
+/** `whole`: every typed word is a whole word of it ("tour" in "Shillong Tour", not in "Shillong Tourism"). */
+type Found = Prepared & { whole: boolean };
 
-function rank(items: Prepared[], query: string): Prepared[] {
+function rank(items: Prepared[], query: string): Found[] {
   const q = norm(query);
   if (!q) return [];
   const words = q.split(" ");
-  const scored: { item: Prepared; score: number }[] = [];
+  const scored: { item: Found; score: number }[] = [];
   for (const item of items) {
     // Every typed word must appear (as the start of a word) in the title or extra words.
     if (!words.every((w) => item.hay.includes(` ${w}`))) continue;
-    let score = KIND_WEIGHT[item.k];
+    const whole = words.every((w) => `${item.hay} `.includes(` ${w} `));
+    let score = KIND_WEIGHT[item.k] + (whole ? 8 : 0);
     if (item.title === q) score += 40;
     else if (item.title.startsWith(q)) score += 20;
     else if (` ${item.title}`.includes(` ${q}`)) score += 10;
     if (words.every((w) => ` ${item.title}`.includes(` ${w}`))) score += 5;
     // A destination, or a place inside it ("Shillong" → Meghalaya), goes to the top.
     if (item.k === "Destination" && `${item.hay} `.includes(` ${q} `)) score += 50;
-    scored.push({ item, score });
+    scored.push({ item: { ...item, whole }, score });
   }
   return scored
     .sort((a, b) => b.score - a.score || a.item.t.length - b.item.t.length)
-    .slice(0, MAX_RESULTS)
     .map((s) => s.item);
 }
 
@@ -83,17 +88,23 @@ function loadIndex(): Promise<Prepared[]> {
 const preload = () => void loadIndex().catch(() => {});
 
 /**
- * The drawer shows one group at a time. The first group is the default; while the visitor has
- * not picked one, typing jumps to the first group that has matches.
+ * The drawer shows one group at a time. The first group is the default; typing jumps to the first
+ * group that has matches. A group the visitor picked stays while it has matches; with none it
+ * gives way in the same way, so a search never ends in "nothing found" while another group has it
+ * (client request, 29 Dec 2026). Whole words count first: "guwahati tour" opens Tours, not the
+ * "Guwahati Tourism" guide under Destinations.
  */
-const GROUPS: { id: string; label: string; kinds: SearchKind[]; empty: string }[] = [
-  { id: "destinations", label: "Destinations", kinds: ["Destination", "Place"], empty: "destinations and places" },
-  { id: "tours", label: "Tours", kinds: ["Tour"], empty: "tours" },
-  { id: "cabs", label: "Cabs", kinds: ["Cab", "Taxi package"], empty: "cabs and taxi packages" },
-  { id: "experiences", label: "Experiences", kinds: ["Experience"], empty: "experiences" },
+const GROUPS: { id: string; label: string; kinds: SearchKind[] }[] = [
+  // Every old guide, blog post and page about Kajaawa too: they have no group of their own (29 Dec 2026).
+  { id: "destinations", label: "Destinations", kinds: ["Destination", "Place", "Guide", "Blog"] },
+  { id: "tours", label: "Tours", kinds: ["Tour"] },
+  { id: "cabs", label: "Cabs", kinds: ["Cab", "Taxi package"] },
+  { id: "experiences", label: "Experiences", kinds: ["Experience"] },
   // Attractions have their own filter; "Guides & blog" was removed (client request, 19 Dec 2026).
-  { id: "attractions", label: "Attractions", kinds: ["Attraction"], empty: "attractions" },
+  { id: "attractions", label: "Attractions", kinds: ["Attraction"] },
 ];
+/** The tour package lists are guides by kind, but found under Tours. */
+const inGroup = (g: (typeof GROUPS)[number], e: SearchEntry) => (e.l === "Tour packages" ? g.id === "tours" : g.kinds.includes(e.k));
 const PREVIEW = 8; // how many to show before the visitor types
 const SEARCH_HINTS = [
   "Search destinations…",
@@ -241,7 +252,7 @@ function Panel({ current, onClose }: { current: string; onClose: () => void }) {
   const [items, setItems] = useState<Prepared[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState<string | null>(null); // a group the visitor chose
+  const [picked, setPicked] = useState<{ id: string; query: string } | null>(null); // a group the visitor chose, and the words typed then
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
 
@@ -259,19 +270,23 @@ function Panel({ current, onClose }: { current: string; onClose: () => void }) {
   const hasQuery = query.trim().length > 0;
   const results = useMemo(() => (items && hasQuery ? rank(items, query) : []), [items, query, hasQuery]);
   const counts = useMemo(
-    () => GROUPS.map((g) => results.filter((r) => g.kinds.includes(r.k)).length),
+    () => GROUPS.map((g) => results.filter((r) => inGroup(g, r)).length),
     [results],
   );
-  // Until the visitor picks a group, show the first one that has matches.
-  const autoId = GROUPS[Math.max(0, counts.findIndex((n) => n > 0))].id;
-  const group = GROUPS.find((g) => g.id === (picked ?? (hasQuery ? autoId : GROUPS[0].id))) ?? GROUPS[0];
-  const groupIndex = GROUPS.indexOf(group);
+  const whole = useMemo(() => GROUPS.map((g) => results.some((r) => r.whole && r.l !== "Page" && inGroup(g, r))), [results]);
+  // The picked group while it has matches (or nothing is typed), else the first one that has:
+  // whole-word matches first. A group picked for the words as they stand always stays.
+  const anyWhole = whole.includes(true);
+  const autoId = GROUPS[Math.max(0, anyWhole ? whole.indexOf(true) : counts.findIndex((n) => n > 0))].id;
+  const pickedIndex = GROUPS.findIndex((g) => g.id === picked?.id);
+  const keepPicked = pickedIndex >= 0 && (!hasQuery || (counts[pickedIndex] > 0 && (picked!.query === query || whole[pickedIndex] || !anyWhole)) || counts.every((n) => n === 0));
+  const group = GROUPS.find((g) => g.id === (keepPicked ? picked!.id : hasQuery ? autoId : GROUPS[0].id)) ?? GROUPS[0];
 
   const shown = useMemo(() => {
     if (!items) return [];
-    if (hasQuery) return results.filter((r) => group.kinds.includes(r.k));
+    if (hasQuery) return results.filter((r) => inGroup(group, r)).slice(0, MAX_RESULTS);
     // Nothing typed yet: the group's own list (all destinations, the first few of the rest).
-    const own = items.filter((i) => group.kinds.includes(i.k));
+    const own = items.filter((i) => inGroup(group, i));
     return group.id === "destinations" ? own.filter((i) => i.k === "Destination") : own.slice(0, PREVIEW);
   }, [items, results, group, hasQuery]);
 
@@ -282,7 +297,7 @@ function Panel({ current, onClose }: { current: string; onClose: () => void }) {
   };
 
   const choose = (id: string) => {
-    setPicked(id);
+    setPicked({ id, query });
     setActive(0);
   };
 
@@ -327,15 +342,17 @@ function Panel({ current, onClose }: { current: string; onClose: () => void }) {
           </Dialog.Close>
         </div>
 
-        <div role="tablist" aria-label="What to search" className="scrollbar-none -mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        <div role="tablist" aria-label="What to search" className="scrollbar-none -mx-1 mt-3 flex shrink-0 gap-1.5 overflow-x-auto px-1 pb-1">
           {GROUPS.map((g, i) => (
             <button
               key={g.id}
               type="button"
               role="tab"
               aria-selected={g.id === group.id}
+              // Nothing to show there for these words.
+              disabled={hasQuery && counts[i] === 0 && counts.some((n) => n > 0)}
               onClick={() => choose(g.id)}
-              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 font-display text-[0.875rem] font-medium whitespace-nowrap transition-colors ${
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 font-display text-[0.875rem] font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-45 ${
                 g.id === group.id ? "bg-ink text-fog" : "bg-ink/6 text-moss hover:bg-ink/12 hover:text-ink"
               }`}
             >
@@ -358,8 +375,7 @@ function Panel({ current, onClose }: { current: string; onClose: () => void }) {
             </ul>
           ) : hasQuery && !shown.length ? (
             <p className="py-6 text-moss">
-              No {group.empty} found for &ldquo;{query.trim()}&rdquo;.
-              {counts.some((n, i) => n > 0 && i !== groupIndex) ? " Try another tab above." : ""}
+              Nothing found for &ldquo;{query.trim()}&rdquo;. Try another word.
             </p>
           ) : (
             <>
@@ -379,7 +395,7 @@ function Panel({ current, onClose }: { current: string; onClose: () => void }) {
                     >
                       <span className="min-w-0">
                         <span className="block font-display text-[0.975rem] leading-snug font-semibold">{r.t}</span>
-                        {group.kinds.length > 1 ? <span className="block text-[0.78rem] text-moss">{r.k}</span> : null}
+                        {group.kinds.length > 1 || r.l ? <span className="block text-[0.78rem] text-moss">{r.l ?? r.k}</span> : null}
                       </span>
                       <ArrowRightIcon className={`shrink-0 text-base text-moss transition-opacity ${i === active ? "opacity-100" : "opacity-0"}`} />
                     </a>

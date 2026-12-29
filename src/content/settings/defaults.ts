@@ -9,7 +9,8 @@ import tourArchive from "../tour-archive.json";
 import { labelIdFrom } from "../labels/schema";
 import { legacyPagesInOrder } from "../pages/categories";
 import { GUIDE_ROWS, type TypedCardRow } from "./home-rows";
-import { HOME_FILM_DEFAULTS, HOME_TEXT_DEFAULTS, TOURS_DESTINATIONS_DEFAULTS, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "./schema";
+import { ICON_LINK_DEFAULTS } from "./icon-links";
+import { HOME_FILM_DEFAULTS, HOME_TEXT_DEFAULTS, TOP_DESTINATIONS_TITLE, TOURS_DESTINATIONS_DEFAULTS, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "./schema";
 
 const PLACEHOLDER_IMAGE = "/wp-content/uploads/2022/04/placeholder-image.png";
 const DAY_TOURS_TITLE = "Adventure Day Tours";
@@ -68,6 +69,9 @@ export const defaultHome: HomeSettings = {
   why: HOME_TEXT_DEFAULTS.why,
   showHeroFilm: true,
   heroMedia: { kind: "film", film: HOME_FILM_DEFAULTS.film, poster: HOME_FILM_DEFAULTS.poster },
+  iconLinks: ICON_LINK_DEFAULTS,
+  topDestinations: { title: TOP_DESTINATIONS_TITLE, picks: [] },
+  notices: { show: false, colour: "dark", items: [] },
   reviews: HOME_TEXT_DEFAULTS.reviews,
 };
 

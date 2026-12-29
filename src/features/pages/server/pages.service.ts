@@ -1,4 +1,6 @@
 import "server-only";
+import { withoutEmptyText } from "@/features/admin-shell/article-text";
+import { splitLinkSections } from "@/content/links/link-sections";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { getLegacyPage, legacyPageUrls } from "@/content/pages";
 import { blogPath } from "@/content/blog/slugs";
@@ -15,7 +17,7 @@ import { BLOG_TAG } from "@/features/blog/server/blog.service";
 import { CAB_PAGES_TAG } from "@/features/cabs/server/cab-pages.service";
 import { REDIRECTS_TAG } from "@/features/redirects/server/redirects.service";
 import type { Prisma } from "@/generated/prisma/client";
-import { hasPermission } from "@/server/auth/permissions";
+import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
@@ -138,6 +140,7 @@ type StoredPage = {
   status: string;
   locked: boolean;
   content: unknown;
+  createdById: string | null;
   updatedByName: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -233,7 +236,7 @@ export async function getPageAdmin(user: SessionUser, id: string): Promise<Admin
  * only be of a category that has moved; the others still live in JSON.
  */
 export async function createPage(user: SessionUser, raw: unknown): Promise<AdminPage> {
-  if (!hasPermission(user, "pages:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "pages:edit_own")) throw ApiError.forbidden();
   const body = createPageSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const draft = body.data.page as Partial<Page> | null;
@@ -263,6 +266,7 @@ export async function createPage(user: SessionUser, raw: unknown): Promise<Admin
         title: page.title,
         // A new page goes to the end of its category.
         sortOrder: (max._max.sortOrder ?? 0) + 10,
+        createdById: user.id,
         updatedById: user.id,
         updatedByName: user.name,
       },
@@ -288,10 +292,11 @@ export async function createPage(user: SessionUser, raw: unknown): Promise<Admin
  * two people editing at once can't silently overwrite each other (409 instead).
  */
 export async function savePage(user: SessionUser, id: string, raw: unknown): Promise<AdminPage> {
-  if (!hasPermission(user, "pages:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "pages:edit_own")) throw ApiError.forbidden();
   const body = savePageSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const before = await findById(id);
+  assertCanChange(user, "pages", before.createdById);
   const page = await checkPageForSave({ ...(body.data.page as object), path: before.path, layout: before.layout, category: before.category });
   const content = contentOf(page);
   const version = parseVersion(body.data.version);
@@ -320,12 +325,13 @@ export async function savePage(user: SessionUser, id: string, raw: unknown): Pro
  * pages (company and legal) can't be unpublished: the footer links to them.
  */
 export async function setPageStatus(user: SessionUser, id: string, raw: unknown): Promise<AdminPage> {
-  if (!hasPermission(user, "pages:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "pages:edit_own")) throw ApiError.forbidden();
   const body = pageStatusSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const { status } = body.data;
 
   const before = await findById(id);
+  assertCanChange(user, "pages", before.createdById);
   if (before.status === status) return toAdmin(before);
   if (status === "draft" && before.locked) throw ApiError.validation({ status: "This page is fixed (the footer links to it), so it can't be unpublished." });
   if (status === "published") {
@@ -358,10 +364,11 @@ export async function setPageStatus(user: SessionUser, id: string, raw: unknown)
  * Fixed pages can't move.
  */
 export async function changePageAddress(user: SessionUser, id: string, raw: unknown): Promise<AdminPage> {
-  if (!hasPermission(user, "pages:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "pages:edit_own")) throw ApiError.forbidden();
   const body = pageAddressSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const before = await findById(id);
+  assertCanChange(user, "pages", before.createdById);
   if (before.locked) throw ApiError.validation({ path: "This page is fixed (the footer links to it), so its address can't change." });
   const version = parseVersion(body.data.version);
   const path = body.data.path.endsWith("/") ? body.data.path : `${body.data.path}/`;
@@ -384,7 +391,7 @@ export async function changePageAddress(user: SessionUser, id: string, raw: unkn
       });
       const redirect = await tx.redirect.upsert({
         where: { fromPath: before.path },
-        create: { fromPath: before.path, toPath: path, statusCode: 301, updatedById: user.id, updatedByName: user.name },
+        create: { fromPath: before.path, toPath: path, statusCode: 301, createdById: user.id, updatedById: user.id, updatedByName: user.name },
         update: { toPath: path, statusCode: 301, updatedById: user.id, updatedByName: user.name },
       });
       await tx.redirect.deleteMany({ where: { fromPath: path, toPath: before.path } });
@@ -490,7 +497,8 @@ async function checkPageForSave(raw: unknown, message?: string): Promise<Page> {
     if (missingCard) broken.body = `No tour with the address "${missingCard}". Remove its card and choose again.`;
     if (Object.keys(broken).length) throw ApiError.validation(broken, message ?? "Some tours on this page don't exist.");
   }
-  return checked.value;
+  // Text boxes left empty in the form are not kept.
+  return { ...checked.value, blocks: withoutEmptyText(blocks) };
 }
 
 /**
@@ -560,17 +568,20 @@ function toAdmin(p: StoredPage): AdminPage {
   // A taxi page saved before its labels had their own box: the form starts from its first short
   // lines, moved into the Labels box (saving then keeps them there).
   const moved = page.layout === "taxi" && !page.badges && Array.isArray(page.blocks) ? splitBadges(page.blocks) : null;
+  // A page saved before the Links section existed: its last headings with links start there (29 Dec 2026).
+  const linked = !page.linkSections && !page.body && Array.isArray(page.blocks) ? splitLinkSections(moved?.blocks ?? page.blocks) : null;
   return {
     id: p.id,
     slug: p.path,
     status: statusOf(p.status),
     locked: p.locked,
-    page: { ...page, ...(fixedBox && { bookingBox: fixedBox }), ...(moved && { badges: moved.badges, blocks: moved.blocks }) },
+    page: { ...page, ...(fixedBox && { bookingBox: fixedBox }), ...(moved && { badges: moved.badges, blocks: moved.blocks }), ...(linked && { blocks: linked.blocks, linkSections: linked.sections }) },
     // The "someone else saved first" check sends this back with the next save.
     version: p.updatedAt.toISOString(),
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
     updatedBy: p.updatedByName,
+    createdById: p.createdById,
   };
 }
 

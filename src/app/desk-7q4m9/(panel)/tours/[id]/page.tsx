@@ -16,7 +16,7 @@ import { TourEditor } from "@/features/tours/components/editor/tour-editor";
 import { getTourAdmin } from "@/features/tours/server/tours.service";
 import { relatedChoices } from "@/features/experiences/server/related-choices";
 import { linkablePages } from "@/features/links/server/linkable-pages";
-import { hasPermission } from "@/server/auth/permissions";
+import { canChange, hasPermission } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
 import { getLabels, getThemeLists } from "@/features/settings/server/settings.service";
@@ -64,10 +64,12 @@ async function TourView({ params }: { params: Promise<{ id: string }> }) {
       <TourEditor
         key={record.id}
         initial={record}
-        canEdit={hasPermission(user, "tours:edit")}
+        canEdit={canChange(user, "tours", record.createdById)}
         reviews={{
           items: hasPermission(user, "reviews:view") ? await reviewsForSubjectAdmin(user, reviewSubject, record.slug) : null,
-          canEdit: hasPermission(user, "reviews:edit"),
+          canAdd: hasPermission(user, "reviews:edit_own"),
+          canEditAll: hasPermission(user, "reviews:edit"),
+          userId: user.id,
           today: businessToday(),
         }}
         relatedChoices={await relatedChoices(record.slug)}

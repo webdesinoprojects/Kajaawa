@@ -42,7 +42,7 @@ async function DestinationList({ searchParams }: { searchParams: Promise<Record<
           <h1 className="font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Destinations</h1>
           <p className="mt-2 text-moss">Destination hubs with their tours, attractions and cab cards. Only published ones are on the website.</p>
         </div>
-        {hasPermission(user, "destinations:edit") ? (
+        {hasPermission(user, "destinations:edit_own") ? (
           <Link href={`${BASE}new/`} className={primaryButton}>
             <PlusIcon /> Add destination
           </Link>

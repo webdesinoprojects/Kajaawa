@@ -43,7 +43,7 @@ async function CabPageList({ searchParams }: { searchParams: Promise<Record<stri
           <h1 className="font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Cab pages</h1>
           <p className="mt-2 text-moss">The /cars/ route pages. Only published ones are on the website. Fares come from the booking system, not from here.</p>
         </div>
-        {hasPermission(user, "cab_pages:edit") ? (
+        {hasPermission(user, "cab_pages:edit_own") ? (
           <Link href={`${BASE}new/`} className={primaryButton}>
             <PlusIcon /> Add cab page
           </Link>

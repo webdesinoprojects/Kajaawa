@@ -21,7 +21,7 @@ export default function NewAttractionPage() {
 }
 
 async function NewAttraction() {
-  await requirePermission("destinations:edit");
+  await requirePermission("destinations:edit_own");
   const [destinations, labels, themes] = await Promise.all([destinationChoices(), getLabels(), getThemeLists()]);
   return (
     <div>

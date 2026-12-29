@@ -345,6 +345,8 @@ model Destination {
   content       Json
   /// Copy of content.name, set on every save, so the admin list can search and sort it.
   name          String
+  /// Who added it; null = from before 29 Dec 2026 or imported. "Edit own" staff may change only their own.
+  createdById   String?           @map("created_by_id") @db.Uuid
   /// Who saved it last (shown in the admin; the audit log has the full history).
   updatedById   String?           @map("updated_by_id") @db.Uuid
   updatedByName String?           @map("updated_by_name") @db.VarChar(80)
@@ -382,6 +384,8 @@ model Attraction {
   content         Json
   /// Copy of content.name, set on every save, so the admin list can search and sort it.
   name            String
+  /// Who added it; null = from before 29 Dec 2026 or imported. "Edit own" staff may change only their own.
+  createdById     String?          @map("created_by_id") @db.Uuid
   /// Who saved it last (shown in the admin; the audit log has the full history).
   updatedById     String?          @map("updated_by_id") @db.Uuid
   updatedByName   String?          @map("updated_by_name") @db.VarChar(80)
@@ -420,6 +424,8 @@ model Hotel {
   /// search and sort and the tour editor's picker.
   name          String
   place         String
+  /// Who added it; null = from before 29 Dec 2026 or imported. "Edit own" staff may change only their own.
+  createdById   String?     @map("created_by_id") @db.Uuid
   updatedById   String?     @map("updated_by_id") @db.Uuid
   updatedByName String?     @map("updated_by_name") @db.VarChar(80)
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -453,11 +459,16 @@ model Tour {
   title         String
   /// Position on the /tours/ list, smallest first (the old site's order on import).
   sortOrder     Int        @default(0) @map("sort_order")
+  /// Who added it; null = from before 29 Dec 2026 or imported. "Edit own" staff may change only their own.
+  createdById   String?    @map("created_by_id") @db.Uuid
   /// Who saved it last (shown in the admin; the audit log has the full history).
   updatedById   String?    @map("updated_by_id") @db.Uuid
   updatedByName String?    @map("updated_by_name") @db.VarChar(80)
   createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  stockDays TourStockDay[]
+  holds     TourHold[]
 
   // Website /tours/ list: published, in list order. The website reads one tour by slug (unique).
   @@index([status, sortOrder])
@@ -465,6 +476,46 @@ model Tour {
   @@index([status, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
   @@map("tours")
+}
+
+/// An inventory item's own number, or bookings made outside the website, on one date (client request,
+/// 29 Dec 2026). The items are in the tour's content (`inventory`): src/features/tours/inventory.ts.
+model TourStockDay {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  tourId        String   @map("tour_id") @db.Uuid
+  itemId        String   @map("item_id") @db.VarChar(60)
+  /// YYYY-MM-DD (India time).
+  date          String   @db.VarChar(10)
+  /// Null: the item's everyday number.
+  count         Int?
+  /// Taken by phone or WhatsApp bookings, typed by the office.
+  offline       Int      @default(0)
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+  updatedByName String?  @map("updated_by_name") @db.VarChar(80)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tour Tour @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@unique([tourId, itemId, date])
+  @@map("tour_stock_days")
+}
+
+/// How many of a tour's inventory item a booking holds on one date.
+model TourHold {
+  id        String @id @default(uuid(7)) @db.Uuid
+  bookingId String @map("booking_id") @db.Uuid
+  tourId    String @map("tour_id") @db.Uuid
+  itemId    String @map("item_id") @db.VarChar(60)
+  /// YYYY-MM-DD.
+  date      String @db.VarChar(10)
+  qty       Int
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  tour    Tour    @relation(fields: [tourId], references: [id], onDelete: Restrict)
+
+  @@unique([bookingId, date])
+  @@index([tourId, itemId, date])
+  @@map("tour_holds")
 }
 
 /// Only `published` cab pages are shown on the website. New ones start as drafts.
@@ -488,6 +539,8 @@ model CabPage {
   /// How the booking box opens on this page when it is not an outstation route page
   /// (airport, hourly…): `pagePrefillSchema` in src/content/cab-booking/schema.ts.
   bookingPrefill Json?         @map("booking_prefill")
+  /// Who added it; null = from before 29 Dec 2026 or imported. "Edit own" staff may change only their own.
+  createdById    String?       @map("created_by_id") @db.Uuid
   /// Who saved it last (shown in the admin; the audit log has the full history).
   updatedById    String?       @map("updated_by_id") @db.Uuid
   updatedByName  String?       @map("updated_by_name") @db.VarChar(80)
@@ -529,6 +582,8 @@ model CabVehicle {
   /// Hidden (false) = left off the website; its prices and stock are kept.
   active        Boolean  @default(true)
   sortOrder     Int      @default(0) @map("sort_order")
+  /// Who added it; null = from before 29 Dec 2026 or imported. "Edit own" staff may change only their own.
+  createdById   String?  @map("created_by_id") @db.Uuid
   updatedById   String?  @map("updated_by_id") @db.Uuid
   updatedByName String?  @map("updated_by_name") @db.VarChar(80)
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -568,6 +623,8 @@ model CabRoute {
   /// e.g. 1, 4, 10 (the last has no end). Empty = same-day price + extra days.
   roundDays     Int[]    @default([]) @map("round_days")
   sortOrder     Int      @default(0) @map("sort_order")
+  /// Who added it; null = from before 29 Dec 2026 or imported. "Edit own" staff may change only their own.
+  createdById   String?  @map("created_by_id") @db.Uuid
   updatedById   String?  @map("updated_by_id") @db.Uuid
   updatedByName String?  @map("updated_by_name") @db.VarChar(80)
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -610,6 +667,8 @@ model CabTransfer {
   /// The destinations (by address) whose Cabs page lists this transfer (see CabRoute).
   destinations  String[] @default([])
   sortOrder     Int      @default(0) @map("sort_order")
+  /// Who added it; null = from before 29 Dec 2026 or imported. "Edit own" staff may change only their own.
+  createdById   String?  @map("created_by_id") @db.Uuid
   updatedById   String?  @map("updated_by_id") @db.Uuid
   updatedByName String?  @map("updated_by_name") @db.VarChar(80)
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -648,6 +707,8 @@ model CabHourlySlab {
   hours         Int      @db.SmallInt
   km            Int
   sortOrder     Int      @default(0) @map("sort_order")
+  /// Who added it; null = from before 29 Dec 2026 or imported. "Edit own" staff may change only their own.
+  createdById   String?  @map("created_by_id") @db.Uuid
   updatedById   String?  @map("updated_by_id") @db.Uuid
   updatedByName String?  @map("updated_by_name") @db.VarChar(80)
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -690,6 +751,8 @@ model TaxiPackage {
   /// Copy of content.title, set on every save, so the admin list can search and sort it.
   title         String
   sortOrder     Int               @default(0) @map("sort_order")
+  /// Who added it; null = from before 29 Dec 2026 or imported. "Edit own" staff may change only their own.
+  createdById   String?           @map("created_by_id") @db.Uuid
   updatedById   String?           @map("updated_by_id") @db.Uuid
   updatedByName String?           @map("updated_by_name") @db.VarChar(80)
   createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -808,11 +871,11 @@ model CabStockCity {
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  area    CabServiceArea       @relation(fields: [areaId], references: [id], onDelete: Restrict)
-  stock   CabCityStock[]
-  changes CabCityStockChange[]
-  charges CabCityCharge[]
-  holds   CabHold[]
+  area      CabServiceArea       @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  stock     CabCityStock[]
+  changes   CabCityStockChange[]
+  charges   CabCityCharge[]
+  holds     CabHold[]
   /// Its named places (26 Dec 2026). The `places` list above is the old pickup points, unused.
   locations CabPlace[]
 
@@ -915,66 +978,67 @@ enum BookingPayMode {
 }
 
 model Booking {
-  id               String         @id @default(uuid(7)) @db.Uuid
+  id                  String         @id @default(uuid(7)) @db.Uuid
   /// What the customer sees and reads out, e.g. "KJ-2612-4F7Q". Also the payment order id.
-  ref              String         @unique @db.VarChar(20)
+  ref                 String         @unique @db.VarChar(20)
   /// Made by the browser for each attempt. Unique, so a double click can't book twice.
-  submissionId     String         @unique @map("submission_id") @db.Uuid
-  kind             BookingKind
-  status           BookingStatus  @default(pending_payment)
+  submissionId        String         @unique @map("submission_id") @db.Uuid
+  kind                BookingKind
+  status              BookingStatus  @default(pending_payment)
   /// What was bought, as it was at booking time (trip, cab, fare lines). See
   /// `bookingDetailsSchema` in src/features/bookings/bookings.schema.ts.
-  details          Json
+  details             Json
   /// Copies for lists and searches. Pickup in India time, as text so no time zone shifts it.
-  pickupDate       String         @map("pickup_date") @db.VarChar(10)
-  pickupTime       String         @map("pickup_time") @db.VarChar(5)
-  fromPlace        String         @map("from_place")
-  toPlace          String         @map("to_place")
+  pickupDate          String         @map("pickup_date") @db.VarChar(10)
+  pickupTime          String         @map("pickup_time") @db.VarChar(5)
+  fromPlace           String         @map("from_place")
+  toPlace             String         @map("to_place")
   /// Whole fare, the part paid online, and what is left for the driver.
-  total            Int
-  payNow           Int            @map("pay_now")
-  balance          Int
-  payMode          BookingPayMode @map("pay_mode")
+  total               Int
+  payNow              Int            @map("pay_now")
+  balance             Int
+  payMode             BookingPayMode @map("pay_mode")
   // Customer. Copied onto the booking as typed, so the booking keeps them if the account changes.
   /// The customer account that made it (logged in by email code). Null for bookings made
   /// before accounts existed; those are linked by email when the customer first logs in.
-  customerId       String?        @map("customer_id") @db.Uuid
-  name             String
+  customerId          String?        @map("customer_id") @db.Uuid
+  name                String
   /// Lower case.
-  email            String
+  email               String
   /// 10 digits, without +91.
-  phone            String         @db.VarChar(10)
-  pickupAddress    String         @map("pickup_address")
-  dropAddress      String?        @map("drop_address")
-  flight           String?        @db.VarChar(12)
-  notes            String?
+  phone               String         @db.VarChar(10)
+  pickupAddress       String         @map("pickup_address")
+  dropAddress         String?        @map("drop_address")
+  flight              String?        @db.VarChar(12)
+  notes               String?
   /// Unpaid after this, the cab is free again.
-  holdUntil        DateTime       @map("hold_until") @db.Timestamptz(3)
-  confirmedAt      DateTime?      @map("confirmed_at") @db.Timestamptz(3)
-  cancelledAt      DateTime?      @map("cancelled_at") @db.Timestamptz(3)
+  holdUntil           DateTime       @map("hold_until") @db.Timestamptz(3)
+  confirmedAt         DateTime?      @map("confirmed_at") @db.Timestamptz(3)
+  cancelledAt         DateTime?      @map("cancelled_at") @db.Timestamptz(3)
   /// The customer asked in My bookings to cancel (26 Dec 2026). Only a request: the office
   /// decides. Emptied when the office keeps the booking, so the customer can ask again.
-  cancelRequestedAt   DateTime?   @map("cancel_requested_at") @db.Timestamptz(3)
-  cancelRequestReason String?     @map("cancel_request_reason") @db.VarChar(500)
-  adminNote        String?        @map("admin_note")
+  cancelRequestedAt   DateTime?      @map("cancel_requested_at") @db.Timestamptz(3)
+  cancelRequestReason String?        @map("cancel_request_reason") @db.VarChar(500)
+  adminNote           String?        @map("admin_note")
   /// Why the status is what it is, when it isn't obvious, e.g. "Payment couldn't start:
   /// Cashfree timeout" for a booking released at once. Shown in the admin (step 5).
-  statusNote       String?        @map("status_note")
+  statusNote          String?        @map("status_note")
   /// Cashfree's id for the order (our order id is `ref`).
-  cfOrderId        String?        @map("cf_order_id") @db.VarChar(40)
+  cfOrderId           String?        @map("cf_order_id") @db.VarChar(40)
   /// Opens Cashfree's checkout. Kept so a retried request gets the same order back.
   /// Only pays this order, but never logged.
-  paymentSessionId String?        @map("payment_session_id")
+  paymentSessionId    String?        @map("payment_session_id")
   /// The payment that confirmed this booking. Any other successful payment on it is an
   /// extra one (paid twice). Null for a booking confirmed by the test command.
-  paidPaymentId    String?        @unique @map("paid_payment_id") @db.Uuid
-  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  paidPaymentId       String?        @unique @map("paid_payment_id") @db.Uuid
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  customer Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  holds    CabHold[]
-  emails   EmailLog[]
-  payments Payment[]
+  customer  Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  holds     CabHold[]
+  tourHolds TourHold[]
+  emails    EmailLog[]
+  payments  Payment[]
 
   // A customer's own bookings (My bookings); linking old bookings by email.
   @@index([customerId, createdAt(sort: Desc)])
@@ -1215,6 +1279,8 @@ model Page {
   title         String
   /// Position inside its category (home page sections, admin list), smallest first.
   sortOrder     Int          @default(0) @map("sort_order")
+  /// Who added it; null = from before 29 Dec 2026 or imported. "Edit own" staff may change only their own.
+  createdById   String?      @map("created_by_id") @db.Uuid
   /// Who saved it last (shown in the admin; the audit log has the full history).
   updatedById   String?      @map("updated_by_id") @db.Uuid
   updatedByName String?      @map("updated_by_name") @db.VarChar(80)
@@ -1270,6 +1336,8 @@ model Review {
   /// Kajaawa's answer, shown under the review; empty = no reply.
   reply         String        @default("")
   replyDate     DateTime?     @map("reply_date") @db.Date
+  /// Who added it; null = from before 29 Dec 2026 or imported. "Edit own" staff may change only their own.
+  createdById   String?       @map("created_by_id") @db.Uuid
   updatedById   String?       @map("updated_by_id") @db.Uuid
   updatedByName String?       @map("updated_by_name") @db.VarChar(80)
   createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -1292,6 +1360,8 @@ model Redirect {
   toPath        String   @map("to_path") @db.VarChar(2000)
   /// 301 (moved for good) or 302 (for now).
   statusCode    Int      @default(301) @map("status_code") @db.SmallInt
+  /// Who added it; null = from before 29 Dec 2026 or imported. "Edit own" staff may change only their own.
+  createdById   String?  @map("created_by_id") @db.Uuid
   updatedById   String?  @map("updated_by_id") @db.Uuid
   updatedByName String?  @map("updated_by_name") @db.VarChar(80)
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -1383,6 +1453,8 @@ model BlogPost {
   /// search and sort them.
   title         String
   publishedOn   DateTime       @map("published_on") @db.Date
+  /// Who added it; null = from before 29 Dec 2026 or imported. "Edit own" staff may change only their own.
+  createdById   String?        @map("created_by_id") @db.Uuid
   /// Who saved it last (shown in the admin; the audit log has the full history).
   updatedById   String?        @map("updated_by_id") @db.Uuid
   updatedByName String?        @map("updated_by_name") @db.VarChar(80)

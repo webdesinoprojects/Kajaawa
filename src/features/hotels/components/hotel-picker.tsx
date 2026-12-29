@@ -101,6 +101,7 @@ export function HotelPicker({ path, place, hotels }: { path: Path; place: string
       path={path}
       label="Hotels"
       noun="hotel"
+      oneRow
       choices={hotels.map((h) => ({ slug: h.slug, name: h.name, detail: [h.place, h.stars ? `${h.stars}★` : "", typeLabel(h.type)].filter(Boolean).join(" · "), draft: h.draft }))}
       searchFilter={(c) => keep(c.slug)}
       controls={controls}

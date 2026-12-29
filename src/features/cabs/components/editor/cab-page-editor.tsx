@@ -11,7 +11,7 @@ import { CARS_LOCATIONS_TITLE, CARS_SECTION_TITLES, cabIndexSchema, cabPageSchem
 import { cabPath } from "@/content/cabs/slugs";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
-import { ReviewsNote, type ReviewsNoteInfo } from "@/features/reviews/components/reviews-note";
+import { SubjectReviews, type SubjectReviewsInfo } from "@/features/reviews/components/subject-reviews";
 import { Choices, List, LongText, NumberField, PhotoField, SearchChoices, Select, Text, Toggle, useEditor } from "@/features/admin-shell/components/form-kit";
 import type { Theme } from "@/content/themes/schema";
 import { ThemePicker } from "@/features/settings/components/theme-picker";
@@ -22,6 +22,9 @@ import { boxOfTypes, hasOwnTab, TAB_NAMES, tabOfTypes } from "@/features/cab-boo
 import type { BoxPlaces } from "@/features/cab-booking/cab-inventory.types";
 import { BoxPlaceFields } from "@/features/cab-booking/components/admin/box-places";
 import type { AdminCabIndex, AdminCabPage, CabPageForm } from "../../cab-pages-admin.types";
+import { LinkSectionsEditor } from "@/features/links/components/link-sections-editor";
+import { LinkPagesProvider } from "@/features/links/components/page-link-picker";
+import type { LinkablePage } from "@/features/links/link-page.types";
 import { CabBlocks } from "./cab-blocks";
 
 type Option = { value: string; label: string };
@@ -59,6 +62,7 @@ const INDEX_SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "locations", title: "Cab locations", roots: ["cabLocations", "locationsTitle"] },
   { tab: "page", id: "fares", title: "Booking sections", roots: ["sectionTitles"] },
   { tab: "page", id: "article", title: "Article", roots: ["blocks"] },
+  { tab: "page", id: "links", title: "Links", roots: ["linkSections"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
   { tab: "settings", id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks"] },
 ];
@@ -68,6 +72,7 @@ const PAGE_SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "hero", title: "Top of the page", roots: ["title", "heroImage", "cabTypes", "bookingBox"] },
   { tab: "page", id: "fares", title: "Fares and cab options", roots: [] },
   { tab: "page", id: "article", title: "Article", roots: ["blocks"] },
+  { tab: "page", id: "links", title: "Links", roots: ["linkSections"] },
   { tab: "page", id: "reviews", title: "Reviews", roots: [] },
   { tab: "page", id: "card", title: "Destination card", roots: ["cardFare"] },
   { tab: "settings", id: "where", title: "Where this cab shows", roots: ["destinations", "locations"] },
@@ -81,6 +86,7 @@ export type CabCardPrice = { fare: number; what: string } | null;
 
 const NAMES: Record<string, string> = {
   heroImage: "Hero photo", ogImage: "Share photo", bookingBox: "Cabs search form", tab: "Opens on", dir: "Direction", from: "Pickup filled in", to: "Drop filled in", city: "City filled in", cardFare: "Starting price on cards", destinations: "Destination", cabTypes: "Trip type", locations: "Cab location", cabLocations: "Cab location", locationsTitle: "Locations title", name: "Name", image: "Photo", description: "Description", blocks: "Block", content: "Text", items: "Item", head: "Header row",
+  linkSections: "Link section", links: "Link", label: "Name", href: "Page",
   rows: "Row", caption: "Caption", slugs: "Tour", columns: "Column", stops: "Stops", days: "Day", marker: "Marker",
   duration: "Duration", number: "Number", route: "Route", level: "Size",
   sectionTitles: "Section title", outstation: "Popular outstation routes", packages: "Sightseeing taxi packages", transfers: "Airport transfers", hourly: "Hourly rentals",
@@ -89,16 +95,16 @@ const NAMES: Record<string, string> = {
 /** Which part of the page each section edits, for the live preview beside the form. */
 const PAGE_PREVIEW: LivePreviewConfig<CabPageForm> = {
   kind: "cab-page",
-  targets: { hero: "top", fares: '[aria-labelledby="fares-title"]', article: "article", reviews: "#reviews", where: '[aria-labelledby="other-cabs-title"]', "taxi-links": "end" },
+  targets: { hero: "top", fares: '[aria-labelledby="fares-title"]', article: "article", links: "#page-links", reviews: "#reviews", where: '[aria-labelledby="other-cabs-title"]', "taxi-links": "end" },
   // A new page gets its address when it is added.
   prepare: (page) => (page.slug ? page : { ...page, slug: "new-cab-page" }),
 };
 const INDEX_PREVIEW: LivePreviewConfig<CabIndexPage> = {
   kind: "cars-page",
-  targets: { hero: "top", locations: "#cab-locations", fares: '[aria-labelledby="routes-title"]', article: "article", "taxi-links": "end" },
+  targets: { hero: "top", locations: "#cab-locations", fares: '[aria-labelledby="routes-title"]', article: "article", links: "#page-links", "taxi-links": "end" },
 };
 
-const blankPage = (): CabPageForm => ({ slug: "", seo: { title: "", description: "", ogImage: null }, title: "", heroImage: null, blocks: [], destinations: [], cabTypes: [], locations: [], bookingBox: boxOfTypes([]) });
+const blankPage = (): CabPageForm => ({ slug: "", seo: { title: "", description: "", ogImage: null }, title: "", heroImage: null, blocks: [], linkSections: [], destinations: [], cabTypes: [], locations: [], bookingBox: boxOfTypes([]) });
 
 function SeoSection() {
   return (
@@ -140,6 +146,7 @@ export function CabPageEditor({
   places,
   route,
   reviews,
+  linkPages,
 }: {
   initial: AdminCabPage | null;
   canEdit: boolean;
@@ -156,10 +163,13 @@ export function CabPageEditor({
   places: BoxPlaces;
   /** The Cab fares route this page belongs to ("Shillong → Dawki"); its search form then opens on it. */
   route: string | null;
-  /** How many reviews this page has (Admin → Reviews). */
-  reviews: ReviewsNoteInfo;
+  /** This page's reviews, and what the user may do with them. */
+  reviews: SubjectReviewsInfo;
+  /** Every page a link can open, picked by search. */
+  linkPages: readonly LinkablePage[];
 }) {
   return (
+    <LinkPagesProvider pages={linkPages}>
     <ContentEditor<CabPageForm>
       bodyKey="page"
       api={`${ADMIN_API}/cab-pages/`}
@@ -195,12 +205,16 @@ export function CabPageEditor({
             <p className="text-[0.9rem] text-moss sm:col-span-2">Each cab shows “Book now” or “Send query” on its own, from Cab inventory: with at least one cab free on the customer&apos;s date it can be booked, with 0 it takes queries.</p>
           </EditorSectionCard>
 
-          <EditorSectionCard id="article" title="Article" text="Everything under the fares section, top to bottom. Fares come from Cab fares, not from here.">
+          <EditorSectionCard id="article" title="Article" text={`${route ? "The paragraphs at the very top are the intro: they show above the cab cards, cut to a few lines with “Read more”. Everything from the first photo, table or next heading on shows under the fares section. " : ""}Fares come from Cab fares, not from here.`}>
             <CabBlocks path={["blocks"]} tours={tours} />
           </EditorSectionCard>
 
-          <EditorSectionCard id="reviews" title="Reviews" text="Customer reviews, after the article. Each is written once in Admin → Reviews and shows here and on the Cabs page of the destinations this cab ticks. With none, this section isn't on the page.">
-            <ReviewsNote subject="cab" slug={initial?.slug ?? ""} info={reviews} />
+          <EditorSectionCard id="links" title="Links" text="The headings with links at the end of the article, like “Our Tour Packages” and “Our Cab Services”.">
+            <LinkSectionsEditor path={["linkSections"]} />
+          </EditorSectionCard>
+
+          <EditorSectionCard id="reviews" title="Reviews" text="Its reviews, after the article: add, change, hide or delete them here (they also appear in Admin → Reviews). They also show on the Cabs page of the destinations this cab ticks.">
+            <SubjectReviews subject="cab" slug={initial?.slug ?? null} {...reviews} />
           </EditorSectionCard>
 
           <CardSection cardPrice={cardPrice} hasPhoto={Boolean(data.heroImage)} />
@@ -241,6 +255,7 @@ export function CabPageEditor({
         </>
       )}
     </ContentEditor>
+    </LinkPagesProvider>
   );
 }
 
@@ -286,8 +301,9 @@ const checkIndex = (data: CabIndexPage) => {
 };
 
 /** The /cars/ page: always live, so there is no Publish button. */
-export function CabIndexEditor({ initial, canEdit, tours }: { initial: AdminCabIndex; canEdit: boolean; tours: readonly Option[] }) {
+export function CabIndexEditor({ initial, canEdit, tours, linkPages }: { initial: AdminCabIndex; canEdit: boolean; tours: readonly Option[]; /** Every page a link can open, picked by search. */ linkPages: readonly LinkablePage[] }) {
   return (
+    <LinkPagesProvider pages={linkPages}>
     <ContentEditor<CabIndexPage>
       bodyKey="content"
       api={`${ADMIN_API}/cab-settings/cars-page/`}
@@ -360,11 +376,16 @@ export function CabIndexEditor({ initial, canEdit, tours }: { initial: AdminCabI
             <CabBlocks path={["blocks"]} tours={tours} />
           </EditorSectionCard>
 
+          <EditorSectionCard id="links" title="Links" text="The headings with links at the end of the article, like “Our Tour Packages” and “Our Cab Services”.">
+            <LinkSectionsEditor path={["linkSections"]} />
+          </EditorSectionCard>
+
           <SeoSection />
           <TaxiLinksSection />
         </>
       )}
     </ContentEditor>
+    </LinkPagesProvider>
   );
 }
 

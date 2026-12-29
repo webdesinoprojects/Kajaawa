@@ -28,6 +28,7 @@ import { ADMIN_PATHS } from "@/config/admin";
 import type { ApiBody } from "@/server/utils/api-response";
 import { ArrowUpRightIcon, CheckIcon } from "@/ui/icons";
 import { ConfirmProvider, useConfirm } from "./confirm-dialog";
+import { useFreshForm } from "./use-fresh-form";
 import { EditorProvider, fieldId, getAt, setAt, type Path } from "./form-kit";
 import { LivePreviewPanel, type LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { card, errorBox, primaryButton, secondaryButton, spinner, successBox } from "./ui";
@@ -108,14 +109,15 @@ export type ContentEditorProps<T extends object> = {
 };
 
 export function ContentEditor<T extends object>(props: ContentEditorProps<T>) {
+  const [formKey, finish] = useFreshForm();
   return (
     <ConfirmProvider>
-      <Editor {...props} />
+      <Editor key={formKey} {...props} finish={finish} />
     </ConfirmProvider>
   );
 }
 
-function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, canEdit, sections: sectionList, tabs, names, fixed = false, livePreview, beforeUnpublish, children }: ContentEditorProps<T>) {
+function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, canEdit, sections: sectionList, tabs, names, fixed = false, livePreview, beforeUnpublish, children, finish }: ContentEditorProps<T> & { /** The next "Add" starts empty (use-fresh-form.ts). */ finish: () => void }) {
   const router = useRouter();
   const confirm = useConfirm();
   const isNew = initial === null;
@@ -154,6 +156,7 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
       });
       if (leave) {
         window.removeEventListener("beforeunload", warn);
+        if (isNew) finish(); // "they're lost": the next "Add" starts empty
         router.push(url.pathname + url.search + url.hash);
       }
     };
@@ -163,7 +166,7 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
       window.removeEventListener("beforeunload", warn);
       document.removeEventListener("click", onClick, true);
     };
-  }, [dirty, confirm, router]);
+  }, [dirty, confirm, router, isNew, finish]);
 
   // "?tab=tours" opens on that tab (the website's "Edit this page" button, 21 Dec 2026).
   const askedTab = useSearchParams().get("tab");
@@ -245,6 +248,7 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
     const result = reply.data!;
     if (isNew) {
       setSaved(data); // no warning while leaving for the new page
+      finish();
       router.replace(`${adminPath}${result.id}/`);
       return;
     }
@@ -294,7 +298,7 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2">
           {single || fixed ? null : <PublishStatusPill status={pubStatus} />}
           {dirty && canEdit ? <span className="text-[0.88rem] font-medium text-river">Unsaved changes</span> : null}
-          {!canEdit ? <span className="text-[0.88rem] text-moss">View only. Ask an admin for edit access.</span> : null}
+          {!canEdit ? <span className="text-[0.88rem] text-moss">View only. Ask an admin if this needs changing.</span> : null}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {!isNew && publicPath && (single || pubStatus === "published") ? (
               // The open tab's own page when it has one (Tours tab → the Tours page), else the record's page.

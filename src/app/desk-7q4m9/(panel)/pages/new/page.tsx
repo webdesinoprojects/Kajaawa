@@ -1,3 +1,4 @@
+import { linkablePages } from "@/features/links/server/linkable-pages";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -20,7 +21,7 @@ export default function NewPagePage() {
 }
 
 async function NewPage() {
-  const user = await requirePermission("pages:edit");
+  const user = await requirePermission("pages:edit_own");
   const options = await pageLinkOptions(user);
   return (
     <div>
@@ -32,7 +33,7 @@ async function NewPage() {
         <h1 className="mt-3 font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Add page</h1>
         <p className="mt-2 mb-6 text-moss">It&apos;s saved as a draft. Publish it from its page when it&apos;s ready.</p>
       </div>
-      <PageEditor initial={null} canEdit tours={options.tours} />
+      <PageEditor initial={null} canEdit tours={options.tours} linkPages={await linkablePages()} />
     </div>
   );
 }

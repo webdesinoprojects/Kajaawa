@@ -144,6 +144,7 @@ async function BookingView({ params }: { params: Promise<{ ref: string }> }) {
                   <Item label="Package">{d.experience.packageName}</Item>
                   <Item label="People">{d.experience.people}</Item>
                   {d.experience.cabs ? <Item label="Cabs">{cabsText(d.experience.cabs)}</Item> : null}
+                  {d.experience.stock ? <Item label="Inventory">{`${d.experience.stock.qty} × ${d.experience.stock.name}${d.experience.stock.nights > 1 ? `, ${d.experience.stock.nights} nights` : ""}`}</Item> : null}
                   {d.experience.lines.length > 1 ? (
                     <Item label="Tickets" wide>
                       {d.experience.lines.map((l) => `${l.qty} × ${l.label}`).join(", ")}

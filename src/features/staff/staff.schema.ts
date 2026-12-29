@@ -23,7 +23,7 @@ const role = z.enum(["admin", "staff"], "Choose a role.");
 
 /** e.g. ["enquiries:view", "cab_enquiries:edit"]. The service checks each one is real. */
 const permissions = z
-  .array(z.string().check(z.regex(/^[a-z_]+:(view|edit)$/, "Unknown permission.")))
+  .array(z.string().check(z.regex(/^[a-z_]+:(view|edit_own|edit)$/, "Unknown permission.")))
   .check(z.maxLength(STAFF_LIMITS.permissions, "Too many permissions."));
 
 export const createStaffSchema = z.object({

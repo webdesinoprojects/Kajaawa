@@ -6,7 +6,7 @@ import { recordAudit } from "@/features/audit/server/audit.service";
 import type { AuditChange } from "@/features/audit/audit.types";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
-import { hasPermission } from "@/server/auth/permissions";
+import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
 import { getDb } from "@/server/db/prisma";
@@ -152,18 +152,11 @@ export async function getCabHubReviews(items: { kind: "cab" | "taxi"; slug: stri
   });
 }
 
-/** How many reviews a tour, experience, cab page or taxi package has, for the note in its editor. */
-export async function reviewCountsFor(subject: "tour" | "experience" | "cab" | "taxi", slug: string): Promise<{ shown: number; hidden: number }> {
-  const groups = await getDb().review.groupBy({ by: ["status"], where: { subject, subjectSlug: slug }, _count: { _all: true } });
-  const count = (status: ReviewStatus) => groups.find((g) => g.status === status)?._count._all ?? 0;
-  return { shown: count("published"), hidden: count("hidden") };
-}
-
 /**
- * Every review (shown and hidden) of one tour or experience, for the Reviews section in
+ * Every review (shown and hidden) of one tour, experience, cab page or taxi package, for the Reviews section in
  * its editor (18 Dec 2026), in the order its page shows them.
  */
-export async function reviewsForSubjectAdmin(user: SessionUser, subject: "tour" | "experience", slug: string): Promise<AdminReview[]> {
+export async function reviewsForSubjectAdmin(user: SessionUser, subject: "tour" | "experience" | "cab" | "taxi", slug: string): Promise<AdminReview[]> {
   if (!hasPermission(user, "reviews:view")) throw ApiError.forbidden();
   const rows = await getDb().review.findMany({
     where: { subject, subjectSlug: slug },
@@ -187,6 +180,7 @@ type StoredReview = {
   packageName: string;
   reply: string;
   replyDate: Date | null;
+  createdById: string | null;
   updatedByName: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -260,12 +254,12 @@ export async function reviewFormOptions(user: SessionUser): Promise<ReviewFormOp
 
 /** Adds a review. */
 export async function createReview(user: SessionUser, raw: unknown): Promise<AdminReview> {
-  if (!hasPermission(user, "reviews:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "reviews:edit_own")) throw ApiError.forbidden();
   const body = createReviewSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const review = await checkForSave(body.data.review);
 
-  const row = await getDb().review.create({ data: { ...toRow(review), updatedById: user.id, updatedByName: user.name } });
+  const row = await getDb().review.create({ data: { ...toRow(review), createdById: user.id, updatedById: user.id, updatedByName: user.name } });
   const names = await namesFor([row]);
   await recordAudit(user, {
     action: "review.create",
@@ -281,10 +275,11 @@ export async function createReview(user: SessionUser, raw: unknown): Promise<Adm
 
 /** Changes a review. `version` must match, or 409. */
 export async function saveReview(user: SessionUser, id: string, raw: unknown): Promise<AdminReview> {
-  if (!hasPermission(user, "reviews:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "reviews:edit_own")) throw ApiError.forbidden();
   const body = saveReviewSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const before = await findById(id);
+  assertCanChange(user, "reviews", before.createdById);
   const review = await checkForSave(body.data.review);
   const version = new Date(body.data.version);
   if (Number.isNaN(version.getTime())) throw ApiError.validation({ version: "Bad version. Reload the page and try again." });
@@ -308,8 +303,9 @@ export async function saveReview(user: SessionUser, id: string, raw: unknown): P
 
 /** Deletes a review for good. Hiding it (status "hidden") keeps it instead. */
 export async function deleteReview(user: SessionUser, id: string): Promise<void> {
-  if (!hasPermission(user, "reviews:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "reviews:edit_own")) throw ApiError.forbidden();
   const before = await findById(id);
+  assertCanChange(user, "reviews", before.createdById);
   try {
     await getDb().review.delete({ where: { id: before.id } });
   } catch (error) {
@@ -464,5 +460,6 @@ function toAdmin(r: StoredReview, names: Names): AdminReview {
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
     updatedBy: r.updatedByName,
+    createdById: r.createdById,
   };
 }

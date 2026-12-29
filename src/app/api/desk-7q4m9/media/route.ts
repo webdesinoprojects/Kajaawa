@@ -1,5 +1,5 @@
 import { requireUserApi } from "@/features/auth/server/guards";
-import { MAX_PHOTO_BYTES, MEDIA_FILTERS } from "@/features/media/media-admin.schema";
+import { MAX_PHOTO_BYTES, MEDIA_FILTERS, parseUsedOn } from "@/features/media/media-admin.schema";
 import { listMedia, uploadMedia } from "@/features/media/server/media.service";
 import { ApiError } from "@/server/utils/api-error";
 import { apiCreated, apiSuccess } from "@/server/utils/api-response";
@@ -9,11 +9,11 @@ import { withErrorHandler } from "@/server/utils/with-error-handler";
 /** The photo plus the form's own wrapping. */
 const MAX_BODY_BYTES = MAX_PHOTO_BYTES + 64 * 1024;
 
-/** GET ?status=uploaded|old_site|unused|all&q=…&page=N: one page of the gallery, newest first; uses=0 leaves out where photos are used. Any staff member. */
+/** GET ?status=uploaded|old_site|unused|all&q=…&on=hotels|tours|…&page=N: one page of the gallery, newest first; uses=0 leaves out where photos are used. Any staff member. */
 export const GET = withErrorHandler(async (request: Request) => {
   await requireUserApi(request);
   const params = Object.fromEntries(new URL(request.url).searchParams);
-  return apiSuccess(await listMedia(parseListQuery(params, MEDIA_FILTERS, "all"), { countUses: params.uses !== "0" }));
+  return apiSuccess(await listMedia(parseListQuery(params, MEDIA_FILTERS, "all"), { countUses: params.uses !== "0", usedOn: parseUsedOn(params.on) }));
 });
 
 /**

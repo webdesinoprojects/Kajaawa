@@ -13,8 +13,8 @@ export const GET = withErrorHandler(async (request: Request) => {
   return apiSuccess(await listReviewsAdmin(user, parseListQuery(params, REVIEW_STATUS_LIST, "all")));
 });
 
-/** POST { review }: adds a review. Needs reviews:edit. */
+/** POST { review }: adds a review. Needs reviews:edit (or edit_own, for their own). */
 export const POST = withErrorHandler(async (request: Request) => {
-  const user = await requirePermissionApi(request, "reviews:edit");
+  const user = await requirePermissionApi(request, "reviews:edit_own");
   return apiCreated(await createReview(user, await readJsonBody(request)), "Review added.");
 });

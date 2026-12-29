@@ -7,7 +7,7 @@
  * ages from the tour's Settings, filled in from what was picked on the page; the price follows them) and contact details, sends them to
  * `POST /api/bookings/` (the server prices
  * it again from the database, never from here) and opens Cashfree's checkout. Paid in full;
- * no daily limit (decided 9 Dec 2026). After paying, Cashfree returns to `/booking/<ref>/`.
+ * a package that uses the tour's inventory says "Only N left" and closes sold-out dates (29 Dec 2026). After paying, Cashfree returns to `/booking/<ref>/`.
  * Laid out like the cab forms (18 Dec 2026): two columns on desktop, and the total stays in
  * the bar at the bottom with the Pay button.
  */
@@ -22,6 +22,7 @@ import { newSubmissionId, startCheckout } from "@/features/bookings/start-checko
 import { Drawer, DRAWER_BODY } from "@/features/cab-booking/components/drawer";
 import { bookableRange } from "@/ui/business-date";
 import { TravellersField } from "@/features/bookings/components/travellers-field";
+import { FEW_STOCK, freeFrom, stockProblem, unitsFor, type PublicStock } from "@/features/tours/inventory";
 import type { ExperiencePackage, KidsAge } from "@/content/experiences/schema";
 import { formatInr } from "../format";
 import { freeKidsLine, fromOptions, guestProblem, guestRows, guestSelection, guestsOf, quote } from "../pricing";
@@ -101,6 +102,22 @@ function Form({
   const total = problem ? null : q.total;
   // The advance paid now, worked out as the server does (`partAmount`); null when paid in full.
   const advance = total != null && advancePercent ? partAmount(total, advancePercent) : null;
+  // The tour's inventory (tents, rooms…): null while loading, when it can't be read, or no limit. The server checks again.
+  const [stock, setStock] = useState<PublicStock | null>(null);
+  const [date, setDate] = useState("");
+  const stockId = pkg.stockItem ? pkg.id : null;
+  const [asked, setAsked] = useState(0);
+  useEffect(() => {
+    if (!stockId) return;
+    const stop = new AbortController();
+    fetch(`/api/tours/${experienceSlug}/stock/?package=${encodeURIComponent(stockId)}`, { signal: stop.signal })
+      .then((r) => r.json())
+      .then((reply: { ok: boolean; data?: PublicStock | null }) => setStock(reply.ok ? (reply.data ?? null) : null))
+      .catch(() => {});
+    return () => stop.abort();
+  }, [experienceSlug, stockId, asked]);
+  const left = stock && date ? freeFrom(stock, date) : null;
+  const short = stock && left != null ? stockProblem(stock, left, adults + children) : null;
   const freeLine = freeKidsLine(kidsAge);
   const people = adults + children;
   // The package's starting price (never the child price).
@@ -126,6 +143,7 @@ function Form({
         const get = (k: string) => String(f.get(k) ?? "").trim();
         const next: Record<string, string> = {};
         if (!/^\d{4}-\d{2}-\d{2}$/.test(get("date")) || get("date") < range.from) next.date = "Please choose a date from tomorrow.";
+        else if (short) next.date = short;
         if (!get("name")) next.name = "Please enter your name.";
         if (problem) next[problem.field] = problem.message;
         if (!/^(\+?91)?[6-9]\d{9}$/.test(get("phone").replace(/[\s-]/g, ""))) next.phone = "Please enter a valid 10-digit mobile number.";
@@ -156,6 +174,8 @@ function Form({
         setErrors(mapped);
         const allInline = Object.keys(mapped).length > 0 && Object.keys(mapped).length === Object.keys(result.fields).length;
         setFailure(allInline ? null : result.message);
+        // Someone may have booked the last ones meanwhile.
+        if (mapped.date) setAsked((n) => n + 1);
         setBusy(false);
         if (Object.keys(mapped).length) revealFirstError(formRef.current);
       }}
@@ -182,8 +202,20 @@ function Form({
               ) : null}
             </div>
             <div className="grid gap-2 border-t border-ink/10 pt-2 sm:grid-cols-2">
-              <Field label="Date" name="date" type="date" min={range.from} max={range.to} required error={errors.date} />
+              <Field label="Date" name="date" type="date" min={range.from} max={range.to} required
+                error={short ?? errors.date}
+                onPick={(iso) => {
+                  setDate(iso ?? "");
+                  setErrors((e) => ({ ...e, date: "" }));
+                }}
+                isOff={stock ? (iso) => freeFrom(stock, iso) < unitsFor(stock, 1) : undefined}
+              />
               <TravellersField id="xb-travellers" rows={rows} total={mostPeople} values={guests} onChange={(key, n) => setGuests((g) => ({ ...g, [key]: n }))} error={errors.adults ?? errors.children} />
+              {stock && left != null && !short && left <= FEW_STOCK ? (
+                <p role="status" className="text-[0.82rem] font-medium text-[#9a4a06] sm:col-span-2">
+                  {stock.name}: only {left} left on this date.
+                </p>
+              ) : null}
               {freeLine ? <p className="text-[0.82rem] text-moss sm:col-span-2">{freeLine} No need to add them here; just tell us in the notes.</p> : null}
             </div>
             <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 rounded-lg bg-cloud px-3 py-2.5 text-[0.88rem] tabular-nums">
@@ -262,7 +294,7 @@ function Form({
   );
 }
 
-function Field({ label, name, required, wide, error, placeholder, ...rest }: { label: string; name: string; required?: boolean; wide?: boolean; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+function Field({ label, name, required, wide, error, placeholder, onPick, isOff, ...rest }: { onPick?: (iso: string | undefined) => void; isOff?: (iso: string) => boolean; label: string; name: string; required?: boolean; wide?: boolean; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   const inside = placeholder ?? `${label}${required ? " *" : ""}`;
   return (
     <p className={`flex min-w-0 flex-col gap-1 ${wide ? "col-span-2" : ""}`}>
@@ -270,7 +302,7 @@ function Field({ label, name, required, wide, error, placeholder, ...rest }: { l
         {label}
       </label>
       {rest.type === "date" ? (
-        <DatePicker id={`xb-${name}`} name={name} placeholder={inside} min={rest.min as string | undefined} max={rest.max as string | undefined} variant="box" invalid={!!error} describedBy={error ? `xb-${name}-err` : undefined} />
+        <DatePicker id={`xb-${name}`} name={name} placeholder={inside} min={rest.min as string | undefined} max={rest.max as string | undefined} onPick={onPick} isOff={isOff} variant="box" invalid={!!error} describedBy={error ? `xb-${name}-err` : undefined} />
       ) : (
         <input id={`xb-${name}`} name={name} placeholder={inside} aria-invalid={!!error || undefined} className={INPUT} {...rest} />
       )}

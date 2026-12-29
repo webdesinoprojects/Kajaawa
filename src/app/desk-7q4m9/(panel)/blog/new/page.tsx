@@ -22,7 +22,7 @@ export default function NewPostPage() {
 }
 
 async function NewPost() {
-  const user = await requirePermission("blog:edit");
+  const user = await requirePermission("blog:edit_own");
   const tours = await blogTourOptions(user);
   return (
     <div>

@@ -30,7 +30,7 @@ async function StaffList() {
       m.role === "admin"
         ? "Everything"
         : describeAccess(m)
-            .map((a) => `${a.section} (${a.access === "View and edit" ? "edit" : "view"})`)
+            .map((a) => `${a.section} (${a.short})`)
             .join(", ") || "Nothing yet",
   }));
   const active = staff.filter((m) => m.active).length;

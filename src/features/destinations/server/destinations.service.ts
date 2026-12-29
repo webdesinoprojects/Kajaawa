@@ -28,7 +28,7 @@ import { daysFromDuration, placesFromRoute } from "../destination-picks";
 import { badgeOf, knownLabels, sectionLabel, type Label } from "@/content/labels/schema";
 import { getLabels, getThemeLists, LABELS_TAG, THEMES_TAG } from "@/features/settings/server/settings.service";
 import type { Prisma } from "@/generated/prisma/client";
-import { hasPermission } from "@/server/auth/permissions";
+import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
@@ -613,6 +613,7 @@ type StoredDestination = {
   slug: string;
   status: string;
   content: unknown;
+  createdById: string | null;
   updatedByName: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -766,7 +767,7 @@ export async function getDestinationAdmin(user: SessionUser, id: string): Promis
 
 /** Adds a new destination as a draft. Its slug (address) can't be changed later. */
 export async function createDestination(user: SessionUser, raw: unknown): Promise<AdminDestination> {
-  if (!hasPermission(user, "destinations:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "destinations:edit_own")) throw ApiError.forbidden();
   const body = createDestinationSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const destination = await checkForSave(body.data.destination);
@@ -778,7 +779,7 @@ export async function createDestination(user: SessionUser, raw: unknown): Promis
   let row;
   try {
     row = await getDb().destination.create({
-      data: { slug, status: "draft", content: asJson(content), name: content.name, updatedById: user.id, updatedByName: user.name },
+      data: { slug, status: "draft", content: asJson(content), name: content.name, createdById: user.id, updatedById: user.id, updatedByName: user.name },
     });
   } catch (error) {
     // slug is the only unique column a new destination can clash on.
@@ -800,10 +801,11 @@ export async function createDestination(user: SessionUser, raw: unknown): Promis
  * editing at once can't silently overwrite each other (409 instead).
  */
 export async function saveDestination(user: SessionUser, id: string, raw: unknown): Promise<AdminDestination> {
-  if (!hasPermission(user, "destinations:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "destinations:edit_own")) throw ApiError.forbidden();
   const body = saveDestinationSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const before = await findById(id);
+  assertCanChange(user, "destinations", before.createdById);
   // The address is fixed: whatever slug the body carries, the saved slug is kept.
   const content = withoutSlug(await checkForSave({ ...(body.data.destination as object), slug: before.slug }));
   // Attractions are edited on Admin → Attractions (16 Dec 2026): whatever the form sends, the
@@ -838,12 +840,13 @@ export async function saveDestination(user: SessionUser, id: string, raw: unknow
 
 /** Publishes or unpublishes (draft = hidden: its pages answer 404 and it leaves the menu). */
 export async function setDestinationStatus(user: SessionUser, id: string, raw: unknown): Promise<AdminDestination> {
-  if (!hasPermission(user, "destinations:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "destinations:edit_own")) throw ApiError.forbidden();
   const body = destinationStatusSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const { status } = body.data;
 
   const before = await findById(id);
+  assertCanChange(user, "destinations", before.createdById);
   if (before.status === status) return toAdmin(before);
   if (status === "published") {
     // Never publish something the website would refuse to show, or that links to missing pages.
@@ -939,6 +942,7 @@ function toAdmin(d: StoredDestination): AdminDestination {
     createdAt: d.createdAt.toISOString(),
     updatedAt: d.updatedAt.toISOString(),
     updatedBy: d.updatedByName,
+    createdById: d.createdById,
   };
 }
 

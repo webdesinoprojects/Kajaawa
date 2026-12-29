@@ -1,4 +1,5 @@
 import "server-only";
+import { heldStillFree, stockLock } from "@/features/tours/server/tour-stock.service";
 import { cityStockOn } from "@/features/cab-booking/server/cab-stock.service";
 import { clock } from "@/features/cab-booking/rules";
 import type { PaymentProblem, PaymentStatus, Prisma } from "@/generated/prisma/client";
@@ -143,7 +144,7 @@ async function handlePaid(ref: string, paymentId: string, orderAmount: number | 
         return "paid after the hold ended; cab still free, confirmed";
       }
       if (late === "changed" && !retried) return handlePaid(ref, paymentId, orderAmount, true);
-      return flag(pay.id, ref, "late_cab_gone", `Paid ₹${Number(pay.amount)} after the hold ended, and the cab was booked by someone else meanwhile. Offer another cab or refund in the Cashfree dashboard.`);
+      return flag(pay.id, ref, "late_cab_gone", `Paid ₹${Number(pay.amount)} after the hold ended, and it was booked by someone else meanwhile. Offer another cab or date, or refund in the Cashfree dashboard.`);
     }
   }
 }
@@ -157,7 +158,10 @@ async function confirmLatePayment(bookingId: string, paymentId: string): Promise
   return getDb().$transaction(async (tx) => {
     const holds = await tx.cabHold.findMany({ where: { bookingId }, select: { vehicleId: true, areaId: true, date: true, cityId: true } });
     // The same lock names as a new booking: the pickup city's stock, else the old area.
-    const locks = holds.map((h) => (h.cityId ? `cab-hold:city:${h.cityId}:${h.vehicleId}:${h.date}` : `cab-hold:${h.areaId}:${h.vehicleId}:${h.date}`)).sort();
+    const locks = holds.map((h) => (h.cityId ? `cab-hold:city:${h.cityId}:${h.vehicleId}:${h.date}` : `cab-hold:${h.areaId}:${h.vehicleId}:${h.date}`));
+    const tourHolds = await tx.tourHold.findMany({ where: { bookingId }, select: { tourId: true, itemId: true, date: true, qty: true } });
+    locks.push(...tourHolds.map((h) => stockLock(h.tourId, h.itemId, h.date)));
+    locks.sort();
     for (const key of locks) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
 
     const now = new Date(clock());
@@ -173,10 +177,11 @@ async function confirmLatePayment(bookingId: string, paymentId: string): Promise
       const taken = await tx.cabHold.count({ where: { vehicleId: h.vehicleId, ...same, date: h.date, bookingId: { not: bookingId }, booking: holdingAt(now) } });
       if (taken >= stock) return "cab_gone";
     }
+    if (!(await heldStillFree(tx, bookingId, tourHolds, now))) return "cab_gone";
 
     await tx.booking.update({
       where: { id: bookingId },
-      data: { status: "confirmed", confirmedAt: now, paidPaymentId: paymentId, statusNote: "Paid after the hold ended; the cab was still free, so it was confirmed." },
+      data: { status: "confirmed", confirmedAt: now, paidPaymentId: paymentId, statusNote: "Paid after the hold ended; it was still free, so it was confirmed." },
     });
     return "confirmed";
   });

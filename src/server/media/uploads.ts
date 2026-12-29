@@ -200,7 +200,8 @@ export async function deleteUpload(url: string): Promise<void> {
   const file = inside(root, path.join(root, ...where.rel.split("/")));
   const dir = path.dirname(file);
   const { name, ext } = path.parse(file);
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // WordPress names the copies of "x-scaled.jpg" "x-300x200.jpg".
+  const escaped = name.replace(/-scaled$/i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const copy = new RegExp(`^${escaped}-\\d+x\\d+${ext.replace(".", "\\.")}$`, "i");
   const siblings = await readdir(dir).catch(() => [] as string[]);
   const targets = [file, ...siblings.filter((f) => copy.test(f)).map((f) => inside(root, path.join(dir, f)))];

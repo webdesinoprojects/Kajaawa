@@ -4,9 +4,10 @@ import { resolveSitePath } from "@/content/routes";
 import { shortDuration } from "@/content/tours/slugs";
 import { liveTourCardsBySlug, type TourListCard } from "@/features/tours/server/tours.service";
 import { Inline } from "@/features/tours/components/content-blocks";
-import { LinkChips, linksOfList, splitHead, TABLE_HEAD, TABLE_HEAD_CELL } from "@/features/pages/components/page-look";
+import { joinLinkParagraphs, linksOfList } from "@/content/links/link-blocks";
+import { LinkChips, splitHead, TABLE_HEAD, TABLE_HEAD_CELL } from "@/features/pages/components/page-look";
 import { TourCard } from "@/features/tours/components/tour-card";
-import { ArrowUpRightIcon, ChevronDownIcon } from "@/ui/icons";
+import { ChevronDownIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
 import { LEAF } from "@/ui/shape";
 import { PhotoCaption } from "@/ui/photo-text";
@@ -17,7 +18,7 @@ import { PhotoCaption } from "@/ui/photo-text";
  * Prose sits in a readable column; tables, rails and cards may run wider.
  */
 export async function CabBlocks({ blocks }: { blocks: CabBlock[] }) {
-  const shown = await withLiveTours(blocks);
+  const shown = await withLiveTours(joinLinkParagraphs(blocks));
   const views: React.ReactNode[] = [];
   let prev: ShownBlock | null = null;
   for (let i = 0; i < shown.length; i++) {
@@ -173,19 +174,11 @@ function BlockView({ block }: { block: ShownBlock }) {
         </div>
       );
     case "links":
+      // The same tags as every other link list (client request, 29 Dec 2026).
       return (
-        <div className={`${WIDE} flex flex-col gap-5`}>
-          {block.title ? <h2 className="font-display text-title font-semibold tracking-[-0.02em]">{block.title}</h2> : null}
-          <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
-            {block.items.map((link) => (
-              <li key={link.href + link.label} className="border-b border-ink/10">
-                <a href={resolveSitePath(link.href)} className="group flex items-center justify-between gap-4 py-3.5 text-[1rem] transition-colors hover:text-river">
-                  <span>{link.label}</span>
-                  <ArrowUpRightIcon className="shrink-0 text-mandarin transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-px" />
-                </a>
-              </li>
-            ))}
-          </ul>
+        <div className="flex flex-col gap-4">
+          {block.title ? <h2 className={`${PROSE} font-display text-title font-semibold tracking-[-0.02em]`}>{block.title}</h2> : null}
+          <LinkChips links={block.items.map((l) => ({ text: l.label, href: l.href }))} className={PROSE} />
         </div>
       );
     case "tourCards":

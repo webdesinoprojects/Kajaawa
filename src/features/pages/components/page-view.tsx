@@ -16,11 +16,14 @@ import { Inline } from "@/features/tours/components/content-blocks";
 import { BlurImage as Image } from "@/ui/blur-image";
 import { PhotoCaption } from "@/ui/photo-text";
 import { PlacePhotos } from "./card-photos";
+import { joinLinkParagraphs } from "@/content/links/link-blocks";
+import { LinkSections } from "@/features/links/components/link-sections";
 import { LinkChips } from "./page-look";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import type { TaxiCabCard } from "@/features/cab-booking/server/fare-engine";
-import { TaxiCabCards } from "@/features/cab-booking/components/taxi-cab-cards";
+import { PageIntro } from "@/features/cab-booking/components/page-intro";
+import { CabOptionRows } from "@/features/cab-booking/components/cab-option-rows";
 import { HubReviews } from "@/features/destinations/components/hub-sections";
 import type { HubReview } from "@/features/reviews/reviews.types";
 
@@ -34,6 +37,8 @@ type ShownBlock =
   | { type: "chips"; links: { text: string; href: string }[] }
   /** Taxi pages: the cab cards from Admin → Cab fares, in place of the old vehicle cards (20 Dec 2026), with the old cards' intro. */
   | { type: "cabOptions"; title: string; cards: TaxiCabCard[] }
+  /** Taxi pages: the page's opening paragraphs, above the cab cards, with "Read more" (29 Dec 2026). */
+  | { type: "intro"; paragraphs: Paragraph[] }
   /** Taxi pages: the old site's reviews, typed as lines of text, shown as review cards (20 Dec 2026). */
   | { type: "reviews"; title?: string; reviews: HubReview[] };
 
@@ -46,7 +51,8 @@ const plainText = (p: Paragraph) => p.content.map((r) => r.text).join("").replac
  * - the old hero's leftovers between them and the first heading go: short lines ("Verified local
  *   drivers"), button lines ("Call Now ₹ Get Instant Fare"), lines of phrases split by " · ",
  *   photos. Real paragraphs and tables stay;
- * - the live cab cards open the page, under the old cards' heading (its lines move under the cards)
+ * - the live cab cards open the page, after the page's opening paragraphs
+ *   (client request, 29 Dec 2026), under the old cards' heading (its lines move under the cards)
  *   (else the old cards' own title, else the cards' title); the old vehicle cards are left out;
  * - the reviews typed as lines (text, "View Full Review", name, ★★★★★) become review cards;
  * - headings left with nothing under them (the old site's empty "Refund Policy") go;
@@ -82,7 +88,10 @@ function taxiBlocks(blocks: ShownBlock[], cab: { title: string | null; cards: Ta
       }
     }
     // Only the heading above the cards; its lines start under them (client, 20 Dec 2026).
-    out = [{ type: "cabOptions", title: title || fallbackTitle || "", cards: cab.cards }, ...intro, ...out.filter((b) => b.type !== "vehicles")];
+    let lead = 0;
+    while (out[lead]?.type === "p") lead++;
+    const opening = out.slice(0, lead) as Paragraph[];
+    out = [...(opening.length ? [{ type: "intro" as const, paragraphs: opening }] : []), { type: "cabOptions", title: title || fallbackTitle || "", cards: cab.cards }, ...intro, ...out.slice(lead).filter((b) => b.type !== "vehicles")];
   }
 
   // Reviews typed as lines: text, "View Full Review", name, stars.
@@ -195,6 +204,7 @@ export async function PageView({ page }: { page: Page }) {
             render={(slice, offset) => slice.map((block, i) => <Block key={offset + i} block={block} index={offset + i} reworked={reworked} stacked={stacked} />)}
           />
         )}
+        <LinkSections sections={page.linkSections} className="mt-6" />
         {page.path === "/contact-us/" ? <ContactDetails /> : null}
       </article>
 
@@ -220,6 +230,7 @@ function taxiSpaceBefore(prev: ShownBlock, block: ShownBlock): string {
     return block.level <= 2 ? "mt-12" : block.level === 3 ? "mt-8" : "mt-6";
   }
   if (prev.type === "heading") return isTaxiBox(block) ? "mt-4" : "mt-3";
+  if (prev.type === "intro") return "mt-10";
   if (isTaxiBox(block) || isTaxiBox(prev)) return "mt-6";
   return "mt-4";
 }
@@ -260,7 +271,7 @@ async function ContactDetails() {
 }
 
 function shownBlocks(blocks: PageBlock[], live: Map<string, TourListCard>, hidden: ReadonlySet<string>): ShownBlock[] {
-  return blocks.flatMap<ShownBlock>((block) => {
+  return joinLinkParagraphs(blocks).flatMap<ShownBlock>((block) => {
     switch (block.type) {
       case "tours": {
         const cards = block.slugs.flatMap((slug) => live.get(slug) ?? []);
@@ -383,12 +394,22 @@ function Block({ block, index, reworked = false, stacked = false }: { block: Sho
           items={block.items.map((item) => ({ title: item.title, href: item.href, images: item.image ? [item.image] : [], duration: "", price: "", lines: [] }))}
         />
       );
+    case "intro":
+      return (
+        <PageIntro>
+          {block.paragraphs.map((p, i) => (
+            <p key={i}>
+              <Inline runs={p.content} />
+            </p>
+          ))}
+        </PageIntro>
+      );
     case "cabOptions":
       return (
         <section className="flex flex-col gap-4">
           {block.title ? <Heading level={2} text={block.title} /> : null}
-          <div className="mt-2">
-            <TaxiCabCards cards={block.cards} />
+          <div className={`${PROSE} mt-2`}>
+            <CabOptionRows options={block.cards} />
           </div>
         </section>
       );

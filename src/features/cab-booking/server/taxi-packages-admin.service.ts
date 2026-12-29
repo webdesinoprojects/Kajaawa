@@ -20,7 +20,7 @@ import {
 } from "../cab-fares-admin.schema";
 import type { AdminTaxiPackage } from "../cab-fares-admin.types";
 import { packagePath } from "../search";
-import { allow, cabIds, checkCabs, checkPlaces, itemChanges, parseVersion, refreshFares, requireId, savedByOthers } from "./cab-fares-admin.shared";
+import { allow, allowChange, cabIds, checkCabs, checkPlaces, itemChanges, parseVersion, refreshFares, requireId, savedByOthers } from "./cab-fares-admin.shared";
 
 /**
  * Admin changes to the sightseeing taxi packages. Needs cab_fares:view to read,
@@ -47,6 +47,7 @@ function toAdmin(row: Row, keyOf: Map<string, string>): AdminTaxiPackage {
     version: row.updatedAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     updatedBy: row.updatedByName,
+    createdById: row.createdById,
   };
 }
 
@@ -85,7 +86,7 @@ async function toStored(pkg: TaxiPackageInput, user: SessionUser) {
 }
 
 export async function createTaxiPackage(user: SessionUser, raw: unknown): Promise<AdminTaxiPackage> {
-  allow(user, "edit");
+  allow(user, "edit_own");
   const body = createPackageSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const address = packageSlugSchema.safeParse(body.data.package);
@@ -104,7 +105,7 @@ export async function createTaxiPackage(user: SessionUser, raw: unknown): Promis
   let row;
   try {
     row = await db.taxiPackage.create({
-      data: { ...data, slug, status: "draft", sortOrder: data.sortOrder ?? (last ? last.sortOrder + 1 : 0), prices: { create: prices } },
+      data: { ...data, slug, status: "draft", createdById: user.id, sortOrder: data.sortOrder ?? (last ? last.sortOrder + 1 : 0), prices: { create: prices } },
       include: withPrices,
     });
   } catch (error) {
@@ -118,10 +119,11 @@ export async function createTaxiPackage(user: SessionUser, raw: unknown): Promis
 
 /** Saves the whole package (the address stays). 409 if someone saved in between. */
 export async function saveTaxiPackage(user: SessionUser, id: string, raw: unknown): Promise<AdminTaxiPackage> {
-  allow(user, "edit");
+  allow(user, "edit_own");
   const body = savePackageSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const before = await find(id);
+  allowChange(user, before);
   const pkg = await check(body.data.package);
   const { data, prices } = await toStored(pkg, user);
 
@@ -148,11 +150,12 @@ export async function saveTaxiPackage(user: SessionUser, id: string, raw: unknow
 }
 
 export async function setTaxiPackageStatus(user: SessionUser, id: string, raw: unknown): Promise<AdminTaxiPackage> {
-  allow(user, "edit");
+  allow(user, "edit_own");
   const body = packageStatusSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const { status } = body.data;
   const before = await find(id);
+  allowChange(user, before);
   if (before.status === status) return adminView(before);
   // Never publish something the website would refuse to show. (No price is fine: it shows "Price on request".)
   if (status === "published") await check((await adminView(before)).package);
@@ -165,8 +168,9 @@ export async function setTaxiPackageStatus(user: SessionUser, id: string, raw: u
 
 /** Drafts only: a published package is unpublished first. (Packages with bookings will be kept, once there are bookings.) */
 export async function removeTaxiPackage(user: SessionUser, id: string): Promise<void> {
-  allow(user, "edit");
+  allow(user, "edit_own");
   const before = await find(id);
+  allowChange(user, before);
   // The status is part of the delete, so one published a moment ago isn't removed.
   const { count } = await getDb().taxiPackage.deleteMany({ where: { id: before.id, status: "draft" } });
   if (!count) throw ApiError.conflict("Only drafts can be deleted. Unpublish this package first.");

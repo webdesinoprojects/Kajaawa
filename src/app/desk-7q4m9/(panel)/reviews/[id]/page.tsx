@@ -10,7 +10,7 @@ import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { requirePermission } from "@/features/auth/server/guards";
 import { ReviewForm } from "@/features/reviews/components/review-form";
 import { getReviewAdmin, reviewFormOptions } from "@/features/reviews/server/reviews.service";
-import { hasPermission } from "@/server/auth/permissions";
+import { canChange } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { businessToday } from "@/ui/business-date";
 import { ArrowLeftIcon } from "@/ui/icons";
@@ -48,7 +48,7 @@ async function ReviewView({ params }: { params: Promise<{ id: string }> }) {
         {record.updatedBy ? ` by ${record.updatedBy}` : " (imported)"}
       </p>
       <div className={`${card} p-5 sm:p-7`}>
-        <ReviewForm key={record.id} initial={record} canEdit={hasPermission(user, "reviews:edit")} options={options} today={businessToday()} />
+        <ReviewForm key={record.id} initial={record} canEdit={canChange(user, "reviews", record.createdById)} options={options} today={businessToday()} />
       </div>
       <div className="mt-8">
         <HistoryPanel user={user} type="review" id={record.id} />

@@ -12,7 +12,7 @@ import { FareEditor } from "@/features/cab-booking/components/admin/fare-editor"
 import { FARE_TABS } from "@/features/cab-booking/components/admin/fare-frame";
 import { RemoveButton } from "@/features/cab-booking/components/admin/remove-button";
 import { fareFormOptions, getFare } from "@/features/cab-booking/server/cab-fares-admin.service";
-import { hasPermission } from "@/server/auth/permissions";
+import { canChange, hasPermission } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
 
@@ -41,9 +41,8 @@ async function FareView({ params }: { params: Promise<{ kind: string; id: string
   if (raw === "areas") redirect(ADMIN_PATHS.cabInventory);
   if (!(FARE_KINDS as readonly string[]).includes(raw)) notFound();
   const kind = raw as FareKind;
-  const canEdit = hasPermission(user, "cab_fares:edit");
   const isNew = id === "new";
-  if (isNew && !canEdit) notFound();
+  if (isNew && !hasPermission(user, "cab_fares:edit_own")) notFound();
   const [record, options] = await Promise.all([
     isNew
       ? null
@@ -53,6 +52,7 @@ async function FareView({ params }: { params: Promise<{ kind: string; id: string
         }),
     fareFormOptions(user),
   ]);
+  const canEdit = !record || canChange(user, "cab_fares", record.createdById);
   const t = TITLES[kind] as unknown as (typeof TITLES)["routes"];
   const list = `${ADMIN_PATHS.cabFares}${kind}/`;
   const title = record ? t.of(record.item as FareItems["routes"]) : t.new;

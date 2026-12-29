@@ -29,7 +29,7 @@ export default function NewTourPage() {
 }
 
 async function NewTour() {
-  await requirePermission("tours:edit");
+  const user = await requirePermission("tours:edit_own");
   return (
     <div>
       <div className="mx-auto max-w-6xl">
@@ -53,7 +53,7 @@ async function NewTour() {
         hotels={await hotelChoices()}
         attractions={await attractionChoices()}
         linkPages={await linkablePages()}
-        reviews={{ items: [], canEdit: false, today: "" }}
+        reviews={{ items: [], canAdd: false, canEditAll: false, userId: user.id, today: "" }}
       />
     </div>
   );

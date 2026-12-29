@@ -12,15 +12,15 @@ export const GET = withErrorHandler(async (request: Request, { params }: Ctx) =>
   return apiSuccess(await getPostAdmin(user, (await params).id));
 });
 
-/** PUT { post, version }: saves the whole post. 409 if someone saved in between. Needs blog:edit. */
+/** PUT { post, version }: saves the whole post. 409 if someone saved in between. Needs blog:edit (or edit_own, for their own). */
 export const PUT = withErrorHandler(async (request: Request, { params }: Ctx) => {
-  const user = await requirePermissionApi(request, "blog:edit");
+  const user = await requirePermissionApi(request, "blog:edit_own");
   return apiSuccess(await savePost(user, (await params).id, await readJsonBody(request, 1024 * 1024)), "Saved.");
 });
 
-/** DELETE: removes a draft for good. 409 while it is published. Needs blog:edit. */
+/** DELETE: removes a draft for good. 409 while it is published. Needs blog:edit (or edit_own, for their own). */
 export const DELETE = withErrorHandler(async (request: Request, { params }: Ctx) => {
-  const user = await requirePermissionApi(request, "blog:edit");
+  const user = await requirePermissionApi(request, "blog:edit_own");
   await deletePost(user, (await params).id);
   return apiSuccess(undefined, "Post deleted.");
 });

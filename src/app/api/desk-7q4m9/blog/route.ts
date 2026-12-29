@@ -13,8 +13,8 @@ export const GET = withErrorHandler(async (request: Request) => {
   return apiSuccess(await listPostsAdmin(user, parseListQuery(params, BLOG_STATUS_LIST, "all")));
 });
 
-/** POST { post }: adds a new post as a draft. Needs blog:edit. */
+/** POST { post }: adds a new post as a draft. Needs blog:edit (or edit_own, for their own). */
 export const POST = withErrorHandler(async (request: Request) => {
-  const user = await requirePermissionApi(request, "blog:edit");
+  const user = await requirePermissionApi(request, "blog:edit_own");
   return apiCreated(await createPost(user, await readJsonBody(request, 1024 * 1024)), "Post added as a draft.");
 });

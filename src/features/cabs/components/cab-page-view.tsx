@@ -2,17 +2,20 @@ import { BlurImage as Image } from "@/ui/blur-image";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
-import { CARS_LOCATIONS_TITLE, CARS_SECTION_TITLES, type CabIndexPage } from "@/content/cabs/schema";
+import { CARS_LOCATIONS_TITLE, CARS_SECTION_TITLES, type CabBlock, type CabIndexPage } from "@/content/cabs/schema";
 import { CabLocationsSection } from "./cab-locations";
 import { cabPath } from "@/content/cabs/slugs";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
 import { Breadcrumbs } from "@/ui/breadcrumbs";
 import { breadcrumbLd, CARS_CRUMB, carsTrail, type Crumb } from "@/features/breadcrumbs/breadcrumbs";
+import { LinkSections } from "@/features/links/components/link-sections";
 import { CabBlocks } from "./cab-blocks";
 import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { CabsOverview } from "@/features/cab-booking/components/cabs-overview";
 import { OtherCabs } from "./other-cabs";
+import { PageIntro } from "@/features/cab-booking/components/page-intro";
+import { Inline } from "@/features/tours/components/content-blocks";
 import { RoundTripPrices, RouteCabOptions, RouteSummary } from "@/features/cab-booking/components/route-sections";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { ExperienceReviews } from "@/features/experiences/components/experience-reviews";
@@ -37,7 +40,7 @@ export async function CabPageView({
   /** A cab page's location ticks, for "More cabs in …" (19 Dec 2026). */
   locations?: readonly string[];
 }) {
-  const { title, blocks: body } = page;
+  const { title } = page;
 
   // Home > Cars, and Home > Cars > <title> on a route page (client's list, 15 Dec 2026).
   const crumbs = carsTrail(Boolean(slug));
@@ -45,6 +48,8 @@ export async function CabPageView({
 
   const fares = await getCabFares();
   const booking = fares.cabPageBooking(slug ?? "");
+  // A route page's opening text goes above its cab cards (client request, 29 Dec 2026).
+  const { intro, rest: body } = booking.route ? splitIntro(page.blocks) : { intro: null, rest: page.blocks };
   // Reviews come from Admin → Reviews (17 Dec 2026); /cars/ itself has none.
   const reviews = slug ? await getPageReviews("cab", slug) : [];
 
@@ -98,10 +103,22 @@ export async function CabPageView({
       {booking.route ? (
         <section aria-labelledby="fares-title" className="wrap flex flex-col gap-8 pt-14 md:pt-12">
           <RouteSummary distanceKm={booking.route.distanceKm} duration={booking.route.duration} from={Math.min(...booking.route.fares.map((f) => f.oneWay))} />
-          <h2 id="fares-title" className="font-display text-title font-bold tracking-[-0.03em]">
-            {booking.route.from} to {booking.route.to} taxi fare & cab options
-          </h2>
-          <RouteCabOptions from={booking.route.from} to={booking.route.to} quotes={fares.routeCard(booking.route)} />
+          {intro ? (
+            <PageIntro title={intro.title}>
+              {intro.paragraphs.map((p, i) => (
+                <p key={i}>
+                  <Inline runs={p.content} />
+                </p>
+              ))}
+            </PageIntro>
+          ) : null}
+          {/* Centred, as wide as on the taxi pages (client request, 29 Dec 2026). */}
+          <div className="mx-auto flex w-full max-w-[46rem] flex-col gap-6">
+            <h2 id="fares-title" className="font-display text-title font-bold tracking-[-0.03em]">
+              {booking.route.from} to {booking.route.to} taxi fare & cab options
+            </h2>
+            <RouteCabOptions from={booking.route.from} to={booking.route.to} quotes={fares.routeCard(booking.route)} />
+          </div>
           <RoundTripPrices route={{ roundDays: booking.route.roundDays, fares: booking.route.fares }} vehicles={fares.catalog.vehicles.map(({ id, name }) => ({ id, name }))} />
         </section>
       ) : slug ? null : (
@@ -122,6 +139,7 @@ export async function CabPageView({
 
       <article className="wrap py-10 md:py-14">
         <CabBlocks blocks={body} />
+        <LinkSections sections={page.linkSections} className={body.length ? "mt-12" : ""} />
       </article>
 
       {/* After the article, before "Other taxi services" (client's placement, 17 Dec 2026); hidden when there are none. */}
@@ -138,6 +156,20 @@ export async function CabPageView({
     </SiteShell>
     </PhotoTextScope>
   );
+}
+
+type Paragraph = Extract<CabBlock, { type: "p" }>;
+
+/** The article's opening: its first paragraphs, with the heading before them if it has one. Null when it opens with something else. */
+function splitIntro(blocks: CabBlock[]): { intro: { title?: string; paragraphs: Paragraph[] } | null; rest: CabBlock[] } {
+  const first = blocks[0];
+  const title = first?.type === "heading" && first.level <= 2 ? first.text : undefined;
+  const start = title === undefined ? 0 : 1;
+  let end = start;
+  while (blocks[end]?.type === "p") end++;
+  const paragraphs = blocks.slice(start, end) as Paragraph[];
+  if (!paragraphs.some((p) => p.content.some((r) => r.text.trim()))) return { intro: null, rest: blocks };
+  return { intro: { title, paragraphs }, rest: blocks.slice(end) };
 }
 
 function structuredData(page: ViewPage, path: string, crumbs: Crumb[], current: string) {

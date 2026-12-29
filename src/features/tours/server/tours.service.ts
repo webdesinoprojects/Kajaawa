@@ -9,7 +9,7 @@ import { fromOptions } from "@/features/experiences/pricing";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { type Prisma } from "@/generated/prisma/client";
-import { hasPermission } from "@/server/auth/permissions";
+import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
 import { isUuid } from "@/server/db/ids";
 import { assertTourAddressFree } from "@/server/content/tour-address";
@@ -204,6 +204,7 @@ type StoredTour = {
   status: string;
   content: unknown;
   sortOrder: number;
+  createdById: string | null;
   updatedByName: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -271,7 +272,7 @@ export async function getTourAdmin(user: SessionUser, id: string): Promise<Admin
 
 /** Adds a new tour as a draft, at the end of /tours/ unless a place is given. Its slug (address, with its code) can't be changed later. */
 export async function createTour(user: SessionUser, raw: unknown): Promise<AdminTour> {
-  if (!hasPermission(user, "tours:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "tours:edit_own")) throw ApiError.forbidden();
   const body = createTourSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const tour = await checkForSave(body.data.tour);
@@ -285,7 +286,7 @@ export async function createTour(user: SessionUser, raw: unknown): Promise<Admin
   let row;
   try {
     row = await db.tour.create({
-      data: { slug, status: "draft", content: asJson(content), title: content.title, sortOrder, updatedById: user.id, updatedByName: user.name },
+      data: { slug, status: "draft", content: asJson(content), title: content.title, sortOrder, createdById: user.id, updatedById: user.id, updatedByName: user.name },
     });
   } catch (error) {
     // slug is the only unique column a new tour can clash on.
@@ -307,10 +308,11 @@ export async function createTour(user: SessionUser, raw: unknown): Promise<Admin
  * saved record, so two people editing at once can't silently overwrite each other (409 instead).
  */
 export async function saveTour(user: SessionUser, id: string, raw: unknown): Promise<AdminTour> {
-  if (!hasPermission(user, "tours:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "tours:edit_own")) throw ApiError.forbidden();
   const body = saveTourSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const before = await findById(id);
+  assertCanChange(user, "tours", before.createdById);
   // The address is fixed: whatever slug the body carries, the saved slug is kept.
   const content = withoutSlug(await checkForSave({ ...(body.data.tour as object), slug: before.slug }));
   const sortOrder = body.data.sortOrder ?? before.sortOrder;
@@ -343,12 +345,13 @@ export async function saveTour(user: SessionUser, id: string, raw: unknown): Pro
 
 /** Publishes or unpublishes (draft = hidden: its page answers 404 and its cards disappear). */
 export async function setTourStatus(user: SessionUser, id: string, raw: unknown): Promise<AdminTour> {
-  if (!hasPermission(user, "tours:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "tours:edit_own")) throw ApiError.forbidden();
   const body = tourStatusSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const { status } = body.data;
 
   const before = await findById(id);
+  assertCanChange(user, "tours", before.createdById);
   if (before.status === status) return toAdmin(before);
   if (status === "published") {
     // Never publish something the website would refuse to show, or that suggests missing tours.
@@ -496,6 +499,7 @@ function toAdmin(t: StoredTour): AdminTour {
     createdAt: t.createdAt.toISOString(),
     updatedAt: t.updatedAt.toISOString(),
     updatedBy: t.updatedByName,
+    createdById: t.createdById,
   };
 }
 

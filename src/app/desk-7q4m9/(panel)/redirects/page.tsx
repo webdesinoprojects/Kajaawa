@@ -41,7 +41,7 @@ async function RedirectList({ searchParams }: { searchParams: Promise<Record<str
           <h1 className="font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Redirects</h1>
           <p className="mt-2 text-moss">Old addresses that send visitors (and search engines) to a new one. Changes work within about 15 seconds.</p>
         </div>
-        {hasPermission(user, "redirects:edit") ? (
+        {hasPermission(user, "redirects:edit_own") ? (
           <Link href={`${BASE}new/`} className={primaryButton}>
             <PlusIcon /> Add redirect
           </Link>

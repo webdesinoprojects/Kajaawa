@@ -43,7 +43,7 @@ async function AttractionList({ searchParams }: { searchParams: Promise<Record<s
           <h1 className="font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Attractions</h1>
           <p className="mt-2 text-moss">Places to visit, each with its own page under its destination. Only published ones are on the website.</p>
         </div>
-        {hasPermission(user, "destinations:edit") ? (
+        {hasPermission(user, "destinations:edit_own") ? (
           <Link href={`${BASE}new/`} className={primaryButton}>
             <PlusIcon /> Add attraction
           </Link>

@@ -51,7 +51,7 @@ async function PageList({ searchParams }: { searchParams: Promise<Record<string,
             ; the taxi and places pages are added here later.
           </p>
         </div>
-        {hasPermission(user, "pages:edit") ? (
+        {hasPermission(user, "pages:edit_own") ? (
           <Link href={`${BASE}new/`} className={primaryButton}>
             <PlusIcon /> Add page
           </Link>

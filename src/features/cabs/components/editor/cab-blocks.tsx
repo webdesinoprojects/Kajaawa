@@ -2,7 +2,7 @@
 
 /**
  * The block kinds a cab page's article uses (`CabBlock` in src/content/cabs/schema.ts),
- * for the shared block editor. The /cars/ page uses the same kinds.
+ * besides headings and text, for the shared article editor. The /cars/ page uses the same kinds.
  *
  * Cab tables differ from tour tables: a cell can be merged across columns or rows, and
  * a table can have more than one header row. CabTableGrid lays the cells out the way
@@ -10,9 +10,10 @@
  */
 import { useId } from "react";
 import type { CabBlock, CabTableCell } from "@/content/cabs/schema";
-import { BlockList, InlineLines, InlineText, runsText, shorten, type BlockKind } from "@/features/admin-shell/components/block-editor";
-import { FieldShell, fieldId, getAt, IconButton, Lines, List, LongText, Optional, pathKey, PhotoField, Row, Select, Text, Toggle, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
-import { inputClass, labelClass, secondaryButton } from "@/features/admin-shell/components/ui";
+import { ArticleEditor, shorten, type BlockKind } from "@/features/admin-shell/components/article-editor";
+import { RichParagraph } from "@/features/admin-shell/components/rich-text";
+import { fieldId, getAt, IconButton, Lines, List, LongText, Optional, pathKey, PhotoField, Row, Select, Text, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
+import { labelClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { CrossIcon, PlusIcon } from "@/ui/icons";
 
@@ -23,37 +24,6 @@ type Option = { value: string; label: string };
 export function cabBlockKinds(tours: readonly Option[]): readonly BlockKind[] {
   const tourLabel = (slug: string) => tours.find((t) => t.value === slug)?.label ?? (slug || "Choose a tour");
   return [
-    {
-      type: "heading",
-      label: "Heading",
-      make: (): Of<"heading"> => ({ type: "heading", level: 2, text: "" }),
-      summary: (b: Of<"heading">) => shorten(`h${b.level} · ${b.text}`),
-      fields: (path) => (
-        <Row>
-          <Text path={[...path, "text"]} label="Heading" />
-          <LevelSelect path={[...path, "level"]} />
-        </Row>
-      ),
-    },
-    {
-      type: "p",
-      label: "Paragraph",
-      make: (): Of<"p"> => ({ type: "p", content: [] }),
-      summary: (b: Of<"p">) => shorten(runsText(b.content)),
-      fields: (path) => <InlineText path={[...path, "content"]} label="Text" />,
-    },
-    {
-      type: "list",
-      label: "List",
-      make: (): Of<"list"> => ({ type: "list", ordered: false, items: [] }),
-      summary: (b: Of<"list">) => shorten(`${b.items.length} items: ${b.items.map(runsText).join(" · ")}`),
-      fields: (path) => (
-        <>
-          <InlineLines path={[...path, "items"]} label="Items" />
-          <Toggle path={[...path, "ordered"]} label="Numbered list" hint="Shows 01, 02… instead of bullets." />
-        </>
-      ),
-    },
     {
       type: "table",
       label: "Table",
@@ -76,7 +46,7 @@ export function cabBlockKinds(tours: readonly Option[]): readonly BlockKind[] {
           {(p) => (
             <>
               <Text path={[...p, "question"]} label="Question" wide />
-              <InlineText path={[...p, "answer"]} label="Answer" />
+              <RichParagraph path={[...p, "answer"]} label="Answer" />
             </>
           )}
         </List>
@@ -85,6 +55,8 @@ export function cabBlockKinds(tours: readonly Option[]): readonly BlockKind[] {
     {
       type: "links",
       label: "Links",
+      // Links are added in the page's own Links section (client request, 29 Dec 2026).
+      noAdd: true,
       make: (): Of<"links"> => ({ type: "links", title: "", items: [] }),
       summary: (b: Of<"links">) => shorten(`${b.title ? `${b.title}: ` : ""}${b.items.map((l) => l.label).join(" · ")}`),
       fields: (path) => (
@@ -189,24 +161,7 @@ export function cabBlockKinds(tours: readonly Option[]): readonly BlockKind[] {
 
 /** A cab page's (or the /cars/ page's) article blocks. */
 export function CabBlocks({ path, tours }: { path: Path; tours: readonly Option[] }) {
-  return <BlockList path={path} label="Blocks" kinds={cabBlockKinds(tours)} hint="The page's article, top to bottom. The title (h1) is set above." />;
-}
-
-/** Heading size: a number in the data, so not form-kit's text Select. */
-function LevelSelect({ path }: { path: Path }) {
-  const { data, set, errors, disabled } = useEditor();
-  const value = Number(getAt(data, path) ?? 2);
-  const id = fieldId(path);
-  const error = errors[pathKey(path)];
-  return (
-    <FieldShell id={id} label="Size" error={error}>
-      <select id={id} value={value} disabled={disabled} onChange={(e) => set(path, Number(e.target.value))} className={`${inputClass(Boolean(error))} appearance-auto`}>
-        <option value={2}>Section heading (h2)</option>
-        <option value={3}>Sub-heading (h3)</option>
-        <option value={4}>Small heading (h4)</option>
-      </select>
-    </FieldShell>
-  );
+  return <ArticleEditor path={path} kinds={cabBlockKinds(tours)} hint="Click a heading to edit everything under it. Lists of links go in the Links section, below." />;
 }
 
 type Table = { head: CabTableCell[][]; rows: CabTableCell[][] } & Record<string, unknown>;

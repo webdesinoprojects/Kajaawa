@@ -18,6 +18,7 @@ export function AttractionPicker({ path, attractions, kind }: { path: Path; attr
       path={path}
       label="Attractions on this day"
       noun="attraction"
+      oneRow
       choices={attractions.map((a) => ({ slug: a.slug, name: a.name, detail: a.destination, draft: a.draft }))}
       chipNote={(c) => (c.draft ? "draft: not on the page until published" : "")}
       placeholder="Find an attraction, e.g. Nohkalikai Falls"

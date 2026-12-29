@@ -11,6 +11,7 @@ import { useState } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { blankReview, reviewSchema, SUBJECT_NOUN, type Review } from "@/content/reviews/schema";
 import { ConfirmProvider, useConfirm } from "@/features/admin-shell/components/confirm-dialog";
+import { useFreshForm } from "@/features/admin-shell/components/use-fresh-form";
 import { dangerButton, errorBox, inputClass, labelClass, primaryButton, secondaryButton, spinner, successBox } from "@/features/admin-shell/components/ui";
 import { RadioChoices, ReviewDetailsFields } from "./review-details-fields";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
@@ -32,9 +33,10 @@ type Props = {
 };
 
 export function ReviewForm(props: Props) {
+  const [formKey, finish] = useFreshForm();
   return (
     <ConfirmProvider>
-      <Form {...props} />
+      <Form key={formKey} {...props} finish={finish} />
     </ConfirmProvider>
   );
 }
@@ -54,7 +56,7 @@ const pick = (r: AdminReview): Review => ({
   replyDate: r.replyDate,
 });
 
-function Form({ initial, canEdit, options, today, start }: Props) {
+function Form({ initial, canEdit, options, today, start, finish }: Props & { finish: () => void }) {
   const router = useRouter();
   const confirm = useConfirm();
   const [value, setValue] = useState<Review>(() => (initial ? pick(initial) : { ...blankReview(today), ...start }));
@@ -100,6 +102,7 @@ function Form({ initial, canEdit, options, today, start }: Props) {
       return setStatus({ kind: "failed", message: reply.error.message, conflict: reply.error.code === "CONFLICT" });
     }
     if (!initial) {
+      finish();
       router.replace(`${ADMIN_PATHS.reviews}${reply.data!.id}/`);
       return;
     }
@@ -141,7 +144,7 @@ function Form({ initial, canEdit, options, today, start }: Props) {
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-7">
-      {!canEdit ? <p className="text-[0.9rem] text-moss">View only. Ask an admin for edit access.</p> : null}
+      {!canEdit ? <p className="text-[0.9rem] text-moss">View only. Ask an admin if this needs changing.</p> : null}
 
       <fieldset className="flex flex-col gap-3">
         <legend className={`${labelClass} mb-1`}>What is it about?</legend>

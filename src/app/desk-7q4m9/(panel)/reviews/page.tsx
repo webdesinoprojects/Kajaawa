@@ -44,7 +44,7 @@ async function ReviewList({ searchParams }: { searchParams: Promise<Record<strin
             Each review is written once here. One about a tour or experience shows on its page and on its destinations&apos; pages; one about a cab page or taxi package shows on its page and on its destinations&apos; Cabs page; a general one shows on the destinations it ticks.
           </p>
         </div>
-        {hasPermission(user, "reviews:edit") ? (
+        {hasPermission(user, "reviews:edit_own") ? (
           <Link href={`${BASE}new/`} className={primaryButton}>
             <PlusIcon /> Add review
           </Link>

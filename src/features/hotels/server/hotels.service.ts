@@ -5,7 +5,7 @@ import { HOTEL_TYPES, hotelSlugFrom, type Hotel, type HotelType } from "@/conten
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import type { Prisma } from "@/generated/prisma/client";
-import { hasPermission } from "@/server/auth/permissions";
+import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
@@ -39,6 +39,7 @@ type StoredHotel = {
   content: unknown;
   name: string;
   place: string;
+  createdById: string | null;
   updatedByName: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -137,7 +138,7 @@ export async function getHotelAdmin(user: SessionUser, id: string): Promise<Admi
 
 /** Adds a new hotel as a draft. Its slug is made from its name and never changes. */
 export async function createHotel(user: SessionUser, raw: unknown): Promise<AdminHotel> {
-  if (!hasPermission(user, "tours:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "tours:edit_own")) throw ApiError.forbidden();
   const body = createHotelSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   // The slug isn't typed: it comes from the name (checked with a stand-in until then).
@@ -151,7 +152,7 @@ export async function createHotel(user: SessionUser, raw: unknown): Promise<Admi
   let doc;
   try {
     doc = await db.hotel.create({
-      data: { slug, status: "draft", content: asJson(content), name: content.name, place: content.place, updatedById: user.id, updatedByName: user.name },
+      data: { slug, status: "draft", content: asJson(content), name: content.name, place: content.place, createdById: user.id, updatedById: user.id, updatedByName: user.name },
     });
   } catch (error) {
     // Two people adding the same name at the same moment.
@@ -173,10 +174,11 @@ export async function createHotel(user: SessionUser, raw: unknown): Promise<Admi
  * once can't silently overwrite each other (409 instead). The slug is kept as saved.
  */
 export async function saveHotel(user: SessionUser, id: string, raw: unknown): Promise<AdminHotel> {
-  if (!hasPermission(user, "tours:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "tours:edit_own")) throw ApiError.forbidden();
   const body = saveHotelSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const before = await findById(id);
+  assertCanChange(user, "tours", before.createdById);
   const { content } = checkForSave({ ...(body.data.hotel as object), slug: before.slug });
 
   const version = new Date(body.data.version);
@@ -204,12 +206,13 @@ export async function saveHotel(user: SessionUser, id: string, raw: unknown): Pr
 
 /** Publishes or unpublishes (draft = shown on tour pages as its plain name only). */
 export async function setHotelStatus(user: SessionUser, id: string, raw: unknown): Promise<AdminHotel> {
-  if (!hasPermission(user, "tours:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "tours:edit_own")) throw ApiError.forbidden();
   const body = hotelStatusSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const { status } = body.data;
 
   const before = await findById(id);
+  assertCanChange(user, "tours", before.createdById);
   if (before.status === status) return toAdmin(before);
   if (status === "published") {
     // Never publish something the website would refuse to show.
@@ -282,5 +285,6 @@ function toAdmin(d: StoredHotel): AdminHotel {
     createdAt: d.createdAt.toISOString(),
     updatedAt: d.updatedAt.toISOString(),
     updatedBy: d.updatedByName,
+    createdById: d.createdById,
   };
 }

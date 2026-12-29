@@ -128,7 +128,7 @@ export async function saveThemeLists(user: SessionUser, raw: unknown): Promise<A
  * experiences: a tour's Things to do box adds to the experience list, an experience's Tours
  * page box to the tour list), to the attraction list from a destination's attractions
  * (anyone who can edit destinations), to the trip type list from a cab page (anyone who can edit cab pages, 17 Dec 2026). A theme with the same name (any case) in that list is not added twice: that one is
- * returned. Returns the new theme and that whole list.
+ * returned. "Edit own" is enough: it adds, it never changes one. Returns the new theme and that whole list.
  */
 export async function addTheme(user: SessionUser, raw: unknown): Promise<{ theme: Theme; themes: Theme[] }> {
   const body = addThemeSchema.safeParse(raw);
@@ -136,10 +136,10 @@ export async function addTheme(user: SessionUser, raw: unknown): Promise<{ theme
   const { kind } = body.data;
   const allowed =
     kind === "attractions"
-      ? hasPermission(user, "destinations:edit")
+      ? hasPermission(user, "destinations:edit_own")
       : kind === "cabs"
-        ? hasPermission(user, "cab_pages:edit")
-        : hasPermission(user, "tours:edit");
+        ? hasPermission(user, "cab_pages:edit_own")
+        : hasPermission(user, "tours:edit_own");
   if (!user.active || !allowed) throw ApiError.forbidden();
   const name = body.data.name.trim();
   const db = getDb();
@@ -182,17 +182,21 @@ const addThemeSchema = z.object({
   name: z.string().trim().min(1, "Type the theme's name.").max(40, "At most 40 characters."),
 });
 
-/** The tours and pages the home page screen can choose from. */
+type DestinationRow = { slug: string; name: string | null; status: string; image: string | null };
+
+/** The tours, pages and destinations the home page screen can choose from. */
 export async function homeOptions(user: SessionUser): Promise<HomeOptions> {
   requireHome(user, "view");
   const db = getDb();
-  const [tours, pages, rowPages, linkPages] = await Promise.all([
+  const [tours, pages, rowPages, linkPages, destinations] = await Promise.all([
     db.tour.findMany({ select: { slug: true, title: true, status: true }, orderBy: [{ title: "asc" }, { slug: "asc" }] }),
     linkablePages(),
     homeRowTicks(),
     searchablePages(),
+    // Only the name and first photo, not the whole content.
+    db.$queryRaw<DestinationRow[]>`select slug, content->>'name' as name, status, content->'hero'->'images'->0->>'src' as image from destinations`,
   ]);
-  return { tours: tours.map((t) => ({ value: t.slug, label: `${t.title || t.slug}${t.status === "draft" ? " (draft)" : ""}` })), pages, rowPages, linkPages };
+  return { tours: tours.map((t) => ({ value: t.slug, label: `${t.title || t.slug}${t.status === "draft" ? " (draft)" : ""}` })), pages, rowPages, linkPages, destinations: destinations.map((d) => ({ slug: d.slug, name: d.name || d.slug, draft: d.status !== "published", image: d.image || null })).sort((a, b) => a.name.localeCompare(b.name)) };
 }
 
 /** Every page that ticks a home row, drafts too, with its card title. Reads only these fields. */

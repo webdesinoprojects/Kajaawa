@@ -479,3 +479,14 @@ html[data-preview-form="narrow"] main {
     width: 0;
   }
 }
+
+/* The home page notification bar's light: one sweep, then a rest (notice-bar.tsx). */
+@keyframes notice-shine {
+  0% {
+    transform: translateX(-160%) skewX(-20deg);
+  }
+  45%,
+  100% {
+    transform: translateX(calc(100vw + 60%)) skewX(-20deg);
+  }
+}

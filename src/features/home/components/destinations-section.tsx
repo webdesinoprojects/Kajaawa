@@ -1,5 +1,3 @@
-import { BlurImage as Image } from "@/ui/blur-image";
-import { resolveSitePath } from "@/content/routes";
 import type { DestinationGroup } from "@/content/home";
 import { liveAddressOf } from "@/features/links/live-address";
 import { liveTitles } from "@/features/links/server/linkable-pages";
@@ -7,9 +5,8 @@ import { pagePhotos } from "@/features/links/server/page-photos";
 import { picksFromTicks } from "../home-row-picks";
 import { listHomeRowPages } from "@/features/pages/server/pages.service";
 import { getHomeSettings } from "@/features/settings/server/settings.service";
-import { ArrowUpRightIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
-import { RippleTile } from "@/features/tours/components/tour-card";
+import { PhotoCard } from "./photo-card";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 /**
@@ -57,23 +54,7 @@ export async function DestinationsSection() {
         <div key={group.title} data-home-row={group.index} className="scroll-mt-28">
         <Rail label={group.title} heading={{ id: `row-${group.id}`, title: group.title }}>
           {group.items.map((item) => (
-            <a
-              key={item.href}
-              href={resolveSitePath(item.href)}
-              draggable={false}
-              className="group relative block aspect-square w-[56vw] max-w-[15rem] shrink-0 snap-start overflow-clip rounded-xl bg-river sm:w-[15rem]"
-            >
-              {item.image ? (
-                <Image src={item.image} alt="" fill sizes="(min-width: 640px) 240px, 56vw" draggable={false} className="object-cover transition-transform duration-[1.2s] ease-out-expo group-hover:scale-[1.02]" />
-              ) : (
-                <RippleTile />
-              )}
-              <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-river-deep/85 via-river-deep/15 to-transparent" />
-              <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 text-fog">
-                <span className="font-display text-[1.05rem] leading-snug font-semibold tracking-[-0.01em]">{item.title}</span>
-                <ArrowUpRightIcon className="shrink-0 transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-px" />
-              </span>
-            </a>
+            <PhotoCard key={item.href} {...item} />
           ))}
         </Rail>
         </div>

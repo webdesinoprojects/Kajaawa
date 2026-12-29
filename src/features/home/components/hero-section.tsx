@@ -1,11 +1,9 @@
-import {
-  getContact,
-  getHomeSettings,
-} from "@/features/settings/server/settings.service";
+import { getHomeSettings } from "@/features/settings/server/settings.service";
 import { SiteSearch } from "@/features/search/components/site-search";
-import { ArrowRightIcon, WhatsAppIcon } from "@/ui/icons";
 import { HeroGallery } from "./hero-gallery";
 import { HeroVideo } from "./hero-video";
+import { IconLinks } from "./icon-links";
+import { TopDestinations } from "./top-destinations";
 import { BlurImage as Image } from "@/ui/blur-image";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
@@ -22,10 +20,7 @@ const LINE_STYLES = [
 ] as const;
 
 export async function HeroSection() {
-  const [{ headline, intro, heroPhotos, heroTexts, showHeroFilm, heroMedia }, contact] = await Promise.all([
-    getHomeSettings(),
-    getContact(),
-  ]);
+  const { headline, intro, heroPhotos, heroTexts, showHeroFilm, heroMedia } = await getHomeSettings();
   const [lead] = intro;
 
   return (
@@ -60,9 +55,9 @@ export async function HeroSection() {
             {lead}
           </p>
 
-          {/* Home's search lives here; the header shows one on every other page (client request, 26 Dec 2026). On tablet up the
-              column is only as wide as the buttons row, so the bar lines up with it. */}
-          <div className="flex w-full flex-col gap-3 md:w-fit">
+          {/* Home's search lives here; the header shows one on every other page (client request, 26 Dec 2026). The icon
+              links under it share its width. */}
+          <div className="flex w-full flex-col gap-3 md:max-w-[36rem]">
             <div
               className="hero-fade"
               style={{ "--delay": "720ms" } as React.CSSProperties}
@@ -70,32 +65,8 @@ export async function HeroSection() {
               <SiteSearch variant="bar" hints={heroTexts.searchHints} button={heroTexts.searchButton} />
             </div>
 
-            <div
-              className="hero-fade hidden flex-wrap items-center gap-3 md:flex"
-              style={{ "--delay": "780ms" } as React.CSSProperties}
-            >
-              <a
-                href="#enquiry"
-                className="group inline-flex items-center gap-3 rounded-full bg-ink py-3 pr-3 pl-6 font-display text-base font-semibold text-fog transition-colors hover:bg-river"
-              >
-                {heroTexts.enquiryButton}
-                <span className="grid size-9 place-items-center rounded-full bg-mandarin text-lg text-ink transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
-                  <ArrowRightIcon />
-                </span>
-              </a>
-              <a
-                href={contact.whatsappQueryHref}
-                data-wa-page=""
-                target="_blank"
-                rel="noreferrer noopener"
-                className="inline-flex items-center gap-2.5 rounded-full border border-ink/20 px-5 py-3.5 text-[0.95rem] transition-colors hover:border-ink"
-              >
-                <WhatsAppIcon className="text-lg" />
-                <span className="text-moss">{heroTexts.whatsappLabel}</span>
-                <span className="font-mono text-[0.8rem] tabular-nums">
-                  {contact.whatsapp.value}
-                </span>
-              </a>
+            <div className="hero-fade" style={{ "--delay": "780ms" } as React.CSSProperties}>
+              <IconLinks />
             </div>
           </div>
         </div>
@@ -104,6 +75,8 @@ export async function HeroSection() {
           <HeroGallery photos={heroPhotos} />
         </div>
       </div>
+
+      <TopDestinations />
 
       {/* Panorama video (tablet up): opens from a slit on load (CSS), then widens to full bleed on scroll (GSAP).
           Admin → Home page can switch it off, or put another film or one photo there (19 Dec 2026). */}

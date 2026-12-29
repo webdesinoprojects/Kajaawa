@@ -6,15 +6,21 @@
  * Kept compact (client: itinerary was too big): the photo is a thumbnail beside the text.
  * Under a day's stops, "Attractions on this day": the attractions it picks (Admin, 16 Dec 2026)
  * as plain labels (not links, client request 19 Dec 2026); those without a live page are left out.
+ * They stay on one row that scrolls sideways (client request, 29 Dec 2026).
+ * Phones: the day switcher stays under the section bar while the itinerary is on screen, and a
+ * new day opens at its start (client request, 29 Dec 2026).
  */
 import * as Tabs from "@radix-ui/react-tabs";
+import { glideBackTo } from "@/motion/glide-back";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BlurImage as Image } from "@/ui/blur-image";
+import { ScrollRow } from "@/ui/scroll-row";
 import type { DayAttraction } from "@/features/attractions/day-attraction.types";
 import type { ItineraryDay, ItineraryStop } from "@/content/experiences/schema";
 import { ArrowLeftIcon, ArrowRightIcon, BedIcon, CarIcon, CupIcon, FlagIcon, PinIcon } from "@/ui/icons";
 
 export function ItineraryTimeline({ days, attractions = {} }: { days: ItineraryDay[]; attractions?: Record<string, DayAttraction> }) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [scroll, setScroll] = useState({ overflow: false, atStart: true, atEnd: false });
 
@@ -53,6 +59,12 @@ export function ItineraryTimeline({ days, attractions = {} }: { days: ItineraryD
     list.scrollTo({ left: Math.max(0, left), behavior: scrollBehavior() });
   };
 
+  const changeDay = (value: string) => {
+    centerDay(value);
+    // Read down a day, then picked another in the stuck switcher: back up to the new day's start.
+    if (rootRef.current) glideBackTo(rootRef.current);
+  };
+
   const stepList = (direction: 1 | -1) => {
     const list = listRef.current;
     if (!list) return;
@@ -60,49 +72,53 @@ export function ItineraryTimeline({ days, attractions = {} }: { days: ItineraryD
   };
 
   return (
-    <Tabs.Root defaultValue="0" onValueChange={centerDay} className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <Tabs.List ref={listRef} onScroll={measure} aria-label="Itinerary days" className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5">
-          {days.map((day, i) => (
-            <Tabs.Trigger
-              key={i}
-              value={String(i)}
-              data-day={String(i)}
-              className="flex shrink-0 flex-col items-start gap-0.5 rounded-xl border border-ink/15 px-3.5 py-2 text-left transition-colors hover:border-ink data-[state=active]:border-ink data-[state=active]:bg-ink data-[state=active]:text-fog"
+    <Tabs.Root ref={rootRef} defaultValue="0" onValueChange={changeDay} className="flex scroll-mt-(--days-top) flex-col gap-5 [--days-top:calc(var(--header-h)+3.2rem+env(safe-area-inset-top,0px))] md:scroll-mt-36">
+      {/* A direct child of the whole itinerary, so on phones it sticks until the last stop has gone. */}
+      <Tabs.List
+        ref={listRef}
+        onScroll={measure}
+        aria-label="Itinerary days"
+        className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 max-md:sticky max-md:top-(--days-top) max-md:z-20 max-md:-mx-5 max-md:-my-2 max-md:bg-fog max-md:px-5 max-md:py-2"
+      >
+        {days.map((day, i) => (
+          <Tabs.Trigger
+            key={i}
+            value={String(i)}
+            data-day={String(i)}
+            className="flex shrink-0 flex-col items-start gap-0.5 rounded-xl border border-ink/15 px-3.5 py-2 text-left transition-colors hover:border-ink data-[state=active]:border-ink data-[state=active]:bg-ink data-[state=active]:text-fog"
+          >
+            <span className="label opacity-70">Day {String(i + 1).padStart(2, "0")}</span>
+            <span className="max-w-[16rem] truncate text-[0.9rem] font-medium">{day.title}</span>
+          </Tabs.Trigger>
+        ))}
+      </Tabs.List>
+      {scroll.overflow ? (
+        <div className="-mt-3 flex items-center justify-between gap-3">
+          <span className="font-mono text-[0.72rem] tracking-wide text-moss uppercase">
+            {days.length} days
+          </span>
+          <span className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="Previous days"
+              disabled={scroll.atStart}
+              onClick={() => stepList(-1)}
+              className="grid size-7 cursor-pointer place-items-center rounded-full border border-ink/15 text-xs text-ink transition-colors hover:border-ink disabled:cursor-default disabled:opacity-25"
             >
-              <span className="label opacity-70">Day {String(i + 1).padStart(2, "0")}</span>
-              <span className="max-w-[16rem] truncate text-[0.9rem] font-medium">{day.title}</span>
-            </Tabs.Trigger>
-          ))}
-        </Tabs.List>
-        {scroll.overflow ? (
-          <div className="flex items-center justify-between gap-3">
-            <span className="font-mono text-[0.72rem] tracking-wide text-moss uppercase">
-              {days.length} days
-            </span>
-            <span className="flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-label="Previous days"
-                disabled={scroll.atStart}
-                onClick={() => stepList(-1)}
-                className="grid size-7 cursor-pointer place-items-center rounded-full border border-ink/15 text-xs text-ink transition-colors hover:border-ink disabled:cursor-default disabled:opacity-25"
-              >
-                <ArrowLeftIcon />
-              </button>
-              <button
-                type="button"
-                aria-label="More days"
-                disabled={scroll.atEnd}
-                onClick={() => stepList(1)}
-                className="grid size-7 cursor-pointer place-items-center rounded-full border border-ink/15 text-xs text-ink transition-colors hover:border-ink disabled:cursor-default disabled:opacity-25"
-              >
-                <ArrowRightIcon />
-              </button>
-            </span>
-          </div>
-        ) : null}
-      </div>
+              <ArrowLeftIcon />
+            </button>
+            <button
+              type="button"
+              aria-label="More days"
+              disabled={scroll.atEnd}
+              onClick={() => stepList(1)}
+              className="grid size-7 cursor-pointer place-items-center rounded-full border border-ink/15 text-xs text-ink transition-colors hover:border-ink disabled:cursor-default disabled:opacity-25"
+            >
+              <ArrowRightIcon />
+            </button>
+          </span>
+        </div>
+      ) : null}
       {days.map((day, i) => (
         <Tabs.Content key={i} value={String(i)} className="focus-visible:outline-offset-8 motion-safe:data-[state=active]:animate-[fade-in_0.4s_var(--ease-out-expo)]">
           <DayTrail day={day} attractions={attractions} />
@@ -123,9 +139,9 @@ function DayTrail({ day, attractions }: { day: ItineraryDay; attractions: Record
         ))}
       </ol>
       {visits.length ? (
-        <div className="flex flex-col gap-2.5 border-t border-ink/10 pt-4">
+        <div className="flex min-w-0 flex-col gap-2.5 border-t border-ink/10 pt-4">
           <p className="text-[0.85rem] font-semibold">Attractions on this day</p>
-          <ul className="flex flex-wrap gap-2">
+          <ScrollRow label="Attractions on this day" count={visits.length}>
             {visits.map((a) => (
               <li key={a.slug}>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-river/25 bg-river/6 py-1.5 pr-3.5 pl-3 text-[0.875rem] font-medium text-river-deep">
@@ -134,7 +150,7 @@ function DayTrail({ day, attractions }: { day: ItineraryDay; attractions: Record
                 </span>
               </li>
             ))}
-          </ul>
+          </ScrollRow>
         </div>
       ) : null}
     </div>

@@ -12,9 +12,10 @@ import { RemoveButton } from "@/features/cab-booking/components/admin/remove-but
 import { fareFormOptions } from "@/features/cab-booking/server/cab-fares-admin.service";
 import { getTaxiPackage } from "@/features/cab-booking/server/taxi-packages-admin.service";
 import { destinationChoices } from "@/features/destinations/server/where-it-shows";
-import { reviewCountsFor } from "@/features/reviews/server/reviews.service";
-import { hasPermission } from "@/server/auth/permissions";
+import { reviewsForSubjectAdmin } from "@/features/reviews/server/reviews.service";
+import { canChange, hasPermission } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
+import { businessToday } from "@/ui/business-date";
 import { ArrowLeftIcon } from "@/ui/icons";
 
 export const metadata: Metadata = { title: "Taxi package" };
@@ -31,9 +32,8 @@ export default function TaxiPackageEditPage({ params }: { params: Promise<{ id: 
 async function View({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePermission("cab_fares:view");
   const { id } = await params;
-  const canEdit = hasPermission(user, "cab_fares:edit");
   const isNew = id === "new";
-  if (isNew && !canEdit) notFound();
+  if (isNew && !hasPermission(user, "cab_fares:edit_own")) notFound();
   const [record, options, destinations] = await Promise.all([
     isNew
       ? null
@@ -44,6 +44,7 @@ async function View({ params }: { params: Promise<{ id: string }> }) {
     fareFormOptions(user),
     destinationChoices(),
   ]);
+  const canEdit = !record || canChange(user, "cab_fares", record.createdById);
 
   return (
     <div>
@@ -58,7 +59,13 @@ async function View({ params }: { params: Promise<{ id: string }> }) {
         </p>
       </div>
 
-      <PackageEditor key={record?.id ?? "new"} initial={record} canEdit={canEdit} cabs={options.cabs} places={options.places} destinations={destinations} reviews={{ counts: record ? await reviewCountsFor("taxi", record.slug) : null, canOpen: hasPermission(user, "reviews:view") }} />
+      <PackageEditor key={record?.id ?? "new"} initial={record} canEdit={canEdit} cabs={options.cabs} places={options.places} destinations={destinations} reviews={{
+          items: !record ? [] : hasPermission(user, "reviews:view") ? await reviewsForSubjectAdmin(user, "taxi", record.slug) : null,
+          canAdd: hasPermission(user, "reviews:edit_own"),
+          canEditAll: hasPermission(user, "reviews:edit"),
+          userId: user.id,
+          today: businessToday(),
+        }} />
 
       {record ? (
         <div className="mx-auto mt-10 flex max-w-6xl flex-col gap-8 lg:pl-[15rem]">

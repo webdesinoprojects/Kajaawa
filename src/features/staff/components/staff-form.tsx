@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { ADMIN_PATHS } from "@/config/admin";
+import { useFreshForm } from "@/features/admin-shell/components/use-fresh-form";
 import { errorBox, inputClass, labelClass, primaryButton, secondaryButton, spinner, successBox } from "@/features/admin-shell/components/ui";
 import type { ApiBody } from "@/server/utils/api-response";
 import { CheckIcon } from "@/ui/icons";
@@ -32,7 +33,14 @@ const ROLE_CHOICES: { id: Role; title: string; text: string }[] = [
 
 const TIMEOUT_MS = 20_000;
 
-export function StaffForm({ sections, member }: { sections: PickerSection[]; member?: StaffMember }) {
+type Props = { sections: PickerSection[]; member?: StaffMember };
+
+export function StaffForm(props: Props) {
+  const [formKey, finish] = useFreshForm();
+  return <Form key={formKey} {...props} finish={finish} />;
+}
+
+function Form({ sections, member, finish }: Props & { finish: () => void }) {
   const uid = useId();
   const router = useRouter();
   const editing = Boolean(member);
@@ -102,6 +110,7 @@ export function StaffForm({ sections, member }: { sections: PickerSection[]; mem
       router.refresh();
     } else {
       setCreated(reply.data as TemporaryPasswordReply);
+      finish(); // the password isn't shown again on the next visit
       setStatus({ kind: "idle" });
     }
   };
@@ -214,6 +223,7 @@ export function StaffForm({ sections, member }: { sections: PickerSection[]; mem
           </p>
         ) : (
           <>
+            <p className="text-[0.85rem] text-moss">Edit own: they can see everything in the section and add new items, but change only the items they added.</p>
             <PermissionPicker sections={sections} value={values.permissions} onChange={(p) => update("permissions", p)} disabled={saving} />
             {errors.permissions ? <p className="text-[0.85rem] text-alert">{errors.permissions}</p> : null}
             {!values.permissions.length ? <p className="text-[0.85rem] text-moss">With no access ticked, they&apos;ll only see their dashboard and account.</p> : null}

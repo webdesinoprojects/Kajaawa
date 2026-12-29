@@ -64,7 +64,7 @@ async function StaffMemberView({ params }: { params: Promise<{ id: string }> }) 
 
       <div className={`${card} mt-8 p-6 sm:p-8`}>
         <h2 className="mb-6 font-display text-[1.15rem] font-semibold">Details and access</h2>
-        <StaffForm sections={PERMISSION_SECTIONS.map((s) => ({ id: s.id, label: s.label }))} member={member} />
+        <StaffForm sections={PERMISSION_SECTIONS.map((s) => ({ id: s.id, label: s.label, own: s.own }))} member={member} />
       </div>
 
       <div className="mt-6">

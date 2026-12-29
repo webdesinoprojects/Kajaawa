@@ -36,6 +36,8 @@ export type AdminCabPage = {
   createdAt: string;
   updatedAt: string;
   updatedBy: string | null;
+  /** Who added it: "Edit own" staff may change only their own. null = older or imported. */
+  createdById: string | null;
 };
 
 /** A single record (the /cars/ page or the cab form), for its edit screen. */

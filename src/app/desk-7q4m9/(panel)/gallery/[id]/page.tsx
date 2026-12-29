@@ -11,13 +11,13 @@ import { requireUser } from "@/features/auth/server/guards";
 import { MediaForm } from "@/features/media/components/media-form";
 import type { AdminMediaDetail } from "@/features/media/media-admin.types";
 import { getMedia } from "@/features/media/server/media.service";
-import { hasPermission } from "@/server/auth/permissions";
+import { canChange } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
 
 export const metadata: Metadata = { title: "Photo" };
 
-/** <ADMIN_BASE>/gallery/:id/: one photo, where it is used, its name and description, delete. Any staff member can look; gallery:edit to change. */
+/** <ADMIN_BASE>/gallery/:id/: one photo, where it is used, its name and description. Any staff member can look; gallery:edit to change; role admin to delete. */
 export default function PhotoPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Suspense fallback={<PanelSkeleton />}>
@@ -52,7 +52,7 @@ async function PhotoView({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       <div className={`${card} mt-4 p-5 sm:p-7`}>
-        <MediaForm key={photo.id} initial={photo} canEdit={hasPermission(user, "gallery:edit")} />
+        <MediaForm key={photo.id} initial={photo} canEdit={canChange(user, "gallery", photo.uploadedById)} canDelete={user.role === "admin"} />
       </div>
 
       <div className={`${card} mt-4 p-5 sm:p-7`}>

@@ -11,7 +11,7 @@ import { getBlogCategories } from "@/features/settings/server/settings.service";
 import { destinationChoices } from "@/features/destinations/server/where-it-shows";
 import { BlogEditor, DeletePost } from "@/features/blog/components/editor/blog-editor";
 import { blogTourOptions, getPostAdmin } from "@/features/blog/server/blog-admin.service";
-import { hasPermission } from "@/server/auth/permissions";
+import { canChange } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
 
@@ -36,7 +36,7 @@ async function PostView({ params }: { params: Promise<{ id: string }> }) {
     }),
     blogTourOptions(user),
   ]);
-  const canEdit = hasPermission(user, "blog:edit");
+  const canEdit = canChange(user, "blog", record.createdById);
 
   return (
     <div>

@@ -13,8 +13,8 @@ export const GET = withErrorHandler(async (request: Request) => {
   return apiSuccess(await listHotelsAdmin(user, parseListQuery(params, HOTEL_STATUS_LIST, "all")));
 });
 
-/** POST { hotel }: adds a new hotel as a draft. Needs tours:edit. */
+/** POST { hotel }: adds a new hotel as a draft. Needs tours:edit (or edit_own, for their own). */
 export const POST = withErrorHandler(async (request: Request) => {
-  const user = await requirePermissionApi(request, "tours:edit");
+  const user = await requirePermissionApi(request, "tours:edit_own");
   return apiCreated(await createHotel(user, await readJsonBody(request, 256 * 1024)), "Hotel added as a draft.");
 });

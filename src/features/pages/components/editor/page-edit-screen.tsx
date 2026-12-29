@@ -8,9 +8,10 @@ import { requirePermission } from "@/features/auth/server/guards";
 import { getPageAdmin, pageLinkOptions } from "@/features/pages/server/pages.service";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import { boxPlaces } from "@/features/cab-booking/server/place-names.service";
-import { hasPermission } from "@/server/auth/permissions";
+import { canChange } from "@/server/auth/permissions";
 import { ApiError } from "@/server/utils/api-error";
 import { ArrowLeftIcon } from "@/ui/icons";
+import { linkablePages } from "@/features/links/server/linkable-pages";
 import { PageEditor } from "./page-editor";
 
 /**
@@ -49,7 +50,7 @@ export async function PageEditScreen({ params, area }: { params: Promise<{ id: s
       </div>
 
       {/* The editor keeps its own state after a save (it gets the saved record back), so it isn't remounted. */}
-      <PageEditor key={record.id} initial={record} canEdit={hasPermission(user, "pages:edit")} tours={options.tours} boxLocations={boxLocations} boxPlaces={places} />
+      <PageEditor key={record.id} initial={record} canEdit={canChange(user, "pages", record.createdById)} tours={options.tours} boxLocations={boxLocations} boxPlaces={places} linkPages={await linkablePages()} />
 
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <HistoryPanel user={user} type="page" id={record.id} />

@@ -1,19 +1,20 @@
 "use client";
 
 /**
- * The Reviews section inside a tour's editor (client request, 18 Dec 2026): its reviews,
+ * The Reviews section inside a tour's editor (client request, 18 Dec 2026), and a cab page's
+ * and taxi package's (client request, 29 Dec 2026): its reviews,
  * added, changed, hidden or deleted right here in a popup. They are the same reviews as in
- * Admin → Reviews (same API, same checks), so a change shows on the tour's page and its
- * destinations' pages at once, without saving the tour.
+ * Admin → Reviews (same API, same checks), so a change shows on its page and its
+ * destinations' pages at once, without saving the editor.
  *
  * Must sit inside a <ConfirmProvider> (the content editor has one). The popup has no
- * <form> of its own: it opens in a portal, and a submit there would still reach the tour
+ * <form> of its own: it opens in a portal, and a submit there would still reach the
  * editor's form through React.
  */
 import * as Dialog from "@radix-ui/react-dialog";
 import { useState } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
-import { blankReview, reviewSchema, type Review } from "@/content/reviews/schema";
+import { blankReview, reviewSchema, SUBJECT_NOUN, type Review } from "@/content/reviews/schema";
 import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { errorBox, primaryButton, secondaryButton, spinner, successBox } from "@/features/admin-shell/components/ui";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
@@ -27,15 +28,18 @@ const API = `${ADMIN_API}/reviews/`;
 export type SubjectReviewsInfo = {
   /** Its reviews, shown and hidden; null when the user may not see Admin → Reviews. */
   items: AdminReview[] | null;
-  /** The user may add and change reviews (reviews:edit). */
-  canEdit: boolean;
+  /** The user may add reviews, and change the ones they added (reviews:edit_own). */
+  canAdd: boolean;
+  /** The user may change every review (reviews:edit). */
+  canEditAll: boolean;
+  userId: string;
   /** Today in India, the date a new review starts with. */
   today: string;
 };
 
 type Props = SubjectReviewsInfo & {
-  subject: "tour" | "experience";
-  /** null while the tour is being added (it has no address yet). */
+  subject: keyof typeof SUBJECT_NOUN;
+  /** null while it is being added (it has no address yet). */
   slug: string | null;
 };
 
@@ -77,7 +81,7 @@ async function send(url: string, method: string, body?: unknown): Promise<ApiBod
 
 const OFFLINE = "Couldn't reach the server. Nothing was saved. Try again.";
 
-export function SubjectReviews({ subject, slug, items: start, canEdit, today }: Props) {
+export function SubjectReviews({ subject, slug, items: start, canAdd, canEditAll, userId, today }: Props) {
   const confirm = useConfirm();
   const [items, setItems] = useState(start);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -85,7 +89,9 @@ export function SubjectReviews({ subject, slug, items: start, canEdit, today }: 
   /** The popup: null = closed; `review` null = adding a new one. */
   const [editing, setEditing] = useState<{ review: AdminReview | null } | null>(null);
 
-  const noun = subject === "experience" ? "experience" : "tour";
+  const noun = SUBJECT_NOUN[subject];
+  /** "the tour's page"; a cab page is a page already. */
+  const page = subject === "cab" ? "the cab page" : `the ${noun}'s page`;
 
   if (slug === null) return <p className="text-[0.95rem] sm:col-span-2">Save the {noun} first; then add its reviews here.</p>;
   if (items === null) return <p className="text-[0.95rem] text-moss sm:col-span-2">Ask an admin for access to Reviews to see or add this {noun}&apos;s reviews.</p>;
@@ -128,8 +134,8 @@ export function SubjectReviews({ subject, slug, items: start, canEdit, today }: 
     <div className="flex flex-col gap-4 sm:col-span-2">
       <p className="text-[0.95rem]">
         {items.length === 0
-          ? `No reviews yet. Without reviews, the ${noun}'s page shows no reviews section.`
-          : `${plural(shown)} shown on the ${noun}'s page${hidden ? `, ${hidden} hidden` : ""}. Changes here show on the website at once; no need to save the ${noun}.`}
+          ? `No reviews yet. Without reviews, ${page} shows no reviews section.`
+          : `${plural(shown)} shown on ${page}${hidden ? `, ${hidden} hidden` : ""}. Changes here show on the website at once; no need to save the ${noun}.`}
       </p>
 
       {items.length > 0 ? (
@@ -155,7 +161,7 @@ export function SubjectReviews({ subject, slug, items: start, canEdit, today }: 
                 {r.packageName ? <p className="mt-0.5 text-[0.85rem] text-moss">{r.packageName}</p> : null}
                 <p className="mt-2 line-clamp-3 text-[0.92rem] whitespace-pre-line">{r.text}</p>
                 {r.reply ? <p className="mt-2 border-l-2 border-ink/15 pl-3 text-[0.85rem] text-moss line-clamp-2">Reply from Kajaawa: {r.reply}</p> : null}
-                {canEdit ? (
+                {canEditAll || (canAdd && r.createdById === userId) ? (
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button type="button" disabled={busy} onClick={() => setEditing({ review: r })} className={`${secondaryButton} h-9! px-3! text-[0.85rem]`}>
                       Edit
@@ -185,7 +191,7 @@ export function SubjectReviews({ subject, slug, items: start, canEdit, today }: 
         ) : null}
       </div>
 
-      {canEdit ? (
+      {canAdd ? (
         <div>
           <button type="button" onClick={() => setEditing({ review: null })} className={secondaryButton}>
             <PlusIcon /> Add review

@@ -26,6 +26,7 @@ import {
   linkBlockLinkSchema,
   type Experience,
 } from "@/content/experiences/schema";
+import { stockItemSchema } from "@/features/tours/inventory";
 import { daysFromDuration } from "@/features/destinations/destination-picks";
 import { tourSchema, withVisitedAttractions, type ContentBlock, type InlineRun, type Tour } from "./schema";
 
@@ -117,6 +118,8 @@ const unifiedObject = z
       .array(experiencePackageSchema)
       .min(1)
       .refine((list) => new Set(list.map((p) => p.id)).size === list.length, { message: "Package ids must be unique" }),
+    /** What the tour can run out of (tents, rooms, boats; client request, 29 Dec 2026): src/features/tours/inventory.ts. */
+    inventory: z.array(stockItemSchema).max(20).optional(),
     payment,
     /** The ages that count as a kid; younger ones go free (Settings → Kids' ages, 25 Dec 2026). */
     kidsAge: kidsAgeSchema.optional(),

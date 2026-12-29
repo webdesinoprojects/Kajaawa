@@ -58,7 +58,7 @@ export function ExperiencePageView({
   const from = fromPrice(experience);
   return (
     // No header underline on a tour or experience page: only the /tours/ list underlines Tours (client request, 21 Dec 2026).
-    <SiteShell section="" dockAction={<BookingDockButton />} enquiry={false} taxiLinks={taxiLinks ?? booking?.noun === "tour"}>
+    <SiteShell section="" dockAction={<BookingDockButton from={from} />} enquiry={false} taxiLinks={taxiLinks ?? booking?.noun === "tour"}>
       {/* Title, photos and the icon row in the first screen (client requests, 24 and 25 Dec 2026): the photos take the height the others leave. */}
       <div className="md:flex md:max-h-[max(calc(100svh-5.5rem),34rem)] md:flex-col">
         <ExperienceHero experience={experience} crumbs={crumbs} badge={badge} />

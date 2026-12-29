@@ -24,6 +24,9 @@ import type { LivePreviewConfig } from "@/features/live-preview/components/live-
 import { BodyEditor } from "@/features/blog/components/editor/body-editor";
 import type { BoxPlaces } from "@/features/cab-booking/cab-inventory.types";
 import { BoxPlaceFields } from "@/features/cab-booking/components/admin/box-places";
+import { LinkSectionsEditor } from "@/features/links/components/link-sections-editor";
+import { LinkPagesProvider } from "@/features/links/components/page-link-picker";
+import type { LinkablePage } from "@/features/links/link-page.types";
 import { PageBlocks } from "./page-blocks";
 import { unpublishWarning } from "./unpublish-warning";
 
@@ -42,14 +45,19 @@ const TABS: readonly EditorTab[] = [
 const SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "hero", title: "Top of the page", roots: ["title", "lastUpdated", "hero", "bookingBox", "cabCards", "badges"] },
   { tab: "page", id: "content", title: "Content", roots: ["blocks", "body"] },
+  { tab: "page", id: "links", title: "Links", roots: ["linkSections"] },
   { tab: "settings", id: "basics", title: "Page address", roots: ["path", "category", "layout"] },
   { tab: "settings", id: "home", title: "On the home page", roots: ["home"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
   { tab: "settings", id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks"] },
 ];
 
+/** Company and legal pages are one written document: their links are in its text. */
+const COMPANY_SECTIONS = SECTIONS.filter((s) => s.id !== "links");
+
 const NAMES: Record<string, string> = {
   path: "Address", hero: "Hero photo", description: "Description", robots: "Robots", blocks: "Block", content: "Text", src: "Photo address", alt: "Description",
+  linkSections: "Link section", links: "Link", label: "Name", href: "Page",
   items: "Item", head: "Header row", rows: "Row", caption: "Caption", slugs: "Tour", level: "Size", place: "Place",
   layout: "Cards", body: "Content", bookingBox: "Cabs search form", tab: "Opens on", trip: "Trip", dir: "Direction", from: "Pickup filled in", to: "Drop filled in", city: "City filled in", loc: "Location", price: "Price", lines: "Extras", cta: "Button text", category: "Kind of page", cabCards: "Cab cards", show: "Show", badges: "Label", icon: "Icon",
 };
@@ -57,7 +65,7 @@ const NAMES: Record<string, string> = {
 /** Which part of the page each section edits, for the live preview beside the form. */
 const LIVE_PREVIEW: LivePreviewConfig<Page> = {
   kind: "page",
-  targets: { hero: "top", content: "article", "taxi-links": "end" },
+  targets: { hero: "top", content: "article", links: "#page-links", "taxi-links": "end" },
   // What a new page can't have yet: its address, and the photo a guide needs.
   prepare: (page) => ({
     ...page,
@@ -75,6 +83,7 @@ const blankPage = (): Page => ({
   title: "",
   hero: null,
   blocks: [],
+  linkSections: [],
 });
 
 const checkPageData = (data: Page) => {
@@ -89,6 +98,7 @@ export function PageEditor({
   tours,
   boxLocations = [],
   boxPlaces = null,
+  linkPages,
 }: {
   initial: AdminPage | null;
   canEdit: boolean;
@@ -97,12 +107,15 @@ export function PageEditor({
   boxLocations?: readonly Option[];
   /** Taxi pages: the places their Cabs search form can open with (Cab inventory). */
   boxPlaces?: BoxPlaces | null;
+  /** Every page a link can open, picked by search. */
+  linkPages: readonly LinkablePage[];
 }) {
   // Fixed (locked) pages stay published and keep their address: no publish buttons, no address change.
   // Company and legal pages also have their own screen and no kind; the 4 taxi pages stay in Pages.
   const fixed = Boolean(initial?.locked);
   const company = Boolean(initial && FIXED_PAGE_CATEGORIES.includes(initial.page.category));
   return (
+    <LinkPagesProvider pages={linkPages}>
     <ContentEditor<Page>
       bodyKey="page"
       api={API}
@@ -114,7 +127,7 @@ export function PageEditor({
       check={checkPageData}
       canEdit={canEdit}
       tabs={TABS}
-      sections={SECTIONS}
+      sections={company ? COMPANY_SECTIONS : SECTIONS}
       names={NAMES}
       livePreview={LIVE_PREVIEW}
       beforeUnpublish={initial && !fixed ? () => unpublishWarning(`${API}${initial.id}/links/`) : undefined}
@@ -159,7 +172,7 @@ export function PageEditor({
             ) : null}
           </EditorSectionCard>
 
-          <EditorSectionCard id="content" title="Content" text="Everything under the title, top to bottom.">
+          <EditorSectionCard id="content" title="Content" text={`Everything under the title, top to bottom.${data.category === "taxi" ? " The paragraphs at the very top are the intro: they show above the cab cards, cut to a few lines with “Read more”." : ""}`}>
             {data.path === "/contact-us/" ? (
               <p className="rounded-xl border border-ink/10 bg-fog/60 p-4 text-[0.9rem] text-moss sm:col-span-2">
                 The name, phone number, email and address are shown under this text automatically, from the site&apos;s business details (they must match the Google listing), so they aren&apos;t edited here.
@@ -168,6 +181,12 @@ export function PageEditor({
             {/* Company and legal pages are written like a document; the others block by block. */}
             {data.body ? <BodyEditor path={["body"]} tours={tours} label="Page text" /> : <PageBlocks path={["blocks"]} tours={tours} />}
           </EditorSectionCard>
+
+          {company ? null : (
+            <EditorSectionCard id="links" title="Links" text="The headings with links at the end of the page, like “Our Tour Packages” and “Our Cab Services”.">
+              <LinkSectionsEditor path={["linkSections"]} />
+            </EditorSectionCard>
+          )}
 
           <EditorSectionCard id="basics" title="Page address" text="Not shown on the page.">
             {isNew ? (
@@ -216,6 +235,7 @@ export function PageEditor({
         </>
       )}
     </ContentEditor>
+    </LinkPagesProvider>
   );
 }
 

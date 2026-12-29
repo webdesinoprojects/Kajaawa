@@ -6,7 +6,7 @@ import { recordAudit } from "@/features/audit/server/audit.service";
 import type { AuditChange } from "@/features/audit/audit.types";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
-import { hasPermission } from "@/server/auth/permissions";
+import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
 import { getDb } from "@/server/db/prisma";
@@ -53,6 +53,7 @@ type StoredRedirect = {
   fromPath: string;
   toPath: string;
   statusCode: number;
+  createdById: string | null;
   updatedByName: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -85,7 +86,7 @@ export async function getRedirectAdmin(user: SessionUser, id: string): Promise<A
 
 /** Adds a redirect. It works within about 15 seconds (the proxy's refresh). */
 export async function createRedirect(user: SessionUser, raw: unknown): Promise<AdminRedirect> {
-  if (!hasPermission(user, "redirects:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "redirects:edit_own")) throw ApiError.forbidden();
   const body = createRedirectSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const redirect = await checkForSave(body.data.redirect, null);
@@ -93,7 +94,7 @@ export async function createRedirect(user: SessionUser, raw: unknown): Promise<A
   let row;
   try {
     row = await getDb().redirect.create({
-      data: { fromPath: redirect.from, toPath: redirect.to, statusCode: redirect.status, updatedById: user.id, updatedByName: user.name },
+      data: { fromPath: redirect.from, toPath: redirect.to, statusCode: redirect.status, createdById: user.id, updatedById: user.id, updatedByName: user.name },
     });
   } catch (error) {
     if (isPrismaError(error, PRISMA_ERRORS.uniqueViolation)) throw ApiError.validation({ from: "This old address already has a redirect." });
@@ -114,10 +115,11 @@ export async function createRedirect(user: SessionUser, raw: unknown): Promise<A
 
 /** Changes a redirect (its old address too). `version` must match, or 409. */
 export async function saveRedirect(user: SessionUser, id: string, raw: unknown): Promise<AdminRedirect> {
-  if (!hasPermission(user, "redirects:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "redirects:edit_own")) throw ApiError.forbidden();
   const body = saveRedirectSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const before = await findById(id);
+  assertCanChange(user, "redirects", before.createdById);
   const redirect = await checkForSave(body.data.redirect, before.id);
   const version = new Date(body.data.version);
   if (Number.isNaN(version.getTime())) throw ApiError.validation({ version: "Bad version. Reload the page and try again." });
@@ -147,8 +149,9 @@ export async function saveRedirect(user: SessionUser, id: string, raw: unknown):
 
 /** Removes a redirect: the old address then answers like any other (404 unless a page exists). */
 export async function deleteRedirect(user: SessionUser, id: string): Promise<void> {
-  if (!hasPermission(user, "redirects:edit")) throw ApiError.forbidden();
+  if (!hasPermission(user, "redirects:edit_own")) throw ApiError.forbidden();
   const before = await findById(id);
+  assertCanChange(user, "redirects", before.createdById);
   try {
     await getDb().redirect.delete({ where: { id: before.id } });
   } catch (error) {
@@ -244,5 +247,6 @@ function toAdmin(r: StoredRedirect): AdminRedirect {
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
     updatedBy: r.updatedByName,
+    createdById: r.createdById,
   };
 }

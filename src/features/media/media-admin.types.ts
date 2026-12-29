@@ -1,11 +1,13 @@
 /**
  * Gallery photos as the admin screens see them. Safe for the browser.
  */
+import type { Paged } from "@/server/utils/list-query";
+import type { MediaUsedOn } from "./media-admin.schema";
 
 export type MediaKind = "upload" | "old_site";
 
-/** One place a photo is used, for the "Used in …" list (with a link to edit it, when there is one). */
-export type MediaUse = { label: string; href: string | null };
+/** One place a photo is used, for the "Used in …" list (with a link to edit it, when there is one). `on`: its "Used on" filter. */
+export type MediaUse = { label: string; href: string | null; on: MediaUsedOn };
 
 /** One photo. */
 export type AdminMedia = {
@@ -23,6 +25,8 @@ export type AdminMedia = {
   height: number | null;
   bytes: number | null;
   uploadedBy: string | null;
+  /** "Edit own" staff may change only the photos they uploaded. null = an old site photo. */
+  uploadedById: string | null;
   createdAt: string;
   updatedAt: string;
   /** Send back on save; a save is refused if the photo changed since. */
@@ -30,6 +34,9 @@ export type AdminMedia = {
   /** How many places use it (grid); the edit screen gets the list itself. */
   usedCount: number;
 };
+
+/** One page of the gallery. `usedOn`: how many photos each "Used on" filter has; null when uses were not read. */
+export type MediaList = Paged<AdminMedia> & { usedOn: Record<MediaUsedOn, number> | null };
 
 export type AdminMediaDetail = AdminMedia & { uses: MediaUse[] };
 

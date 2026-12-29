@@ -21,7 +21,7 @@ import { ItineraryTimeline } from "./itinerary-timeline";
 import { bookOrEnquire, setPackageSelection, type PackageSelection } from "./selection-store";
 import { useTicketSlot } from "./sticky-ticket";
 import { ExperienceBooking } from "./experience-booking";
-import { cabOf, travellersText, peopleTilesOf, perUnitMax, groupRange, freeKidsLine, initialSelection, quote, START_TRAVELLERS, type Quote, type Selection } from "../pricing";
+import { cabOf, travellersText, peopleTilesOf, perUnitMax, groupRange, freeKidsLine, fromPrice, initialSelection, quote, START_TRAVELLERS, type Selection } from "../pricing";
 
 /**
  * How "Book now" takes payment (client decisions, 18 Dec 2026): each tour's own setting, an
@@ -148,8 +148,6 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, kidsA
                     pkg={p}
                     name={`${uid}-pkg`}
                     checked={i === active}
-                    // What the price ticket shows (or would show) with this package picked.
-                    price={i === active ? q : quote(p, initialSelection(p, q.travellers || START_TRAVELLERS))}
                     onChange={() => choosePackage(i)}
                     bookHref="#enquiry"
                     bookOnline={pkg.onlineBooking && Boolean(q.total)}
@@ -243,8 +241,6 @@ type PackageOptionProps = {
   pkg: ExperiencePackage;
   name: string;
   checked: boolean;
-  /** Its total for the travellers chosen on the page, the same as the price ticket (client request, 24 Dec 2026; was "From <lowest price>"). */
-  price: Quote;
   onChange: () => void;
   /** Where "Book now" goes (only the selected card shows it). */
   bookHref: string;
@@ -253,9 +249,13 @@ type PackageOptionProps = {
   bookOnline: boolean;
 };
 
-function PackageOption({ pkg, name, checked, price, onChange, bookHref, onBook, bookOnline }: PackageOptionProps) {
+function PackageOption({ pkg, name, checked, onChange, bookHref, onBook, bookOnline }: PackageOptionProps) {
   const cab = cabOf(pkg);
   const cabPrice = pkg.priceOptions[0]?.price ?? 0;
+  // The package's lowest price and what it covers (per person / group / cab), whatever the travellers chosen (client request, 29 Dec 2026); the
+  // price ticket, the phone bar and Group size show the total for them.
+  const lowest = fromPrice({ packages: [pkg] });
+  const was = lowest.compareAt && lowest.compareAt > lowest.price ? lowest.compareAt : null;
   return (
     <label className="group relative flex w-[84%] shrink-0 cursor-pointer snap-start flex-col gap-3 rounded-2xl border border-ink/12 bg-fog p-5 transition-[background-color,border-color,color] duration-300 hover:border-ink/40 has-checked:border-ink has-checked:bg-ink has-checked:text-fog has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-mandarin md:w-auto md:p-6">
       <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
@@ -270,11 +270,18 @@ function PackageOption({ pkg, name, checked, price, onChange, bookHref, onBook, 
             <span className="font-display text-[1.05rem] leading-snug font-semibold md:text-[1.1rem]">{pkg.name}</span>
           </span>
         </span>
-        {price.total ? (
+        {lowest.price > 0 ? (
           <span className="flex shrink-0 flex-col items-end text-right">
-            {price.compareAt ? <s className="font-mono text-[0.8rem] text-moss tabular-nums group-has-checked:text-fog/50">{formatInr(price.compareAt)}</s> : null}
-            <span className="font-mono text-[1.15rem] leading-tight font-semibold tabular-nums md:text-[1.3rem]">{formatInr(price.total)}</span>
-            <span className="text-[0.72rem] text-moss group-has-checked:text-fog/60">Price for {travellersText(price)}</span>
+            {was ? <s className="font-mono text-[0.8rem] text-moss tabular-nums group-has-checked:text-fog/50">{formatInr(was)}</s> : null}
+            {/* "From ₹5,000 per person": one line from tablet up; on a phone the unit goes under the price. */}
+            <span className="flex flex-col items-end md:flex-row md:items-baseline md:gap-1.5">
+              <span className="flex items-baseline gap-1.5">
+                <span className="text-[0.85rem]">From</span>
+                <span className="font-mono text-[1.15rem] leading-tight font-semibold tabular-nums md:text-[1.3rem]">{formatInr(lowest.price)}</span>
+              </span>
+              <span className="text-[0.85rem]">{lowest.unit}</span>
+            </span>
+            <span className="max-w-[7rem] text-[0.72rem] leading-snug text-moss group-has-checked:text-fog/60 md:max-w-none">Price may vary by group size</span>
           </span>
         ) : (
           <span className="shrink-0 text-right font-display text-[1rem] font-semibold">Price on request</span>
