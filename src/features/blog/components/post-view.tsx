@@ -12,6 +12,8 @@ import { blogPostTrail, breadcrumbLd, type Crumb } from "@/features/breadcrumbs/
 import { Rail } from "@/ui/rail";
 import { formatBlogDate } from "../format";
 import { readingMinutes } from "../server/blog.service";
+import { gapsOf } from "@/features/sections/components/added-sections";
+import { POST_SLOTS } from "../post-slots";
 import { PostBody } from "./post-body";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
@@ -22,6 +24,8 @@ const DEFAULT_TOURS = 6;
 export async function BlogPostView({ post }: { post: BlogPost }) {
   // Home > Blog > Delhi > Travel Guides, from its main destination and category (28 Dec 2026).
   const trail = await blogPostTrail(post);
+  // The sections staff added under the article (30 Dec 2026).
+  const gap = gapsOf(post.added, POST_SLOTS, { className: "pb-10 md:pb-12", narrow: true });
   return (
     <PhotoTextScope data={post}>
     <SiteShell section="/blog/">
@@ -37,8 +41,10 @@ export async function BlogPostView({ post }: { post: BlogPost }) {
       <article className="wrap flex flex-col gap-6 py-10 md:py-12">
         <PostBody doc={post.body} />
       </article>
+      {gap("article")}
 
       <SuggestedTours slugs={post.tours} />
+      {gap("tours")}
       <JsonLd data={structuredData(post, trail)} />
     </SiteShell>
     </PhotoTextScope>

@@ -13,6 +13,8 @@ import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { getPageReviews } from "@/features/reviews/server/reviews.service";
 import { getLabels } from "@/features/settings/server/settings.service";
 import { Rail } from "@/ui/rail";
+import { gapsOf } from "@/features/sections/components/added-sections";
+import { TOUR_SLOTS } from "./tour-slots";
 import { tourAsExperience } from "./tour-as-experience";
 
 /**
@@ -50,6 +52,7 @@ export async function TourPageContent({
       attractions={attractions}
       crumbs={crumbs}
       badge={badgeOf(tour.labels, await getLabels())}
+      gap={gapsOf(tour.added, TOUR_SLOTS)}
       tagGroups={tagGroups}
       booking={{ advancePercent: tour.payment.mode === "advance" ? (tour.payment.percent ?? null) : null, noun: tour.type }}
       taxiLinks={tour.taxiLinks ?? tour.type === "tour"}

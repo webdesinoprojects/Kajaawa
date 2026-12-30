@@ -3,6 +3,7 @@
  * slabs, sightseeing packages, service areas, terms and settings. Mirrors what
  * the old WordPress plugin managed; later the admin dashboard edits the same shape.
  */
+import { addedSectionsSchema } from "@/content/sections/schema";
 import { z } from "zod";
 
 export const SERVICES = ["outstation", "sightseeing", "airport", "hourly"] as const;
@@ -115,6 +116,8 @@ const pkg = z.object({
    * come after, cheapest first; empty = cheapest first, as before.
    */
   cabOrder: z.array(z.string()).default([]),
+  /** Sections staff added between the page's own (30 Dec 2026); their places: features/cab-booking/package-slots.ts. */
+  added: addedSectionsSchema,
   /** Price per cab for the whole trip. */
   prices: z.array(z.object({ vehicle: z.string(), price: z.number().int().positive() })),
 });

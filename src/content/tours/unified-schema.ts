@@ -26,7 +26,7 @@ import {
   linkBlockLinkSchema,
   type Experience,
 } from "@/content/experiences/schema";
-import { stockItemSchema } from "@/features/tours/inventory";
+import { addedSectionsSchema } from "@/content/sections/schema";
 import { daysFromDuration } from "@/features/destinations/destination-picks";
 import { tourSchema, withVisitedAttractions, type ContentBlock, type InlineRun, type Tour } from "./schema";
 
@@ -118,8 +118,6 @@ const unifiedObject = z
       .array(experiencePackageSchema)
       .min(1)
       .refine((list) => new Set(list.map((p) => p.id)).size === list.length, { message: "Package ids must be unique" }),
-    /** What the tour can run out of (tents, rooms, boats; client request, 29 Dec 2026): src/features/tours/inventory.ts. */
-    inventory: z.array(stockItemSchema).max(20).optional(),
     payment,
     /** The ages that count as a kid; younger ones go free (Settings → Kids' ages, 25 Dec 2026). */
     kidsAge: kidsAgeSchema.optional(),
@@ -132,6 +130,8 @@ const unifiedObject = z
     /** Every attraction any package's days pick, once each (`withVisitedAttractions`; never edited directly). */
     attractions: z.array(z.string()).default([]),
     faqs: z.array(z.object({ question: z.string(), answer: z.string() })).default([]),
+    /** Sections staff added between the page's own (30 Dec 2026); their places: features/tours/tour-slots.ts. */
+    added: addedSectionsSchema,
     /** "You might also like": picked tours (any type), in order. */
     related: slugList.max(24).default([]),
     /** Its heading; empty = "You might also like". */
@@ -379,6 +379,7 @@ export function tourToUnified(tour: Tour): UnifiedTour {
     related: tour.related?.slugs ?? [],
     ...(tour.related?.title.trim() ? { relatedTitle: tour.related.title.trim().slice(0, 120) } : {}),
     tagGroups: [],
+    added: [],
     enquiry: tour.enquiry,
     card: {
       includes: tour.card.includes,
@@ -405,5 +406,6 @@ export function experienceToUnified(experience: Experience): UnifiedTour {
     payment: { mode: "full" },
     enquiry: { formTitle: "Request to book" },
     card: { includes: [] },
+    added: [],
   };
 }

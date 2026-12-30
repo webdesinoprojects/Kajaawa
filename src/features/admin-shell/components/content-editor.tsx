@@ -55,6 +55,19 @@ export type EditorTab = { id: string; label: string; text?: string; href?: (slug
 type TabsCtx = { active: string; open: (tab: string) => void; hidden: (sectionId: string) => boolean; number: (sectionId: string) => number | null };
 const TabsContext = createContext<TabsCtx | null>(null);
 
+/**
+ * Where staff can add their own sections between the form's (client request, 30 Dec 2026), made by
+ * `makeGaps` (features/sections): what to draw after a section, and the added ones' menu entries.
+ */
+export type SectionGaps = {
+  after: (sectionId: string) => React.ReactNode;
+  sections: (own: readonly EditorSection[], data: object) => readonly EditorSection[];
+  names: Record<string, string>;
+  /** Their places on the page, for the live preview. */
+  targets: Record<string, string>;
+};
+const GapsContext = createContext<SectionGaps | null>(null);
+
 /** The open tab, and a way to open another (for "Edit this in the Tours tab" links). Null without tabs. */
 export function useEditorTabs(): Pick<TabsCtx, "active" | "open"> | null {
   return use(TabsContext);
@@ -93,6 +106,8 @@ export type ContentEditorProps<T extends object> = {
   sections: readonly EditorSection[] | ((data: T) => readonly EditorSection[]);
   /** Tabs over the sections (each section names its `tab`). Without them, one long form. */
   tabs?: readonly EditorTab[];
+  /** Lets staff add sections between these. */
+  gaps?: SectionGaps;
   /** Words for field names in the error list ("listings" → "Tour listing"). */
   names: Record<string, string>;
   /** The page beside the form, drawn from the unsaved changes; opened with a Preview button. */
@@ -117,7 +132,7 @@ export function ContentEditor<T extends object>(props: ContentEditorProps<T>) {
   );
 }
 
-function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, canEdit, sections: sectionList, tabs, names, fixed = false, livePreview, beforeUnpublish, children, finish }: ContentEditorProps<T> & { /** The next "Add" starts empty (use-fresh-form.ts). */ finish: () => void }) {
+function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, canEdit, sections: sectionList, tabs, names: ownNames, gaps, fixed = false, livePreview: ownPreview, beforeUnpublish, children, finish }: ContentEditorProps<T> & { /** The next "Add" starts empty (use-fresh-form.ts). */ finish: () => void }) {
   const router = useRouter();
   const confirm = useConfirm();
   const isNew = initial === null;
@@ -131,7 +146,10 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
   const [previewing, setPreviewing] = useState(false);
   const busy = status.kind === "saving" || status.kind === "publishing";
   const dirty = data !== saved;
-  const sections = typeof sectionList === "function" ? sectionList(data) : sectionList;
+  const ownSections = typeof sectionList === "function" ? sectionList(data) : sectionList;
+  const sections = gaps ? gaps.sections(ownSections, data) : ownSections;
+  const names = gaps ? { ...gaps.names, ...ownNames } : ownNames;
+  const livePreview = gaps && ownPreview ? { ...ownPreview, targets: { ...ownPreview.targets, ...gaps.targets } } : ownPreview;
 
   // Unsaved changes: links inside the site (sidebar, the list, the user menu…) ask
   // first with our own popup. Closing the tab or reloading can only use the browser's
@@ -422,7 +440,9 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
         </nav>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <TabsContext value={tabsCtx}>{children({ data, isNew, dirty, version })}</TabsContext>
+          <TabsContext value={tabsCtx}>
+            <GapsContext value={gaps ?? null}>{children({ data, isNew, dirty, version })}</GapsContext>
+          </TabsContext>
 
           {isNew && canEdit ? (
             <div className="flex flex-wrap items-center gap-3">
@@ -455,12 +475,20 @@ export function PublishStatusPill({ status }: { status: PublishStatus }) {
   );
 }
 
-/** One card of the form, with a heading; fields go in a two-column grid. */
+/** Whether a section is on a tab that isn't open, for things drawn between sections. */
+export function useOnOtherTab(id: string | undefined): boolean {
+  const tabs = use(TabsContext);
+  return Boolean(id && tabs?.hidden(id));
+}
+
+/** One card of the form, with a heading; fields go in a two-column grid. After it, the gap for added sections, if the form has one there. */
 export function EditorSectionCard({ id, title, text, children }: { id: string; title: string; text?: React.ReactNode; children?: React.ReactNode }) {
   const tabs = use(TabsContext);
   const number = tabs?.number(id);
+  const gap = use(GapsContext)?.after(id);
   // Sections on other tabs stay in the page (hidden), so what was typed in them is kept.
   return (
+    <>
     <section id={id} hidden={tabs?.hidden(id)} aria-labelledby={`${id}-title`} className={`${card} scroll-mt-40 p-5 sm:p-7`}>
       <h2 id={`${id}-title`} className="font-display text-[1.2rem] font-semibold tracking-[-0.01em]">
         {number ? <span className="mr-2.5 font-mono text-[0.85rem] font-normal text-moss tabular-nums">{number}</span> : null}
@@ -469,6 +497,8 @@ export function EditorSectionCard({ id, title, text, children }: { id: string; t
       {text ? <div className="mt-1 text-[0.9rem] text-moss">{text}</div> : null}
       {children ? <div className="mt-6 grid gap-5 sm:grid-cols-2">{children}</div> : null}
     </section>
+    {gap}
+    </>
   );
 }
 

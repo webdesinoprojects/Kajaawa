@@ -16,6 +16,7 @@ import { SelectionSummary } from "@/features/experiences/components/selection-su
 import { StickyTicket, TicketColumn } from "@/features/experiences/components/sticky-ticket";
 import { TagGroups } from "@/features/experiences/components/tag-groups";
 import { fromPrice } from "@/features/experiences/pricing";
+import { gapsOf, IN_COLUMN } from "@/features/sections/components/added-sections";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
 
@@ -36,10 +37,13 @@ export function ExperiencePageView({
   hotels,
   attractions,
   taxiLinks,
+  gap = gapsOf([], { order: [], rest: "" }),
 }: {
   experience: Experience;
   /** The "Our Taxi Service" strip above the footer; unset = on a tour's page only. */
   taxiLinks?: boolean;
+  /** The sections staff added in each gap (30 Dec 2026). */
+  gap?: ReturnType<typeof gapsOf>;
   crumbs: { label: string; href: string }[];
   /** The rail of similar tours / experiences under the page, already built. */
   related?: ReactNode;
@@ -79,18 +83,25 @@ export function ExperiencePageView({
 
         <div className="wrap py-10 md:py-14 lg:grid lg:grid-cols-12 lg:gap-10">
           <div className="min-w-0 lg:col-span-7">
+            {gap("facts", `${IN_COLUMN} pb-10 md:pb-14`)}
             <Overview experience={experience} noun={booking?.noun ?? "experience"} />
+            {gap("overview", `${IN_COLUMN} pt-10 md:pt-14`)}
           </div>
         </div>
 
-        <PackagePicker experienceSlug={experience.slug} experienceTitle={experience.title} packages={experience.packages} kidsAge={experience.kidsAge} booking={booking} hotels={hotels} attractions={attractions} />
+        <PackagePicker experienceSlug={experience.slug} experienceTitle={experience.title} packages={experience.packages} kidsAge={experience.kidsAge} booking={booking} hotels={hotels} attractions={attractions} afterPackages={gap("packages", IN_COLUMN)} afterItinerary={gap("itinerary", IN_COLUMN)} />
 
         <div className="wrap py-12 md:py-16 lg:grid lg:grid-cols-12 lg:gap-10">
           <div className="flex min-w-0 flex-col gap-12 md:gap-16 lg:col-span-7">
+            {gap("stays", IN_COLUMN)}
             <Inclusions includes={experience.includes} excludes={experience.excludes} />
+            {gap("included", IN_COLUMN)}
             <GoodToKnow experience={experience} />
+            {gap("know", IN_COLUMN)}
             <ExperienceReviews rating={experience.rating} reviews={experience.reviews} />
+            {gap("reviews", IN_COLUMN)}
             <ExperienceFaq faqs={experience.faqs} />
+            {gap("faqs", IN_COLUMN)}
           </div>
         </div>
       </div>
@@ -103,6 +114,7 @@ export function ExperiencePageView({
           <TagGroups groups={tagGroups} />
         </div>
       ) : null}
+      {gap("links", "py-12 md:py-14")}
 
       {/* The enquiry form opens as a popup from "Send query", "Request to book" and "Send Enquiry". */}
       <EnquiryDialog title={enquiry.title}>

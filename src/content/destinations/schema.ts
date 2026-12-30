@@ -1,3 +1,4 @@
+import { addedSectionsSchema } from "@/content/sections/schema";
 import { z } from "zod";
 import type { ListingPage } from "./listing-pages";
 import type { DestinationSection } from "./slugs";
@@ -209,6 +210,8 @@ const subPage = z.object({
   callback: callbackBox.optional(),
   /** On the Tours page a destination's address opens that destination's Tours page. */
   nearby: z.array(nearbyPlace).default([]),
+  /** Sections staff added on this page (30 Dec 2026); their places: features/destinations/destination-slots.ts. Never the main page's. */
+  added: addedSectionsSchema,
   why: z.array(reason).default([]),
   tagGroups: z.array(tagGroup).default([]),
   /** Extra Explore sections; empty = the main page's. */
@@ -246,13 +249,15 @@ const themePage = z.object({
   intro: z.array(z.string().trim().min(1)).default([]),
   /** The heading above the tour cards; empty = the title. */
   listTitle: pageHeading,
+  /** Sections staff added on this page (30 Dec 2026); their places: features/destinations/destination-slots.ts.  */
+  added: addedSectionsSchema,
   /** Empty = the Tours page's FAQs. */
   faqs: z.array(faq).default([]),
   /** Empty = automatic title and description, and the Tours page's share photo. */
   seo: z.object({ title: z.string().trim().max(120).optional(), description: z.string().trim().max(300).optional(), image: image.optional() }).default({}),
 });
 export type DestinationThemePage = z.infer<typeof themePage>;
-export const blankThemePage = (): DestinationThemePage => ({ intro: [], faqs: [], seo: {} });
+export const blankThemePage = (): DestinationThemePage => ({ intro: [], added: [], faqs: [], seo: {} });
 
 /** Whether a destination's tour theme has its own page (switched on in Theme pages). */
 export const hasThemePage = (d: { themePages?: Record<string, { ownPage?: boolean }> }, theme: string) => d.themePages?.[theme]?.ownPage === true;
@@ -260,7 +265,7 @@ export const hasThemePage = (d: { themePages?: Record<string, { ownPage?: boolea
 export const hasExperienceThemePage = (d: { experienceThemePages?: Record<string, { ownPage?: boolean }> }, theme: string) => d.experienceThemePages?.[theme]?.ownPage === true;
 /** Whether an attraction theme has its own page in this destination (21 Dec 2026). */
 export const hasAttractionThemePage = (d: { attractionThemePages?: Record<string, { ownPage?: boolean }> }, theme: string) => d.attractionThemePages?.[theme]?.ownPage === true;
-export const blankSubPage = (): DestinationSubPage => ({ intro: [], reviews: [], guides: [], faqs: [], nearby: [], why: [], tagGroups: [], moreLinks: [], headings: {}, seo: {} });
+export const blankSubPage = (): DestinationSubPage => ({ intro: [], added: [], reviews: [], guides: [], faqs: [], nearby: [], why: [], tagGroups: [], moreLinks: [], headings: {}, seo: {} });
 
 /**
  * The Attractions page's row titles that can be typed (Phase 5, 14 Dec 2026); empty = the
@@ -421,6 +426,8 @@ export const destinationSchema = z.preprocess(
     info: travelInfo.optional(),
     /** Travel guide / blog posts. */
     guides: z.array(guide).default([]),
+    /** Sections staff added on the main page (30 Dec 2026); the other pages have their own. */
+    added: addedSectionsSchema,
     /** The big "must-visit" line; words in [brackets] are set in an outlined pill. */
     statement: z.string().optional(),
     /** The photos floating around the must-visit line (up to 4; on phones, a strip under it). */

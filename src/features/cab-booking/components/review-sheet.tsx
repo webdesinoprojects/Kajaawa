@@ -207,7 +207,6 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
                   <Tile icon={<RoadGlyph />} text={kmTile} />
                   {trip.cancelUntil ? <Tile icon={<ClockIcon />} text={trip.cancelUntil} /> : null}
                 </div>
-                {quote.note ? <p className="rounded-lg bg-cloud px-3 py-2 text-[0.82rem] tabular-nums">Fare: {quote.note} = {formatInr(quote.fare)}</p> : null}
               </section>
 
               {/* Traveller */}

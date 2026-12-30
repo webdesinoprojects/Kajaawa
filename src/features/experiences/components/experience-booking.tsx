@@ -22,7 +22,7 @@ import { newSubmissionId, startCheckout } from "@/features/bookings/start-checko
 import { Drawer, DRAWER_BODY } from "@/features/cab-booking/components/drawer";
 import { bookableRange } from "@/ui/business-date";
 import { TravellersField } from "@/features/bookings/components/travellers-field";
-import { FEW_STOCK, freeFrom, stockProblem, unitsFor, type PublicStock } from "@/features/tours/inventory";
+import { FEW_PLACES, placesProblem, type PublicPlaces } from "@/features/tours/inventory";
 import type { ExperiencePackage, KidsAge } from "@/content/experiences/schema";
 import { formatInr } from "../format";
 import { freeKidsLine, fromOptions, guestProblem, guestRows, guestSelection, guestsOf, quote } from "../pricing";
@@ -102,22 +102,22 @@ function Form({
   const total = problem ? null : q.total;
   // The advance paid now, worked out as the server does (`partAmount`); null when paid in full.
   const advance = total != null && advancePercent ? partAmount(total, advancePercent) : null;
-  // The tour's inventory (tents, rooms…): null while loading, when it can't be read, or no limit. The server checks again.
-  const [stock, setStock] = useState<PublicStock | null>(null);
+  // The package's places by date (Inventory): null while loading, when it can't be read, or no limit. The server checks again.
+  const [stock, setStock] = useState<PublicPlaces | null>(null);
   const [date, setDate] = useState("");
-  const stockId = pkg.stockItem ? pkg.id : null;
   const [asked, setAsked] = useState(0);
   useEffect(() => {
-    if (!stockId) return;
     const stop = new AbortController();
-    fetch(`/api/tours/${experienceSlug}/stock/?package=${encodeURIComponent(stockId)}`, { signal: stop.signal })
+    fetch(`/api/tours/${experienceSlug}/stock/?package=${encodeURIComponent(pkg.id)}`, { signal: stop.signal })
       .then((r) => r.json())
-      .then((reply: { ok: boolean; data?: PublicStock | null }) => setStock(reply.ok ? (reply.data ?? null) : null))
+      .then((reply: { ok: boolean; data?: PublicPlaces | null }) => setStock(reply.ok ? (reply.data ?? null) : null))
       .catch(() => {});
     return () => stop.abort();
-  }, [experienceSlug, stockId, asked]);
-  const left = stock && date ? freeFrom(stock, date) : null;
-  const short = stock && left != null ? stockProblem(stock, left, adults + children) : null;
+  }, [experienceSlug, pkg.id, asked]);
+  const left = stock && date ? (stock.days[date] ?? null) : null;
+  const short = stock && date ? placesProblem(left, { adults, children }) : null;
+  const noDates = stock !== null && !Object.entries(stock.days).some(([iso, free]) => iso >= range.from && iso <= range.to && free.adults > 0);
+  const few = left && !short ? [left.adults <= FEW_PLACES ? `${left.adults} for travellers` : "", children > 0 && left.children <= FEW_PLACES ? `${left.children} for kids` : ""].filter(Boolean).join(" and ") : "";
   const freeLine = freeKidsLine(kidsAge);
   const people = adults + children;
   // The package's starting price (never the child price).
@@ -208,12 +208,16 @@ function Form({
                   setDate(iso ?? "");
                   setErrors((e) => ({ ...e, date: "" }));
                 }}
-                isOff={stock ? (iso) => freeFrom(stock, iso) < unitsFor(stock, 1) : undefined}
+                isOff={stock ? (iso) => !((stock.days[iso]?.adults ?? 0) > 0) : undefined}
               />
               <TravellersField id="xb-travellers" rows={rows} total={mostPeople} values={guests} onChange={(key, n) => setGuests((g) => ({ ...g, [key]: n }))} error={errors.adults ?? errors.children} />
-              {stock && left != null && !short && left <= FEW_STOCK ? (
+              {noDates ? (
                 <p role="status" className="text-[0.82rem] font-medium text-[#9a4a06] sm:col-span-2">
-                  {stock.name}: only {left} left on this date.
+                  No dates are open for online booking right now. Please call us or send an enquiry.
+                </p>
+              ) : few ? (
+                <p role="status" className="text-[0.82rem] font-medium text-[#9a4a06] sm:col-span-2">
+                  Places left on this date: {few}.
                 </p>
               ) : null}
               {freeLine ? <p className="text-[0.82rem] text-moss sm:col-span-2">{freeLine} No need to add them here; just tell us in the notes.</p> : null}

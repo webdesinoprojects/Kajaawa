@@ -25,6 +25,8 @@ import { JsonLd } from "@/ui/json-ld";
 import { DestinationPostRows } from "@/features/blog/components/destination-post-rows";
 import { Rail } from "@/ui/rail";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { gapsOf } from "@/features/sections/components/added-sections";
+import { DESTINATION_SLOTS } from "@/features/destinations/destination-slots";
 import { pagePhotosLd } from "@/features/media/server/photo-ld";
 import { getLabels } from "@/features/settings/server/settings.service";
 
@@ -72,14 +74,20 @@ export async function DestinationMainContent({ destination }: { destination: Des
     </Link>
   );
 
+  // The sections staff added in each gap (30 Dec 2026).
+  const gap = gapsOf(destination.added, DESTINATION_SLOTS.main, { className: "py-10 md:py-12" });
+
   return (
     <PhotoTextScope data={[destination, cabs]}>
     <SiteShell section="" enquiry={false}>
       <GuideHero destination={destination} crumbs={crumbs} />
+      {gap("hero")}
 
       <MustVisit destination={destination} title={titles.mustVisit} />
+      {gap("statement")}
 
       <ExploreWays name={name} ways={ways} title={titles.ways} />
+      {gap("ways")}
 
       {popular.length ? (
         <section aria-labelledby="popular-title" className="flex flex-col gap-8 pt-14 md:pt-18">
@@ -93,9 +101,15 @@ export async function DestinationMainContent({ destination }: { destination: Des
         </section>
       ) : null}
 
+      {gap("top-tours")}
+
       <PlacesToVisit name={name} slug={destination.slug} attractions={topAttractions} themes={[]} title={titles.attractions} action={seeAll(destinationSectionPath(destination.slug, "attractions"), "See all")} />
 
+      {gap("places")}
+
       <ThingsToDo name={name} experiences={topThings} themes={[]} title={titles.things} action={seeAll(destinationSectionPath(destination.slug, "experiences"), "See all")} />
+
+      {gap("things-row")}
 
       {/* One pale band: facts, then the practical information. */}
       <GoodToKnow name={name} facts={destination.facts} title={titles.facts} />
@@ -110,10 +124,14 @@ export async function DestinationMainContent({ destination }: { destination: Des
         </section>
       ) : null}
 
+      {gap("info")}
+
       {/* Itineraries and travel guides from the blog (16 Dec 2026). */}
       <DestinationPostRows destination={destination} page="overview" className="pt-14 md:pt-18" />
+      {gap("main-post-guides")}
 
       <Handbook name={name} guides={destination.guides} title={titles.guides} />
+      {gap("guides")}
 
       {cabs.length ? (
         <section id="cabs" aria-labelledby="cabs-title" className="flex scroll-mt-28 flex-col gap-8 py-14 md:scroll-mt-36 md:py-18">
@@ -128,13 +146,19 @@ export async function DestinationMainContent({ destination }: { destination: Des
         </section>
       ) : null}
 
+      {gap("cabs-row")}
+
       <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={reviews} title={titles.reviews} />
+      {gap("reviews")}
 
       <FaqWithCallback title={titles.faqs} faqs={destination.faqs} callback={destination.callback} />
+      {gap("faqs")}
 
       <Nearby nearby={destination.nearby} title={titles.nearby} destinationsOnly />
+      {gap("nearby")}
 
       <WhyChoose why={destination.why} title={titles.why} />
+      {gap("why")}
 
       {tagGroups.length ? (
         <div className="wrap py-12 md:py-14">
@@ -143,6 +167,7 @@ export async function DestinationMainContent({ destination }: { destination: Des
       ) : null}
 
       <MoreExploreLinks sections={destination.moreLinks} />
+      {gap("links")}
 
       {/* "Talk to a local expert", "Get a callback" and "Send Enquiry" open the enquiry form as a popup. */}
       <EnquiryDialog title="Talk to a local expert">

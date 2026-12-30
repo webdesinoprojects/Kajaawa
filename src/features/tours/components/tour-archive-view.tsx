@@ -11,6 +11,8 @@ import { listTourCards } from "../server/tours.service";
 import { ArchiveGrid } from "./archive-grid";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { listTourDestinationCards } from "@/features/destinations/server/destinations.service";
+import { gapsOf } from "@/features/sections/components/added-sections";
+import { TOURS_LIST_SLOTS } from "@/features/settings/list-page-slots";
 import { TourDestinationsRow } from "./tour-destinations-row";
 
 /**
@@ -20,7 +22,9 @@ import { TourDestinationsRow } from "./tour-destinations-row";
  */
 export async function TourArchiveView() {
   const { perPage, loadMoreLabel } = tourArchive;
-  const { heading, destinations, taxiLinks } = await getToursIndexSettings();
+  const { heading, destinations, taxiLinks, added } = await getToursIndexSettings();
+  // The sections staff added above and below the list (30 Dec 2026).
+  const gap = gapsOf(added, TOURS_LIST_SLOTS, { className: "pb-14 md:pb-18" });
   const [cards, destinationCards] = await Promise.all([listTourCards(), listTourDestinationCards(destinations.order)]);
 
   return (
@@ -35,6 +39,7 @@ export async function TourArchiveView() {
           <TourDestinationsRow cards={destinationCards} title={destinations.title} text={destinations.text || undefined} />
         </div>
       ) : null}
+      {gap("destinations")}
       <section id="all-tours" className="wrap scroll-mt-28 pb-14 md:pb-18">
         {/* With destination cards, their title is the page's heading and "OUR TOURS" isn't shown
             (client request, 16 Dec 2026); without them, the page keeps its own heading. */}
@@ -66,6 +71,7 @@ export async function TourArchiveView() {
           ))}
         />
       </section>
+      {gap("all")}
       <JsonLd
         data={{
           "@context": "https://schema.org",

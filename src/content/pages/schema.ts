@@ -9,6 +9,7 @@
  */
 import { z } from "zod";
 import { linkSectionsSchema } from "@/content/links/link-sections";
+import { addedBlockSchema, addedSectionsSchema, checkAddedBlocks } from "@/content/sections/schema";
 import { blogDocSchema } from "@/content/blog/schema";
 import { TOUR_SLUG_PATTERN } from "@/content/tours/schema";
 import { SERVICES } from "@/content/cab-booking/schema";
@@ -102,6 +103,8 @@ const block = z.discriminatedUnion("type", [
   }),
   /** A row of cards that link to other pages. */
   z.object({ type: z.literal("cards"), title: z.string().trim().min(1).max(200).optional(), items: z.array(linkCard).max(24) }),
+  /** A section staff added between two headings (30 Dec 2026): cards for any pages, or text with a photo. */
+  addedBlockSchema,
   /** Vehicle cards (taxi pages only). */
   z.object({ type: z.literal("vehicles"), title: z.string().trim().min(1).max(200).optional(), items: z.array(vehicle).max(12) }),
 ]);
@@ -116,6 +119,7 @@ export const PAGE_BLOCK_TYPES = [
   "button",
   "tours",
   "cards",
+  "added",
   "vehicles",
 ] as const satisfies readonly PageBlock["type"][];
 
@@ -138,6 +142,8 @@ export const pageSchema = z
     /** Hero photo, also the link-preview photo; null shows the plain hero. */
     hero: z.object({ src: imageSrc, alt: z.string().max(300) }).nullable(),
     blocks: z.array(block),
+    /** Sections staff added between the page's own (30 Dec 2026); their places: features/pages/page-slots.ts. */
+    added: addedSectionsSchema,
     /**
      * The link sections at the end of the page (29 Dec 2026). Absent: the page wasn't saved
      * since; its links are still the last blocks (link-sections.ts).
@@ -215,6 +221,7 @@ export const pageSchema = z
     if (GUIDE_CATEGORIES.includes(page.category) && !page.hero) {
       ctx.addIssue({ code: "custom", path: ["hero"], message: "Guides need a hero photo: it is their card on the home page." });
     }
+    checkAddedBlocks(page.blocks, ctx);
     page.blocks.forEach((b, i) => {
       if (b.type === "vehicles" && page.layout !== "taxi") {
         ctx.addIssue({ code: "custom", path: ["blocks", i], message: "Vehicle cards are for taxi pages only." });

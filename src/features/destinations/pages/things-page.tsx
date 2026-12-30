@@ -27,6 +27,8 @@ import { JsonLd } from "@/ui/json-ld";
 import { DestinationPostRows } from "@/features/blog/components/destination-post-rows";
 import { Rail } from "@/ui/rail";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { gapsOf } from "@/features/sections/components/added-sections";
+import { DESTINATION_SLOTS } from "@/features/destinations/destination-slots";
 
 /**
  * Everything on a destination's Things to do page, /destinations/<slug>/experiences/. Used by the route and by the admin's live preview (24 Dec 2026), so the
@@ -63,6 +65,11 @@ export async function DestinationThingsContent({ destination }: { destination: D
     </Link>
   );
 
+  // The dark box between the cards, unless it is left empty.
+  const box = destination.thingsPage.interlude;
+  // The sections staff added in each gap (30 Dec 2026).
+  const gap = gapsOf(destination.thingsPage.added, DESTINATION_SLOTS.things, { className: "py-10 md:py-12" });
+
   return (
     <PhotoTextScope data={destination}>
     <SiteShell section="" enquiry={false}>
@@ -85,6 +92,7 @@ export async function DestinationThingsContent({ destination }: { destination: D
           </StickyTabs>
         }
       />
+      {gap("th-photo")}
 
       {top.length ? (
         <section className="pt-12 md:pt-14">
@@ -98,6 +106,8 @@ export async function DestinationThingsContent({ destination }: { destination: D
         </section>
       ) : null}
 
+      {gap("things-top")}
+
       {/* Every thing to do, with sticky theme filters. */}
       <section id="all" aria-labelledby="all-title" className="scroll-mt-28 bg-cloud pt-12 pb-14 md:scroll-mt-36 md:pt-16 md:pb-16">
         <div className="wrap pb-6">
@@ -105,8 +115,10 @@ export async function DestinationThingsContent({ destination }: { destination: D
             Top things to do in {name}
           </h2>
         </div>
-        <ThingsBrowser name={name} slug={slug} experiences={things} themes={destination.experienceThemes} themePages={destination.experienceThemes.filter((t) => hasExperienceThemePage(destination, t.id)).map((t) => t.id)} />
+        <ThingsBrowser name={name} slug={slug} experiences={things} themes={destination.experienceThemes} themePages={destination.experienceThemes.filter((t) => hasExperienceThemePage(destination, t.id)).map((t) => t.id)} interlude={box && (box.title || box.text) ? box : null} />
       </section>
+
+      {gap("th-interlude")}
 
       {popularTours.length ? (
         <section className="pt-12 md:pt-16">
@@ -120,6 +132,8 @@ export async function DestinationThingsContent({ destination }: { destination: D
         </section>
       ) : null}
 
+      {gap("th-popular")}
+
       {/* The attractions with the label chosen for this row on the Things to do page tab (Popular unless changed). */}
       {/* Same row as the main page's Places to visit: this page's own label (Popular unless changed), at most 20, its own or label-named title. */}
       <PlacesToVisit
@@ -132,10 +146,15 @@ export async function DestinationThingsContent({ destination }: { destination: D
         action={seeAll(destinationSectionPath(slug, "attractions"), "See all")}
       />
 
+      {gap("th-attractions")}
+
       <HubReviews name={name} rating={thingStats.rating} reviewCount={thingStats.reviews} reviews={reviews} title={page.titles.reviews} />
+
+      {gap("th-reviews")}
 
       {/* Itineraries and travel guides from the blog (16 Dec 2026). */}
       <DestinationPostRows destination={destination} page="experiences" />
+      {gap("th-post-guides")}
 
       {/* The page's own HTML design, else the travel information tabs (16 Dec 2026). */}
       {page.infoHtml || page.info ? (
@@ -149,12 +168,15 @@ export async function DestinationThingsContent({ destination }: { destination: D
         </section>
       ) : null}
 
+      {gap("th-info")}
+
       {/* Same story box as the main page; its own cards, else the main page's. */}
       {page.guides.length ? (
         <div className="pt-12 md:pt-16">
           <Handbook name={name} guides={page.guides} title={page.titles.guides} />
         </div>
       ) : null}
+      {gap("th-guides")}
 
       {recommended.length ? (
         <section className="pt-12 md:pt-16">
@@ -168,12 +190,17 @@ export async function DestinationThingsContent({ destination }: { destination: D
         </section>
       ) : null}
 
+      {gap("things-recommended")}
+
       <FaqWithCallback title={page.titles.faqs} faqs={page.faqs} callback={page.callback} />
+      {gap("th-faqs")}
 
       {/* Same cards as the main page; a destination's card opens its Things to do page. */}
       <Nearby nearby={page.nearby} title={page.titles.nearby} />
+      {gap("th-nearby")}
 
       <WhyChoose why={page.why} title={page.titles.why} />
+      {gap("th-why")}
 
       {tagGroups.length ? (
         <div className="wrap py-12 md:py-14">
@@ -182,6 +209,7 @@ export async function DestinationThingsContent({ destination }: { destination: D
       ) : null}
 
       <MoreExploreLinks sections={page.moreLinks} />
+      {gap("th-links")}
 
       <EnquiryDialog title="Talk to a local expert">
         <EnquirySection title="Talk to a local expert" inDialog />

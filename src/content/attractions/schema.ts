@@ -15,6 +15,7 @@
  * from inside the destination (TODO.md). Safe for the browser (the admin form checks with
  * it too).
  */
+import { addedSectionsSchema } from "@/content/sections/schema";
 import { z } from "zod";
 import { attractionPagesSchema } from "@/content/destinations/listing-pages";
 
@@ -83,6 +84,8 @@ export const attractionSchema = attractionItemSchema.extend({
    * after the arranged ones. Not part of the destination's copy.
    */
   visitOrder: z.array(z.string().regex(/^(?:tour|experience):[a-z0-9-]+$/)).max(500).default([]),
+  /** Sections staff added between the page's own (30 Dec 2026); their places: features/attractions/attraction-slots.ts. Not part of the destination's copy. */
+  added: addedSectionsSchema,
   /**
    * What Google shows for its page (decided 16 Dec 2026), each optional: empty = automatic,
    * as before: "<name>, <place>: Timings, Entry Fee & Tours", the first "About" paragraph

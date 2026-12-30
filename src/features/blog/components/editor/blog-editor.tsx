@@ -23,6 +23,10 @@ import type { ApiBody } from "@/server/utils/api-response";
 import type { AdminBlogPost } from "../../blog-admin.types";
 import { MainDestinationSelect } from "@/features/destinations/components/editor/main-destination-select";
 import { BodyEditor } from "./body-editor";
+import { LinkPagesProvider } from "@/features/links/components/page-link-picker";
+import type { LinkablePage } from "@/features/links/link-page.types";
+import { makeGaps } from "@/features/sections/components/added-sections-editor";
+import { POST_SLOTS } from "../../post-slots";
 
 const API = `${ADMIN_API}/blog/`;
 
@@ -41,6 +45,9 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "settings", id: "card", title: "Card on /blog/", roots: ["summary"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
+
+/** Where staff can add their own sections (30 Dec 2026): under the article, and under the suggested tours. */
+const GAPS = makeGaps([{ path: ["added"], slots: POST_SLOTS }]);
 
 const NAMES: Record<string, string> = { cover: "Cover photo", author: "Author", publishedOn: "Date", body: "Article", tours: "Suggested tours", description: "Description", src: "Photo address", alt: "Description", category: "Category", destinations: "Destination", mainDestination: "Main destination", showOn: "Show on", plan: "Day", places: "Places" };
 
@@ -68,6 +75,7 @@ const blank = (): BlogPost => ({
   destinations: [],
   showOn: [...DESTINATION_POST_PAGES],
   plan: [],
+  added: [],
 });
 
 const check = (data: BlogPost) => {
@@ -101,6 +109,7 @@ export function BlogEditor({
   tours,
   categories,
   destinations,
+  linkPages,
 }: {
   /** null = adding a new post. */
   initial: AdminBlogPost | null;
@@ -111,8 +120,11 @@ export function BlogEditor({
   categories: { value: string; label: string }[];
   /** Every destination (drafts marked). */
   destinations: { value: string; label: string }[];
+  /** Every page an added section can show as a card or open. */
+  linkPages: LinkablePage[];
 }) {
   return (
+    <LinkPagesProvider pages={linkPages}>
     <ContentEditor<BlogPost>
       bodyKey="post"
       api={API}
@@ -125,6 +137,7 @@ export function BlogEditor({
       tabs={TABS}
       sections={SECTIONS}
       names={NAMES}
+      gaps={GAPS}
       livePreview={LIVE_PREVIEW}
       beforeUnpublish={initial ? () => unpublishWarning(`${API}${initial.id}/links/`) : undefined}
     >
@@ -219,6 +232,7 @@ export function BlogEditor({
         </>
       )}
     </ContentEditor>
+    </LinkPagesProvider>
   );
 }
 

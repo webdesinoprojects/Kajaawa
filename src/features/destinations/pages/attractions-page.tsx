@@ -28,6 +28,8 @@ import { JsonLd } from "@/ui/json-ld";
 import { DestinationPostRows } from "@/features/blog/components/destination-post-rows";
 import { Rail } from "@/ui/rail";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { gapsOf } from "@/features/sections/components/added-sections";
+import { DESTINATION_SLOTS } from "@/features/destinations/destination-slots";
 
 /**
  * Everything on a destination's Attractions page, /destinations/<slug>/attractions/. Used by the route and by the admin's live preview (24 Dec 2026), so the
@@ -60,6 +62,9 @@ export async function DestinationAttractionsContent({ destination }: { destinati
     </Link>
   );
 
+  // The sections staff added in each gap (30 Dec 2026).
+  const gap = gapsOf(destination.attractionsPage.added, DESTINATION_SLOTS.attractions, { className: "py-10 md:py-12" });
+
   return (
     <PhotoTextScope data={destination}>
     <SiteShell section="" enquiry={false}>
@@ -82,6 +87,7 @@ export async function DestinationAttractionsContent({ destination }: { destinati
           </StickyTabs>
         }
       />
+      {gap("ap-photo")}
 
       {topThings.length ? (
         <section className="pt-12 md:pt-14">
@@ -95,6 +101,8 @@ export async function DestinationAttractionsContent({ destination }: { destinati
         </section>
       ) : null}
 
+      {gap("ap-things")}
+
       {popularTours.length ? (
         <section className="pt-12 md:pt-14">
           <Rail label={popularTitle} heading={{ id: "pop-title", title: popularTitle, action: destination.openSections.includes("tours") ? seeAll(toursHref, "See all") : undefined }}>
@@ -107,6 +115,8 @@ export async function DestinationAttractionsContent({ destination }: { destinati
         </section>
       ) : null}
 
+      {gap("ap-popular")}
+
       {/* Every place, with sticky theme filters. */}
       <section id="places" aria-labelledby="places-title" className="mt-12 scroll-mt-28 bg-cloud pt-12 pb-14 md:mt-16 md:scroll-mt-36 md:pt-16 md:pb-16">
         <div className="wrap pb-6">
@@ -117,12 +127,17 @@ export async function DestinationAttractionsContent({ destination }: { destinati
         <PlacesBrowser name={name} attractions={attractions} themes={destination.attractionThemes} destinationSlug={slug} themePages={destination.attractionThemes.filter((t) => hasAttractionThemePage(destination, t.id)).map((t) => t.id)} />
       </section>
 
+      {gap("attractions")}
+
       {/* Itineraries and travel guides from the blog (16 Dec 2026). */}
       <DestinationPostRows destination={destination} page="attractions" />
+      {gap("ap-post-guides")}
 
       <div className="pt-12 md:pt-16">
         <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={reviews} title={page.titles.reviews} />
       </div>
+
+      {gap("ap-reviews")}
 
       {/* The page's own HTML design, else the travel information tabs (16 Dec 2026). */}
       {page.infoHtml || page.info ? (
@@ -136,12 +151,15 @@ export async function DestinationAttractionsContent({ destination }: { destinati
         </section>
       ) : null}
 
+      {gap("ap-info")}
+
       {/* Same story box as the main page; its own cards, else the main page's. */}
       {page.guides.length ? (
         <div className="pt-12 md:pt-16">
           <Handbook name={name} guides={page.guides} title={page.titles.guides} />
         </div>
       ) : null}
+      {gap("ap-guides")}
 
       {moreTours.length ? (
         <section className="pt-12 md:pt-16">
@@ -155,12 +173,17 @@ export async function DestinationAttractionsContent({ destination }: { destinati
         </section>
       ) : null}
 
+      {gap("ap-more-tours")}
+
       <FaqWithCallback title={page.titles.faqs} faqs={page.faqs} callback={page.callback} />
+      {gap("ap-faqs")}
 
       {/* Same cards as the main page; a destination's card opens its Attractions page. */}
       <Nearby nearby={page.nearby} title={page.titles.nearby} />
+      {gap("ap-nearby")}
 
       <WhyChoose why={page.why} title={page.titles.why} />
+      {gap("ap-why")}
 
       {tagGroups.length ? (
         <div className="wrap py-12 md:py-14">
@@ -169,6 +192,7 @@ export async function DestinationAttractionsContent({ destination }: { destinati
       ) : null}
 
       <MoreExploreLinks sections={page.moreLinks} />
+      {gap("ap-links")}
 
       <EnquiryDialog title="Talk to a local expert">
         <EnquirySection title="Talk to a local expert" inDialog />

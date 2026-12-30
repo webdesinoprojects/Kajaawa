@@ -13,6 +13,9 @@ import { ArrowUpRightIcon } from "@/ui/icons";
 import { formatInr } from "@/features/experiences/format";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { Breadcrumbs } from "@/ui/breadcrumbs";
+import { gapsOf } from "@/features/sections/components/added-sections";
+import { LIST_PAGE_SLOTS } from "@/features/settings/list-page-slots";
+import { getSiteSettings } from "@/features/settings/server/settings.service";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 export const metadata: Metadata = {
@@ -70,6 +73,8 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
   const loc = typeof sp.loc === "string" ? sp.loc : "";
   const days = typeof sp.days === "string" ? Number(sp.days) || 0 : 0;
   const fares = await getCabFares();
+  // The sections staff added above and below the list (Admin → Site settings, 30 Dec 2026).
+  const gap = gapsOf((await getSiteSettings()).listPages.taxiPackages, LIST_PAGE_SLOTS);
   const { packages } = fares.catalog;
   const locations = fares.packageLocations();
   // One location's packages at a time (the searched one, else the first); the others are listed as regions to tap.
@@ -98,6 +103,7 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
           box={{ config: fares.boxConfig(), initial: { tab: "sightseeing", loc, days } }}
         />
       </div>
+      {gap("top", "pt-10 md:pt-12")}
       <div className="wrap flex flex-col gap-8 pt-8 pb-14 md:gap-10 md:pt-10 md:pb-18">
         {everywhere ? (
           <section id="pk-results" aria-labelledby="pk-results-title" className="flex scroll-mt-[calc(var(--header-h)+1.5rem)] flex-col gap-6 md:gap-8">
@@ -205,6 +211,7 @@ async function Rows({ searchParams }: { searchParams: PageProps<"/taxi-packages"
           </section>
         ) : null}
       </div>
+      {gap("bottom", "pb-14 md:pb-18")}
     </>
     </PhotoTextScope>
   );

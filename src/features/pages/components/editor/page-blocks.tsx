@@ -11,6 +11,7 @@ import { ArticleEditor, shorten, type BlockKind } from "@/features/admin-shell/c
 import { FieldShell, fieldId, getAt, Lines, List, PhotoField, Row, Text, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { inputClass } from "@/features/admin-shell/components/ui";
 import { cabBlockKinds } from "@/features/cabs/components/editor/cab-blocks";
+import { ADDED_BETWEEN } from "@/features/sections/components/added-sections-editor";
 import { TourPicker } from "./tour-picker";
 
 type Of<T extends PageBlock["type"]> = Extract<PageBlock, { type: T }>;
@@ -157,6 +158,6 @@ function ToursFields({ path, tours }: { path: Path; tours: readonly Option[] }) 
 }
 
 /** A page's blocks: everything under the title, top to bottom. */
-export function PageBlocks({ path, tours }: { path: Path; tours: readonly Option[] }) {
-  return <ArticleEditor path={path} kinds={pageBlockKinds(tours)} hint="Click a heading to edit everything under it. The page's title is set above; lists of links go in the Links section, below." />;
+export function PageBlocks({ path, tours, addSections = false }: { path: Path; tours: readonly Option[]; /** Lets staff add sections between the headings. */ addSections?: boolean }) {
+  return <ArticleEditor path={path} kinds={pageBlockKinds(tours)} between={addSections ? ADDED_BETWEEN : undefined} hint="Click a heading to edit everything under it. The page's title is set above; lists of links go in the Links section, below." />;
 }

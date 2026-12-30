@@ -11,10 +11,11 @@
  */
 import { useId, useRef, useState } from "react";
 import { ChevronDownIcon, CrossIcon, PlusIcon } from "@/ui/icons";
-import { endOfSubs, moveRange, moveTarget, sectionsOf, type ArticleBlock, type Part, type Section } from "../article-sections";
+import { endOfSubs, moveRange, moveTarget, rowHint, sectionsOf, type ArticleBlock, type Part, type Section } from "../article-sections";
 import type { TextBlock } from "../article-text";
+import { AddSectionLine } from "./add-section-line";
 import { useConfirm } from "./confirm-dialog";
-import { FieldShell, fieldId, getAt, IconButton, InsideItem, pathKey, Text, useEditor, type Path } from "./form-kit";
+import { FieldShell, fieldId, getAt, IconButton, InsideItem, pathKey, PhotoThumb, Text, useEditor, type Path } from "./form-kit";
 import { RichText } from "./rich-text";
 import { inputClass, labelClass, secondaryButton } from "./ui";
 
@@ -34,6 +35,9 @@ export type BlockKind = {
   noAdd?: boolean;
 };
 
+/** The added sections an article can have between its headings (client request, 30 Dec 2026): sections/added-sections-editor.tsx. */
+export type BetweenKind = { make: () => ArticleBlock; title: (block: ArticleBlock) => string; summary: (block: ArticleBlock) => string; fields: (path: Path, block: ArticleBlock) => React.ReactNode; max: number };
+
 /** The heading sizes, in words (client request, 29 Dec 2026). The page's title is its only h1. */
 const SIZES = [
   { level: 2, label: "Main heading" },
@@ -49,7 +53,7 @@ export function shorten(text: string, max = 90): string {
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
-export function ArticleEditor({ path, hint, kinds }: { path: Path; hint: string; kinds: readonly BlockKind[] }) {
+export function ArticleEditor({ path, hint, kinds, between }: { path: Path; hint: string; kinds: readonly BlockKind[]; between?: BetweenKind }) {
   const { data, set, errors, disabled } = useEditor();
   const confirm = useConfirm();
   const titleId = useId();
@@ -78,6 +82,10 @@ export function ArticleEditor({ path, hint, kinds }: { path: Path; hint: string;
   const add = (at: number, level: number) => {
     const position = sections[at]?.start ?? blocks.length;
     update((b) => [...b.slice(0, position), { type: "heading", level, text: "" }, { type: "p", content: [] }, ...b.slice(position)]);
+    show(at);
+  };
+  /** Opens the section just put in as number `at`, with the cursor in its first box. */
+  const show = (at: number) => {
     const next = flags();
     next.splice(at, 0, true);
     setOpen(next);
@@ -89,6 +97,14 @@ export function ArticleEditor({ path, hint, kinds }: { path: Path; hint: string;
       }),
     );
   };
+  /** An added section in front of section number `at`, open, ready to type its heading. */
+  const addBetween = (at: number) => {
+    const position = sections[at]?.start ?? blocks.length;
+    update((b) => [...b.slice(0, position), between!.make(), ...b.slice(position)]);
+    show(at);
+  };
+  const isFull = between && blocks.filter((b) => b.type === "added").length >= between.max ? `At most ${between.max} added sections in the article` : undefined;
+  const nameOf = (s: Section) => (s.added ? between?.title(blocks[s.start]!) || "New section" : s.heading < 0 ? (s.level ? "Text" : "Text before the first heading") : shorten(String(blocks[s.heading]!.text ?? "")) || "New section");
   const move = (at: number, direction: "up" | "down") => {
     const to = moveTarget(sections, at, direction);
     if (to === null) return;
@@ -100,7 +116,7 @@ export function ArticleEditor({ path, hint, kinds }: { path: Path; hint: string;
     const s = sections[at]!;
     const end = endOfSubs(sections, at);
     const subs = end - at - 1;
-    const name = s.heading < 0 ? "the text before the first heading" : `“${shorten(String(blocks[s.heading]!.text ?? ""), 60) || "this section"}”`;
+    const name = s.added ? `“${shorten(nameOf(s), 60)}”` : s.heading < 0 ? "this text" : `“${shorten(String(blocks[s.heading]!.text ?? ""), 60) || "this section"}”`;
     const yes = await confirm({
       title: `Remove ${name}?`,
       text: `Everything in it goes${subs ? `, and its ${subs === 1 ? "sub-section" : `${subs} sub-sections`} too` : ""}, when you save. Until then you can leave without saving to undo it.`,
@@ -133,11 +149,16 @@ export function ArticleEditor({ path, hint, kinds }: { path: Path; hint: string;
         <ol ref={list} className="flex flex-col gap-2">
           {sections.map((s, i) => {
             const isOpen = Boolean(open[i]);
-            const title = s.heading < 0 ? "Text before the first heading" : shorten(String(blocks[s.heading]!.text ?? "")) || "New section";
+            const title = nameOf(s);
             const bad = errorsIn(s);
+            // A row without a heading doesn't say what is in it: its photo and first words do, until it is open.
+            const inside = s.heading < 0 && !s.added && !isOpen ? rowHint(blocks, s) : {};
             const panel = `${titleId}-${i}`;
             return (
-              <li key={i} style={{ marginLeft: `${s.depth * 1.5}rem` }} className={`scroll-mt-36 rounded-xl bg-white ${isOpen ? "border-2 border-river" : "border border-ink/12"}`}>
+              <li key={i} style={{ marginLeft: `${s.depth * 1.5}rem` }} className="flex scroll-mt-36 flex-col gap-2">
+                {/* Not before the first: that gap is above the whole article. */}
+                {between && !disabled && i > 0 && s.depth === 0 ? <AddSectionLine quiet full={isFull} onAdd={() => addBetween(i)} /> : null}
+                <div className={`rounded-xl bg-white ${isOpen ? "border-2 border-river" : "border border-ink/12"}`}>
                 <div className="flex items-center gap-1 pr-2">
                   <button
                     type="button"
@@ -147,15 +168,22 @@ export function ArticleEditor({ path, hint, kinds }: { path: Path; hint: string;
                     className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-left hover:bg-fog/50"
                   >
                     <ChevronDownIcon className={`shrink-0 text-moss transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                    {inside.photo ? (
+                      <span className="block h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-fog">
+                        <PhotoThumb key={inside.photo} src={inside.photo} />
+                      </span>
+                    ) : null}
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className={`truncate ${s.level === 2 ? "font-semibold" : s.level ? "text-[0.95rem] font-medium" : "text-[0.95rem] text-moss"}`}>{title}</span>
-                      <span className="truncate text-[0.8rem] text-moss">{contents(s.parts, blocks, kinds)}</span>
+                      {inside.photoText ? <span className="truncate text-[0.95rem] font-medium">{shorten(inside.photoText)}</span> : null}
+                      {inside.opening ? <span className="truncate text-[0.85rem] text-moss">{shorten(inside.opening)}</span> : null}
+                      <span className="truncate text-[0.8rem] text-moss">{s.added ? between?.summary(blocks[s.start]!) : contents(s.parts, blocks, kinds)}</span>
                     </span>
                     {bad ? <span className="shrink-0 rounded-full bg-alert/10 px-2 py-0.5 text-[0.75rem] font-medium text-alert">{bad} to fix</span> : null}
                   </button>
                   {!disabled ? (
                     <>
-                      {s.heading >= 0 ? (
+                      {s.heading >= 0 || s.added ? (
                         <>
                           <IconButton label={`Move “${title}” up`} disabled={moveTarget(sections, i, "up") === null} onClick={() => move(i, "up")}>
                             <ChevronDownIcon className="rotate-180" />
@@ -181,7 +209,7 @@ export function ArticleEditor({ path, hint, kinds }: { path: Path; hint: string;
                           <SizeSelect path={[...path, s.heading, "level"]} />
                         </>
                       ) : null}
-                      <Parts path={path} section={s} blocks={blocks} kinds={kinds} update={update} />
+                      {s.added ? between?.fields([...path, s.start], blocks[s.start]!) : <Parts path={path} section={s} blocks={blocks} kinds={kinds} update={update} />}
                     </InsideItem>
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-dashed border-ink/15 pt-4 text-[0.88rem] font-medium sm:col-span-2">
                       {!disabled && s.heading >= 0 ? (
@@ -202,6 +230,7 @@ export function ArticleEditor({ path, hint, kinds }: { path: Path; hint: string;
                     </div>
                   </div>
                 ) : null}
+                </div>
               </li>
             );
           })}
@@ -212,7 +241,7 @@ export function ArticleEditor({ path, hint, kinds }: { path: Path; hint: string;
 
       {!disabled ? (
         <button type="button" onClick={() => add(sections.length, 2)} className={`${secondaryButton} h-10 gap-1.5 self-start px-4 text-[0.9rem]`}>
-          <PlusIcon /> Add section
+          <PlusIcon /> {between ? "Add heading and text" : "Add section"}
         </button>
       ) : null}
     </div>

@@ -11,14 +11,16 @@
  *  - Like the Tours page (decided 19 Dec 2026): with themes picked and more results remaining,
  *    "See all N adventure experiences →" links to each picked theme's own page instead of
  *    "Show more"; when all matching ones fit, no button shows.
+ *  - `interlude`: the dark box after the first few cards, as on the Tours page (its own text).
  *  - On an experience theme page (`phrase` given, no themes): just the grid, no chips (19 Dec 2026).
  */
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import type { Destination, DestinationListing } from "@/content/destinations/schema";
 import { ArrowRightIcon, CheckIcon, CrossIcon } from "@/ui/icons";
 import { destinationExperienceThemePath } from "@/content/destinations/slugs";
 import { fullRows, useGridColumns } from "./grid-columns";
+import { INTERLUDE_AFTER, InterludeCard, type Interlude } from "./interlude-card";
 import { TourCard } from "./tour-card";
 
 const PAGE = 20;
@@ -35,9 +37,11 @@ type Props = {
   themePages?: readonly string[];
   /** On an experience theme page: how the theme reads ("adventure"), for the count line. */
   phrase?: string;
+  /** The dark box between the cards; none = no box. */
+  interlude?: Interlude | null;
 };
 
-export function ThingsBrowser({ name, experiences, themes, slug, phrase, themePages = [] }: Props) {
+export function ThingsBrowser({ name, experiences, themes, slug, phrase, themePages = [], interlude }: Props) {
   const [picked, setPicked] = useState<string[]>([]);
   const [limit, setLimit] = useState(PAGE);
   const top = useRef<HTMLDivElement>(null);
@@ -58,7 +62,9 @@ export function ThingsBrowser({ name, experiences, themes, slug, phrase, themePa
   }, [experiences, picked]);
 
   const cols = useGridColumns(GRID_QUERIES);
-  const shown = results.slice(0, fullRows(limit, results.length, cols));
+  // The box takes one place in the grid, so the last row stays complete with it.
+  const box = interlude && results.length > INTERLUDE_AFTER ? 1 : 0;
+  const shown = results.slice(0, Math.max(0, fullRows(limit, results.length + box, cols) - box));
   const remaining = results.length - shown.length;
   // With themes picked, the rest is on each theme's own page: one link per picked theme (in the
   // order picked), counting the things to do with it. Straight to the list (no "#" in the address).
@@ -134,10 +140,17 @@ export function ThingsBrowser({ name, experiences, themes, slug, phrase, themePa
         </p>
         {shown.length ? (
           <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 sm:gap-y-10 md:grid-cols-3 lg:grid-cols-4">
-            {shown.map((l) => (
-              <li key={l.id}>
-                <TourCard listing={l} gallery rowOnPhone sizes="(min-width: 1024px) 22vw, (min-width: 768px) 30vw, (min-width: 640px) 45vw, 34vw" />
-              </li>
+            {shown.map((l, i) => (
+              <Fragment key={l.id}>
+                <li>
+                  <TourCard listing={l} gallery rowOnPhone sizes="(min-width: 1024px) 22vw, (min-width: 768px) 30vw, (min-width: 640px) 45vw, 34vw" />
+                </li>
+                {interlude && i === INTERLUDE_AFTER - 1 && shown.length > INTERLUDE_AFTER ? (
+                  <li>
+                    <InterludeCard interlude={interlude} />
+                  </li>
+                ) : null}
+              </Fragment>
             ))}
           </ul>
         ) : (

@@ -41,9 +41,12 @@ type PackagePickerProps = {
   hotels?: Record<string, PublicHotel>;
   /** The attractions its days pick whose pages are live, by slug, for "Attractions on this day". */
   attractions?: Record<string, DayAttraction>;
+  /** The sections staff added after the packages and after the itinerary, already built. */
+  afterPackages?: React.ReactNode;
+  afterItinerary?: React.ReactNode;
 };
 
-export function PackagePicker({ experienceSlug, experienceTitle, packages, kidsAge, booking, hotels = {}, attractions = {} }: PackagePickerProps) {
+export function PackagePicker({ experienceSlug, experienceTitle, packages, kidsAge, booking, hotels = {}, attractions = {}, afterPackages, afterItinerary }: PackagePickerProps) {
   const uid = useId();
   const slot = useTicketSlot();
   // Kept here, so it stays open past a package without a group size.
@@ -54,6 +57,9 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, kidsA
   // False until the visitor picks a package or changes travellers; until then the
   // ticket and the phone bar keep saying "Book now" (it scrolls to the packages).
   const [picked, setPicked] = useState(false);
+  // False until the visitor chooses how many people: the ticket and the phone bar show the
+  // package's lowest price, not the one for the starting 1 person (client request, 30 Dec 2026).
+  const [peopleChosen, setPeopleChosen] = useState(false);
   // Only in the admin's live preview: the package changed under the visitor's pick (another way
   // of pricing), so the pick starts again. On the website the packages never change.
   const fresh = initialSelection(pkg);
@@ -69,6 +75,7 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, kidsA
   };
   const changeTravellers = (next: Selection) => {
     setPicked(true);
+    setPeopleChosen(true);
     setSelection(next);
   };
 
@@ -79,11 +86,13 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, kidsA
     q.total != null ? `Quoted total: ${formatInr(q.total)}` : "Quote needed for this group size",
   ].join("\n");
 
+  const lowest = fromPrice({ packages: [pkg] });
   const snapshot: PackageSelection = {
     packageName: pkg.name,
     total: q.total ?? null,
     bookable: pkg.onlineBooking && Boolean(q.total),
     compareAt: q.compareAt ?? null,
+    from: !peopleChosen && lowest.price > 0 ? { ...lowest, varies: q.total !== lowest.price } : null,
     travellers: q.travellers ? travellersText(q) : "no travellers yet",
     message,
     packageId: pkg.id,
@@ -173,7 +182,7 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, kidsA
             {/* Desktop: under the price ticket on the right (client request, 28 Dec 2026). */}
             {groupSize && slot
               ? createPortal(
-                  <GroupPanel title={groupTitle} chosen={travellersText(q)} open={groupOpen} onToggle={() => setGroupOpen((o) => !o)}>
+                  <GroupPanel title={groupTitle} chosen={peopleChosen ? travellersText(q) : "Choose"} open={groupOpen} onToggle={() => setGroupOpen((o) => !o)}>
                     {groupSize}
                     {freeKids}
                   </GroupPanel>,
@@ -182,10 +191,14 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, kidsA
               : null}
           </div>
 
+          {afterPackages ? <div className="min-w-0 empty:hidden lg:col-span-7">{afterPackages}</div> : null}
+
           {/* Details of the selected package. Re-keyed so it animates on change. */}
           <div id="itinerary" className="scroll-mt-32 md:scroll-mt-36 min-w-0 lg:col-span-7">
             <PackageDetails key={pkg.id} pkg={pkg} attractions={attractions} />
           </div>
+
+          {afterItinerary ? <div className="min-w-0 empty:hidden lg:col-span-7">{afterItinerary}</div> : null}
 
           {/* Stays of the selected package: its own section (a tab in the sticky section bar). */}
           {pkg.hotels.length ? (

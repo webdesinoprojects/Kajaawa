@@ -18,7 +18,7 @@ import { issueFields } from "../attractions-admin.schema";
 export const ATTRACTIONS_TAG = "attractions";
 
 /** A published attraction as the destination's pages use it, with when it was added (for the order). */
-type Published = { item: AttractionItem; seo: Attraction["seo"]; visitTitle?: string; visitOrder: string[]; createdAt: string };
+type Published = { item: AttractionItem; seo: Attraction["seo"]; visitTitle?: string; visitOrder: string[]; added: Attraction["added"]; createdAt: string };
 
 /**
  * A destination's published attractions, every one that passes the check, in the order
@@ -36,6 +36,11 @@ export async function publishedAttractionsOf(destinationSlug: string, order: rea
 /** One published attraction's Google texts and share photo, as typed (empty = automatic). */
 export async function attractionSeo(destinationSlug: string, slug: string): Promise<Attraction["seo"]> {
   return (await publishedOf(destinationSlug)).find((a) => a.item.slug === slug)?.seo ?? {};
+}
+
+/** The sections staff added on one published attraction's page (30 Dec 2026). */
+export async function attractionAdded(destinationSlug: string, slug: string): Promise<Attraction["added"]> {
+  return (await publishedOf(destinationSlug)).find((a) => a.item.slug === slug)?.added ?? [];
 }
 
 /** One published attraction's custom title (empty = automatic) and order for "Tours and experiences that visit …". */
@@ -72,6 +77,6 @@ async function publishedOf(destinationSlug: string): Promise<Published[]> {
     }
     // The destination's pages use the attraction as a destination stored it (no destination or seo).
     const item = attractionItemSchema.parse(parsed.data);
-    return [{ item, seo: parsed.data.seo, ...(parsed.data.visitTitle && { visitTitle: parsed.data.visitTitle }), visitOrder: parsed.data.visitOrder, createdAt: r.createdAt.toISOString() }];
+    return [{ item, seo: parsed.data.seo, ...(parsed.data.visitTitle && { visitTitle: parsed.data.visitTitle }), visitOrder: parsed.data.visitOrder, added: parsed.data.added, createdAt: r.createdAt.toISOString() }];
   });
 }

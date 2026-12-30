@@ -41,5 +41,6 @@ export function blankTour(type: TourType): UnifiedTour {
     tagGroups: [],
     enquiry: { formTitle: "" },
     card: { includes: [] },
+    added: [],
   };
 }

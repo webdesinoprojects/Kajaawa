@@ -27,6 +27,8 @@ import { JsonLd } from "@/ui/json-ld";
 import { DestinationPostRows } from "@/features/blog/components/destination-post-rows";
 import { Rail } from "@/ui/rail";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { gapsOf } from "@/features/sections/components/added-sections";
+import { DESTINATION_SLOTS } from "@/features/destinations/destination-slots";
 
 /**
  * Everything on a destination's Tours page, /destinations/<slug>/tours/. Used by the route and by the admin's live preview (24 Dec 2026), so the
@@ -70,6 +72,9 @@ export async function DestinationToursContent({ destination }: { destination: De
   // Links to pages that aren't live are left out (17 Dec 2026).
   const tagGroups = await liveTitledGroups(page.tagGroups);
 
+  // The sections staff added in each gap (30 Dec 2026).
+  const gap = gapsOf(destination.toursPage.added, DESTINATION_SLOTS.tours, { className: "py-10 md:py-12" });
+
   return (
     <PhotoTextScope data={destination}>
     <SiteShell section="" enquiry={false}>
@@ -90,6 +95,7 @@ export async function DestinationToursContent({ destination }: { destination: De
           </StickyTabs>
         }
       />
+      {gap("tp-photo")}
 
       {popular.length ? (
         <section aria-labelledby="popular-title" className="flex flex-col gap-10 pt-12 pb-12 md:pt-14 md:pb-16">
@@ -103,6 +109,8 @@ export async function DestinationToursContent({ destination }: { destination: De
         </section>
       ) : null}
 
+      {gap("tp-popular")}
+
       <section id="tours" aria-labelledby="tours-title" className="scroll-mt-28 bg-cloud pt-12 pb-14 md:scroll-mt-36 md:pt-16 md:pb-18">
         <div className="wrap pb-8">
           <h2 id="tours-title" className="font-display text-title font-bold tracking-[-0.03em]">
@@ -111,7 +119,7 @@ export async function DestinationToursContent({ destination }: { destination: De
         </div>
         <HubBrowser name={name} slug={destination.slug} categories={destination.categories} listings={listings} interlude={destination.interlude} themePages={destination.categories.filter((c) => hasThemePage(destination, c.id)).map((c) => c.id)} />
       </section>
-
+      {gap("interlude")}
 
       {experiences.length ? (
         <section id="experiences" aria-labelledby="experiences-title" className="flex scroll-mt-28 md:scroll-mt-36 flex-col gap-10 pt-14 pb-12 md:pt-18 md:pb-16">
@@ -125,10 +133,16 @@ export async function DestinationToursContent({ destination }: { destination: De
         </section>
       ) : null}
 
+      {gap("tp-things")}
+
       {/* Same row as the main page's Places to visit: the attractions with the label chosen for this row on the Tours page tab (Popular unless changed). */}
       <PlacesToVisit name={name} slug={destination.slug} attractions={topAttractions} themes={[]} title={attractionsTitle} spacing="pt-0 pb-16 md:pb-20" action={seeAll(destinationSectionPath(destination.slug, "attractions"), "See all")} />
 
+      {gap("tp-attractions")}
+
       <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={reviews} title={page.titles.reviews} />
+
+      {gap("tp-reviews")}
 
       {/* The page's own HTML design, else the travel information tabs (16 Dec 2026). */}
       {page.infoHtml || page.info ? (
@@ -142,8 +156,11 @@ export async function DestinationToursContent({ destination }: { destination: De
         </section>
       ) : null}
 
+      {gap("tp-info")}
+
       {/* Itineraries and travel guides from the blog (16 Dec 2026). */}
       <DestinationPostRows destination={destination} page="tours" />
+      {gap("tp-post-guides")}
 
       {/* Same story box as the main page; its own cards, else the main page's. */}
       {page.guides.length ? (
@@ -151,6 +168,7 @@ export async function DestinationToursContent({ destination }: { destination: De
           <Handbook name={name} guides={page.guides} title={page.titles.guides} />
         </div>
       ) : null}
+      {gap("tp-guides")}
 
       {recommended.length ? (
         <section aria-labelledby="recommended-title" className="flex flex-col gap-10 pb-12 md:pb-16">
@@ -164,12 +182,17 @@ export async function DestinationToursContent({ destination }: { destination: De
         </section>
       ) : null}
 
+      {gap("tp-recommended")}
+
       <FaqWithCallback title={page.titles.faqs} faqs={page.faqs} callback={page.callback} />
+      {gap("tp-faqs")}
 
       {/* Same cards as the main page; a destination's card opens its Tours page. */}
       <Nearby nearby={page.nearby} title={page.titles.nearby} />
+      {gap("tp-nearby")}
 
       <WhyChoose why={page.why} title={page.titles.why} />
+      {gap("tp-why")}
 
       {tagGroups.length ? (
         <div className="wrap py-12 md:py-14">
@@ -178,6 +201,7 @@ export async function DestinationToursContent({ destination }: { destination: De
       ) : null}
 
       <MoreExploreLinks sections={page.moreLinks} />
+      {gap("tp-links")}
 
       {/* "Talk to a local expert", "Get a callback" and "Send Enquiry" open the enquiry form as a popup. */}
       <EnquiryDialog title="Talk to a local expert">

@@ -14,6 +14,8 @@ export type TourCardData = {
   priceUnit?: string;
   /** The tour has no price (a custom package): the card says "Price on request". */
   priceOnRequest?: boolean;
+  /** What the page is ("Tour", "Taxi package"), over the title, in a row that mixes kinds. */
+  kind?: string;
   /** The first of its labels with a badge (Admin → Labels), on the photo. */
   badge?: string;
 };
@@ -55,6 +57,7 @@ export function TourCard({ tour, layout, tone = "light", compact = false, sizes 
       </div>
 
       <div className={`flex flex-1 flex-col ${compact ? "gap-0.5" : "gap-1.5"}`}>
+        {tour.kind ? <span className={`label ${dark ? "text-jade" : "text-mandarin"}`}>{tour.kind}</span> : null}
         <h3 className={`line-clamp-2 min-h-[2lh] font-display leading-snug font-semibold tracking-[-0.01em] ${compact ? "text-[0.92rem]" : "text-[1.05rem]"}`}>{tour.title}</h3>
         {tour.duration ? (
           <span className={`inline-flex items-center gap-1.5 text-[0.85rem] ${muted}`}>

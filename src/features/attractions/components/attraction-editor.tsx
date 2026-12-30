@@ -16,6 +16,10 @@ import { attractionSchema, attractionSeoDescription, attractionSeoTitle, attract
 import { attractionPath } from "@/content/destinations/slugs";
 import type { Label } from "@/content/labels/schema";
 import type { Theme } from "@/content/themes/schema";
+import { LinkPagesProvider } from "@/features/links/components/page-link-picker";
+import type { LinkablePage } from "@/features/links/link-page.types";
+import { makeGaps } from "@/features/sections/components/added-sections-editor";
+import { ATTRACTION_SLOTS } from "../attraction-slots";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { CodedAddress, Choices, ImageFields, Lines, LongText, Optional, Select, Text } from "@/features/admin-shell/components/form-kit";
 import { PhotoList } from "@/features/admin-shell/components/photo-list";
@@ -46,6 +50,9 @@ const NAMES: Record<string, string> = {
   labels: "Labels", pages: "Show on", seo: "Search engines", title: "Page title", description: "Description",
 };
 
+/** Where staff can add their own sections (30 Dec 2026). The last two follow parts of the page that fill themselves. */
+const GAPS = makeGaps([{ path: ["added"], slots: ATTRACTION_SLOTS, follows: { others: "visits", end: "visits" }, notes: { visits: "after the tours", others: "after the other places", end: "at the bottom of the page" } }]);
+
 /** Which part of the page each section edits, for the live preview beside the form. */
 const LIVE_PREVIEW: LivePreviewConfig<Attraction> = {
   kind: "attraction",
@@ -67,6 +74,7 @@ const blankAttraction = (): Attraction => ({
   stops: [],
   themes: [],
   labels: [],
+  added: [],
   seo: {},
 });
 
@@ -85,6 +93,7 @@ export function AttractionEditor({
   labels,
   themes,
   visitors,
+  linkPages,
 }: {
   /** null = adding a new attraction. */
   initial: AdminAttraction | null;
@@ -97,6 +106,8 @@ export function AttractionEditor({
   themes: Theme[];
   /** The tours and experiences whose itinerary days pick it (drafts too), to arrange. */
   visitors: ArrangeItem[];
+  /** Every page an added section can show as a card or open. */
+  linkPages: LinkablePage[];
 }) {
   const labelOptions = labels.map((l) => ({ value: l.id, label: l.name }));
   // Fixed after the first save, so the saved one makes the "View on site" address.
@@ -104,6 +115,7 @@ export function AttractionEditor({
   const destinationName = (slug: string) => destinations.find((d) => d.value === slug)?.label ?? slug;
 
   return (
+    <LinkPagesProvider pages={linkPages}>
     <ContentEditor<Attraction>
       bodyKey="attraction"
       api={`${ADMIN_API}/attractions/`}
@@ -116,6 +128,7 @@ export function AttractionEditor({
       tabs={TABS}
       sections={SECTIONS}
       names={NAMES}
+      gaps={GAPS}
       livePreview={LIVE_PREVIEW}
     >
       {({ data, isNew }) => (
@@ -213,5 +226,6 @@ export function AttractionEditor({
         </>
       )}
     </ContentEditor>
+    </LinkPagesProvider>
   );
 }

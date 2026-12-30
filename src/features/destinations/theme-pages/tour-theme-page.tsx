@@ -21,6 +21,8 @@ import { blankThemePage, hasThemePage, type Destination, type DestinationListing
 import { toursPageContent, toursPagePhoto } from "@/features/destinations/sub-page";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { gapsOf } from "@/features/sections/components/added-sections";
+import { THEME_PAGE_SLOTS } from "@/features/destinations/destination-slots";
 import { sharePhoto } from "@/features/media/server/photo-text";
 
 /** The destination and the theme, with the Tours page's tours that have it (in that page's order), or null. */
@@ -135,6 +137,9 @@ export async function TourThemePage({ slug: destinationSlug, themeId, preview }:
   const reviews = await destinationReviews(destination, "tours");
   const stats = hubStats({ ...destination, listings: tours, outings: [] }, reviews);
 
+  // The sections staff added on this theme's page (30 Dec 2026).
+  const gap = gapsOf(destination.themePages?.[theme.id]?.added, THEME_PAGE_SLOTS, { className: "py-10 md:py-12" });
+
   return (
     <PhotoTextScope data={destination}>
       <SiteShell section="" enquiry={false}>
@@ -154,6 +159,7 @@ export async function TourThemePage({ slug: destinationSlug, themeId, preview }:
             </StickyTabs>
           }
         />
+        {gap("top")}
 
         <section id="tours" aria-labelledby="tours-title" className="scroll-mt-28 bg-cloud pt-12 pb-14 md:scroll-mt-36 md:pt-16 md:pb-18">
           <div className="wrap flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-0">
@@ -168,9 +174,12 @@ export async function TourThemePage({ slug: destinationSlug, themeId, preview }:
         </section>
 
         {/* The Tours page's reviews, FAQs and callback box (each falls back to the main page's), as agreed 15 Dec 2026. */}
+        {gap("list")}
         <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={reviews} title={page.titles.reviews} />
+        {gap("reviews")}
 
         <FaqWithCallback title={page.titles.faqs} faqs={content.faqs} callback={page.callback} />
+        {gap("faqs")}
 
         {/* "Talk to a local expert", "Get a callback" and "Send Enquiry" open the enquiry form as a popup. */}
         <EnquiryDialog title="Talk to a local expert">

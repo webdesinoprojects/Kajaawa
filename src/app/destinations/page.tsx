@@ -36,6 +36,6 @@ export default async function DestinationsPage() {
     // The page still answers (with a link to the tours) if the database can't be read.
     console.error("[destinations] Could not read destinations for /destinations/:", error);
   }
-  const { destinationsTaxiLinks } = await getSiteSettings();
-  return <DestinationIndex cards={cards} taxiLinks={destinationsTaxiLinks ?? true} />;
+  const { destinationsTaxiLinks, listPages } = await getSiteSettings();
+  return <DestinationIndex cards={cards} taxiLinks={destinationsTaxiLinks ?? true} added={listPages.destinations} />;
 }

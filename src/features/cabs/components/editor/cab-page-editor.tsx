@@ -25,6 +25,8 @@ import type { AdminCabIndex, AdminCabPage, CabPageForm } from "../../cab-pages-a
 import { LinkSectionsEditor } from "@/features/links/components/link-sections-editor";
 import { LinkPagesProvider } from "@/features/links/components/page-link-picker";
 import type { LinkablePage } from "@/features/links/link-page.types";
+import { AddedGap, ADDED_NAMES, ADDED_TARGETS, withAdded } from "@/features/sections/components/added-sections-editor";
+import { CAB_PAGE_SLOTS, CARS_PAGE_SLOTS } from "../../cab-slots";
 import { CabBlocks } from "./cab-blocks";
 
 type Option = { value: string; label: string };
@@ -81,10 +83,14 @@ const PAGE_SECTIONS: readonly EditorSection[] = [
   { tab: "settings", id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks"] },
 ];
 
+const pageSections = (data: CabPageForm) => withAdded(PAGE_SECTIONS, data.added, CAB_PAGE_SLOTS, { others: "reviews" });
+const indexSections = (data: CabIndexPage) => withAdded(INDEX_SECTIONS, data.added, CARS_PAGE_SLOTS);
+
 /** The price the cab price list gives this page's cards, if any (fare-engine.ts cardFare). */
 export type CabCardPrice = { fare: number; what: string } | null;
 
 const NAMES: Record<string, string> = {
+  ...ADDED_NAMES,
   heroImage: "Hero photo", ogImage: "Share photo", bookingBox: "Cabs search form", tab: "Opens on", dir: "Direction", from: "Pickup filled in", to: "Drop filled in", city: "City filled in", cardFare: "Starting price on cards", destinations: "Destination", cabTypes: "Trip type", locations: "Cab location", cabLocations: "Cab location", locationsTitle: "Locations title", name: "Name", image: "Photo", description: "Description", blocks: "Block", content: "Text", items: "Item", head: "Header row",
   linkSections: "Link section", links: "Link", label: "Name", href: "Page",
   rows: "Row", caption: "Caption", slugs: "Tour", columns: "Column", stops: "Stops", days: "Day", marker: "Marker",
@@ -95,16 +101,16 @@ const NAMES: Record<string, string> = {
 /** Which part of the page each section edits, for the live preview beside the form. */
 const PAGE_PREVIEW: LivePreviewConfig<CabPageForm> = {
   kind: "cab-page",
-  targets: { hero: "top", fares: '[aria-labelledby="fares-title"]', article: "article", links: "#page-links", reviews: "#reviews", where: '[aria-labelledby="other-cabs-title"]', "taxi-links": "end" },
+  targets: { hero: "top", fares: '[aria-labelledby="fares-title"]', article: "article", links: "#page-links", reviews: "#reviews", where: '[aria-labelledby="other-cabs-title"]', "taxi-links": "end", ...ADDED_TARGETS },
   // A new page gets its address when it is added.
   prepare: (page) => (page.slug ? page : { ...page, slug: "new-cab-page" }),
 };
 const INDEX_PREVIEW: LivePreviewConfig<CabIndexPage> = {
   kind: "cars-page",
-  targets: { hero: "top", locations: "#cab-locations", fares: '[aria-labelledby="routes-title"]', article: "article", links: "#page-links", "taxi-links": "end" },
+  targets: { hero: "top", locations: "#cab-locations", fares: '[aria-labelledby="routes-title"]', article: "article", links: "#page-links", "taxi-links": "end", ...ADDED_TARGETS },
 };
 
-const blankPage = (): CabPageForm => ({ slug: "", seo: { title: "", description: "", ogImage: null }, title: "", heroImage: null, blocks: [], linkSections: [], destinations: [], cabTypes: [], locations: [], bookingBox: boxOfTypes([]) });
+const blankPage = (): CabPageForm => ({ slug: "", seo: { title: "", description: "", ogImage: null }, title: "", heroImage: null, blocks: [], added: [], linkSections: [], destinations: [], cabTypes: [], locations: [], bookingBox: boxOfTypes([]) });
 
 function SeoSection() {
   return (
@@ -180,7 +186,7 @@ export function CabPageEditor({
       check={checkPage}
       canEdit={canEdit}
       tabs={PAGE_TABS}
-      sections={PAGE_SECTIONS}
+      sections={pageSections}
       names={NAMES}
       livePreview={PAGE_PREVIEW}
       beforeUnpublish={initial ? () => unpublishWarning(`${ADMIN_API}/cab-pages/${initial.id}/links/`) : undefined}
@@ -192,6 +198,7 @@ export function CabPageEditor({
             <PhotoField path={["heroImage"]} label="Hero photo" nullable hint="Behind the title, darkened. Also the photo in link previews and on destination cab cards. Empty shows a plain dark panel." />
             <TripTypeFields route={route} types={cabTypes} places={places} />
           </EditorSectionCard>
+          <AddedGap slots={CAB_PAGE_SLOTS} slot="hero" near="hero" hidden={!route} />
 
           <EditorSectionCard
             id="fares"
@@ -204,18 +211,23 @@ export function CabPageEditor({
           >
             <p className="text-[0.9rem] text-moss sm:col-span-2">Each cab shows “Book now” or “Send query” on its own, from Cab inventory: with at least one cab free on the customer&apos;s date it can be booked, with 0 it takes queries.</p>
           </EditorSectionCard>
+          <AddedGap slots={CAB_PAGE_SLOTS} slot="fares" near="hero" />
 
           <EditorSectionCard id="article" title="Article" text={`${route ? "The paragraphs at the very top are the intro: they show above the cab cards, cut to a few lines with “Read more”. Everything from the first photo, table or next heading on shows under the fares section. " : ""}Fares come from Cab fares, not from here.`}>
             <CabBlocks path={["blocks"]} tours={tours} />
           </EditorSectionCard>
+          <AddedGap slots={CAB_PAGE_SLOTS} slot="article" near="hero" />
 
           <EditorSectionCard id="links" title="Links" text="The headings with links at the end of the article, like “Our Tour Packages” and “Our Cab Services”.">
             <LinkSectionsEditor path={["linkSections"]} />
           </EditorSectionCard>
+          <AddedGap slots={CAB_PAGE_SLOTS} slot="links" near="hero" />
 
           <EditorSectionCard id="reviews" title="Reviews" text="Its reviews, after the article: add, change, hide or delete them here (they also appear in Admin → Reviews). They also show on the Cabs page of the destinations this cab ticks.">
             <SubjectReviews subject="cab" slug={initial?.slug ?? null} {...reviews} />
           </EditorSectionCard>
+          <AddedGap slots={CAB_PAGE_SLOTS} slot="reviews" near="hero" note="before “Other cab services”" />
+          <AddedGap slots={CAB_PAGE_SLOTS} slot="others" near="hero" note="after “Other cab services”" />
 
           <CardSection cardPrice={cardPrice} hasPhoto={Boolean(data.heroImage)} />
 
@@ -315,7 +327,7 @@ export function CabIndexEditor({ initial, canEdit, tours, linkPages }: { initial
       check={checkIndex}
       canEdit={canEdit}
       tabs={INDEX_TABS}
-      sections={INDEX_SECTIONS}
+      sections={indexSections}
       names={NAMES}
       livePreview={INDEX_PREVIEW}
     >
@@ -328,6 +340,7 @@ export function CabIndexEditor({ initial, canEdit, tours, linkPages }: { initial
               Address: <span className="font-mono text-ink">/cars/</span> (fixed). The Cabs search form here always opens on Outstation, nothing filled in.
             </p>
           </EditorSectionCard>
+          <AddedGap slots={CARS_PAGE_SLOTS} slot="hero" near="hero" />
 
           <EditorSectionCard
             id="locations"
@@ -352,6 +365,7 @@ export function CabIndexEditor({ initial, canEdit, tours, linkPages }: { initial
               )}
             </List>
           </EditorSectionCard>
+          <AddedGap slots={CARS_PAGE_SLOTS} slot="locations" near="hero" />
 
           <EditorSectionCard
             id="fares"
@@ -371,14 +385,17 @@ export function CabIndexEditor({ initial, canEdit, tours, linkPages }: { initial
               />
             ))}
           </EditorSectionCard>
+          <AddedGap slots={CARS_PAGE_SLOTS} slot="fares" near="hero" />
 
           <EditorSectionCard id="article" title="Article" text="Everything under the fares overview, top to bottom. Fares come from Cab fares, not from here.">
             <CabBlocks path={["blocks"]} tours={tours} />
           </EditorSectionCard>
+          <AddedGap slots={CARS_PAGE_SLOTS} slot="article" near="hero" />
 
           <EditorSectionCard id="links" title="Links" text="The headings with links at the end of the article, like “Our Tour Packages” and “Our Cab Services”.">
             <LinkSectionsEditor path={["linkSections"]} />
           </EditorSectionCard>
+          <AddedGap slots={CARS_PAGE_SLOTS} slot="links" near="hero" />
 
           <SeoSection />
           <TaxiLinksSection />

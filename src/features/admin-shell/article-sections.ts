@@ -21,6 +21,8 @@ export type Section = {
   /** How many bigger headings it is under, for the indent. */
   depth: number;
   parts: Part[];
+  /** An added section (cards, or text with a photo): one block on its own, under no heading. */
+  added?: true;
 };
 
 export function sectionsOf(blocks: readonly ArticleBlock[]): Section[] {
@@ -34,6 +36,13 @@ export function sectionsOf(blocks: readonly ArticleBlock[]): Section[] {
       above.push(level);
       return;
     }
+    if (b.type === "added") {
+      above.length = 0;
+      sections.push({ heading: -1, start: i, end: i + 1, level: 2, depth: 0, parts: [], added: true });
+      return;
+    }
+    // Anything after an added section without a heading of its own.
+    if (sections.at(-1)?.added) sections.push({ heading: -1, start: i, end: i, level: 2, depth: 0, parts: [] });
     if (!sections.length) sections.push({ heading: -1, start: 0, end: 0, level: 0, depth: 0, parts: [] });
     const s = sections.at(-1)!;
     const last = s.parts.at(-1);
@@ -47,8 +56,9 @@ export function sectionsOf(blocks: readonly ArticleBlock[]): Section[] {
 
 /** Just after a section's last sub-section (as section numbers). */
 export function endOfSubs(sections: readonly Section[], at: number): number {
-  const level = sections[at]!.level;
+  const { level, added } = sections[at]!;
   let end = at + 1;
+  if (added) return end;
   if (level > 0) while (end < sections.length && sections[end]!.level > level) end++;
   return end;
 }
@@ -79,4 +89,28 @@ export function moveRange<T>(list: readonly T[], start: number, end: number, to:
   const rest = [...list.slice(0, start), ...list.slice(end)];
   rest.splice(to > start ? to - (end - start) : to, 0, ...moving);
   return rest;
+}
+
+/** The first words of text block(s), or "" when they are empty. */
+function firstWords(blocks: readonly ArticleBlock[]): string {
+  for (const b of blocks) {
+    const runs = (b.type === "list" ? ((b.items as { text: string }[][]) ?? []).flatMap((item) => [...item, { text: " " }]) : ((b.content as { text: string }[]) ?? []));
+    const text = runs.map((r) => r.text).join("").replace(/\s+/g, " ").trim();
+    if (text) return text;
+  }
+  return "";
+}
+
+/**
+ * What a section without a heading holds, for its closed row (client request, 30 Dec 2026: nobody
+ * found the photo in "Text before the first heading"): its first photo, the photo's caption or the
+ * text right after it, and the opening words. Nothing is said twice.
+ */
+export function rowHint(blocks: readonly ArticleBlock[], { parts }: Pick<Section, "parts">): { photo?: string; photoText?: string; opening?: string } {
+  const words = (p: Part | undefined) => (p?.text ? firstWords(blocks.slice(p.start, p.end)) : "");
+  const opening = parts.map(words).find(Boolean) ?? "";
+  const at = parts.findIndex((p) => !p.text && blocks[p.start]!.type === "image" && blocks[p.start]!.src);
+  const image = at < 0 ? undefined : blocks[parts[at]!.start]!;
+  const photoText = image ? String(image.caption ?? "").trim() || words(parts[at + 1]) : "";
+  return { ...(image && { photo: String(image.src) }), ...(photoText && photoText !== opening && { photoText }), ...(opening && { opening }) };
 }

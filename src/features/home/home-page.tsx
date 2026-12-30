@@ -2,6 +2,7 @@ import { NoticeBar } from "@/features/home/components/notice-bar";
 import { liveLinkTest } from "@/features/links/server/live-links";
 import { resolveSitePath } from "@/content/routes";
 import { ReviewsSection } from "@/features/home/components/reviews-section";
+import { HomeAdded } from "@/features/home/components/home-added";
 import { siteConfig } from "@/config/site";
 import type { HomeSettings } from "@/content/settings/schema";
 import { businessLd } from "@/content/business";
@@ -63,14 +64,23 @@ export async function HomePage() {
   return (
     <SiteShell taxiLinks={taxiLinks ?? true} notice={notices.show && notices.items.length ? await noticeBar(notices) : undefined}>
       <HeroSection />
+      {/* HomeAdded: the sections staff add in each gap (30 Dec 2026). Its space fits the sections beside it. */}
+      <HomeAdded after="film" className="pt-10 md:pt-14" />
       <IntroSection />
+      <HomeAdded after="about" className="pb-14 md:pb-20" />
       <ToursSection />
+      <HomeAdded after="tours" className="pb-14 md:pb-20" />
       <DayToursSection />
+      <HomeAdded after="day" className="pt-14 md:pt-20" />
       <FindBanner />
+      <HomeAdded after="find" className="pt-14 md:pt-18" />
       <DestinationsSection />
       <ReviewsSection />
+      <HomeAdded after="reviews" className="py-14 md:py-18" />
       <WhyChooseSection />
+      <HomeAdded after="why" className="py-14 md:py-18" />
       <CabServicesSection />
+      <HomeAdded after="cabs" className="py-14 md:py-18" />
       <JsonLd data={await structuredData()} />
     </SiteShell>
   );

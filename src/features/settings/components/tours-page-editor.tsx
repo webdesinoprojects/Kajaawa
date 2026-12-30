@@ -9,6 +9,10 @@ import { LongText, SharePhotoField, Text, Toggle } from "@/features/admin-shell/
 import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import type { AdminSetting } from "../settings-admin.types";
+import { LinkPagesProvider } from "@/features/links/components/page-link-picker";
+import type { LinkablePage } from "@/features/links/link-page.types";
+import { makeGaps } from "@/features/sections/components/added-sections-editor";
+import { TOURS_LIST_SLOTS } from "../list-page-slots";
 
 const SECTIONS: readonly EditorSection[] = [
   { id: "basics", title: "Basics", roots: ["heading"] },
@@ -17,6 +21,9 @@ const SECTIONS: readonly EditorSection[] = [
   { id: "seo", title: "Search engines", roots: ["seo"] },
   { id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks"] },
 ];
+
+/** Where staff can add their own sections (30 Dec 2026). */
+const GAPS = makeGaps([{ path: ["added"], slots: TOURS_LIST_SLOTS }]);
 
 const LIVE_PREVIEW: LivePreviewConfig<ToursIndexSettings> = {
   kind: "tours-page",
@@ -35,12 +42,16 @@ export function ToursPageEditor({
   initial,
   canEdit,
   destinations,
+  linkPages,
 }: {
   initial: AdminSetting<ToursIndexSettings>;
   canEdit: boolean;
   destinations: TourDestinationChoice[];
+  /** Every page an added section can show as a card or open. */
+  linkPages: LinkablePage[];
 }) {
   return (
+    <LinkPagesProvider pages={linkPages}>
     <ContentEditor<ToursIndexSettings>
       bodyKey="content"
       api={`${ADMIN_API}/settings/tours-page/`}
@@ -53,6 +64,7 @@ export function ToursPageEditor({
       canEdit={canEdit}
       sections={SECTIONS}
       livePreview={LIVE_PREVIEW}
+      gaps={GAPS}
       names={{ heading: "Heading", description: "Description", src: "Photo address", alt: "Description", title: "Title", text: "Line under the title", order: "Order", allTitle: "Title" }}
     >
       {() => (
@@ -94,5 +106,6 @@ export function ToursPageEditor({
         </>
       )}
     </ContentEditor>
+    </LinkPagesProvider>
   );
 }

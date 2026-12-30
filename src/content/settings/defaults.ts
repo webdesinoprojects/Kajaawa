@@ -72,6 +72,7 @@ export const defaultHome: HomeSettings = {
   iconLinks: ICON_LINK_DEFAULTS,
   topDestinations: { title: TOP_DESTINATIONS_TITLE, picks: [] },
   notices: { show: false, colour: "dark", items: [] },
+  added: [],
   reviews: HOME_TEXT_DEFAULTS.reviews,
 };
 
@@ -79,6 +80,7 @@ export const defaultToursIndex: ToursIndexSettings = {
   seo: { title: tourArchive.seo.title, description: tourArchive.seo.description },
   heading: tourArchive.heading,
   destinations: { ...TOURS_DESTINATIONS_DEFAULTS, text: "", order: [] },
+  added: [],
 };
 
 const [call, whatsapp, email] = snapshot.topbar;
@@ -98,4 +100,5 @@ export const defaultSite: SiteSettings = {
   social: snapshot.footer.followUs.links as SiteSettings["social"],
   copyright: snapshot.footer.copyright,
   shareImage: { src: snapshot.hero.src, alt: snapshot.hero.alt },
+  listPages: { destinations: [], taxiPackages: [] },
 };

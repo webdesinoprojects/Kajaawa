@@ -206,16 +206,19 @@ export const PACKAGE_LIST = "mx-auto w-full max-w-[60rem]";
 
 /**
  * Splits off leading intro blocks (headings, paragraphs, lists) before the first card
- * section so long SEO intros collapse behind "Show more" / "Show less" above the cards.
+ * section so long SEO intros collapse behind "Show more" / "Show less" above the cards. A section
+ * added inside that intro ends it there, so it is never folded away itself.
  */
-export function PageBlocks<T extends { type: string; text?: string }>({
+export function PageBlocks<T extends { type: string }>({
   blocks,
   render,
 }: {
   blocks: T[];
   render: (slice: T[], indexOffset: number) => React.ReactNode;
 }) {
-  const firstCards = blocks.findIndex((b) => b.type === "cards" || b.type === "tourCards");
+  const cards = blocks.findIndex((b) => b.type === "cards" || b.type === "tourCards");
+  const added = blocks.findIndex((b) => b.type === "added");
+  const firstCards = added >= 0 && added < cards ? added : cards;
   const isIntroBlock = (b: T) => b.type === "heading" || b.type === "p" || b.type === "list";
   const hasIntroBody = firstCards > 0 && blocks.slice(0, firstCards).every(isIntroBlock) && blocks.slice(0, firstCards).some((b) => b.type === "p" || b.type === "list");
 

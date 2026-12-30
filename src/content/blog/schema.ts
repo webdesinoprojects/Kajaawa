@@ -9,6 +9,7 @@
  * Checked on every save, in the import script, and again on every read.
  */
 import { z } from "zod";
+import { addedSectionsSchema } from "@/content/sections/schema";
 import { GALLERY_PHOTO_ADDRESS, GALLERY_PHOTO_MESSAGE } from "@/ui/upload-photos";
 import { RESERVED_BLOG_SLUGS } from "./slugs";
 
@@ -148,6 +149,8 @@ export const blogPostSchema = z.object({
     .default([]),
   /** "Suggested Tour Packages" under the post, by tour slug; empty shows the first tours of /tours/. */
   tours: z.array(z.string().regex(BLOG_SLUG_PATTERN).max(120)).max(24, "At most 24 tours."),
+  /** Sections staff added under the article (30 Dec 2026); their places: features/blog/post-slots.ts. */
+  added: addedSectionsSchema,
 });
 export type BlogPost = z.infer<typeof blogPostSchema>;
 

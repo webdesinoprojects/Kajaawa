@@ -15,6 +15,7 @@ import { RichParagraph } from "@/features/admin-shell/components/rich-text";
 import { fieldId, getAt, IconButton, Lines, List, LongText, Optional, pathKey, PhotoField, Row, Select, Text, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { labelClass, secondaryButton } from "@/features/admin-shell/components/ui";
 import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
+import { ADDED_BETWEEN } from "@/features/sections/components/added-sections-editor";
 import { CrossIcon, PlusIcon } from "@/ui/icons";
 
 type Of<T extends CabBlock["type"]> = Extract<CabBlock, { type: T }>;
@@ -161,7 +162,7 @@ export function cabBlockKinds(tours: readonly Option[]): readonly BlockKind[] {
 
 /** A cab page's (or the /cars/ page's) article blocks. */
 export function CabBlocks({ path, tours }: { path: Path; tours: readonly Option[] }) {
-  return <ArticleEditor path={path} kinds={cabBlockKinds(tours)} hint="Click a heading to edit everything under it. Lists of links go in the Links section, below." />;
+  return <ArticleEditor path={path} kinds={cabBlockKinds(tours)} between={ADDED_BETWEEN} hint="Click a heading to edit everything under it. Lists of links go in the Links section, below." />;
 }
 
 type Table = { head: CabTableCell[][]; rows: CabTableCell[][] } & Record<string, unknown>;

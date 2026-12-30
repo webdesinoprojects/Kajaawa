@@ -18,6 +18,8 @@ import type { RowChoice } from "../../row-choice.types";
 import { useState } from "react";
 import { LinkPagesProvider, PageLinkPicker, useLinkPages } from "@/features/links/components/page-link-picker";
 import type { LinkablePage } from "@/features/links/link-page.types";
+import { AddedGap, makeGaps } from "@/features/sections/components/added-sections-editor";
+import { DESTINATION_SLOTS, THEME_PAGE_SLOTS } from "@/features/destinations/destination-slots";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import type { BlogRowOption } from "@/features/blog/blog-admin.types";
 import { PostRowCards } from "./post-row-cards";
@@ -131,6 +133,15 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
+
+/** Where staff can add their own sections (30 Dec 2026): each page has its own list. The theme pages' are inside ThemePagesCard. */
+const GAPS = makeGaps([
+  { path: ["added"], slots: DESTINATION_SLOTS.main },
+  { path: ["toursPage", "added"], slots: DESTINATION_SLOTS.tours },
+  { path: ["thingsPage", "added"], slots: DESTINATION_SLOTS.things },
+  { path: ["attractionsPage", "added"], slots: DESTINATION_SLOTS.attractions },
+  { path: ["cabsPage", "added"], slots: DESTINATION_SLOTS.cabs },
+]);
 
 /** Theme page sections → the page the live preview shows (app/desk-7q4m9/live-preview/destination). */
 const THEME_PREVIEW: Record<string, string> = { "theme-pages": "theme-tours", "experience-theme-pages": "theme-things", "places-theme-pages": "theme-places" };
@@ -297,6 +308,7 @@ export function DestinationEditor({
       tabs={TABS}
       sections={SECTIONS}
       names={NAMES}
+      gaps={GAPS}
       livePreview={livePreview}
     >
       {({ data, isNew }) => {
@@ -1148,7 +1160,7 @@ function subPageSections(kind: SubPageKind, lists: Omit<EditorSection, "tab">[],
     ...lists.map((s) => ({ ...s, tab })),
     own("reviews", "Reviews", [`${f}.headings.reviews`, `${f}.reviews`]),
     // The Cabs page has no travel information, blog rows or travel guides (16 Dec 2026).
-    ...(kind === "cabs" ? [] : [own("info", "Important information", [`${f}.headings.info`, `${f}.info`])]),
+    ...(kind === "cabs" || kind === "things" ? [] : [own("info", "Important information", [`${f}.headings.info`, `${f}.info`])]),
     // The blog rows (16 Dec 2026); the Attractions page lists them after its places instead.
     ...(kind === "tours" || kind === "things"
       ? [
@@ -1156,6 +1168,8 @@ function subPageSections(kind: SubPageKind, lists: Omit<EditorSection, "tab">[],
           own("post-guides", "Travel guides (blog)", [`postRows.${POST_PAGE[kind]}.guidesTitle`, `postRows.${POST_PAGE[kind]}.guides`]),
         ]
       : []),
+    // The Things to do page shows them before its information (30 Dec 2026: the form follows the page).
+    ...(kind === "things" ? [own("info", "Important information", [`${f}.headings.info`, `${f}.info`])] : []),
     ...(kind === "cabs" ? [] : [own("guides", "Travel guides", [`${f}.headings.guides`, `${f}.guides`])]),
     ...rows.map((s) => ({ ...s, tab })),
     own("faqs", "Questions (FAQs)", [`${f}.headings.faqs`, `${f}.faqs`, `${f}.callback`]),
@@ -1226,6 +1240,9 @@ function SubPageCards({ kind, name, postRows, children }: { kind: SubPageKind; n
         />
       </EditorSectionCard>
 
+      {/* The Things to do page shows the blog rows before its information. */}
+      {kind === "things" ? postRows : null}
+
       {kind === "cabs" ? null : (
       <EditorSectionCard
         id={`${p}-info`}
@@ -1245,7 +1262,7 @@ function SubPageCards({ kind, name, postRows, children }: { kind: SubPageKind; n
       </EditorSectionCard>
       )}
 
-      {postRows}
+      {kind === "things" ? null : postRows}
 
       {kind === "cabs" ? null : (
       <EditorSectionCard id={`${p}-guides`} title="Travel guides" text={`The guide cards, in the same box as the main page. ${OWN}`}>
@@ -1446,6 +1463,7 @@ function ThemePagesCard({ kind, choices, slug, tagline }: { kind: keyof typeof T
         {(item) => {
           const choice = choices.find((c) => c.id === item.key)!;
           const p = [k.root, item.key];
+          const gap = (slot: string, note: string) => <AddedGap box path={[...p, "added"]} slots={THEME_PAGE_SLOTS} slot={slot} note={note} />;
           const toggle = (
             <Toggle
               path={[...p, "ownPage"]}
@@ -1480,12 +1498,16 @@ function ThemePagesCard({ kind, choices, slug, tagline }: { kind: keyof typeof T
                   <ImageFields path={[...p, "photo"]} label="Background photo" />
                 </Optional>
               </EditorSubsection>
+              {gap("top", "above the cards")}
               <EditorSubsection title={k.cards} text={k.cardsText}>
                 <Text path={[...p, "listTitle"]} label="Heading above the cards" optional wide maxLength={120} placeholder={choice.title} hint="Leave empty to repeat the page title (shown greyed)." />
               </EditorSubsection>
+              {gap("list", "below the cards, before the reviews")}
+              {gap("reviews", "after the reviews")}
               <EditorSubsection title="Questions (FAQs)" text={`Empty = the ${k.page}'s questions. Reviews and the callback box stay the ${k.page}'s.`}>
                 <FaqList path={[...p, "faqs"]} />
               </EditorSubsection>
+              {gap("faqs", "after the questions")}
               <EditorSubsection title="Search engines" text="What Google shows for this page.">
                 <Text path={[...p, "seo", "title"]} label="Page title" optional wide maxLength={60} hint={`Leave empty for the automatic one, ${k.seoTitle}.`} />
                 <LongText path={[...p, "seo", "description"]} label="Description" optional rows={3} maxLength={160} hint={`Leave empty for the automatic one: ${k.seoText}.`} />

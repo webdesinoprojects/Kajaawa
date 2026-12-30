@@ -8,6 +8,9 @@ import { Breadcrumbs } from "@/ui/breadcrumbs";
 import { ArrowRightIcon, ArrowUpRightIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
 import type { DestinationCard } from "../server/destinations.service";
+import { FULL_WIDTH, gapsOf } from "@/features/sections/components/added-sections";
+import { LIST_PAGE_SLOTS } from "@/features/settings/list-page-slots";
+import type { AddedSection } from "@/content/sections/schema";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
 export const DESTINATIONS_HEADING = "Destinations";
@@ -15,7 +18,8 @@ export const DESTINATIONS_INTRO = "Pick a region to see its tours, things to do,
 
 /** /destinations/: every published destination as a card (same layout as the /tours/ list). */
 /** `taxiLinks`: the "Our Taxi Service" strip (Admin → Site settings, 21 Dec 2026). */
-export function DestinationIndex({ cards, taxiLinks = true }: { cards: DestinationCard[]; taxiLinks?: boolean }) {
+export function DestinationIndex({ cards, taxiLinks = true, added }: { cards: DestinationCard[]; taxiLinks?: boolean; /** The sections staff added above and below the list (Admin → Site settings, 30 Dec 2026). */ added?: readonly AddedSection[] }) {
+  const gap = gapsOf(added, LIST_PAGE_SLOTS);
   return (
     <PhotoTextScope data={cards}>
     <SiteShell section="/destinations/" taxiLinks={taxiLinks}>
@@ -36,6 +40,7 @@ export function DestinationIndex({ cards, taxiLinks = true }: { cards: Destinati
           <p className="relative mt-5 max-w-xl text-[1.1rem] text-moss">{DESTINATIONS_INTRO}</p>
         </div>
 
+        {gap("top", `${FULL_WIDTH} pb-12 md:pb-14`)}
         {cards.length ? (
           <ul className="grid w-full gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {cards.map((card) => (
@@ -54,6 +59,7 @@ export function DestinationIndex({ cards, taxiLinks = true }: { cards: Destinati
           </p>
         )}
       </section>
+      {gap("bottom", "pb-14 md:pb-18")}
       <JsonLd
         data={{
           "@context": "https://schema.org",

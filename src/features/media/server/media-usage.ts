@@ -29,6 +29,7 @@ const PLACES: Record<string, string> = {
   outro: "in the text",
   heroPhotos: "top photos",
   introPhotos: "intro photos",
+  added: "an added section",
   home: "home page card",
   shareImage: "share photo",
   gallery: "photos",

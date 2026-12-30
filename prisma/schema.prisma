@@ -467,8 +467,10 @@ model Tour {
   createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  stockDays TourStockDay[]
-  holds     TourHold[]
+  stockDays   TourStockDay[]
+  holds       TourHold[]
+  packageDays TourPackageDay[]
+  places      TourPlaces[]
 
   // Website /tours/ list: published, in list order. The website reads one tour by slug (unique).
   @@index([status, sortOrder])
@@ -500,7 +502,48 @@ model TourStockDay {
   @@map("tour_stock_days")
 }
 
-/// How many of a tour's inventory item a booking holds on one date.
+/// How many adults and children a tour's package takes on one start date (client request, 30 Dec
+/// 2026). A package with no rows has no limit; with some, a date without one can't be booked online.
+model TourPackageDay {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  tourId          String   @map("tour_id") @db.Uuid
+  packageId       String   @map("package_id") @db.VarChar(120)
+  /// YYYY-MM-DD (India time).
+  date            String   @db.VarChar(10)
+  adults          Int
+  children        Int
+  /// Taken by phone or WhatsApp bookings, typed by the office.
+  offlineAdults   Int      @default(0) @map("offline_adults")
+  offlineChildren Int      @default(0) @map("offline_children")
+  updatedById     String?  @map("updated_by_id") @db.Uuid
+  updatedByName   String?  @map("updated_by_name") @db.VarChar(80)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tour Tour @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@unique([tourId, packageId, date])
+  @@map("tour_package_days")
+}
+
+/// The places a tour booking takes on its start date. Written for every tour booking, also of a
+/// package with no limit yet, so it counts once the dates are filled in.
+model TourPlaces {
+  bookingId String @id @map("booking_id") @db.Uuid
+  tourId    String @map("tour_id") @db.Uuid
+  packageId String @map("package_id") @db.VarChar(120)
+  /// YYYY-MM-DD.
+  date      String @db.VarChar(10)
+  adults    Int
+  children  Int
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  tour    Tour    @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@index([tourId, packageId, date])
+  @@map("tour_places")
+}
+
+/// NOT USED since 30 Dec 2026 (TourPlaces replaced it), like TourStockDay above; to be dropped, see TODO.md.
 model TourHold {
   id        String @id @default(uuid(7)) @db.Uuid
   bookingId String @map("booking_id") @db.Uuid
@@ -1034,9 +1077,10 @@ model Booking {
   createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  customer  Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customer  Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
   holds     CabHold[]
   tourHolds TourHold[]
+  places    TourPlaces?
   emails    EmailLog[]
   payments  Payment[]
 

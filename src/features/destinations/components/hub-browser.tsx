@@ -27,13 +27,12 @@ import type { Destination, DestinationListing } from "@/content/destinations/sch
 import { ArrowRightIcon, CheckIcon, CrossIcon } from "@/ui/icons";
 import { EMPTY, FilterGroups, FilterSheet, type Duration, type Filters } from "./filter-sheet";
 import { fullRows, useGridColumns } from "./grid-columns";
+import { INTERLUDE_AFTER, InterludeCard } from "./interlude-card";
 import { TourCard } from "./tour-card";
 import { destinationThemePath } from "@/content/destinations/slugs";
 import { DURATION_LABEL, durationOf, lengthParam, phraseOf } from "../tour-length";
 
 const PAGE = 20;
-/** The content card sits after this many results ("content in between"). */
-const INTERLUDE_AFTER = 5;
 
 /** Must match the results grid: 4 columns from 85rem, 3 from 48rem, 2 from 40rem. */
 const GRID_QUERIES = ["(min-width: 85rem)", "(min-width: 48rem)", "(min-width: 40rem)"] as const;
@@ -283,27 +282,7 @@ function Cell({ listing, interlude }: { listing: DestinationListing; interlude: 
       </li>
       {interlude ? (
         <li style={{ viewTransitionName: "res-interlude" }}>
-          <aside className="relative flex h-full min-h-[22rem] flex-col justify-between gap-8 overflow-hidden rounded-xl bg-river-deep p-7 text-fog">
-            {/* Contour lines, drawn once — a quiet nod to the hills. */}
-            <svg aria-hidden="true" viewBox="0 0 200 200" className="pointer-events-none absolute -right-16 -bottom-16 size-72 text-jade/15">
-              {[90, 72, 54, 36, 18].map((r) => (
-                <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="currentColor" strokeWidth="1" />
-              ))}
-            </svg>
-            <div className="relative flex flex-col gap-4">
-              <p className="font-display text-[1.6rem] leading-[1.08] font-bold tracking-[-0.02em]">{interlude.title}</p>
-              <p className="text-[0.92rem] leading-relaxed text-fog/70">{interlude.text}</p>
-            </div>
-            <a
-              href="#enquiry"
-              className="group relative inline-flex items-center justify-between gap-3 self-start rounded-full bg-mandarin py-2 pr-2 pl-5 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px"
-            >
-              {interlude.cta}
-              <span className="grid size-9 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5">
-                <ArrowRightIcon />
-              </span>
-            </a>
-          </aside>
+          <InterludeCard interlude={interlude} />
         </li>
       ) : null}
     </>
