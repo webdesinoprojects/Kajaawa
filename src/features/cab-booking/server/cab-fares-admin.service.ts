@@ -128,6 +128,7 @@ const routes: Kind<"routes"> = {
         page: r.pageSlug,
         destinations: r.destinations,
         roundDays: withSameDay(r.roundDays, []).starts,
+        kmPerDay: r.kmPerDay,
         fares: r.fares.map((f) => ({ vehicle: keyOf.get(f.vehicleId)!, oneWay: f.oneWay, round: f.round, perExtraDay: f.perExtraDay, perDay: withSameDay(r.roundDays, f.perDay).perDay })),
         sortOrder: r.sortOrder,
       },

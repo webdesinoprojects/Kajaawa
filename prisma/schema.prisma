@@ -665,6 +665,8 @@ model CabRoute {
   /// Round trips priced per day by trip length (25 Dec 2026): the day each group starts from,
   /// e.g. 1, 4, 10 (the last has no end). Empty = same-day price + extra days.
   roundDays     Int[]    @default([]) @map("round_days")
+  /// Km included per day on a round trip of 2 days or more (30 Dec 2026); null = there and back once.
+  kmPerDay      Int?     @map("km_per_day")
   sortOrder     Int      @default(0) @map("sort_order")
   /// Who added it; null = from before 29 Dec 2026 or imported. "Edit own" staff may change only their own.
   createdById   String?  @map("created_by_id") @db.Uuid

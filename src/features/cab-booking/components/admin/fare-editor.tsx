@@ -30,7 +30,7 @@ export type FareOptions = {
 
 const BLANK: { [K in FareKind]: () => FareItems[K] } = {
   vehicles: () => ({ name: "", category: "", seats: 4, ac: true, shape: "sedan", image: null, active: true }),
-  routes: () => ({ from: "", to: "", distanceKm: 0, duration: "", page: null, destinations: [], roundDays: [], fares: [] }),
+  routes: () => ({ from: "", to: "", distanceKm: 0, duration: "", page: null, destinations: [], roundDays: [], kmPerDay: null, fares: [] }),
   transfers: () => ({ airport: "", area: "", distanceKm: 0, duration: "", destinations: [], fares: [] }),
   hourly: () => ({ city: "", destinations: [], packages: [{ hours: 4, km: 40, fares: [] }] }),
 };
@@ -39,7 +39,7 @@ const NAMES: Record<string, string> = {
   name: "Name", category: "Category", seats: "Seats", perExtraDay: "Extra day",
   image: "Photo", from: "Pickup", to: "Drop", distanceKm: "Distance", duration: "Duration", page: "Cab page", fares: "Fare", airport: "Airport",
   city: "City", area: "Area", hours: "Hours", km: "Km", cities: "City", packages: "Package", vehicle: "Cab", stock: "Cab count", sortOrder: "Position",
-  destinations: "Destination", oneWay: "One way", round: "Round trip", roundDays: "Day group", perDay: "Price per day", pickup: "From the airport", drop: "To the airport", fare: "Fare", count: "Cabs",
+  destinations: "Destination", oneWay: "One way", round: "Round trip", roundDays: "Day group", kmPerDay: "Km included per day", perDay: "Price per day", pickup: "From the airport", drop: "To the airport", fare: "Fare", count: "Cabs",
 };
 
 const SECTIONS: Record<FareKind, readonly EditorSection[]> = {
@@ -49,7 +49,7 @@ const SECTIONS: Record<FareKind, readonly EditorSection[]> = {
   routes: [
     { id: "basics", title: "Route", roots: ["from", "to", "distanceKm", "duration", "page", "sortOrder"] },
     { id: "where", title: "Where this route shows", roots: ["destinations"] },
-    { id: "fares", title: "Fares", roots: ["fares", "roundDays"] },
+    { id: "fares", title: "Fares", roots: ["fares", "roundDays", "kmPerDay"] },
   ],
   transfers: [
     { id: "basics", title: "Transfer", roots: ["airport", "area", "distanceKm", "duration", "sortOrder"] },
@@ -258,6 +258,15 @@ function useClearColumns() {
     );
 }
 
+/** What the km per day means for customers, with this route's own numbers. */
+function kmHint(distance: number, perDay: number | null): string {
+  const back = (distance || 0) * 2;
+  const n = (km: number) => km.toLocaleString("en-IN");
+  if (!perDay) return `E.g. 180: a 3-day trip then includes 540 km. Empty = only there and back${back ? ` (${n(back)} km)` : ""}, however many days.`;
+  const three = Math.max(back, perDay * 3);
+  return `A 3-day trip includes ${n(three)} km${three > perDay * 3 ? " (there and back, which is more than the days give)" : ""}. Same-day trips still include there and back${back ? ` (${n(back)} km)` : ""}.`;
+}
+
 /**
  * A route's fares as one block per trip (20 Dec 2026). One way is always offered (every cab on
  * a route has a one-way price); Round trip is ticked when any cab has a round-trip price, and
@@ -288,6 +297,7 @@ function RouteFares({ cabs }: { cabs: readonly CabOption[] }) {
             if (!on) {
               clear(["round", "perExtraDay", "perDay"]);
               set(["roundDays"], []);
+              set(["kmPerDay"], null);
               setLastGroups(FIRST_GROUPS);
             }
           }}
@@ -336,6 +346,16 @@ function RouteFares({ cabs }: { cabs: readonly CabOption[] }) {
         ) : (
           <p className="rounded-xl border border-dashed border-ink/20 p-4 text-[0.88rem] text-moss">Fill in a one-way price first; each cab with one can then get a round-trip price here.</p>
         )
+      ) : null}
+      {round ? (
+        <div className="grid gap-5 sm:grid-cols-2">
+          <NumberField
+            path={["kmPerDay"]}
+            label="Km included per day (trips of 2 days or more)"
+            hint={kmHint(getAt(data, ["distanceKm"]) as number, getAt(data, ["kmPerDay"]) as number | null)}
+            nullable
+          />
+        </div>
       ) : null}
     </div>
   );

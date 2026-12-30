@@ -3,7 +3,7 @@ import { cacheLife } from "next/cache";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
-import { slabLabel, type CabFares, type CabQuote } from "@/features/cab-booking/server/fare-engine";
+import { kmIncluded, slabLabel, type CabFares, type CabQuote } from "@/features/cab-booking/server/fare-engine";
 import { liveStock } from "@/features/cab-booking/server/cab-stock.service";
 import type { BoxInitial } from "@/features/cab-booking/components/booking-box";
 import { OtherServices } from "@/features/cab-booking/components/other-services";
@@ -152,9 +152,12 @@ function searchResults(parsed: CabSearch, fares: CabFares, now: number): React.C
     if (!q.from || !q.to) errors.push("Please enter the pickup and drop locations.");
     else if (!route) missing = `We do not have an online fare for ${q.from} to ${q.to} yet, but we can still arrange your cab.`;
     else {
-      banner = [route.distanceKm ? `Distance ${route.distanceKm.toLocaleString("en-IN")} km` : "", route.duration].filter(Boolean).join(" | ") + (q.trip === "round" ? " (each way)" : "");
       const days = q.trip === "round" && q.ret && instant(q.ret) ? tripDays(q.pickup, q.ret) : 1;
-      if (days > 1) daysNote = `Round trip over ${days} days. The cab stays with you until your return.`;
+      if (days > 1) {
+        // No distance over several days: the cab goes around, not just there and back (client request, 30 Dec 2026).
+        const km = kmIncluded(route, "round", days);
+        daysNote = `Round trip over ${days} days${km ? `, ${km.toLocaleString("en-IN")} km included` : ""}. The cab stays with you until your return.`;
+      } else banner = [route.distanceKm ? `Distance ${route.distanceKm.toLocaleString("en-IN")} km` : "", route.duration].filter(Boolean).join(" | ") + (q.trip === "round" ? " (each way)" : "");
       quotes = fares.outstationQuotes(route, { trip: q.trip, pickup: q.pickup, ret: q.ret });
       tripBase = { kind: "outstation", label: q.trip === "round" ? "Outstation Round Trip" : "Outstation One Way Trip", from: route.from, to: route.to, places: [route.from, route.to] };
     }

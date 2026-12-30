@@ -5,6 +5,8 @@
  * don't fit on one line hide behind "…", one at a time from the left and only as many as needed
  * (client request, 26 Dec 2026): first "Home › … › Meghalaya › Things to Do", then, for a longer
  * title, "Home › … › Things to Do". A trail that fits shows whole, with no "…".
+ * When the title is too long to fit even with all of them hidden, only "Destinations" hides
+ * and the line scrolls sideways instead of breaking (client request, 30 Dec 2026).
  * Every step is always in the HTML, so Google reads the full trail; hiding is only CSS, and the
  * "…" itself is drawn by CSS, never in the text. Tapping it shows them all. From tablet up they always show.
  */
@@ -12,8 +14,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const widthOf = (el: Element) => el.getBoundingClientRect().width;
 
-/** How many middle steps must hide for the trail to fit its line, from the real widths. */
-function stepsToHide(dots: HTMLElement): number {
+/** How many middle steps must hide for the trail to fit its line, from the real widths; `hiddenWhenLong` if it can't fit. */
+function stepsToHide(dots: HTMLElement, hiddenWhenLong: number): number {
   const list = dots.parentElement;
   if (!list) return 0;
   const items = Array.from(list.children) as HTMLElement[];
@@ -28,23 +30,27 @@ function stepsToHide(dots: HTMLElement): number {
   list.style.whiteSpace = "";
   for (const el of [dots, ...middle]) el.style.display = "";
 
-  const room = widthOf(list);
+  const { paddingLeft, paddingRight } = getComputedStyle(list);
+  const room = widthOf(list) - parseFloat(paddingLeft) - parseFloat(paddingRight);
   let hide = 0;
   while (hide < middle.length && needed > room) {
     needed += (hide === 0 ? dotsWidth : 0) - middleWidths[hide];
     hide += 1;
   }
-  return hide;
+  return needed > room ? hiddenWhenLong : hide;
 }
 
 export function BreadcrumbMiddle({
   steps,
   initialHidden,
+  hiddenWhenLong,
   linkClassName,
 }: {
   steps: { label: string; href?: string; scrollTo?: string }[];
   /** The server's guess at how many hide, shown until the real widths are known. */
   initialHidden: number;
+  /** How many hide when the title is too long for one line whatever hides, so the line scrolls. */
+  hiddenWhenLong: number;
   linkClassName: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -61,7 +67,7 @@ export function BreadcrumbMiddle({
     if (!el || !list) return;
     let live = true;
     const measure = () => {
-      if (live) setMeasured(stepsToHide(el));
+      if (live) setMeasured(stepsToHide(el, hiddenWhenLong));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -71,7 +77,7 @@ export function BreadcrumbMiddle({
       live = false;
       observer.disconnect();
     };
-  }, [trailKey]);
+  }, [trailKey, hiddenWhenLong]);
 
   // "…" is gone once tapped, so the keyboard goes on from the first step it showed.
   useEffect(() => {
