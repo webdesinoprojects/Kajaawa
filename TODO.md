@@ -492,7 +492,7 @@ Database change: migration `20261225160000_round_trip_days` adds `cab_routes.rou
 `cab_route_fares.per_day`. It only adds columns; every route keeps its same-day + extra day prices until
 staff pick "Price per day changes with trip length" on it. Same order as above (`npm run db:deploy`
 before `npm run build`); one run applies this and the two other migrations of 25 Dec.
-Included km are unchanged: there and back once, however many days (asked 25 Dec: stays as it is).
+Included km: there and back once, unless the route has its own km per day (30 Dec, last section).
 
 ## Locations in Cab inventory: deploy steps (26 Dec 2026)
 
@@ -569,3 +569,13 @@ limit; once one is, dates not filled in can't be booked online. Limits only work
 **Once this is live and working:** drop the unused tables `tour_stock_days` and `tour_holds` with
 their models (`TourStockDay`, `TourHold`) in a migration, and `experience.stock` in
 bookings.schema.ts with the "Inventory" line on the admin's booking page if no booking has it.
+
+## Km included per day on routes: deploy steps (30 Dec 2026)
+
+Multi-day round trips include days × the route's "Km included per day" (client request), never less
+than there and back. Same-day and one-way trips are unchanged.
+
+1. Run `npx prisma migrate deploy` on the live database before the new code starts (migration
+   `20261230150000_route_km_per_day`, adds one empty column).
+2. Fill it in Admin → Cab fares → Routes → a route → Fares (about 180 for Meghalaya, 170 for Sikkim,
+   as the client said). A route left empty keeps today's km.

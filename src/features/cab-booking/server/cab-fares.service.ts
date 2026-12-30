@@ -127,6 +127,7 @@ async function loadCatalog(): Promise<StoredCatalog> {
         duration: r.duration,
         destinations: r.destinations,
         roundDays: r.roundDays,
+        ...(r.kmPerDay ? { kmPerDay: r.kmPerDay } : {}),
         ...(r.pageSlug ? { page: r.pageSlug } : {}),
         fares: r.fares.map((f) => ({ vehicle: f.vehicle.key, oneWay: f.oneWay, ...(f.round ? { round: f.round } : {}), ...(f.perExtraDay !== null ? { perExtraDay: f.perExtraDay } : {}), ...(r.roundDays.length && f.perDay.length === r.roundDays.length ? { perDay: f.perDay } : {}) })),
       })),

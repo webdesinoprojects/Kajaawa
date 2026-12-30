@@ -27,8 +27,10 @@ const ICON: Record<LinkIcon, typeof CarIcon> = {
 /**
  * The icon links under the home page's search bar (client request, 29 Dec 2026; the enquiry and
  * WhatsApp buttons were there), from Admin → Home page. No boxes round them (user, 29 Dec
- * 2026). Always one line, which scrolls sideways when there are too many. On phones the first name starts at
- * the search bar's left edge, and there are no arrows (client request, 30 Dec 2026). A link whose page isn't live is left out.
+ * 2026). Always one line, which scrolls sideways when there are too many. A link whose page
+ * isn't live is left out. No arrows, and on phones each icon sits at the start of its name, so the
+ * first starts at the search bar's left edge (client request, 30 Dec 2026); the small negative
+ * margin makes up for the empty space at the left of the drawings.
  */
 export async function IconLinks() {
   const [{ iconLinks }, isLive] = await Promise.all([getHomeSettings(), liveLinkTest()]);
@@ -41,8 +43,8 @@ export async function IconLinks() {
           const Icon = ICON[l.icon];
           return (
             <li key={`${l.href}-${i}`}>
-              <a href={resolveSitePath(l.href)} className="group flex flex-col items-center gap-2 px-4 py-1 text-center transition-transform duration-200 max-md:px-2 active:scale-95">
-                <Icon className="text-[1.6rem] text-mandarin transition-[translate,color] duration-500 ease-out-expo group-hover:-translate-y-1 group-hover:text-river md:text-[1.75rem]" />
+              <a href={resolveSitePath(l.href)} className="group flex flex-col items-center gap-2 px-4 py-1 text-center transition-transform duration-200 max-md:px-2 max-md:items-start active:scale-95">
+                <Icon className="text-[1.6rem] text-mandarin max-md:-ml-[0.15em] transition-[translate,color] duration-500 ease-out-expo group-hover:-translate-y-1 group-hover:text-river md:text-[1.75rem]" />
                 <span className="font-display text-[0.85rem] leading-tight font-semibold transition-colors duration-300 group-hover:text-river md:text-[0.92rem]">
                   {l.label}
                 </span>

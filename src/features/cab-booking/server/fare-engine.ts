@@ -45,7 +45,16 @@ export type CabQuote = {
 const SAVE_MORE = "Book for more days and save more";
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 export const slabLabel = (h: { hours: number; km: number }) => `${h.hours} Hrs ${h.km} Km`;
-export const kmIncluded = (r: Route, trip: "oneway" | "round") => (trip === "round" ? r.distanceKm * 2 : r.distanceKm);
+/**
+ * Km included: one way = the distance; coming back the same day = there and back. Over several
+ * days = the route's km per day × days (client request, 30 Dec 2026), never less than there and
+ * back; a route with no km per day keeps there and back once.
+ */
+export function kmIncluded(r: Pick<Route, "distanceKm" | "kmPerDay">, trip: "oneway" | "round", days = 1): number {
+  if (trip === "oneway") return r.distanceKm;
+  const thereAndBack = r.distanceKm * 2;
+  return days > 1 && r.kmPerDay ? Math.max(thereAndBack, days * r.kmPerDay) : thereAndBack;
+}
 /** The cheapest cab's price; 0 when the package has none ("Price on request"). */
 export const packageFrom = (p: TaxiPackage) => (p.prices.length ? Math.min(...p.prices.map((o) => o.price)) : 0);
 
@@ -88,6 +97,7 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
     const days = tripDates(q.pickup, q.trip === "round" ? q.ret : null);
     if (q.trip === "round") {
       const dayCount = q.ret ? tripDays(q.pickup, q.ret) : 1;
+      const km = kmIncluded(r, "round", dayCount);
       return sorted(
         r.fares.map((f) => {
           if (r.roundDays.length) {
@@ -97,7 +107,7 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
             if (!perDay) return null;
             const cheaperLater = f.perDay!.slice(at + 1).some((p) => p > 0 && p < perDay);
             return quote(f.vehicle, dayCount * perDay, days, r.from, {
-              km: kmIncluded(r, "round"),
+              km,
               ...(dayCount > 1 ? { note: `${dayCount} days × ${inr(perDay)} per day` } : {}),
               // Only where a longer trip really costs less per day (not to someone coming back the same day).
               ...(dayCount > 1 && cheaperLater ? { tip: SAVE_MORE } : {}),
@@ -108,7 +118,7 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
           const extra = Math.max(0, dayCount - 1);
           const fare = f.round + extra * per;
           return quote(f.vehicle, fare, days, r.from, {
-            km: kmIncluded(r, "round"),
+            km,
             ...(extra && per ? { note: `₹${f.round.toLocaleString("en-IN")} + ${extra} extra day${extra > 1 ? "s" : ""} × ₹${per.toLocaleString("en-IN")}` } : {}),
             ...(extra && per < f.round ? { tip: SAVE_MORE } : {}),
           });

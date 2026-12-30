@@ -50,6 +50,8 @@ const route = z.object({
   fares: z.array(z.object({ vehicle: z.string(), oneWay: z.number().int().positive(), round: z.number().int().positive().optional(), perExtraDay: z.number().int().optional(), perDay: z.array(z.number().int().positive()).optional() })),
   /** Round trips priced per day by trip length: the day each group starts from (round-days.ts); empty = same-day price + extra days. */
   roundDays: z.array(z.number().int().positive()).default([]),
+  /** Km included per day on a round trip of 2 days or more (30 Dec 2026); absent = there and back once. */
+  kmPerDay: z.number().int().positive().optional(),
   /** Its existing /cars/<page>/ article, if any. */
   page: z.string().optional(),
   /** The destinations whose Cabs page lists this route (see `rowDestinationsSchema`). */

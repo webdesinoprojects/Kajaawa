@@ -71,6 +71,8 @@ export const routeSchema = z.object({
   destinations: rowDestinationsSchema,
   /** Round trips priced per day by trip length (25 Dec 2026, round-days.ts): the day each group starts from. Empty = same-day price + extra days. */
   roundDays: z.array(z.number({ error: "Enter a day." }).int("Whole days only.").min(1, "At least day 1.").max(MAX_GROUP_START, `At most day ${MAX_GROUP_START}.`)).max(MAX_DAY_GROUPS).default([]),
+  /** Km included per day on round trips of 2 days or more (30 Dec 2026). Empty = there and back once. */
+  kmPerDay: whole(1, 2000).nullable().optional(),
   fares: onePerCab(
     z.object({ vehicle: cabKey, oneWay: money, round: money.nullable().optional(), perExtraDay: charge.nullable().optional(), perDay: z.array(money.nullable()).nullable().optional() }),
   ).refine((f) => f.length, "Add at least one cab fare."),
