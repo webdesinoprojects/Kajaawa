@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { endOfSubs, moveRange, moveTarget, sectionsOf, type ArticleBlock } from "./article-sections";
+import { endOfSubs, moveRange, moveTarget, rowHint, sectionsOf, type ArticleBlock } from "./article-sections";
 import { blocksToDoc, docToBlocks, withoutEmptyText, type TextBlock } from "./article-text";
 import { linkAddress } from "./inline-runs";
 
@@ -29,6 +29,17 @@ test("sections: intro, headings, sub-headings, text runs and other blocks", () =
   assert.deepEqual(s[1]!.parts, [{ text: true, start: 2, end: 4 }, { text: false, start: 4, end: 5 }, { text: true, start: 5, end: 6 }]);
 });
 
+test("the hint on a row without a heading: photo, its text, the opening words", () => {
+  const hint = (...blocks: object[]) => rowHint(blocks as ArticleBlock[], sectionsOf(blocks as ArticleBlock[])[0]!);
+  const image = { type: "image", src: "/a.jpg", alt: "" };
+  assert.deepEqual(hint(p(" "), p("Book  a taxi"), image, p("Scenic Road")), { photo: "/a.jpg", photoText: "Scenic Road", opening: "Book a taxi" });
+  assert.deepEqual(hint(p("Book"), { ...image, caption: "The road" }, p("More")), { photo: "/a.jpg", photoText: "The road", opening: "Book" });
+  // The text after a photo that comes first is the opening: not said twice.
+  assert.deepEqual(hint(image, p("Book")), { photo: "/a.jpg", opening: "Book" });
+  assert.deepEqual(hint({ type: "list", ordered: false, items: [[{ text: "One" }], [{ text: "Two" }]] }), { opening: "One Two" });
+  assert.deepEqual(hint({ ...image, src: "" }), {});
+});
+
 test("a section moves with its sub-sections", () => {
   const blocks = [p("intro"), h("A"), h("A1", 3), h("A2", 3), h("B"), h("B1", 3)] as ArticleBlock[];
   const s = sectionsOf(blocks);
@@ -43,6 +54,16 @@ test("a section moves with its sub-sections", () => {
   assert.deepEqual(move(3, "up"), ["intro", "A", "A2", "A1", "B", "B1"]);
   assert.deepEqual(move(3, "down"), ["intro", "A", "A1", "B", "A2", "B1"]);
   assert.deepEqual(move(2, "up"), ["intro", "A1", "A", "A2", "B", "B1"]);
+});
+
+test("an added section stands on its own: it never takes sub-headings with it", () => {
+  const blocks = [p("intro"), h("A"), p("1"), { type: "added" }, h("A1", 3), h("B")] as ArticleBlock[];
+  const s = sectionsOf(blocks);
+  assert.deepEqual(s.map((x) => [x.start, x.end, x.level, x.depth, Boolean(x.added)]), [[0, 1, 0, 0, false], [1, 3, 2, 0, false], [3, 4, 2, 0, true], [4, 5, 3, 0, false], [5, 6, 2, 0, false]]);
+  assert.equal(endOfSubs(s, 2), 3);
+  assert.equal(moveTarget(s, 2, "up"), 1);
+  const loose = sectionsOf([{ type: "added" }, p("x")] as ArticleBlock[]);
+  assert.deepEqual(loose.map((x) => [x.start, x.end]), [[0, 1], [1, 2]]);
 });
 
 test("typed addresses", () => {

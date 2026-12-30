@@ -123,7 +123,7 @@ export type CabBookingDetails = {
   package?: { slug: string; title: string; days: number; nights: number };
   travellers?: BookedTravellers;
   /** Experiences only: what was sold, with the picker's price lines. */
-  experience?: { slug: string; title: string; packageId: string; packageName: string; people: number; lines: { label: string; qty: number; amount: number }[]; /** Priced per cab (24 Dec 2026): how many, and what one takes. */ cabs?: { count: number; seats: number; models?: string }; /** What it holds of the tour's inventory (29 Dec 2026), for the office. */ stock?: { name: string; qty: number; nights: number } };
+  experience?: { slug: string; title: string; packageId: string; packageName: string; people: number; lines: { label: string; qty: number; amount: number }[]; /** Priced per cab (24 Dec 2026): how many, and what one takes. */ cabs?: { count: number; seats: number; models?: string }; /** Only on bookings of 29–30 Dec 2026, when inventory was items (tents…). */ stock?: { name: string; qty: number; nights: number } };
   /** Tours only: what was sold. `tier` is the price's name ("" when it has none); `unitPrice` is per person. */
   tour?: { slug: string; title: string; duration: string | null; tier: string; unitPrice: number; people: number };
 };

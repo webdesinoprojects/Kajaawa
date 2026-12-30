@@ -70,5 +70,6 @@ export function blankDestination(): Destination {
     why: [],
     tagGroups: [],
     moreLinks: [],
+    added: [],
   };
 }

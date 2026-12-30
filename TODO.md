@@ -551,11 +551,21 @@ database before the new code starts. Adds only: the older code keeps working.
 Items added before then have no creator, so "Edit own" staff can only view them. Photos already
 stored who uploaded them, so there "Edit own" also covers photos uploaded earlier.
 
-## Tour inventory: deploy steps (29 Dec 2026)
+## Tour inventory by package: deploy steps (30 Dec 2026)
 
-Database change: migration `20261229120000_tour_inventory` adds the tables `tour_stock_days` and
-`tour_holds`. Run `npx prisma migrate deploy` on the live database before the new code starts, and
-restart the worker with the site (late payments check the inventory too). Adds only.
+Each package has its own adult and child places by date (client request), instead of the items
+(tents, rooms…) of 29 Dec.
 
-Nothing is limited until items are added in Admin → Tours → a tour → Inventory, and the limit only
-works on tours with "Book online" on (all live tours are Send query since 24 Dec 2026).
+**Deploy:** migration `20261230120000_tour_places` adds the tables `tour_package_days` and
+`tour_places`, and copies in the places of tour bookings already made. Run `npx prisma migrate deploy`
+on the live database before the new code starts, and restart the worker with the site (late
+payments check the places too). Adds only: the older code keeps working.
+
+The old item numbers are not carried over (tents can't be turned into adults and children): after
+the deploy, fill the dates in Admin → Tours → a tour → Inventory. A package with no date filled in has no
+limit; once one is, dates not filled in can't be booked online. Limits only work on tours with
+"Book online" on.
+
+**Once this is live and working:** drop the unused tables `tour_stock_days` and `tour_holds` with
+their models (`TourStockDay`, `TourHold`) in a migration, and `experience.stock` in
+bookings.schema.ts with the "Inventory" line on the admin's booking page if no booking has it.

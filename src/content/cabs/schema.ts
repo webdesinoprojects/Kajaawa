@@ -13,21 +13,14 @@
 import { z } from "zod";
 import { linkSectionsSchema } from "@/content/links/link-sections";
 import { TOUR_SLUG_PATTERN } from "@/content/tours/schema";
+import { addedBlockSchema, addedSectionsSchema, checkAddedBlocks } from "@/content/sections/schema";
+import { inlineRun, link } from "./inline-run";
 import { CAB_SLUG_PATTERN } from "./slugs";
 import { CAB_TYPE_IDS } from "./types";
 
 const cabSlug = z.string().max(120).regex(CAB_SLUG_PATTERN, "Use lower-case letters, numbers and dashes only.");
 const tourSlug = z.string().min(1).max(120).regex(TOUR_SLUG_PATTERN, "Use lower-case letters, numbers and dashes only.");
 
-/** Links inside cab text: our own pages, web pages, phone and email. Nothing else (no `javascript:`). */
-const link = z
-  .string()
-  .min(1)
-  .max(2000)
-  .refine((href) => /^(?:\/|#|https?:\/\/|mailto:|tel:)/i.test(href), "Start the link with /, https://, mailto: or tel:.");
-
-/** A piece of text in a paragraph, list item or FAQ answer, optionally bold or a link. */
-const inlineRun = z.object({ text: z.string().max(5000), bold: z.boolean().optional(), href: link.optional() });
 export type CabInlineRun = z.infer<typeof inlineRun>;
 
 const span = z.number().int().min(1).max(20).optional();
@@ -62,6 +55,8 @@ const block = z.discriminatedUnion("type", [
    * site's "cards" block held copies). Unpublished tours are left out on the website.
    */
   z.object({ type: z.literal("tours"), title: z.string().max(200).optional(), slugs: z.array(tourSlug).max(24) }),
+  /** A section staff added between two headings (30 Dec 2026): cards for any pages, or text with a photo. */
+  addedBlockSchema,
   /** "Popular routes": columns of stop names. */
   z.object({
     type: z.literal("routes"),
@@ -91,6 +86,7 @@ export const CAB_BLOCK_TYPES = [
   "faq",
   "links",
   "tours",
+  "added",
   "routes",
   "trips",
 ] as const satisfies readonly CabBlock["type"][];
@@ -108,6 +104,8 @@ const pageFields = {
   /** Hero photo, also the link-preview photo; null shows the plain hero. */
   heroImage: z.string().max(500).nullable(),
   blocks: z.array(block),
+  /** Sections staff added between the page's own (30 Dec 2026); their places: features/cabs/cab-slots.ts. */
+  added: addedSectionsSchema,
   /**
    * The link sections at the end of the page (29 Dec 2026). Absent: the page wasn't saved
    * since; its links are still the last blocks (link-sections.ts).
@@ -117,8 +115,9 @@ const pageFields = {
   taxiLinks: z.boolean().optional(),
 };
 
-/** A tour can be in the same rail only once. */
+/** A tour can be in the same rail only once; the article has a limit of added sections too. */
 function checkBlocks(blocks: CabBlock[], ctx: z.RefinementCtx): void {
+  checkAddedBlocks(blocks, ctx);
   blocks.forEach((b, i) => {
     if (b.type !== "tours") return;
     const seen = new Set<string>();

@@ -21,6 +21,8 @@ import { blankThemePage, hasExperienceThemePage, type Destination, type Destinat
 import { subPageContent } from "@/features/destinations/sub-page";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { gapsOf } from "@/features/sections/components/added-sections";
+import { THEME_PAGE_SLOTS } from "@/features/destinations/destination-slots";
 import { sharePhoto } from "@/features/media/server/photo-text";
 
 /** The destination and the experience theme, with the Things to do page's cards that have it (in that page's order), or null. */
@@ -112,6 +114,9 @@ export async function ThingsThemePage({ slug: destinationSlug, themeId, preview 
   const reviews = await destinationReviews(destination, "things");
   const stats = hubStats({ ...destination, outings: things }, reviews, "things");
 
+  // The sections staff added on this theme's page (30 Dec 2026).
+  const gap = gapsOf(destination.experienceThemePages?.[theme.id]?.added, THEME_PAGE_SLOTS, { className: "py-10 md:py-12" });
+
   return (
     <PhotoTextScope data={destination}>
       <SiteShell section="" enquiry={false}>
@@ -132,6 +137,7 @@ export async function ThingsThemePage({ slug: destinationSlug, themeId, preview 
             </StickyTabs>
           }
         />
+        {gap("top")}
 
         <section id="all" aria-labelledby="all-title" className="scroll-mt-28 bg-cloud pt-12 pb-14 md:scroll-mt-36 md:pt-16 md:pb-18">
           <div className="wrap flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-0">
@@ -145,9 +151,12 @@ export async function ThingsThemePage({ slug: destinationSlug, themeId, preview 
           <ThingsBrowser name={name} experiences={things} themes={[]} phrase={phrase} />
         </section>
 
+        {gap("list")}
         <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={reviews} title={page.titles.reviews} />
+        {gap("reviews")}
 
         <FaqWithCallback title={page.titles.faqs} faqs={content.faqs} callback={page.callback} />
+        {gap("faqs")}
 
         <EnquiryDialog title="Talk to a local expert">
           <EnquirySection title="Talk to a local expert" inDialog />

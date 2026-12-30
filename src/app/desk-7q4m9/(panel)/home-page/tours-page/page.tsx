@@ -6,6 +6,7 @@ import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton"
 import { formatDateTime } from "@/features/admin-shell/format";
 import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { requirePermission } from "@/features/auth/server/guards";
+import { linkablePages } from "@/features/links/server/linkable-pages";
 import { ToursPageEditor } from "@/features/settings/components/tours-page-editor";
 import { getToursPageAdmin } from "@/features/settings/server/settings-admin.service";
 import { tourDestinationChoices } from "@/features/destinations/server/destinations.service";
@@ -39,7 +40,7 @@ async function ToursPageView() {
           {record.updatedBy ? ` by ${record.updatedBy}` : " (imported from the files)"}
         </p>
       </div>
-      <ToursPageEditor key={record.id} initial={record} canEdit={hasPermission(user, "home:edit")} destinations={destinations} />
+      <ToursPageEditor linkPages={await linkablePages()} key={record.id} initial={record} canEdit={hasPermission(user, "home:edit")} destinations={destinations} />
       <div className="mx-auto mt-10 max-w-6xl lg:pl-[15rem]">
         <HistoryPanel user={user} type="content_setting" id={record.id} />
       </div>

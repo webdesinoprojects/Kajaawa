@@ -7,6 +7,7 @@ import { PanelSkeleton } from "@/features/admin-shell/components/shell-skeleton"
 import { formatDateTime } from "@/features/admin-shell/format";
 import { HistoryPanel } from "@/features/audit/components/history-panel";
 import { requirePermission } from "@/features/auth/server/guards";
+import { linkablePages } from "@/features/links/server/linkable-pages";
 import { PackageEditor } from "@/features/cab-booking/components/admin/package-editor";
 import { RemoveButton } from "@/features/cab-booking/components/admin/remove-button";
 import { fareFormOptions } from "@/features/cab-booking/server/cab-fares-admin.service";
@@ -59,7 +60,7 @@ async function View({ params }: { params: Promise<{ id: string }> }) {
         </p>
       </div>
 
-      <PackageEditor key={record?.id ?? "new"} initial={record} canEdit={canEdit} cabs={options.cabs} places={options.places} destinations={destinations} reviews={{
+      <PackageEditor linkPages={await linkablePages()} key={record?.id ?? "new"} initial={record} canEdit={canEdit} cabs={options.cabs} places={options.places} destinations={destinations} reviews={{
           items: !record ? [] : hasPermission(user, "reviews:view") ? await reviewsForSubjectAdmin(user, "taxi", record.slug) : null,
           canAdd: hasPermission(user, "reviews:edit_own"),
           canEditAll: hasPermission(user, "reviews:edit"),

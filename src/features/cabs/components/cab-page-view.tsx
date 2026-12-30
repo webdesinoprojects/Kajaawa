@@ -10,13 +10,16 @@ import { JsonLd } from "@/ui/json-ld";
 import { Breadcrumbs } from "@/ui/breadcrumbs";
 import { breadcrumbLd, CARS_CRUMB, carsTrail, type Crumb } from "@/features/breadcrumbs/breadcrumbs";
 import { LinkSections } from "@/features/links/components/link-sections";
-import { CabBlocks } from "./cab-blocks";
+import { placeAdded } from "@/content/sections/placement";
+import { AddedSections } from "@/features/sections/components/added-sections";
+import { CAB_PAGE_SLOTS, CARS_PAGE_SLOTS } from "../cab-slots";
+import { BLEED, CabBlocks } from "./cab-blocks";
 import { SiteBookingBox } from "@/features/cab-booking/components/site-booking-box";
 import { CabsOverview } from "@/features/cab-booking/components/cabs-overview";
 import { OtherCabs } from "./other-cabs";
 import { PageIntro } from "@/features/cab-booking/components/page-intro";
 import { Inline } from "@/features/tours/components/content-blocks";
-import { RoundTripPrices, RouteCabOptions, RouteSummary } from "@/features/cab-booking/components/route-sections";
+import { RouteCabOptions, RouteSummary } from "@/features/cab-booking/components/route-sections";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { ExperienceReviews } from "@/features/experiences/components/experience-reviews";
 import { getPageReviews } from "@/features/reviews/server/reviews.service";
@@ -51,6 +54,9 @@ export async function CabPageView({
   // A route page's opening text goes above its cab cards (client request, 29 Dec 2026).
   const { intro, rest: body } = booking.route ? splitIntro(page.blocks) : { intro: null, rest: page.blocks };
   // Reviews come from Admin → Reviews (17 Dec 2026); /cars/ itself has none.
+  // The sections staff added in each gap (30 Dec 2026); between the article's headings: CabBlocks.
+  const gaps = placeAdded(page.added ?? [], slug ? CAB_PAGE_SLOTS : CARS_PAGE_SLOTS);
+  const added = (after: string, className: string) => <AddedSections narrow placed={gaps.get(after) ?? []} className={className} />;
   const reviews = slug ? await getPageReviews("cab", slug) : [];
 
   return (
@@ -100,6 +106,7 @@ export async function CabPageView({
 
       {/* The old page's feature strip (Clean & Maintained Cars …) is left out at the client's request. */}
 
+      {added("hero", "pt-12 md:pt-14")}
       {booking.route ? (
         <section aria-labelledby="fares-title" className="wrap flex flex-col gap-8 pt-14 md:pt-12">
           <RouteSummary distanceKm={booking.route.distanceKm} duration={booking.route.duration} from={Math.min(...booking.route.fares.map((f) => f.oneWay))} />
@@ -119,12 +126,12 @@ export async function CabPageView({
             </h2>
             <RouteCabOptions from={booking.route.from} to={booking.route.to} quotes={fares.routeCard(booking.route)} />
           </div>
-          <RoundTripPrices route={{ roundDays: booking.route.roundDays, fares: booking.route.fares }} vehicles={fares.catalog.vehicles.map(({ id, name }) => ({ id, name }))} />
         </section>
       ) : slug ? null : (
         <>
         {/* The cab locations and their cab pages (client request, 19 Dec 2026); hidden when no cab page ticks one. */}
         <CabLocationsSection locations={page.cabLocations ?? []} title={page.locationsTitle || CARS_LOCATIONS_TITLE} />
+        {added("locations", "pt-12 md:pt-16")}
         {/* /cars/: its own section titles where typed (Cars page editor, 19 Dec 2026), else the standard ones. */}
         <CabsOverview
           titles={{
@@ -137,10 +144,13 @@ export async function CabPageView({
         </>
       )}
 
+      {added("fares", "pt-12 md:pt-16")}
       <article className="wrap py-10 md:py-14">
         <CabBlocks blocks={body} />
+        {added("article", `${BLEED} ${body.length ? "mt-12 md:mt-14" : ""}`)}
         <LinkSections sections={page.linkSections} className={body.length ? "mt-12" : ""} />
       </article>
+      {added("links", "pb-10 md:pb-14")}
 
       {/* After the article, before "Other taxi services" (client's placement, 17 Dec 2026); hidden when there are none. */}
       {reviews.length ? (
@@ -149,8 +159,10 @@ export async function CabPageView({
         </div>
       ) : null}
 
+      {added("reviews", "pb-10 md:pb-14")}
       {/* The other cab pages of the destination(s) this one ticks (17 Dec 2026). */}
       {slug ? <OtherCabs slug={slug} destinations={destinations} locations={locations} /> : null}
+      {added("others", "pb-10 md:pb-14")}
 
       <JsonLd data={structuredData(page, slug ? cabPath(slug) : "/cars/", crumbs, current)} />
     </SiteShell>

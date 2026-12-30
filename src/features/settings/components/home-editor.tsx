@@ -4,16 +4,18 @@
  * Admin → Home page (rebuilt 15 Dec 2026, like the destination editor): one box per section
  * of the home page, top to bottom in the page's own order, each named after its heading as
  * typed (the side menu follows). The order of the sections is fixed (decided again 15 Dec
- * 2026); the tabs inside "Tour packages" and the photo-card rows can be added, removed and
+ * 2026), but staff can add their own between them (30 Dec 2026, AddedGap); the tabs inside "Tour packages" and the photo-card rows can be added, removed and
  * moved. A photo-card row shows the pages that tick it (Admin → Pages), arranged here.
  * Every box links to its place on the home page.
  */
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { LINK_ICON_LABELS, LINK_ICONS } from "@/content/settings/icon-links";
 import { DestinationCardsPicker } from "./destination-cards-picker";
 import { HOME_FILM_DEFAULTS, homeSchema, MAX_TOP_DESTINATIONS, type HomeRowPick, type HomeSettings } from "@/content/settings/schema";
+import { homeSlots } from "@/features/home/home-slots";
+import { AddedGap, ADDED_NAMES, ADDED_TARGETS, addedEntries } from "@/features/sections/components/added-sections-editor";
 import { LinkPagesProvider, PageLinkPicker, useLinkPages } from "@/features/links/components/page-link-picker";
 import { useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { ContentEditor, EditorSectionCard, type EditorSection } from "@/features/admin-shell/components/content-editor";
@@ -27,25 +29,38 @@ import type { AdminSetting, HomeOptions, LinkablePage } from "../settings-admin.
 
 /** The menu and the error list, from the form as it is: the boxes take their headings as typed. */
 function sectionsOf(data: HomeSettings): readonly EditorSection[] {
+  const slots = homeSlots(data.pageRows ?? []);
+  const added = (slot: string) => addedEntries(data.added, slots, slot);
   return [
     { id: "notice", title: "Notification bar", roots: ["notices"] },
     { id: "top", title: "Top of the page", roots: ["headline", "heroPhotos", "intro.0", "heroTexts", "showHeroFilm", "heroMedia"] },
     { id: "icon-links", title: "Icon links under the search", roots: ["iconLinks"] },
+    ...added("icon-links"),
     { id: "top-destinations", title: data.topDestinations?.title || "Top destinations", roots: ["topDestinations"] },
+    ...added("top-destinations"),
+    ...added("film"),
     { id: "about", title: "About (the large statement)", roots: ["intro", "introPhotos", "readMore"] },
+    ...added("about"),
     { id: "tours", title: "Tour packages (tabs)", roots: ["tourRows"] },
+    ...added("tours"),
     { id: "day", title: data.dayTours?.title || "Day tours", roots: ["dayTours"] },
+    ...added("day"),
     { id: "find", title: data.findBanner?.title || "“Couldn't find” banner", roots: ["findBanner"] },
-    ...(data.pageRows ?? []).map((row, i) => ({ id: `row-${i}`, title: row.title || "New row", roots: i === 0 ? ["pageRows", `pageRows.${i}`] : [`pageRows.${i}`] })),
+    ...added("find"),
+    ...(data.pageRows ?? []).flatMap((row, i) => [{ id: `row-${i}`, title: row.title || "New row", roots: i === 0 ? ["pageRows", `pageRows.${i}`] : [`pageRows.${i}`] }, ...(row.id ? added(`row-${row.id}`) : [])]),
     { id: "reviews", title: data.reviews?.title || "Reviews", roots: ["reviews"] },
+    ...added("reviews"),
     { id: "why", title: data.why?.title || "Why choose us", roots: ["why"] },
+    ...added("why"),
     { id: "cabs", title: data.cabServices?.title || "Cab services", roots: ["cabServices"] },
+    ...added("cabs"),
     { id: "seo", title: "Search engines", roots: ["seo"] },
     { id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks"] },
   ];
 }
 
 const NAMES: Record<string, string> = {
+  ...ADDED_NAMES,
   iconLinks: "Icon link", icon: "Icon", topDestinations: "Top destinations",
   notices: "Notification", bold: "Bold text", link: "Link", label: "Link text", from: "First day", until: "Last day", colour: "Colour",
   headline: "Headline", heroPhotos: "Top photo", intro: "Intro", introPhotos: "Intro photo", tourRows: "Tour tab", tours: "Tour",
@@ -62,7 +77,7 @@ const ROW_TARGETS = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`ro
 /** Which part of the home page each section edits, for the live preview beside the form. */
 const LIVE_PREVIEW: LivePreviewConfig<HomeSettings> = {
   kind: "home",
-  targets: { notice: "top", top: "top", "icon-links": "#icon-links", "top-destinations": "#top-destinations", about: "#about", tours: "#tours", day: "#day-tours", find: "#find", reviews: "#reviews", why: "#why", cabs: "#cabs", "taxi-links": "end", ...ROW_TARGETS },
+  targets: { notice: "top", top: "top", "icon-links": "#icon-links", "top-destinations": "#top-destinations", about: "#about", tours: "#tours", day: "#day-tours", find: "#find", reviews: "#reviews", why: "#why", cabs: "#cabs", "taxi-links": "end", ...ROW_TARGETS, ...ADDED_TARGETS },
 };
 
 const check = (data: HomeSettings) => {
@@ -212,17 +227,19 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
       names={NAMES}
       livePreview={LIVE_PREVIEW}
     >
-      {({ data }) => (
+      {({ data }) => {
+        const slots = homeSlots(data.pageRows ?? []);
+        return (
         <>
           <p className="rounded-2xl border border-ink/10 bg-white px-5 py-4 text-[0.92rem] text-moss">
-            Every box below is one part of the home page, in the same order, top to bottom. The order of the parts is fixed. The tour list page (<span className="font-mono">/tours/</span>) has its own screen:{" "}
+            Every box below is one part of the home page, in the same order, top to bottom. The order of these parts is fixed; “Add section here” puts your own section between any two of them. The tour list page (<span className="font-mono">/tours/</span>) has its own screen:{" "}
             <Link href={ADMIN_PATHS.toursPage} className="font-medium text-river hover:underline">
               edit its heading and search text
             </Link>
             .
           </p>
 
-          <EditorSectionCard id="notice" title="Notification bar" text="A thin line above the menu, on the home page only: a sale, an offer, a notice. Visitors can close it; it is back on their next visit.">
+          <EditorSectionCard id="notice" title="Notification bar" text="A thin line above the menu, on the home page only: a sale, an offer, a notice. It is always open: visitors can't close it.">
             <NoticeFields />
           </EditorSectionCard>
 
@@ -262,11 +279,14 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
               )}
             </List>
           </EditorSectionCard>
+          <AddedGap slots={slots} slot="icon-links" />
 
           <EditorSectionCard id="top-destinations" title={data.topDestinations?.title || "Top destinations"} text={<OnPage hash="top-destinations">A row of destination cards just before the film. Each card shows the destination&apos;s own name and first photo.</OnPage>}>
             <Text path={["topDestinations", "title"]} label="Section title" wide maxLength={80} />
             <DestinationCardsPicker path={["topDestinations", "picks"]} destinations={options.destinations} max={MAX_TOP_DESTINATIONS} />
           </EditorSectionCard>
+          <AddedGap slots={slots} slot="top-destinations" note={data.showHeroFilm !== false ? "before the film" : undefined} />
+          <AddedGap slots={slots} slot="film" note="after the film" hidden={data.showHeroFilm === false} />
 
           <EditorSectionCard id="about" title="About (the large statement)" text={<OnPage hash="about">The part under the top of the page: the large statement, the text after it, and two side photos.</OnPage>}>
             <LongText path={["intro", 1]} label="Large statement" rows={3} maxLength={1000} hint="The big sentence that opens this part." />
@@ -278,6 +298,7 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
             <ImageFields path={["introPhotos", 0]} label="Side photo, left" />
             <ImageFields path={["introPhotos", 1]} label="Side photo, right" />
           </EditorSectionCard>
+          <AddedGap slots={slots} slot="about" />
 
           <EditorSectionCard id="tours" title="Tour packages (tabs)" text={<OnPage hash="tours">The tabs of tour cards. Each card shows the tour&apos;s own photo, title, duration and price; draft tours stay hidden.</OnPage>}>
             <List path={["tourRows"]} label="Tabs" make={() => ({ title: "", tours: [] as string[] })} addLabel="Add tab" title={(r: { title: string }) => r.title || "New tab"}>
@@ -289,20 +310,26 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
               )}
             </List>
           </EditorSectionCard>
+          <AddedGap slots={slots} slot="tours" />
 
           <EditorSectionCard id="day" title={data.dayTours?.title || "Day tours"} text={<OnPage hash="day-tours">The single-activity tours, in their own dark green part.</OnPage>}>
             <Text path={["dayTours", "title"]} label="Section title" wide />
             <TourPicker path={["dayTours", "tours"]} tours={options.tours} />
           </EditorSectionCard>
+          <AddedGap slots={slots} slot="day" />
 
           <EditorSectionCard id="find" title={data.findBanner?.title || "“Couldn't find” banner"} text={<OnPage hash="find">The dark banner under the day tours. Its button opens the enquiry form.</OnPage>}>
             <Text path={["findBanner", "title"]} label="First line (big)" wide maxLength={80} />
             <Text path={["findBanner", "text"]} label="Second line" wide maxLength={160} />
             <Text path={["findBanner", "button"]} label="Button text" maxLength={30} hint="e.g. “Talk to us”. The button opens the enquiry form." />
           </EditorSectionCard>
+          <AddedGap slots={slots} slot="find" />
 
           {(data.pageRows ?? []).map((row, i) => (
-            <PageRowCard key={row.id || `new-${i}`} index={i} count={data.pageRows.length} />
+            <Fragment key={row.id || `new-${i}`}>
+              <PageRowCard index={i} count={data.pageRows.length} />
+              {row.id ? <AddedGap slots={slots} slot={`row-${row.id}`} /> : null}
+            </Fragment>
           ))}
           <AddRow />
 
@@ -310,6 +337,7 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
             <Toggle path={["reviews", "show"]} label="Show the reviews" hint="Off: the band is left out of the home page. The reviews themselves are added and edited in Admin → Reviews." />
             {data.reviews?.show !== false ? <Text path={["reviews", "title"]} label="Section title" wide maxLength={80} /> : null}
           </EditorSectionCard>
+          <AddedGap slots={slots} slot="reviews" />
 
           <EditorSectionCard id="why" title={data.why?.title || "Why choose us"} text={<OnPage hash="why">The reasons just above Our Cab Services, the same section the destination pages have. With no reasons, it is hidden.</OnPage>}>
             <Text path={["why", "title"]} label="Section title" wide maxLength={80} />
@@ -322,6 +350,7 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
               )}
             </List>
           </EditorSectionCard>
+          <AddedGap slots={slots} slot="why" />
 
           <EditorSectionCard id="cabs" title={data.cabServices?.title || "Cab services"} text={<OnPage hash="cabs">The list of routes at the bottom of the page. A link to an unpublished page is hidden.</OnPage>}>
             <Text path={["cabServices", "title"]} label="Section title" wide />
@@ -334,6 +363,7 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
               )}
             </List>
           </EditorSectionCard>
+          <AddedGap slots={slots} slot="cabs" />
 
           <EditorSectionCard id="seo" title="Search engines" text="What Google and link previews show for the home page.">
             <Text path={["seo", "title"]} label="Page title" wide maxLength={200} hint="About 60 characters show in Google." />
@@ -345,7 +375,8 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
             <Toggle path={["taxiLinks"]} label="Show “Our Taxi Service” at the bottom of this page" fallback />
           </EditorSectionCard>
         </>
-      )}
+        );
+      }}
     </ContentEditor>
     </LinkPagesProvider>
   );

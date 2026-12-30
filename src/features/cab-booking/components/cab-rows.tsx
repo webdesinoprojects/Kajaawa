@@ -72,8 +72,7 @@ export function CabRow({ quote, freeCancelHours, onBook, onQuery, checking = fal
           <span className="mb-1 rounded-full bg-[#fdebd3] px-2.5 py-0.5 text-[0.72rem] font-semibold text-[#9a4a06]">Only {q.left} left</span>
         ) : null}
         <span className="font-mono text-[1.05rem] leading-none font-semibold tabular-nums sm:text-[1.35rem]">{formatInr(q.fare)}</span>
-        {q.note ? <span className="hidden max-w-[9rem] text-[0.7rem] text-moss tabular-nums sm:block">{q.note}</span> : null}
-        {q.tip ? <span className="hidden max-w-[9rem] text-[0.7rem] font-medium text-river tabular-nums sm:block">{q.tip}</span> : null}
+        {q.tip ? <span className="hidden max-w-[9rem] text-[0.7rem] font-medium text-river sm:block">{q.tip}</span> : null}
         {q.alt ? <span className="max-w-[9rem] text-[0.7rem] text-moss tabular-nums">Round trip same day {formatInr(q.alt)}</span> : null}
         <span
           className={`mt-2 inline-flex min-w-24 items-center justify-center rounded-full px-3 py-1.5 font-display text-[0.78rem] font-semibold sm:px-5 sm:py-2 sm:text-[0.9rem] ${checking ? "bg-ink/10 text-transparent" : "bg-ink text-fog transition-colors group-hover:bg-mandarin group-hover:text-ink"}`}
@@ -81,13 +80,8 @@ export function CabRow({ quote, freeCancelHours, onBook, onQuery, checking = fal
           {checking ? <span aria-hidden="true">Send query</span> : query ? "Send query" : "Book now"}
         </span>
       </span>
-      {/* Phones: how the price is made up gets its own row, so it never squeezes the cab's name. */}
-      {q.note || q.tip ? (
-        <span className="col-span-3 flex flex-col gap-0.5 border-t border-ink/10 pt-2 text-[0.8rem] tabular-nums sm:hidden">
-          {q.note ? <span className="text-moss">{q.note}</span> : null}
-          {q.tip ? <span className="font-medium text-river">{q.tip}</span> : null}
-        </span>
-      ) : null}
+      {/* Phones: on its own row, so it never squeezes the cab's name. */}
+      {q.tip ? <span className="col-span-3 border-t border-ink/10 pt-2 text-[0.8rem] font-medium text-river sm:hidden">{q.tip}</span> : null}
     </Row>
   );
 }

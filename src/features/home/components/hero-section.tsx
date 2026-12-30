@@ -2,6 +2,7 @@ import { getHomeSettings } from "@/features/settings/server/settings.service";
 import { SiteSearch } from "@/features/search/components/site-search";
 import { HeroGallery } from "./hero-gallery";
 import { HeroVideo } from "./hero-video";
+import { HomeAdded } from "./home-added";
 import { IconLinks } from "./icon-links";
 import { TopDestinations } from "./top-destinations";
 import { BlurImage as Image } from "@/ui/blur-image";
@@ -76,7 +77,9 @@ export async function HeroSection() {
         </div>
       </div>
 
+      <HomeAdded after="icon-links" className="mt-12 md:mt-14" />
       <TopDestinations />
+      <HomeAdded after="top-destinations" className="mt-12 md:mt-14" />
 
       {/* Panorama video (tablet up): opens from a slit on load (CSS), then widens to full bleed on scroll (GSAP).
           Admin → Home page can switch it off, or put another film or one photo there (19 Dec 2026). */}

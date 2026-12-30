@@ -20,6 +20,8 @@ import { blankThemePage, hasAttractionThemePage, type Destination } from "@/cont
 import { subPageContent } from "@/features/destinations/sub-page";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { gapsOf } from "@/features/sections/components/added-sections";
+import { THEME_PAGE_SLOTS } from "@/features/destinations/destination-slots";
 import { sharePhoto } from "@/features/media/server/photo-text";
 import { placesThemeTitle } from "@/features/destinations/places-theme";
 
@@ -115,6 +117,9 @@ export async function PlacesThemePage({ slug: destinationSlug, segment, preview 
   const reviews = await destinationReviews(destination, "all");
   const stats = hubStats(destination, reviews);
 
+  // The sections staff added on this theme's page (30 Dec 2026).
+  const gap = gapsOf(destination.attractionThemePages?.[theme.id]?.added, THEME_PAGE_SLOTS, { className: "py-10 md:py-12" });
+
   return (
     <PhotoTextScope data={destination}>
       <SiteShell section="" enquiry={false}>
@@ -136,6 +141,7 @@ export async function PlacesThemePage({ slug: destinationSlug, segment, preview 
             </StickyTabs>
           }
         />
+        {gap("top")}
 
         <section id="places" aria-labelledby="places-title" className="scroll-mt-28 bg-cloud pt-12 pb-14 md:scroll-mt-36 md:pt-16 md:pb-18">
           <div className="wrap flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-6">
@@ -149,9 +155,12 @@ export async function PlacesThemePage({ slug: destinationSlug, segment, preview 
           <PlacesBrowser name={name} attractions={places} themes={[]} destinationSlug={slug} />
         </section>
 
+        {gap("list")}
         <HubReviews name={name} rating={stats.rating} reviewCount={stats.reviews} reviews={reviews} title={page.titles.reviews} />
+        {gap("reviews")}
 
         <FaqWithCallback title={page.titles.faqs} faqs={content.faqs} callback={page.callback} />
+        {gap("faqs")}
 
         <EnquiryDialog title="Talk to a local expert">
           <EnquirySection title="Talk to a local expert" inDialog />

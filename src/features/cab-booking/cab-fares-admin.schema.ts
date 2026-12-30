@@ -3,6 +3,7 @@
  * or the terms. Safe for the browser. Checks that need the database (does the cab
  * exist, is the city in Cab inventory…) are in the services.
  */
+import { addedSectionsSchema } from "@/content/sections/schema";
 import { z } from "zod";
 import { GALLERY_PHOTO_ADDRESS, GALLERY_PHOTO_MESSAGE } from "@/ui/upload-photos";
 import { MAX_DAY_GROUPS, MAX_GROUP_START } from "./round-days";
@@ -209,6 +210,8 @@ export const taxiPackageSchema = z.object({
   prices: onePerCab(z.object({ vehicle: cabKey, price: money })),
   /** The order of "Choose your cab" on the page, by cab key (18 Dec 2026); empty = cheapest first. */
   cabOrder: z.array(cabKey).max(50).default([]),
+  /** Sections staff added between the page's own (30 Dec 2026). */
+  added: addedSectionsSchema,
   sortOrder,
 });
 export type TaxiPackageInput = z.output<typeof taxiPackageSchema>;

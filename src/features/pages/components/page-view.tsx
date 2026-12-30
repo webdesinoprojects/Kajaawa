@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { taxiPageBox } from "@/content/cab-booking/taxi-pages";
 import type { Page, PageBlock } from "@/content/pages/schema";
 import { splitBadges } from "@/content/pages/taxi-badges";
@@ -20,6 +21,10 @@ import { joinLinkParagraphs } from "@/content/links/link-blocks";
 import { LinkSections } from "@/features/links/components/link-sections";
 import { LinkChips } from "./page-look";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { placeAdded } from "@/content/sections/placement";
+import { BLEED } from "@/features/cabs/components/cab-blocks";
+import { AddedSections, addedView } from "@/features/sections/components/added-sections";
+import { pageSlots } from "../page-slots";
 import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
 import type { TaxiCabCard } from "@/features/cab-booking/server/fare-engine";
 import { PageIntro } from "@/features/cab-booking/components/page-intro";
@@ -123,7 +128,8 @@ function taxiBlocks(blocks: ShownBlock[], cab: { title: string | null; cards: Ta
   const kept = withReviews.filter((b, j) => {
     if (b.type === "image") return false;
     if (b.type !== "heading") return true;
-    const next = level(withReviews[j + 1]);
+    // An added section isn't the heading's own text: look past it.
+    const next = level(withReviews.slice(j + 1).find((n) => n.type !== "added"));
     return next === null || next > b.level;
   });
   return kept;
@@ -148,7 +154,15 @@ const isReworked = (page: Page) => REWORKED_CATEGORIES.includes(page.category);
  * are cards and link-list items that point to an unpublished page (decision 10.3); a
  * group with nothing left is hidden.
  */
-export async function PageView({ page }: { page: Page }) {
+export async function PageView({ page: saved }: { page: Page }) {
+  // The sections staff added between headings (30 Dec 2026), drawn first: one with nothing to show leaves no gap.
+  const drawn = new Map<ShownBlock, React.ReactNode>();
+  for (const b of saved.blocks) {
+    if (b.type !== "added") continue;
+    const view = await addedView(b, { narrow: true });
+    if (view) drawn.set(b, view);
+  }
+  const page = { ...saved, blocks: saved.blocks.filter((b) => b.type !== "added" || drawn.has(b)) };
   const [live, hidden] = await Promise.all([liveTourCardsBySlug(), hiddenPagePaths()]);
   const reworked = isReworked(page);
   // "Places to visit" pages show each place as on the old site: name, photos, then the text (18 Dec 2026).
@@ -171,6 +185,10 @@ export async function PageView({ page }: { page: Page }) {
   // No old-site page underlines anything in the header: only /tours/, /destinations/ and /cars/
   // themselves do (client request, 21 Dec 2026).
   const section = "";
+  // The ones in the gaps round the content; company and legal pages have none.
+  const gaps = placeAdded(page.body ? [] : (page.added ?? []), pageSlots(taxi));
+  const added = (after: string, className: string) => <AddedSections narrow placed={gaps.get(after) ?? []} className={className} />;
+  const cardsAt = blocks.findIndex((b) => b.type === "cabOptions");
   const faqs = page.blocks.flatMap((b) => (b.type === "faq" ? b.items : []));
 
   return (
@@ -185,6 +203,7 @@ export async function PageView({ page }: { page: Page }) {
         note={page.lastUpdated && `Last updated ${longDate(page.lastUpdated)}`}
       />
 
+      {added("hero", "pt-12 md:pt-14")}
       <article className="wrap flex flex-col gap-6 py-10 md:py-12">
         {/* Company and legal pages are written in the Word-style editor; the others in blocks. */}
         <PageBadges badges={badges} />
@@ -192,21 +211,28 @@ export async function PageView({ page }: { page: Page }) {
         {taxi ? (
           // Taxi pages: one spacing rhythm, as on the cab pages (client request, 20 Dec 2026).
           <div className="flex flex-col">
+            {/* Without cab cards their gap is the top of the content. */}
+            {cardsAt < 0 ? added("cards", `${BLEED} mb-12`) : null}
             {blocks.map((block, i) => (
-              <div key={i} className={`${i ? taxiSpaceBefore(blocks[i - 1]!, block) : ""} [&>*]:mt-0!`}>
-                <Block block={block} index={i} reworked={reworked} stacked={stacked} />
-              </div>
+              <Fragment key={i}>
+                <div className={`${i ? taxiSpaceBefore(blocks[i - 1]!, block) : ""} [&>*]:mt-0!`}>
+                  <Block block={block} index={i} reworked={reworked} stacked={stacked} drawn={drawn} />
+                </div>
+                {i === cardsAt ? added("cards", `${BLEED} mt-12 md:mt-14`) : null}
+              </Fragment>
             ))}
           </div>
         ) : (
           <PageBlocks
             blocks={blocks}
-            render={(slice, offset) => slice.map((block, i) => <Block key={offset + i} block={block} index={offset + i} reworked={reworked} stacked={stacked} />)}
+            render={(slice, offset) => slice.map((block, i) => <Block key={offset + i} block={block} index={offset + i} reworked={reworked} stacked={stacked} drawn={drawn} />)}
           />
         )}
+        {added("content", `${BLEED} mt-6`)}
         <LinkSections sections={page.linkSections} className="mt-6" />
         {page.path === "/contact-us/" ? <ContactDetails /> : null}
       </article>
+      {added("links", "pb-10 md:pb-14")}
 
       <JsonLd data={await pageStructuredData({ path: page.path, title: page.title, fallbackTitle: page.seo.title, faqs })} />
     </SiteShell>
@@ -224,6 +250,7 @@ const isTaxiBox = (b: ShownBlock) => !["heading", "p", "list", "chips", "place"]
  * paragraphs and lists; 24px around tables, cards and reviews.
  */
 function taxiSpaceBefore(prev: ShownBlock, block: ShownBlock): string {
+  if (block.type === "added" || prev.type === "added") return "mt-12 md:mt-14";
   if (block.type === "heading" || block.type === "place") {
     if (prev.type === "heading") return "mt-4";
     if (block.type === "place") return prev.type === "place" ? "mt-6" : "mt-8";
@@ -358,8 +385,10 @@ function linkOnly(p: Extract<PageBlock, { type: "p" }>): { text: string; href: s
   return onlyLinks && links.length >= 2 ? links : null;
 }
 
-function Block({ block, index, reworked = false, stacked = false }: { block: ShownBlock; index: number; reworked?: boolean; stacked?: boolean }) {
+function Block({ block, index, reworked = false, stacked = false, drawn }: { block: ShownBlock; index: number; reworked?: boolean; stacked?: boolean; /** The added sections, ready to show. */ drawn: ReadonlyMap<ShownBlock, React.ReactNode> }) {
   switch (block.type) {
+    case "added":
+      return <div className={`${BLEED} mt-6 first:mt-0`}>{drawn.get(block)}</div>;
     case "place":
       return stacked ? <PlaceCard place={block} /> : <PlaceRow place={block} />;
     case "chips":

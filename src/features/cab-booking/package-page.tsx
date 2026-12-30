@@ -8,6 +8,8 @@ import { PackageGallery } from "@/features/cab-booking/components/package-galler
 import { packagePath, placeId } from "@/features/cab-booking/search";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { breadcrumbLd, packageTrail } from "@/features/breadcrumbs/breadcrumbs";
+import { FULL_WIDTH, gapsOf, IN_COLUMN } from "@/features/sections/components/added-sections";
+import { TAXI_PACKAGE_SLOTS } from "./package-slots";
 import { siteConfig } from "@/config/site";
 import { Breadcrumbs } from "@/ui/breadcrumbs";
 import { JsonLd } from "@/ui/json-ld";
@@ -53,6 +55,8 @@ export async function TaxiPackagePage({ slug }: { slug: string }) {
   const trail = await packageTrail(p.destinations);
   // Reviews come from Admin → Reviews (17 Dec 2026).
   const reviews = await getPageReviews("taxi", p.slug);
+  // The sections staff added in each gap (30 Dec 2026); beside the booking box, as wide as the text.
+  const gap = gapsOf(p.added, TAXI_PACKAGE_SLOTS, { className: IN_COLUMN });
 
   return (
     <PhotoTextScope data={p}>
@@ -73,9 +77,11 @@ export async function TaxiPackagePage({ slug }: { slug: string }) {
 
         <PackageGallery title={p.title} photos={p.gallery.length ? p.gallery : [p.cover]} />
         </div>
+        {gap("photos", `${FULL_WIDTH} pt-4`)}
 
         <div className="pt-4">
           <PackageBooking slug={p.slug} title={p.title} badge={durationBadge(p)} start={p.start} options={options} settings={fares.settings} onlineBooking={p.onlineBooking}>
+            {gap("prices")}
             <section aria-labelledby="about-title" className="flex flex-col gap-4">
               <h2 id="about-title" className="font-display text-[1.6rem] font-bold tracking-[-0.02em]">
                 About this package
@@ -87,6 +93,7 @@ export async function TaxiPackagePage({ slug }: { slug: string }) {
               ))}
               <p className="text-[0.92rem] text-moss">Places covered: {p.places.join(" › ")}</p>
             </section>
+            {gap("about")}
 
             <section aria-labelledby="itin-title" className="flex flex-col gap-4">
               <h2 id="itin-title" className="font-display text-[1.6rem] font-bold tracking-[-0.02em]">
@@ -110,6 +117,7 @@ export async function TaxiPackagePage({ slug }: { slug: string }) {
                 ))}
               </ol>
             </section>
+            {gap("days")}
 
             <section id="included" className="grid scroll-mt-32 gap-8 sm:grid-cols-2">
               <div className="flex flex-col gap-4">
@@ -139,6 +147,7 @@ export async function TaxiPackagePage({ slug }: { slug: string }) {
                 </ul>
               </div>
             </section>
+            {gap("included")}
 
             {p.notes.length ? (
               <section aria-labelledby="note-title" className="flex flex-col gap-4">
@@ -155,11 +164,13 @@ export async function TaxiPackagePage({ slug }: { slug: string }) {
                 </dl>
               </section>
             ) : null}
+            {gap("note")}
           </PackageBooking>
         </div>
 
         {/* After What's included and Please note, before "More … packages" (client's placement, 17 Dec 2026); hidden when there are none. */}
         {reviews.length ? <ExperienceReviews reviews={reviews} /> : null}
+        {gap("reviews", `${FULL_WIDTH} pt-6`)}
       </div>
 
       {more.length ? (
@@ -180,6 +191,7 @@ export async function TaxiPackagePage({ slug }: { slug: string }) {
       ) : (
         <div className="pb-14" />
       )}
+      {gap("end", "pb-14 md:pb-18")}
       {/* The same trail as the visible one, for Google. */}
       <JsonLd data={{ "@context": "https://schema.org", "@graph": [breadcrumbLd(trail, { label: p.title, url: `${siteConfig.url}${packagePath(p.slug)}` })] }} />
     </SiteShell>

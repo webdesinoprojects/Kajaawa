@@ -20,7 +20,9 @@ import { breadcrumbLd, destinationSectionTrail } from "@/features/breadcrumbs/br
 import { Rail } from "@/ui/rail";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { sharePhoto } from "@/features/media/server/photo-text";
-import { attractionSeo, attractionVisit } from "@/features/attractions/server/attractions.read";
+import { gapsOf } from "@/features/sections/components/added-sections";
+import { ATTRACTION_SLOTS } from "./attraction-slots";
+import { attractionAdded, attractionSeo, attractionVisit } from "@/features/attractions/server/attractions.read";
 import { attractionItemSchema, attractionSeoDescription, attractionSeoTitle, attractionVisitTitle, type Attraction } from "@/content/attractions/schema";
 import type { Destination } from "@/content/destinations/schema";
 
@@ -90,6 +92,8 @@ export async function AttractionPage({
 
   // The tours and experiences whose itinerary days pick it, in the order arranged on it (16 Dec 2026).
   const visit = preview ? { title: preview.attraction.visitTitle, order: preview.attraction.visitOrder } : await attractionVisit(slug, a.slug);
+  // The sections staff added in each gap (30 Dec 2026).
+  const gap = gapsOf(preview ? preview.attraction.added : await attractionAdded(slug, a.slug), ATTRACTION_SLOTS, { className: "pt-12 md:pt-16" });
   const visiting = await visitingListings(a.slug, visit.order);
   // Other places: same area first, then the rest.
   const others = [...destination.attractions.filter((o) => o.slug !== a.slug && o.place === a.place), ...destination.attractions.filter((o) => o.slug !== a.slug && o.place !== a.place)];
@@ -121,6 +125,7 @@ export async function AttractionPage({
       </div>
 
       <ExperienceGallery photos={[a.image, ...a.images]} title={a.name} compact />
+      {gap("photos")}
 
       <div className="wrap grid gap-12 pt-12 md:pt-16 lg:grid-cols-12 lg:gap-12">
         <div className="flex flex-col gap-12 lg:col-span-8">
@@ -175,6 +180,7 @@ export async function AttractionPage({
           </aside>
         ) : null}
       </div>
+      {gap("details")}
 
       {visiting.length ? (
         <section className="pt-12 md:pt-16">
@@ -187,6 +193,8 @@ export async function AttractionPage({
           </Rail>
         </section>
       ) : null}
+
+      {gap("visits")}
 
       {others.length ? (
         <section className="pt-12 md:pt-16">
@@ -215,6 +223,8 @@ export async function AttractionPage({
         </section>
       ) : null}
 
+      {gap("others")}
+
       {/* The Attractions page's own questions and box, else the main page's. */}
       <FaqWithCallback title={rows.placeFaqs} faqs={places.faqs} callback={places.callback} />
 
@@ -222,6 +232,7 @@ export async function AttractionPage({
       <Nearby nearby={places.nearby} title={places.titles.nearby} />
 
       <WhyChoose why={places.why} title={places.titles.why} />
+      {gap("end", "py-12 md:py-16")}
 
       <EnquiryDialog title="Plan a trip">
         <EnquirySection title="Plan a trip" inDialog />

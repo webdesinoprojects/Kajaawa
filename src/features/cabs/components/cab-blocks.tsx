@@ -6,6 +6,7 @@ import { liveTourCardsBySlug, type TourListCard } from "@/features/tours/server/
 import { Inline } from "@/features/tours/components/content-blocks";
 import { joinLinkParagraphs, linksOfList } from "@/content/links/link-blocks";
 import { LinkChips, splitHead, TABLE_HEAD, TABLE_HEAD_CELL } from "@/features/pages/components/page-look";
+import { addedView } from "@/features/sections/components/added-sections";
 import { TourCard } from "@/features/tours/components/tour-card";
 import { ChevronDownIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
@@ -23,6 +24,18 @@ export async function CabBlocks({ blocks }: { blocks: CabBlock[] }) {
   let prev: ShownBlock | null = null;
   for (let i = 0; i < shown.length; i++) {
     const block = shown[i]!;
+    if (block.type === "added") {
+      // As wide as the page, like the tour cards; one with nothing to show leaves no gap.
+      const view = await addedView(block, { narrow: true });
+      if (!view) continue;
+      views.push(
+        <div key={i} className={`${BLEED} ${prev ? "mt-12 md:mt-14" : ""}`}>
+          {view}
+        </div>,
+      );
+      prev = block;
+      continue;
+    }
     const next = shown[i + 1];
     const space = prev ? spaceBefore(prev, block) : "";
     // A photo and the paragraph (or list) right after it sit side by side (client decision, 17 Dec 2026).
@@ -56,6 +69,7 @@ const isBox = (b: ShownBlock) => !["heading", "p", "list"].includes(b.type);
  * lists; 24px around tables, photos and cards.
  */
 function spaceBefore(prev: ShownBlock, block: ShownBlock): string {
+  if (prev.type === "added") return "mt-12 md:mt-14";
   if (block.type === "heading") {
     if (prev.type === "heading") return "mt-4";
     return block.level <= 2 ? "mt-12" : block.level === 3 ? "mt-8" : "mt-6";
@@ -102,6 +116,8 @@ async function withLiveTours(blocks: CabBlock[]): Promise<ShownBlock[]> {
   });
 }
 
+/** Out of the article's side padding, to the page's edges. */
+export const BLEED = "-mx-[max(var(--gutter-x),env(safe-area-inset-left,0px))]";
 const PROSE = "mx-auto w-full max-w-[46rem]";
 const WIDE = "mx-auto w-full max-w-[68rem]";
 
@@ -226,6 +242,8 @@ function BlockView({ block }: { block: ShownBlock }) {
           ))}
         </div>
       );
+    case "added":
+      return null; // drawn by CabBlocks
     case "trips":
       return (
         <div className={`${WIDE} grid gap-4 lg:grid-cols-3`}>

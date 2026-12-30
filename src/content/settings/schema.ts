@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { GALLERY_PHOTO_ADDRESS, GALLERY_PHOTO_MESSAGE } from "@/ui/upload-photos";
 import { ICON_LINK_DEFAULTS, LINK_ICONS } from "./icon-links";
+import { addedSectionsSchema } from "@/content/sections/schema";
 import { labelIdFrom } from "@/content/labels/schema";
 
 export const SETTING_KEYS = { home: "home", toursIndex: "tours.index", site: "site", labels: "labels", themes: "themes", themeLists: "themes.lists", blogCategories: "blog.categories" } as const;
@@ -73,6 +74,8 @@ export const siteSchema = z.object({
    * page has its own switch in its editor. Unset = shown, as before.
    */
   destinationsTaxiLinks: z.boolean().optional(),
+  /** The sections staff added on the lists with no editor of their own (30 Dec 2026): above and below the list. */
+  listPages: z.object({ destinations: addedSectionsSchema, taxiPackages: addedSectionsSchema }).default({ destinations: [], taxiPackages: [] }),
 });
 export type SiteSettings = z.infer<typeof siteSchema>;
 
@@ -303,6 +306,8 @@ export const homeSchema = z.preprocess(withRowIds, z.object({
   iconLinks: z.array(z.object({ icon: z.enum(LINK_ICONS), label: shortText(24), href: sitePath })).max(12, "At most 12 links.").default(ICON_LINK_DEFAULTS),
   /** The row of destination cards before the film (client request, 29 Dec 2026), by destination address. None picked = hidden. */
   topDestinations: z.object({ title, picks: z.array(slug).max(MAX_TOP_DESTINATIONS) }).default({ title: TOP_DESTINATIONS_TITLE, picks: [] }),
+  /** Sections staff add between the others (client request, 30 Dec 2026); their places: features/home/home-slots.ts. */
+  added: addedSectionsSchema,
   /** The reviews band before "Why choose us" (client request, 19 Dec 2026). Settings saved before then show it. */
   reviews: z.object({ show: z.boolean(), title }).default(HOME_TEXT_DEFAULTS.reviews),
 }));
@@ -333,6 +338,8 @@ export const toursIndexSchema = z.object({
   seo,
   heading: title,
   destinations: toursDestinations,
+  /** Sections staff added (30 Dec 2026); their places: features/settings/list-page-slots.ts. */
+  added: addedSectionsSchema,
   /** The "Our Taxi Service" strip above the footer (21 Dec 2026). Unset = shown, as before. */
   taxiLinks: z.boolean().optional(),
 });

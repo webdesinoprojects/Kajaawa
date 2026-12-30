@@ -9,15 +9,20 @@ import { LinkPagesProvider, PageLinkPicker } from "@/features/links/components/p
 import type { LinkablePage } from "@/features/links/link-page.types";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import type { AdminSetting } from "../settings-admin.types";
+import { AddedGap, ADDED_NAMES } from "@/features/sections/components/added-sections-editor";
+import { LIST_PAGE_SLOTS } from "../list-page-slots";
 
 const SECTIONS: readonly EditorSection[] = [
   { id: "contact", title: "Contact details", roots: ["contact"] },
   { id: "footer", title: "Footer", roots: ["social", "copyright"] },
   { id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks", "destinationsTaxiLinks"] },
+  { id: "destinations-list", title: "Destinations list", roots: ["listPages.destinations"] },
+  { id: "taxi-packages-list", title: "Taxi packages list", roots: ["listPages.taxiPackages"] },
   { id: "share", title: "Share photo", roots: ["shareImage"] },
 ];
 
 const NAMES: Record<string, string> = {
+  ...ADDED_NAMES, listPages: "List pages", destinations: "Destinations list, section", taxiPackages: "Taxi packages list, section",
   contact: "Contact details", street: "Street", city: "City", region: "State", postalCode: "PIN code", country: "Country",
   phone: "Phone", whatsapp: "WhatsApp", email: "Email", social: "Social link", network: "Network", copyright: "Copyright line", shareImage: "Share photo",
   taxiLinks: "Our Taxi Service", links: "Link", label: "Link text", href: "Page", title: "Title",
@@ -111,6 +116,14 @@ export function SiteEditor({ initial, linkPages }: { initial: AdminSetting<SiteS
             <Toggle path={["destinationsTaxiLinks"]} label="Show it on the Destinations list (/destinations/)" hint="That page has no editor of its own, so its switch is here." fallback />
           </EditorSectionCard>
 
+          {/* These two pages have no form of their own (30 Dec 2026). */}
+          <EditorSectionCard id="destinations-list" title="Destinations list" text="Your own sections on /destinations/, above and below its cards.">
+            <ListPageGaps list="destinations" />
+          </EditorSectionCard>
+          <EditorSectionCard id="taxi-packages-list" title="Taxi packages list" text="Your own sections on /taxi-packages/, above and below its packages.">
+            <ListPageGaps list="taxiPackages" />
+          </EditorSectionCard>
+
           <EditorSectionCard id="share" title="Share photo" text="Shown when a page with no photo of its own is shared (WhatsApp, Facebook…).">
             <ImageFields path={["shareImage"]} label="Share photo" />
           </EditorSectionCard>
@@ -118,5 +131,16 @@ export function SiteEditor({ initial, linkPages }: { initial: AdminSetting<SiteS
       )}
     </ContentEditor>
     </LinkPagesProvider>
+  );
+}
+
+/** Both gaps of one list page: above and below its list. */
+function ListPageGaps({ list }: { list: keyof SiteSettings["listPages"] }) {
+  const path = ["listPages", list];
+  return (
+    <>
+      <AddedGap box path={path} slots={LIST_PAGE_SLOTS} slot="top" note="above the list" />
+      <AddedGap box path={path} slots={LIST_PAGE_SLOTS} slot="bottom" note="below the list" />
+    </>
   );
 }

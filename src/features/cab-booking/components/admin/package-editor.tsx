@@ -12,8 +12,15 @@ import type { AdminTaxiPackage } from "../../cab-fares-admin.types";
 import { packagePath } from "../../search";
 import { CabGrid, type CabOption } from "./cab-grid";
 import { ArrangeList } from "@/features/destinations/components/editor/arrange-list";
+import { LinkPagesProvider } from "@/features/links/components/page-link-picker";
+import type { LinkablePage } from "@/features/links/link-page.types";
+import { makeGaps } from "@/features/sections/components/added-sections-editor";
+import { TAXI_PACKAGE_SLOTS } from "../../package-slots";
 
 type Data = Record<string, unknown>;
+
+/** Where staff can add their own sections (30 Dec 2026). */
+const GAPS = makeGaps([{ path: ["added"], slots: TAXI_PACKAGE_SLOTS, follows: { end: "reviews" }, notes: { reviews: "before “More … packages”", end: "after “More … packages”" } }]);
 
 /**
  * Sections in the order of the package's page (/taxi-packages/<slug>/), top to bottom,
@@ -53,7 +60,7 @@ const PREVIEW_TARGETS: Record<string, string> = {
 
 const blank = (): Data => ({
   slug: "", title: "", excerpt: "", seo: {}, about: [], days: 1, nights: 0, start: "", end: "", places: [], destinations: [], cover: "", gallery: [],
-  itinerary: [], inclusions: [], exclusions: [], notes: [], onlineBooking: true, prices: [], cabOrder: [],
+  itinerary: [], inclusions: [], exclusions: [], notes: [], onlineBooking: true, prices: [], cabOrder: [], added: [],
 });
 
 export function PackageEditor({
@@ -63,6 +70,7 @@ export function PackageEditor({
   places,
   destinations,
   reviews,
+  linkPages,
 }: {
   initial: AdminTaxiPackage | null;
   canEdit: boolean;
@@ -73,6 +81,8 @@ export function PackageEditor({
   destinations: { value: string; label: string }[];
   /** This package's reviews, and what the user may do with them. */
   reviews: SubjectReviewsInfo;
+  /** Every page an added section can show as a card or open. */
+  linkPages: LinkablePage[];
 }) {
   const check = (data: Data) => {
     const body = taxiPackageSchema.safeParse(data);
@@ -92,6 +102,7 @@ export function PackageEditor({
   };
 
   return (
+    <LinkPagesProvider pages={linkPages}>
     <ContentEditor<Data>
       bodyKey="package"
       api={`${ADMIN_API}/taxi-packages/`}
@@ -103,6 +114,7 @@ export function PackageEditor({
       canEdit={canEdit}
       sections={SECTIONS}
       names={NAMES}
+      gaps={GAPS}
       livePreview={livePreview}
     >
       {({ data, isNew }) => (
@@ -200,5 +212,6 @@ export function PackageEditor({
         </>
       )}
     </ContentEditor>
+    </LinkPagesProvider>
   );
 }

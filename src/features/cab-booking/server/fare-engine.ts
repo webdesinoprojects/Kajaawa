@@ -29,18 +29,20 @@ export type CabQuote = {
   km: number;
   /** Hourly packages: hours included. */
   hours?: number;
-  /** "₹4,500 + 2 extra days × ₹2,000". */
+  /** "₹4,500 + 2 extra days × ₹2,000": kept with the booking for the office; the booking screens don't show it (client request, 30 Dec 2026). */
   note?: string;
   /** Same-day round-trip fare, shown beside the one-way fare on route pages. */
   alt?: number;
   /** Route pages, when round trips are priced per day by trip length: the lowest price per day. */
   altPerDay?: number;
-  /** "Book for 5 days and pay ₹3,000 per day". */
+  /** A round trip over several days whose price per day drops on a longer one: SAVE_MORE. */
   tip?: string;
   /** Airport pickups: free waiting after landing, in minutes. */
   wait?: number;
 };
 
+/** The client's words, instead of the price breakup (30 Dec 2026). */
+const SAVE_MORE = "Book for more days and save more";
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 export const slabLabel = (h: { hours: number; km: number }) => `${h.hours} Hrs ${h.km} Km`;
 export const kmIncluded = (r: Route, trip: "oneway" | "round") => (trip === "round" ? r.distanceKm * 2 : r.distanceKm);
@@ -93,13 +95,12 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
             const at = groupOf(r.roundDays, dayCount);
             const perDay = f.perDay?.[at];
             if (!perDay) return null;
-            const next = r.roundDays[at + 1];
-            const less = f.perDay?.[at + 1];
+            const cheaperLater = f.perDay!.slice(at + 1).some((p) => p > 0 && p < perDay);
             return quote(f.vehicle, dayCount * perDay, days, r.from, {
               km: kmIncluded(r, "round"),
               ...(dayCount > 1 ? { note: `${dayCount} days × ${inr(perDay)} per day` } : {}),
-              // A longer trip that is close and cheaper per day is worth telling (not to someone coming back the same day).
-              ...(dayCount > 1 && next && less && less < perDay && next - dayCount <= 3 ? { tip: `Book for ${next} days and pay ${inr(less)} per day` } : {}),
+              // Only where a longer trip really costs less per day (not to someone coming back the same day).
+              ...(dayCount > 1 && cheaperLater ? { tip: SAVE_MORE } : {}),
             });
           }
           if (!f.round) return null;
@@ -109,6 +110,7 @@ export function makeCabFares(catalog: CabCatalog, live?: LiveStock) {
           return quote(f.vehicle, fare, days, r.from, {
             km: kmIncluded(r, "round"),
             ...(extra && per ? { note: `₹${f.round.toLocaleString("en-IN")} + ${extra} extra day${extra > 1 ? "s" : ""} × ₹${per.toLocaleString("en-IN")}` } : {}),
+            ...(extra && per < f.round ? { tip: SAVE_MORE } : {}),
           });
         }),
       );

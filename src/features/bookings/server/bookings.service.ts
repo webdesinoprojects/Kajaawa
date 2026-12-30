@@ -20,8 +20,8 @@ import { isDatabaseDown } from "@/server/utils/with-error-handler";
 import { createCabBookingSchema, createExperienceBookingSchema, createPackageBookingSchema, type CabBookingDetails, type CabTrip, type CreateExperienceBooking, type CreatePackageBooking } from "../bookings.schema";
 import { experienceSchema } from "@/content/experiences/schema";
 import { cabOf, guestProblem, guestSelection, quote as experienceQuote } from "@/features/experiences/pricing";
-import { stockDates, stockItemOf, stockNights, stockProblem, tourDays, unitsFor, type StockItem } from "@/features/tours/inventory";
-import { freeOn, stockLock } from "@/features/tours/server/tour-stock.service";
+import { tourDays, type Places } from "@/features/tours/inventory";
+import { placesLock, placesShort } from "@/features/tours/server/tour-stock.service";
 import { scheduleHoldExpiry } from "./booking-jobs";
 import { holdingAt } from "./holds";
 
@@ -136,8 +136,8 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
   const salePayMode = (sale as { payMode?: "part" | "full" }).payMode;
   const payMode = "payMode" in input ? input.payMode : (salePayMode ?? "full");
   const total = sale.quote.fare;
-  // A tour package's inventory item (tents, rooms…; 29 Dec 2026), or null: no limit.
-  const tourStock = (sale as { tourStock?: TourStockUse | null }).tourStock ?? null;
+  // The places a tour booking takes (30 Dec 2026); null for cabs and taxi packages.
+  const places = (sale as { places?: PlacesUse | null }).places ?? null;
   const payNow = payMode === "part" ? sale.quote.part : total;
   const holdMinutes = Math.max(sale.settings.holdMinutes, MIN_HOLD_MINUTES);
   const holdUntil = new Date(now + holdMinutes * 60_000);
@@ -162,7 +162,7 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
         // sold twice. Taken in a fixed order, so two requests can't wait on each other forever.
         const locks = [
           ...sale.days.map((d) => `cab-hold:city:${sale.cityId}:${sale.vehicleId}:${d}`),
-          ...(tourStock?.dates.map((d) => stockLock(tourStock.tourId, tourStock.item.id, d)) ?? []),
+          ...(places ? [placesLock(places)] : []),
           `booking-phone:${input.customer.phone}`,
           `booking-email:${input.customer.email}`,
           ...(connection ? [`booking-connection:${connection}`] : []),
@@ -196,9 +196,8 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
           }
         }
 
-        if (tourStock) {
-          const free = Math.min(...(await freeOn(tx, tourStock.tourId, tourStock.item, tourStock.dates, new Date(now))).values());
-          const short = stockProblem(tourStock.item, free, tourStock.people);
+        if (places) {
+          const short = await placesShort(tx, places, new Date(now));
           if (short) throw new ApiError(409, "CONFLICT", short, { date: short });
         }
 
@@ -226,7 +225,7 @@ export async function createBooking(raw: unknown, clientKey: string, customer: B
             notes: c.notes ?? null,
             holdUntil,
             holds: { create: sale.days.map((date) => ({ date, vehicleId: sale.vehicleId, areaId: sale.areaId, cityId: sale.cityId })) },
-            ...(tourStock ? { tourHolds: { create: tourStock.dates.map((date) => ({ date, tourId: tourStock.tourId, itemId: tourStock.item.id, qty: tourStock.qty })) } } : {}),
+            ...(places ? { places: { create: places } } : {}),
           },
         });
       });
@@ -505,8 +504,8 @@ async function pricePackage(input: CreatePackageBooking, now: number) {
   return { quote: { fare: option.price, part: option.part }, settings: s, details, days, vehicleId: vehicleRow.id, areaId: city.areaId, cityId: city.id };
 }
 
-/** What a tour booking takes from the tour's inventory: `qty` of the item on each of its nights. */
-type TourStockUse = { tourId: string; item: StockItem; people: number; qty: number; dates: string[] };
+/** The places a tour booking takes, on its start date. */
+type PlacesUse = Places & { tourId: string; packageId: string; date: string };
 
 /** Experiences are booked from tomorrow (India time) up to a year ahead. */
 const EXPERIENCE_DAYS_AHEAD = 365;
@@ -514,8 +513,8 @@ const EXPERIENCE_DAYS_AHEAD = 365;
 /**
  * A tour's package (one tour list since 18 Dec 2026; the booking still says "experience"),
  * priced from today's data with the same maths as the page's picker
- * (`features/experiences/pricing.ts`). No cab; a package that uses an inventory item
- * holds it for its nights (29 Dec 2026), any other has no daily limit. It is paid as the tour's own setting says: in full, or an advance of its percentage
+ * (`features/experiences/pricing.ts`). No cab; it takes its adults'
+ * and children's places on the start date (30 Dec 2026), which limits a package with dates filled in. It is paid as the tour's own setting says: in full, or an advance of its percentage
  * with the rest collected before the trip. A group size with no price ("ask for a quote") is
  * refused: the page sends those to the enquiry form instead. An experience not moved into the
  * tour list yet (scripts/switch-one-tour-list.ts) is read from its own table, paid in full.
@@ -554,8 +553,7 @@ async function priceExperience(input: CreateExperienceBooking, now: number) {
   const isTour = tour?.type === "tour";
   const cab = cabOf(pkg);
   const people = input.adults + input.children;
-  const item = tour && stockItemOf(tour, pkg);
-  const tourStock: TourStockUse | null = tourRow && item ? { tourId: tourRow.id, item, people, qty: unitsFor(item, people), dates: stockDates(input.date, stockNights(item, tour.duration)) } : null;
+  const places: PlacesUse | null = tour && tourRow ? { tourId: tourRow.id, packageId: pkg.id, date: input.date, adults: input.adults, children: input.children } : null;
 
   const details: CabBookingDetails = {
     service: isTour ? "tour" : "experience",
@@ -574,12 +572,12 @@ async function priceExperience(input: CreateExperienceBooking, now: number) {
     extraHour: 0,
     partPercent: percent ?? 100,
     freeCancelHours: s.freeCancelHours,
-    experience: { slug: experience.slug, title: experience.title, packageId: pkg.id, packageName: pkg.name, people, lines: q.lines, ...(tourStock ? { stock: { name: tourStock.item.name, qty: tourStock.qty, nights: tourStock.dates.length } } : {}), ...(cab && q.cabs ? { cabs: { count: q.cabs, seats: cab.seats, ...(pkg.cab?.models ? { models: pkg.cab.models } : {}) } } : {}) },
+    experience: { slug: experience.slug, title: experience.title, packageId: pkg.id, packageName: pkg.name, people, lines: q.lines, ...(cab && q.cabs ? { cabs: { count: q.cabs, seats: cab.seats, ...(pkg.cab?.models ? { models: pkg.cab.models } : {}) } } : {}) },
     travellers: { adults: input.adults, children: input.children },
   };
   // No cab: no cab days are held.
   const payMode: "part" | "full" = percent ? "part" : "full";
-  return { quote: { fare: q.total, part: percent ? partAmount(q.total, percent) : q.total }, settings: s, details, days: [] as string[], vehicleId: "", areaId: "", cityId: "", payMode, tourStock };
+  return { quote: { fare: q.total, part: percent ? partAmount(q.total, percent) : q.total }, settings: s, details, days: [] as string[], vehicleId: "", areaId: "", cityId: "", payMode, places };
 }
 
 

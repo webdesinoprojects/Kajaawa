@@ -21,6 +21,8 @@ import { TagGroups } from "@/features/experiences/components/tag-groups";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
 import { JsonLd } from "@/ui/json-ld";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
+import { gapsOf } from "@/features/sections/components/added-sections";
+import { DESTINATION_SLOTS } from "@/features/destinations/destination-slots";
 import { cabRowTitles, subPageContent } from "@/features/destinations/sub-page";
 import { ReadMore } from "@/features/experiences/components/read-more";
 import type { Destination } from "@/content/destinations/schema";
@@ -40,6 +42,9 @@ export async function DestinationCabsContent({ destination }: { destination: Des
   const rows = cabRowTitles(name, destination.cabsPage.rows);
   // Links to pages that aren't live are left out (17 Dec 2026).
   const tagGroups = await liveTitledGroups(page.tagGroups);
+
+  // The sections staff added in each gap (30 Dec 2026).
+  const gap = gapsOf(destination.cabsPage.added, DESTINATION_SLOTS.cabs, { className: "py-10 md:py-12" });
 
   return (
     <PhotoTextScope data={[destination, cabs]}>
@@ -62,6 +67,7 @@ export async function DestinationCabsContent({ destination }: { destination: Des
           </StickyTabs>
         }
       />
+      {gap("cp-photo")}
 
       {/* Its own text under the photos, if typed; no numbers here (client request, 16 Dec 2026). */}
       {page.intro.length ? (
@@ -84,6 +90,8 @@ export async function DestinationCabsContent({ destination }: { destination: Des
         </Suspense>
       </section>
 
+      {gap("cp-book")}
+
       {cabs.length ? (
         <section aria-labelledby="routes-cab-title" className="flex flex-col gap-8 pt-12 md:pt-16">
           <SectionHead id="routes-cab-title" title={rows.cabs} />
@@ -98,20 +106,28 @@ export async function DestinationCabsContent({ destination }: { destination: Des
         </section>
       ) : null}
 
+      {gap("cabs")}
+
       {/* Outstation routes, sightseeing packages, airport transfers, hourly rentals. */}
       {/* No numbers block here (tours, rating, days, price): those are about tours, not cabs (client request, 16 Dec 2026). */}
       <CabsOverview destination={destination.slug} titles={{ outstation: rows.outstation, packages: rows.packages, transfers: rows.transfers, hourly: rows.hourly }} />
+      {gap("cp-transfers")}
 
       <div className="pt-12 md:pt-16">
         {/* Only cab and taxi reviews; no tour score beside them (reviewCount 0 leaves the big number out), 17 Dec 2026. */}
         <HubReviews name={name} rating={0} reviewCount={0} reviews={await destinationCabReviews(destination)} title={page.titles.reviews} />
       </div>
 
+      {gap("cp-reviews")}
+
       <FaqWithCallback title={page.titles.faqs} faqs={page.faqs} callback={page.callback} />
+      {gap("cp-faqs")}
 
       <Nearby nearby={page.nearby} title={page.titles.nearby} />
+      {gap("cp-nearby")}
 
       <WhyChoose why={page.why} title={page.titles.why} />
+      {gap("cp-why")}
 
       {tagGroups.length ? (
         <div className="wrap py-12 md:py-14">
@@ -120,6 +136,7 @@ export async function DestinationCabsContent({ destination }: { destination: Des
       ) : null}
 
       <MoreExploreLinks sections={page.moreLinks} />
+      {gap("cp-links")}
 
       <EnquiryDialog title="Talk to a local expert">
         <EnquirySection title="Talk to a local expert" inDialog />

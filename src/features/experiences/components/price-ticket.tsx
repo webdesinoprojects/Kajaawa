@@ -3,7 +3,7 @@
 /**
  * The "trail ticket": a perforated stub. Before a package is picked it shows the
  * lowest price and "Book now" (takes them to pick a package); once one is picked it shows that package,
- * its total and "Book now" (opens the enquiry popup, prefilled).
+ * its lowest price until the number of people is chosen, then its total, and "Book now" (opens the enquiry popup, prefilled).
  * Notches are circles in the page (fog) colour.
  */
 import type { FromPrice } from "@/features/experiences/pricing";
@@ -25,12 +25,11 @@ const ONE_LINE = "[@media(max-height:800px)]:group-has-[[aria-expanded=true]]/co
 
 export function PriceTicket({ from, packageCount }: { from: FromPrice; packageCount: number }) {
   const picked = usePackageSelection();
-  const saving = picked
-    ? picked.total != null
-      ? savingPercent(picked.total, picked.compareAt ?? undefined)
-      : 0
-    : savingPercent(from.price, from.compareAt);
-  const compareAt = picked ? picked.compareAt : from.compareAt;
+  // The lowest price: of all packages, then of the picked one until the number of people is chosen; null = show the total.
+  const lowest = picked ? picked.from : from;
+  const amount = lowest ? lowest.price : (picked?.total ?? null);
+  const compareAt = lowest ? lowest.compareAt : picked?.compareAt;
+  const saving = amount != null ? savingPercent(amount, compareAt ?? undefined) : 0;
   // A custom package: no amount to show, and nothing to book online.
   const onRequest = from.price <= 0;
 
@@ -41,16 +40,19 @@ export function PriceTicket({ from, packageCount }: { from: FromPrice; packageCo
           <span className={`label text-jade ${picked ? ROOM_FOR_GROUP : ""}`}>{picked ? "Your selection" : onRequest ? "Custom package" : "From"}</span>
           {picked ? <span title={picked.packageName} className="font-display text-[1.05rem] leading-snug font-semibold [@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:min-w-0 [@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:truncate">{picked.packageName}</span> : null}
           <span className="flex flex-wrap items-baseline gap-x-2">
-            {onRequest || (picked && picked.total == null) ? (
+            {onRequest || amount == null ? (
               <span className="font-display text-[1.6rem] leading-tight font-bold">{onRequest ? "Price on request" : "Quote on request"}</span>
             ) : (
-              <span key={picked?.total ?? from.price} className={`${CARD_PRICE} motion-safe:animate-[fade-in_0.4s_var(--ease-out-expo)]`}>
-                {formatInr(picked?.total ?? from.price)}
-              </span>
+              <>
+                {picked && lowest ? <span className="text-[0.9rem]">From</span> : null}
+                <span key={amount} className={`${CARD_PRICE} motion-safe:animate-[fade-in_0.4s_var(--ease-out-expo)]`}>
+                  {formatInr(amount)}
+                </span>
+              </>
             )}
             {compareAt && saving ? <s className="font-mono text-[0.85rem] text-fog/50 tabular-nums">{formatInr(compareAt)}</s> : null}
           </span>
-          <span className={`text-[0.85rem] text-fog/60 ${picked ? ROOM_FOR_GROUP : ""}`}>{picked ? (onRequest ? picked.travellers : `Price for ${picked.travellers}`) : onRequest ? "We'll send you a quote" : from.unit}</span>
+          <span className={`text-[0.85rem] text-fog/60 ${picked ? ROOM_FOR_GROUP : ""}`}>{picked ? (onRequest ? picked.travellers : picked.from ? `${picked.from.unit}${picked.from.varies ? " · Price may vary by group size" : ""}` : `Price for ${picked.travellers}`) : onRequest ? "We'll send you a quote" : from.unit}</span>
         </div>
         {saving ? <span className={`shrink-0 rounded-full bg-jade px-3 py-1 label text-river-deep ${ROOM_FOR_GROUP}`}>{saving}% off</span> : null}
       </div>

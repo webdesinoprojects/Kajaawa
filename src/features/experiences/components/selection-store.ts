@@ -7,7 +7,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { ENQUIRY_PREFILL_EVENT } from "@/features/enquiry/components/enquiry-form";
-import type { Selection } from "../pricing";
+import type { FromPrice, Selection } from "../pricing";
 
 export type PackageSelection = {
   packageName: string;
@@ -16,6 +16,11 @@ export type PackageSelection = {
   /** Can be booked and paid online: priced, and the package's "Book online" switch is on. Otherwise it is a query. */
   bookable: boolean;
   compareAt: number | null;
+  /**
+   * The package's lowest price, shown by the price ticket and the phone bar until the visitor
+   * chooses how many people (client request, 30 Dec 2026); null once chosen: they show `total`.
+   */
+  from: (FromPrice & { /** The starting number of people pays another price. */ varies: boolean }) | null;
   travellers: string;
   /** Ready-made enquiry message for the form. */
   message: string;

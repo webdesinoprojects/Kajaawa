@@ -27,6 +27,8 @@ import { BoxPlaceFields } from "@/features/cab-booking/components/admin/box-plac
 import { LinkSectionsEditor } from "@/features/links/components/link-sections-editor";
 import { LinkPagesProvider } from "@/features/links/components/page-link-picker";
 import type { LinkablePage } from "@/features/links/link-page.types";
+import { AddedGap, ADDED_NAMES, ADDED_TARGETS, withAdded } from "@/features/sections/components/added-sections-editor";
+import { pageSlots } from "../../page-slots";
 import { PageBlocks } from "./page-blocks";
 import { unpublishWarning } from "./unpublish-warning";
 
@@ -52,10 +54,14 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "settings", id: "taxi-links", title: "Our Taxi Service", roots: ["taxiLinks"] },
 ];
 
+/** With the sections added on this page, each after the box its gap follows. */
+const sectionsWithAdded = (data: Page) => withAdded(SECTIONS, data.added, pageSlots(data.category === "taxi"), { cards: "hero" });
+
 /** Company and legal pages are one written document: their links are in its text. */
 const COMPANY_SECTIONS = SECTIONS.filter((s) => s.id !== "links");
 
 const NAMES: Record<string, string> = {
+  ...ADDED_NAMES,
   path: "Address", hero: "Hero photo", description: "Description", robots: "Robots", blocks: "Block", content: "Text", src: "Photo address", alt: "Description",
   linkSections: "Link section", links: "Link", label: "Name", href: "Page",
   items: "Item", head: "Header row", rows: "Row", caption: "Caption", slugs: "Tour", level: "Size", place: "Place",
@@ -65,7 +71,7 @@ const NAMES: Record<string, string> = {
 /** Which part of the page each section edits, for the live preview beside the form. */
 const LIVE_PREVIEW: LivePreviewConfig<Page> = {
   kind: "page",
-  targets: { hero: "top", content: "article", links: "#page-links", "taxi-links": "end" },
+  targets: { hero: "top", content: "article", links: "#page-links", "taxi-links": "end", ...ADDED_TARGETS },
   // What a new page can't have yet: its address, and the photo a guide needs.
   prepare: (page) => ({
     ...page,
@@ -83,6 +89,7 @@ const blankPage = (): Page => ({
   title: "",
   hero: null,
   blocks: [],
+  added: [],
   linkSections: [],
 });
 
@@ -127,12 +134,15 @@ export function PageEditor({
       check={checkPageData}
       canEdit={canEdit}
       tabs={TABS}
-      sections={company ? COMPANY_SECTIONS : SECTIONS}
+      sections={company ? COMPANY_SECTIONS : sectionsWithAdded}
       names={NAMES}
       livePreview={LIVE_PREVIEW}
       beforeUnpublish={initial && !fixed ? () => unpublishWarning(`${API}${initial.id}/links/`) : undefined}
     >
-      {({ data, isNew, dirty, version }) => (
+      {({ data, isNew, dirty, version }) => {
+        const taxi = data.category === "taxi";
+        const gap = (slot: string, note?: string) => (company ? null : <AddedGap slots={pageSlots(taxi)} slot={slot} near="hero" note={note} />);
+        return (
         <>
           <EditorSectionCard
             id="hero"
@@ -172,6 +182,9 @@ export function PageEditor({
             ) : null}
           </EditorSectionCard>
 
+          {gap("hero", taxi ? "above the cab cards" : undefined)}
+          {taxi ? gap("cards", "below the cab cards") : null}
+
           <EditorSectionCard id="content" title="Content" text={`Everything under the title, top to bottom.${data.category === "taxi" ? " The paragraphs at the very top are the intro: they show above the cab cards, cut to a few lines with “Read more”." : ""}`}>
             {data.path === "/contact-us/" ? (
               <p className="rounded-xl border border-ink/10 bg-fog/60 p-4 text-[0.9rem] text-moss sm:col-span-2">
@@ -179,14 +192,16 @@ export function PageEditor({
               </p>
             ) : null}
             {/* Company and legal pages are written like a document; the others block by block. */}
-            {data.body ? <BodyEditor path={["body"]} tours={tours} label="Page text" /> : <PageBlocks path={["blocks"]} tours={tours} />}
+            {data.body ? <BodyEditor path={["body"]} tours={tours} label="Page text" /> : <PageBlocks path={["blocks"]} tours={tours} addSections={!company} />}
           </EditorSectionCard>
+          {gap("content")}
 
           {company ? null : (
             <EditorSectionCard id="links" title="Links" text="The headings with links at the end of the page, like “Our Tour Packages” and “Our Cab Services”.">
               <LinkSectionsEditor path={["linkSections"]} />
             </EditorSectionCard>
           )}
+          {gap("links")}
 
           <EditorSectionCard id="basics" title="Page address" text="Not shown on the page.">
             {isNew ? (
@@ -233,7 +248,8 @@ export function PageEditor({
             <Toggle path={["taxiLinks"]} label="Show “Our Taxi Service” at the bottom of this page" fallback />
           </EditorSectionCard>
         </>
-      )}
+        );
+      }}
     </ContentEditor>
     </LinkPagesProvider>
   );

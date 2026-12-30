@@ -6,7 +6,8 @@
  *    (scrolls back to `#packages`);
  *  - a package picked while viewing the package options → "Book now" (or "Send query").
  * Under the words, the price (client request, 29 Dec 2026: phones showed none until the visitor
- * scrolled to the packages): the lowest one, then the picked package's total. Not on desktop,
+ * scrolled to the packages): the lowest one, then the picked package's lowest,
+ * and its total once the number of people is chosen (30 Dec 2026). Not on desktop,
  * where the price ticket beside the page has it.
  */
 import { useEffect, useState } from "react";
@@ -19,9 +20,10 @@ const CLASS = "flex min-w-0 flex-1 flex-col items-center justify-center rounded-
 
 export function BookingDockButton({ from }: { from: FromPrice }) {
   const picked = usePackageSelection();
-  const price = picked
+  const lowest = picked ? picked.from : from;
+  const price = picked && !lowest
     ? { before: "", amount: picked.total != null ? formatPrice(picked.total) : "Quote on request", after: picked.total != null ? `for ${picked.travellers}` : "" }
-    : { before: from.price > 0 ? "From" : "", amount: formatPrice(from.price), after: from.price > 0 ? from.unit : "" };
+    : { before: lowest && lowest.price > 0 ? "From" : "", amount: formatPrice(lowest?.price ?? 0), after: lowest && lowest.price > 0 ? lowest.unit : "" };
   const priceLine = (
     <span className="max-w-full truncate text-[0.82rem] leading-tight font-medium tabular-nums max-[359px]:text-[0.76rem] lg:hidden">
       {price.before} <strong className="text-[0.92rem] font-bold">{price.amount}</strong> {price.after}
