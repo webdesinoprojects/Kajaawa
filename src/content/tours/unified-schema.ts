@@ -122,11 +122,10 @@ const unifiedObject = z
     /** The ages that count as a kid; younger ones go free (Settings → Kids' ages, 25 Dec 2026). */
     kidsAge: kidsAgeSchema.optional(),
     /**
-     * "Book online" for the whole tour (client request, 21 Dec 2026), the only such switch since
-     * 24 Dec 2026 (packages had their own too, see `withOneBookingSwitch`). Off: every package
-     * shows "Send query" and online booking is refused. On or unset: every priced package books online.
+     * "Not available now" (client request, 31 Dec 2026): the page stays published, for Google and
+     * old links, but says so and can't be booked or asked for a date. `message`: the office's own words.
      */
-    onlineBooking: z.boolean().optional(),
+    notAvailable: z.object({ on: z.boolean().default(false), message: z.string().trim().max(200, "At most 200 characters").optional() }).optional(),
     /** Every attraction any package's days pick, once each (`withVisitedAttractions`; never edited directly). */
     attractions: z.array(z.string()).default([]),
     faqs: z.array(z.object({ question: z.string(), answer: z.string() })).default([]),
@@ -180,23 +179,26 @@ export type UnifiedTour = z.infer<typeof unifiedTourSchema>;
  * anything that fails its own older check are returned as they are.
  */
 export function toUnifiedTour(raw: unknown): unknown {
-  return withOneBookingSwitch(inOneShape(raw));
+  return withoutBookingTicks(inOneShape(raw));
+}
+
+/** What a tour marked "Not available now" says, or null when it can be booked. */
+export function notAvailableMessage(tour: Pick<UnifiedTour, "notAvailable" | "type">): string | null {
+  return tour.notAvailable?.on ? tour.notAvailable.message || `This ${tour.type} is not available right now. Please check back later.` : null;
 }
 
 /**
- * Packages lost their own "Book online" tick on 24 Dec 2026 (client request): only the tour's
- * counts. A tour saved before then with every package off keeps taking queries only: its own
- * switch reads as off. The packages' old ticks are cleared, so turning the tour's switch on in
- * the admin really turns it on; the tour's next save stores it this way.
+ * There is no "Book online" tick on tours any more (1 Jan 2027; packages lost theirs on 24 Dec
+ * 2026): the dates filled in under Inventory alone decide. Old ticks are cleared here, so they
+ * can't block a package; the tour's next save stores it this way.
  */
-function withOneBookingSwitch(raw: unknown): unknown {
+function withoutBookingTicks(raw: unknown): unknown {
   const packages = (raw as { packages?: unknown } | null)?.packages;
   if (!Array.isArray(packages)) return raw;
   const isOff = (p: unknown) => (p as { onlineBooking?: unknown } | null)?.onlineBooking === false;
   if (!packages.some(isOff)) return raw;
   return {
     ...(raw as object),
-    ...(packages.every(isOff) ? { onlineBooking: false } : {}),
     packages: packages.map((p) => (isOff(p) ? { ...(p as object), onlineBooking: true } : p)),
   };
 }

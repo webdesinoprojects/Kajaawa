@@ -13,7 +13,7 @@ export type PackageSelection = {
   packageName: string;
   /** Null when the group size needs a custom quote. */
   total: number | null;
-  /** Can be booked and paid online: priced, and the package's "Book online" switch is on. Otherwise it is a query. */
+  /** Can be booked and paid online: priced, and its dates are filled in (Inventory). Otherwise it is a query. */
   bookable: boolean;
   compareAt: number | null;
   /**

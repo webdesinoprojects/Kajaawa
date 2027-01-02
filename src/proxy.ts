@@ -18,7 +18,15 @@ import wpIds from "@/content/wp-ids.json";
  *  - a real 404 status for unknown slugs (prerendered pages stream their shell
  *    before a page could call notFound(), which would leave a 200).
  */
-const lastPagedUrl = tourArchive.lastPagedUrl;
+
+/**
+ * The old site's numbered tour lists, /tours/page/1/ … /tours/page/10/: each only repeated /tours/,
+ * and Google reported them as duplicates, so they go there (client request, 2 Jan 2027).
+ */
+function isOldTourListPage(pathname: string): boolean {
+  const n = Number(pathname.match(/^\/tours\/page\/(\d+)\/?$/)?.[1]);
+  return n >= 1 && n <= tourArchive.lastPagedUrl;
+}
 
 /**
  * True on the server, where nginx serves the old uploads folder at /wp-content/uploads/. There,
@@ -60,20 +68,12 @@ async function redirectTarget(request: NextRequest, pathname: string): Promise<R
   if (pkg && hasAddressCode(pkg[1]!, "taxiPackage")) return { to: packagePath(pkg[1]!), status: 301 };
   const stored = await redirectFor(pathname.endsWith("/") ? pathname : `${pathname}/`, internalOrigin(request));
   if (stored) return stored;
-  const paged = pathname.match(/^\/tours\/page\/(\d+)\/?$/);
-  if (!paged) return null;
-  const n = Number(paged[1]);
-  if (n === 1) return { to: "/tours/", status: 301 };
-  if (String(n) !== paged[1] && n >= 2 && n <= lastPagedUrl) return { to: `/tours/page/${n}/`, status: 301 };
-  return null;
+  return isOldTourListPage(pathname) ? { to: "/tours/", status: 301 } : null;
 }
 
 async function isKnown(request: NextRequest, pathname: string): Promise<boolean> {
-  const paged = pathname.match(/^\/tours\/page\/(\d+)\/?$/);
-  if (paged) {
-    const n = Number(paged[1]);
-    return String(n) === paged[1] && n >= 2 && n <= lastPagedUrl;
-  }
+  // The numbered tour lists that existed are redirected above; any other number is a 404.
+  if (/^\/tours\/page\/\d+\/?$/.test(pathname)) return false;
   const tour = pathname.match(/^\/tours\/([^/]+)\/?$/);
   // Tours live in the database; the proxy asks the app which are published.
   // Experiences share this address style (/tours/<slug>/), so either kind counts.

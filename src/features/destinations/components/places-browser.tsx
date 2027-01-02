@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { BlurImage as Image } from "@/ui/blur-image";
 import type { Destination } from "@/content/destinations/schema";
-import { attractionPath, destinationPlacesThemePath } from "@/content/destinations/slugs";
+import { placePath, destinationPlacesThemePath } from "@/content/destinations/slugs";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, CrossIcon } from "@/ui/icons";
 import { PhotoDots } from "./photo-dots";
 
@@ -20,7 +20,7 @@ type Props = {
   name: string;
   attractions: Destination["attractions"];
   themes: Destination["attractionThemes"];
-  /** The destination's address: each card links to its attraction's page (attractionPath). */
+  /** The destination's address: each card links to its attraction's page (placePath). */
   destinationSlug: string;
   /** The themes that have their own page here (Theme pages tab, 21 Dec 2026): picking them leads there. */
   themePages?: readonly string[];
@@ -104,7 +104,7 @@ export function PlacesBrowser({ name, attractions, themes, destinationSlug, them
         <ol className="grid grid-cols-1 gap-x-3 gap-y-10 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4">
           {shown.map((a, i) => (
             <li key={a.name}>
-              <PlaceCard place={a} number={i + 1} href={attractionPath(destinationSlug, a.slug)} />
+              <PlaceCard place={a} number={i + 1} href={placePath(destinationSlug, a)} />
             </li>
           ))}
         </ol>

@@ -1,5 +1,6 @@
 import "server-only";
 import { ADMIN_PATHS } from "@/config/admin";
+import { storedAttraction } from "@/content/attractions/schema";
 import type { ArrangeItem } from "@/features/destinations/components/editor/arrange-list";
 import { getDb } from "@/server/db/prisma";
 import type { AttractionChoice } from "../components/attraction-picker";
@@ -10,18 +11,19 @@ import type { AttractionChoice } from "../components/attraction-picker";
  */
 
 /**
- * Every attraction (drafts too, marked) with its destination's name, A–Z, for the itinerary
+ * Every attraction (drafts too, marked) with its destinations' names, A–Z, for the itinerary
  * days' search box: any destination's attraction can be picked. No permission check: the
  * editor's page has already checked tours:view.
  */
 export async function attractionChoices(): Promise<AttractionChoice[]> {
   const db = getDb();
   const [rows, destinations] = await Promise.all([
-    db.attraction.findMany({ select: { slug: true, name: true, destinationSlug: true, status: true }, orderBy: [{ name: "asc" }, { slug: "asc" }] }),
+    db.attraction.findMany({ select: { slug: true, name: true, destinationSlug: true, content: true, status: true }, orderBy: [{ name: "asc" }, { slug: "asc" }] }),
     db.destination.findMany({ select: { slug: true, name: true } }),
   ]);
   const names = new Map(destinations.map((d) => [d.slug, d.name || d.slug]));
-  return rows.map((r) => ({ slug: r.slug, name: r.name || r.slug, destination: names.get(r.destinationSlug) ?? r.destinationSlug, draft: r.status !== "published" }));
+  const named = (r: (typeof rows)[number]) => (storedAttraction(r).destinations as string[]).map((d) => names.get(d) ?? d).join(", ");
+  return rows.map((r) => ({ slug: r.slug, name: r.name || r.slug, destination: named(r), draft: r.status !== "published" }));
 }
 
 /**

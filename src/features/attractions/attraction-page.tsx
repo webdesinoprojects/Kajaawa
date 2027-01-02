@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { getDestination, listLiveDestinations, visitingListings } from "@/features/destinations/server/destinations.service";
-import { attractionPath, destinationSectionPath } from "@/content/destinations/slugs";
+import { attractionPath, destinationSectionPath, placePath } from "@/content/destinations/slugs";
 import { FaqWithCallback, Nearby, WhyChoose } from "@/features/destinations/components/hub-sections";
 import { attractionRowTitles, subPageContent } from "@/features/destinations/sub-page";
 import { RAIL_ITEM, RAIL_SIZES } from "@/features/destinations/components/hub-stats";
@@ -13,7 +13,7 @@ import { EnquiryDialog } from "@/features/enquiry/components/enquiry-dialog";
 import { EnquirySection } from "@/features/enquiry/components/enquiry-section";
 import { ExperienceGallery } from "@/features/experiences/components/experience-gallery";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
-import { CheckIcon, ClockIcon } from "@/ui/icons";
+import { CheckIcon, ClockIcon, PinIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
 import { Breadcrumbs } from "@/ui/breadcrumbs";
 import { breadcrumbLd, destinationSectionTrail } from "@/features/breadcrumbs/breadcrumbs";
@@ -38,7 +38,8 @@ export async function destinationOfAttraction(place: string): Promise<string | n
 
 async function load(slug: string, place: string) {
   const destination = await getDestination(slug);
-  const attraction = destination?.attractions.find((a) => a.slug === place);
+  // Only under its own (main) destination: the others that list it link here, so it has one address.
+  const attraction = destination?.attractions.find((a) => a.slug === place && (a.home ?? slug) === slug);
   return destination && attraction ? { destination, attraction } : null;
 }
 
@@ -57,8 +58,6 @@ export async function attractionMetadata(slug: string, place: string): Promise<M
     title,
     description,
     alternates: { canonical: path },
-    // Sample content until the admin dashboard publishes real attractions.
-    robots: { index: false, follow: true },
     openGraph: { type: "website", url: path, siteName: siteConfig.name, title, description, images: [await sharePhoto(share.src, share.alt)], locale: "en_US" },
   };
 }
@@ -118,9 +117,13 @@ export async function AttractionPage({
         />
         <div className="flex flex-col gap-2">
           <h1 className="font-display text-[clamp(1.9rem,3.8vw,3.5rem)] leading-[0.95] font-bold tracking-[-0.04em]">{a.name}</h1>
-          <p className="text-[1rem] text-moss">
-            {a.place}, {name}
-          </p>
+          {/* The typed place only, with a pin (client request, 31 Dec 2026; the destination's name followed it before). */}
+          {a.place.trim() ? (
+            <p className="flex items-start gap-1.5 text-[1rem] text-moss">
+              <PinIcon className="mt-[0.2em] shrink-0 text-[1.1em] text-mandarin" />
+              {a.place}
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -211,7 +214,7 @@ export async function AttractionPage({
             }}
           >
             {others.map((o) => (
-              <Link key={o.slug} href={attractionPath(slug, o.slug)} draggable={false} className="group flex w-[56vw] max-w-[15rem] shrink-0 snap-start flex-col gap-2.5 sm:w-[15rem]">
+              <Link key={o.slug} href={placePath(slug, o)} draggable={false} className="group flex w-[56vw] max-w-[15rem] shrink-0 snap-start flex-col gap-2.5 sm:w-[15rem]">
                 <span className="relative block aspect-square overflow-hidden rounded-xl bg-cloud">
                   <Image src={o.image.src} alt="" fill sizes="(min-width: 640px) 480px, 90vw" draggable={false} className="object-cover transition-[scale] duration-700 ease-out-expo group-hover:scale-[1.02]" />
                 </span>

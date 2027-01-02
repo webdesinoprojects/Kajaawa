@@ -41,8 +41,6 @@ export async function generateMetadata({ params }: PageProps<"/destinations/[slu
     title,
     description,
     alternates: { canonical: path },
-    // Sample content until the admin dashboard publishes real attractions.
-    robots: { index: false, follow: true },
     openGraph: {
       type: "website",
       url: path,

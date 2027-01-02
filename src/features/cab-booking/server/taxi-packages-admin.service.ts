@@ -6,16 +6,19 @@ import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import type { Prisma, TaxiPackage, TaxiPackagePrice } from "@/generated/prisma/client";
 import { contentChanges } from "@/server/content/content-changes";
+import { ifUnchanged } from "@/server/content/if-unchanged";
 import { getDb } from "@/server/db/prisma";
 import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "@/server/utils/api-error";
+import { checkDraft } from "@/features/admin-shell/draft-check";
 import {
+  checkTaxiPackage,
+  checkTaxiPackageDraft,
   createPackageSchema,
   issueFields,
   packageSlugSchema,
   packageStatusSchema,
   savePackageSchema,
-  taxiPackageSchema,
   type TaxiPackageInput,
 } from "../cab-fares-admin.schema";
 import type { AdminTaxiPackage } from "../cab-fares-admin.types";
@@ -64,20 +67,24 @@ export async function getTaxiPackage(user: SessionUser, id: string): Promise<Adm
   return adminView(await find(id));
 }
 
-/** The package's own data and everything that needs the database. Throws 422. */
-async function check(raw: unknown): Promise<TaxiPackageInput> {
-  const parsed = taxiPackageSchema.safeParse(raw);
-  if (!parsed.success) throw ApiError.validation(issueFields(parsed.error));
-  const pkg = parsed.data;
+/** The package's own data (`draft`: it may have empty boxes) and everything that needs the database. Throws 422. */
+async function check(raw: unknown, { message, draft = false }: { message?: string; draft?: boolean } = {}): Promise<TaxiPackageInput> {
+  const checked = draft ? checkTaxiPackageDraft(raw) : checkTaxiPackage(raw);
+  if (!checked.ok) throw ApiError.validation(checked.fields, message);
+  // On a draft, a price row without its cab or price can't be stored: as an empty row, it means "not offered".
+  const pkg = { ...checked.package, prices: checked.package.prices.filter((p) => p.vehicle && p.price) };
   checkCabs(pkg.prices, (await cabIds()).idOf, "prices");
-  await checkPlaces({ start: pkg.start });
+  if (pkg.start) await checkPlaces({ start: pkg.start });
   // Ticks of destinations that no longer exist come off quietly (17 Dec 2026).
   return { ...pkg, destinations: await existingDestinations(pkg.destinations) };
 }
 
 async function toStored(pkg: TaxiPackageInput, user: SessionUser) {
   const { prices, sortOrder, ...rest } = pkg;
-  const content = taxiPackageContentSchema.parse(rest);
+  // Checked already; this keeps only what the content stores. A draft may have empty boxes.
+  const stored = checkDraft(taxiPackageContentSchema, rest);
+  if (!stored.ok) throw ApiError.validation(issueFields(stored.error));
+  const content = stored.data;
   const { idOf } = await cabIds();
   return {
     data: { content: content as Prisma.InputJsonObject, title: content.title, sortOrder, updatedById: user.id, updatedByName: user.name },
@@ -91,7 +98,7 @@ export async function createTaxiPackage(user: SessionUser, raw: unknown): Promis
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const address = packageSlugSchema.safeParse(body.data.package);
   if (!address.success) throw ApiError.validation(issueFields(address.error));
-  const pkg = await check(body.data.package);
+  const pkg = await check(body.data.package, { draft: true });
   const db = getDb();
   // New packages get the client's address style: the name part staff wrote + "-tp101" (21 Dec 2026).
   const slug = await codedAddress("taxiPackage", address.data.slug);
@@ -124,7 +131,7 @@ export async function saveTaxiPackage(user: SessionUser, id: string, raw: unknow
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const before = await find(id);
   allowChange(user, before);
-  const pkg = await check(body.data.package);
+  const pkg = await check(body.data.package, { draft: before.status !== "published" });
   const { data, prices } = await toStored(pkg, user);
 
   let row;
@@ -158,9 +165,9 @@ export async function setTaxiPackageStatus(user: SessionUser, id: string, raw: u
   allowChange(user, before);
   if (before.status === status) return adminView(before);
   // Never publish something the website would refuse to show. (No price is fine: it shows "Price on request".)
-  if (status === "published") await check((await adminView(before)).package);
+  if (status === "published") await check((await adminView(before)).package, { message: "This package isn't ready to publish. Fill in the fields below first." });
 
-  const row = await getDb().taxiPackage.update({ where: { id: before.id }, data: { status, updatedById: user.id, updatedByName: user.name }, include: withPrices });
+  const row = await ifUnchanged("taxi package", getDb().taxiPackage.update({ where: { id: before.id, updatedAt: before.updatedAt }, data: { status, updatedById: user.id, updatedByName: user.name }, include: withPrices }));
   await recordAudit(user, { action: "taxi_package.update", target: { type: "taxi_package", id, label: row.title }, changes: [{ field: "status", before: before.status, after: status }] });
   refreshFares();
   return adminView(row);

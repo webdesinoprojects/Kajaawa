@@ -13,7 +13,7 @@
 import { BlurImage as Image } from "@/ui/blur-image";
 import Link from "next/link";
 import type { Destination, DestinationListing } from "@/content/destinations/schema";
-import { attractionPath } from "@/content/destinations/slugs";
+import { placePath } from "@/content/destinations/slugs";
 import { formatPrice } from "@/features/experiences/format";
 import { ReadMore } from "@/features/experiences/components/read-more";
 import { ArrowRightIcon, StarIcon } from "@/ui/icons";
@@ -175,7 +175,7 @@ export function PlacesToVisit({
     key: a.name,
     themes: a.themes,
     node: (
-      <Link href={attractionPath(slug, a.slug)} className="contents">
+      <Link href={placePath(slug, a)} className="contents">
         <div className="relative aspect-square overflow-hidden rounded-xl bg-cloud">
           {a.badge ? <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-mandarin px-3 py-1 label text-ink">{a.badge}</span> : null}
           <Image src={a.image.src} alt={a.image.alt} fill sizes="(min-width: 640px) 420px, 80vw" className="object-cover transition-[scale] duration-[1.2s] ease-out-expo group-hover:scale-[1.02]" />

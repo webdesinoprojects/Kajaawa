@@ -232,9 +232,17 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
         return (
         <>
           <p className="rounded-2xl border border-ink/10 bg-white px-5 py-4 text-[0.92rem] text-moss">
-            Every box below is one part of the home page, in the same order, top to bottom. The order of these parts is fixed; “Add section here” puts your own section between any two of them. The tour list page (<span className="font-mono">/tours/</span>) has its own screen:{" "}
+            Every box below is one part of the home page, in the same order, top to bottom. The order of these parts is fixed; “Add section here” puts your own section between any two of them. Three list pages have their own screens:{" "}
             <Link href={ADMIN_PATHS.toursPage} className="font-medium text-river hover:underline">
-              edit its heading and search text
+              all tours (/tours/)
+            </Link>
+            ,{" "}
+            <Link href={ADMIN_PATHS.attractionsPage} className="font-medium text-river hover:underline">
+              all attractions (/attractions/)
+            </Link>{" "}
+            and{" "}
+            <Link href={ADMIN_PATHS.thingsPage} className="font-medium text-river hover:underline">
+              all things to do (/things-to-do/)
             </Link>
             .
           </p>
@@ -273,6 +281,7 @@ export function HomeEditor({ initial, canEdit, options }: { initial: AdminSettin
               {(p) => (
                 <>
                   <Select path={[...p, "icon"]} label="Icon" options={LINK_ICONS.map((value) => ({ value, label: LINK_ICON_LABELS[value] }))} />
+                  <PhotoField uncropped path={[...p, "image"]} label="Your own icon (optional)" hint="Shown instead of the icon picked above, in its own colours. Best: a square PNG or WebP with a transparent background, about 200 × 200. Take it off (✕) to use the picked icon again." />
                   <Text path={[...p, "label"]} label="Text under it" maxLength={24} />
                   <PageLinkPicker path={[...p, "href"]} label="Opens" />
                 </>

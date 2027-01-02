@@ -9,14 +9,15 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { ITINERARIES_CATEGORY } from "@/content/blog/categories";
-import { blogPostSchema, DESTINATION_POST_PAGE_LABELS, DESTINATION_POST_PAGES, type BlogPost } from "@/content/blog/schema";
+import { DESTINATION_POST_PAGE_LABELS, DESTINATION_POST_PAGES, type BlogPost } from "@/content/blog/schema";
 import { blogPath } from "@/content/blog/slugs";
 import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { ConfirmProvider, useConfirm } from "@/features/admin-shell/components/confirm-dialog";
 import { Choices, describedBy, FieldShell, fieldId, getAt, Lines, List, LongText, Optional, PhotoField, SearchChoices, Select, SharePhotoField, Text, useEditor } from "@/features/admin-shell/components/form-kit";
 import { dangerButton, errorBox, inputClass } from "@/features/admin-shell/components/ui";
-import { issueFields } from "@/features/experiences/experiences-admin.schema";
+import { checkPost, checkPostDraft } from "../../blog-admin.schema";
+import { postGoodToAdd } from "../../post-missing";
 import { TourPicker } from "@/features/pages/components/editor/tour-picker";
 import { unpublishWarning } from "@/features/pages/components/editor/unpublish-warning";
 import type { ApiBody } from "@/server/utils/api-response";
@@ -78,9 +79,15 @@ const blank = (): BlogPost => ({
   added: [],
 });
 
+/** A draft needs only its title, address and date. */
+const checkDraft = (data: BlogPost) => {
+  const checked = checkPostDraft(data);
+  return checked.ok ? null : checked.fields;
+};
+
 const check = (data: BlogPost) => {
-  const parsed = blogPostSchema.safeParse(data);
-  return parsed.success ? null : issueFields(parsed.error);
+  const checked = checkPost(data);
+  return checked.ok ? null : checked.fields;
 };
 
 function DateField() {
@@ -133,6 +140,8 @@ export function BlogEditor({
       initial={initial && { id: initial.id, slug: initial.slug, status: initial.status, version: initial.version, data: initial.post }}
       blank={blank}
       check={check}
+      checkDraft={checkDraft}
+      goodToAdd={postGoodToAdd}
       canEdit={canEdit}
       tabs={TABS}
       sections={SECTIONS}

@@ -1,16 +1,16 @@
 "use client";
 
 /**
- * The middle steps of a breadcrumb, between "Home" and the page itself. On a phone, steps that
- * don't fit on one line hide behind "…", one at a time from the left and only as many as needed
- * (client request, 26 Dec 2026): first "Home › … › Meghalaya › Things to Do", then, for a longer
- * title, "Home › … › Things to Do". A trail that fits shows whole, with no "…".
- * When the title is too long to fit even with all of them hidden, only "Destinations" hides
- * and the line scrolls sideways instead of breaking (client request, 30 Dec 2026).
+ * The middle steps of a breadcrumb, between "Home" and the page itself. On a phone a trail that
+ * fits on one line shows whole. One that doesn't hides its first step behind "…", and only that
+ * one (client request, 31 Dec 2026; before, as many as needed): "Home › … › Meghalaya › Things to
+ * Do". When that isn't enough either, the line scrolls sideways instead of breaking or hiding
+ * more; "Destinations" then stays hidden, any other step shows.
  * Every step is always in the HTML, so Google reads the full trail; hiding is only CSS, and the
  * "…" itself is drawn by CSS, never in the text. Tapping it shows them all. From tablet up they always show.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { MAX_HIDDEN } from "./breadcrumb-fit";
 
 const widthOf = (el: Element) => el.getBoundingClientRect().width;
 
@@ -33,7 +33,7 @@ function stepsToHide(dots: HTMLElement, hiddenWhenLong: number): number {
   const { paddingLeft, paddingRight } = getComputedStyle(list);
   const room = widthOf(list) - parseFloat(paddingLeft) - parseFloat(paddingRight);
   let hide = 0;
-  while (hide < middle.length && needed > room) {
+  while (hide < Math.min(MAX_HIDDEN, middle.length) && needed > room) {
     needed += (hide === 0 ? dotsWidth : 0) - middleWidths[hide];
     hide += 1;
   }
@@ -49,7 +49,7 @@ export function BreadcrumbMiddle({
   steps: { label: string; href?: string; scrollTo?: string }[];
   /** The server's guess at how many hide, shown until the real widths are known. */
   initialHidden: number;
-  /** How many hide when the title is too long for one line whatever hides, so the line scrolls. */
+  /** How many hide when the trail is too long for one line even so, and the line scrolls. */
   hiddenWhenLong: number;
   linkClassName: string;
 }) {

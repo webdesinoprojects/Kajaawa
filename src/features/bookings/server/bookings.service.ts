@@ -1,4 +1,4 @@
-import { unifiedTourSchema } from "@/content/tours/unified-schema";
+import { notAvailableMessage, unifiedTourSchema } from "@/content/tours/unified-schema";
 import { tourAsExperience } from "@/features/tours/tour-as-experience";
 import "server-only";
 import type { z } from "zod";
@@ -532,6 +532,9 @@ async function priceExperience(input: CreateExperienceBooking, now: number) {
   const row = tour ? null : await db.experience.findUnique({ where: { slug: input.experience, status: "published" }, select: { slug: true, title: true, location: true, content: true } });
   const parsed = row ? experienceSchema.safeParse({ ...(row.content as object), slug: row.slug }) : null;
   if (!tour && (!row || !parsed?.success)) return refuse("experience", `This can't be booked online right now. ${await callUs()}`);
+  // Marked "Not available now" since the page was opened.
+  const closed = tour && notAvailableMessage(tour);
+  if (closed) return refuse("experience", closed);
   const experience = tour ? tourAsExperience(tour) : parsed!.data!;
   const percent = tour?.payment.mode === "advance" ? (tour.payment.percent ?? null) : null;
   const pkg = experience.packages.find((p) => p.id === input.package);

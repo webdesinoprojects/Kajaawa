@@ -562,9 +562,11 @@ on the live database before the new code starts, and restart the worker with the
 payments check the places too). Adds only: the older code keeps working.
 
 The old item numbers are not carried over (tents can't be turned into adults and children): after
-the deploy, fill the dates in Admin → Tours → a tour → Inventory. A package with no date filled in has no
-limit; once one is, dates not filled in can't be booked online. Limits only work on tours with
-"Book online" on.
+the deploy, fill the dates in Admin → Tours → a tour → Inventory. Only dates filled in can be
+booked online; a package or date left empty takes queries only, and tours have no "Book online" tick any more
+(1 Jan 2027). Just before that deploy run `node scripts/list-tours-tick-change.mjs`: it lists the
+live tours that change. On 1 Jan: none start taking payments; "Camping in Sohbar" (tick on, no
+dates) becomes Send query unless its dates are filled first. Delete the script afterwards.
 
 **Once this is live and working:** drop the unused tables `tour_stock_days` and `tour_holds` with
 their models (`TourStockDay`, `TourHold`) in a migration, and `experience.stock` in

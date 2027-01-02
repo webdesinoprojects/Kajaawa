@@ -3,11 +3,11 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { z } from "zod";
 import homeSnapshot from "@/content/home.snapshot.json";
 import { contactLinks } from "@/content/settings/contact";
-import { defaultHome, defaultSite, defaultToursIndex } from "@/content/settings/defaults";
+import { defaultAttractionsIndex, defaultHome, defaultSite, defaultThingsIndex, defaultToursIndex } from "@/content/settings/defaults";
 import { defaultLabels, labelsSchema, type Label } from "@/content/labels/schema";
 import { defaultThemeLists, themeListsSchema, type ThemeLists } from "@/content/themes/schema";
 import { blogCategoriesSchema, defaultBlogCategories, type BlogCategory } from "@/content/blog/categories";
-import { homeSchema, SETTING_KEYS, siteSchema, toursIndexSchema, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "@/content/settings/schema";
+import { destinationIndexSchema, homeSchema, SETTING_KEYS, siteSchema, toursIndexSchema, type DestinationIndexSettings, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "@/content/settings/schema";
 import { previewOverrides } from "@/features/live-preview/server/preview-override";
 import { getDb } from "@/server/db/prisma";
 
@@ -65,6 +65,10 @@ export const getSiteSettings = (): Promise<SiteSettings> => setting(SETTING_KEYS
 /** (Inside the admin's live preview: the unsaved ones.) */
 export const getHomeSettings = async (): Promise<HomeSettings> => previewOverrides().home ?? setting(SETTING_KEYS.home, HOME_TAG, homeSchema, defaultHome);
 export const getToursIndexSettings = async (): Promise<ToursIndexSettings> => previewOverrides().toursIndex ?? setting(SETTING_KEYS.toursIndex, HOME_TAG, toursIndexSchema, defaultToursIndex);
+export const getAttractionsIndexSettings = async (): Promise<DestinationIndexSettings> =>
+  previewOverrides().attractionsIndex ?? setting(SETTING_KEYS.attractionsIndex, HOME_TAG, destinationIndexSchema, defaultAttractionsIndex);
+export const getThingsIndexSettings = async (): Promise<DestinationIndexSettings> =>
+  previewOverrides().thingsIndex ?? setting(SETTING_KEYS.thingsIndex, HOME_TAG, destinationIndexSchema, defaultThingsIndex);
 /** Every label, in the admin's order (the starting list until the admin saves one). */
 export const getLabels = async (): Promise<Label[]> => (await setting(SETTING_KEYS.labels, LABELS_TAG, labelsSchema, defaultLabels)).labels;
 /**

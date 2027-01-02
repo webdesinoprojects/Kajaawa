@@ -53,6 +53,8 @@ export const ADMIN_PATHS = {
   blog: `${ADMIN_BASE}/blog/`,
   homePage: `${ADMIN_BASE}/home-page/`,
   toursPage: `${ADMIN_BASE}/home-page/tours-page/`,
+  attractionsPage: `${ADMIN_BASE}/home-page/attractions-page/`,
+  thingsPage: `${ADMIN_BASE}/home-page/things-page/`,
   siteSettings: `${ADMIN_BASE}/site-settings/`,
   labels: `${ADMIN_BASE}/labels/`,
   themes: `${ADMIN_BASE}/themes/`,

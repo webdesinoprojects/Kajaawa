@@ -26,7 +26,7 @@ const archiveSchema = z.object({
   heading: z.string().min(1),
   loadMoreLabel: z.string().min(1),
   perPage: z.number().int().positive(),
-  /** The live site answers /tours/page/2/ … /tours/page/<lastPagedUrl>/ (all repeating page 1). */
+  /** The live site answers /tours/page/2/ … /tours/page/<lastPagedUrl>/ (all repeating page 1); they go to /tours/ now (src/proxy.ts). */
   lastPagedUrl: z.number().int().min(1),
   cards: z.array(cardSchema).min(1),
 });
@@ -35,6 +35,3 @@ export const tourArchive = archiveSchema.parse(data);
 
 /** Button labels on every card (the same on all of them on the live listing). */
 export const archiveLabels = { query: tourArchive.cards[0]!.queryLabel, details: tourArchive.cards[0]!.detailsLabel };
-
-/** Page numbers served at /tours/page/<n>/, matching the live site. */
-export const archivePageNumbers: number[] = Array.from({ length: tourArchive.lastPagedUrl - 1 }, (_, i) => i + 2);

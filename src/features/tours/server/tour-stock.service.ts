@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { unifiedTourSchema, type UnifiedTour } from "@/content/tours/unified-schema";
+import { checkTourDraft } from "../tours-admin.schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { holdingAt } from "@/features/bookings/server/holds";
@@ -34,10 +35,7 @@ export const placesLock = (use: Pick<Use, "tourId" | "packageId" | "date">) => `
 export async function placesShort(tx: Db, use: Use, now: Date, except?: string): Promise<string | null> {
   const where = { tourId: use.tourId, packageId: use.packageId };
   const day = await tx.tourPackageDay.findFirst({ where: { ...where, date: use.date } });
-  if (!day) {
-    const limited = await tx.tourPackageDay.findFirst({ where, select: { id: true } });
-    return limited ? placesProblem(null, use) : null;
-  }
+  if (!day) return placesProblem(null, use);
   const taken = await tx.tourPlaces.aggregate({ where: { ...where, date: use.date, ...(except ? { bookingId: { not: except } } : {}), booking: holdingAt(now) }, _sum: { adults: true, children: true } });
   return placesProblem({ adults: day.adults - day.offlineAdults - (taken._sum.adults ?? 0), children: day.children - day.offlineChildren - (taken._sum.children ?? 0) }, use);
 }
@@ -50,7 +48,7 @@ function read(row: { slug: string; content: unknown }): UnifiedTour | null {
 /**
  * What the booking form shows for a package: free places on each filled date of the next year, capped at
  * what its biggest group could need (at least 4), so the page never tells all the numbers. Null: no such
- * package, or it has no limit.
+ * tour or package.
  */
 export async function packagePlaces(slug: string, packageId: string): Promise<PublicPlaces | null> {
   const db = getDb();
@@ -59,7 +57,6 @@ export async function packagePlaces(slug: string, packageId: string): Promise<Pu
   const pkg = tour?.packages.find((p) => p.id === packageId);
   if (!row || !tour || !pkg) return null;
   const mine = { tourId: row.id, packageId };
-  if (!(await db.tourPackageDay.findFirst({ where: mine, select: { id: true } }))) return null;
   const today = businessToday();
   const where = { ...mine, date: { gte: today, lte: shiftIsoDate(today, { years: 1 }) } };
   const [days, taken] = await Promise.all([
@@ -88,7 +85,9 @@ const MAX_RANGE_DAYS = 366;
 async function findTour(id: string) {
   const row = isUuid(id) ? await getDb().tour.findUnique({ where: { id }, select: { id: true, slug: true, title: true, content: true, createdById: true } }) : null;
   if (!row) throw ApiError.notFound("No tour with this id.");
-  return { row, packages: (read(row)?.packages ?? []).map((p, i) => ({ id: p.id, name: p.name || `Package ${i + 1}` })) };
+  // A draft may still have empty boxes; its dates can be filled already.
+  const checked = checkTourDraft({ ...(row.content as object), slug: row.slug });
+  return { row, packages: (checked.ok ? checked.tour.packages : []).map((p, i) => ({ id: p.id, name: p.name || `Package ${i + 1}` })) };
 }
 
 /** Two weeks of every package of a tour, from `from` (default today). Needs tours:view; who booked needs cab_enquiries:view. */
@@ -151,7 +150,7 @@ const saveSchema = z.discriminatedUnion("do", [
   }),
   /** One package on one date, with what was booked outside the website. */
   z.object({ do: z.literal("day"), package: packageId, date: isoDate, adults: amount, children: amount, offlineAdults: amount, offlineChildren: amount }),
-  /** Takes a package's limit off: all its dates go. */
+  /** Empties a package: all its dates go, and it takes queries only. */
   z.object({ do: z.literal("clear"), package: packageId }),
 ]);
 
@@ -170,7 +169,7 @@ function runs(days: (Places & { date: string })[]): string[] {
   return out.map((r) => `${r.from === r.to ? text(r.from) : `${text(r.from)} – ${text(r.to)}`}: ${words(r.p)}`);
 }
 
-/** Saves a tour's places (fill a range, one day, or no limit). Dates before today can't be changed. */
+/** Saves a tour's places (fill a range, one day, or empty a package). Dates before today can't be changed. */
 export async function saveTourPlaces(user: SessionUser, id: string, raw: unknown): Promise<FillReply> {
   if (!hasPermission(user, "tours:edit_own")) throw ApiError.forbidden();
   const parsed = saveSchema.safeParse(raw);
@@ -206,7 +205,7 @@ export async function saveTourPlaces(user: SessionUser, id: string, raw: unknown
 
     if (input.do === "clear") {
       const { count } = await tx.tourPackageDay.deleteMany({ where: { tourId: row.id, packageId: first.id } });
-      return { saved: count, ask: [], changes: count ? [{ field: `${first.name} places`, before: `${count} dates filled in`, after: "no limit" }] : [] };
+      return { saved: count, ask: [], changes: count ? [{ field: `${first.name} places`, before: `${count} dates filled in`, after: "none: queries only" }] : [] };
     }
 
     if (input.do === "day") {

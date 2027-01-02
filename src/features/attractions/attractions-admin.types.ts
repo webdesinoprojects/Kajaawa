@@ -10,8 +10,8 @@ export type AdminAttractionRow = {
   slug: string;
   name: string;
   place: string;
-  /** Its destination's address and name. */
-  destination: { slug: string; name: string };
+  /** The names of its destinations, the main one first. */
+  destinations: string[];
   status: AdminAttractionStatus;
   /** The cover photo's address, for the thumbnail. */
   image: string;

@@ -10,7 +10,7 @@ import { labelIdFrom } from "../labels/schema";
 import { legacyPagesInOrder } from "../pages/categories";
 import { GUIDE_ROWS, type TypedCardRow } from "./home-rows";
 import { ICON_LINK_DEFAULTS } from "./icon-links";
-import { HOME_FILM_DEFAULTS, HOME_TEXT_DEFAULTS, TOP_DESTINATIONS_TITLE, TOURS_DESTINATIONS_DEFAULTS, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "./schema";
+import { HOME_FILM_DEFAULTS, HOME_TEXT_DEFAULTS, TOP_DESTINATIONS_TITLE, TOURS_DESTINATIONS_DEFAULTS, type DestinationIndexSettings, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "./schema";
 
 const PLACEHOLDER_IMAGE = "/wp-content/uploads/2022/04/placeholder-image.png";
 const DAY_TOURS_TITLE = "Adventure Day Tours";
@@ -80,6 +80,26 @@ export const defaultToursIndex: ToursIndexSettings = {
   seo: { title: tourArchive.seo.title, description: tourArchive.seo.description },
   heading: tourArchive.heading,
   destinations: { ...TOURS_DESTINATIONS_DEFAULTS, text: "", order: [] },
+  added: [],
+};
+
+/** /attractions/ until someone edits it (1 Jan 2027). */
+export const defaultAttractionsIndex: DestinationIndexSettings = {
+  seo: {
+    title: "Tourist Attractions & Places to Visit | Kajaawa",
+    description: "Waterfalls, lakes, viewpoints and more: choose a destination to see its places to visit, or browse every attraction with photos, timings and tips.",
+  },
+  destinations: { title: "Explore attractions by destination", text: "", order: [], allTitle: "All attractions" },
+  added: [],
+};
+
+/** /things-to-do/ until someone edits it (1 Jan 2027). */
+export const defaultThingsIndex: DestinationIndexSettings = {
+  seo: {
+    title: "Things to Do, Activities & Experiences | Kajaawa",
+    description: "Camping, water sports, treks, sightseeing and more: choose a destination to see its things to do, or browse every experience with photos and prices.",
+  },
+  destinations: { title: "Explore things to do by destination", text: "", order: [], allTitle: "All things to do" },
   added: [],
 };
 

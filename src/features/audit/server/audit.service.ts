@@ -114,7 +114,7 @@ async function settingPermission(id: string): Promise<Permission | undefined> {
   const key = isUuid(id) ? (await getDb().contentSetting.findUnique({ where: { id }, select: { key: true } }))?.key : undefined;
   if (key && (Object.values(CAB_FARE_SETTING_KEYS) as string[]).includes(key)) return "cab_fares:view";
   if (key?.startsWith("cabs.")) return "cab_pages:view";
-  if (key === "home" || key === "tours.index") return "home:view";
+  if (key === "home" || key === "tours.index" || key === "attractions.index" || key === "things.index") return "home:view";
   return undefined;
 }
 

@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { ACCOUNT_PATHS, loginPath } from "@/config/account";
 import { CANCEL_REASON_MAX } from "@/features/bookings/bookings.schema";
 import { startCheckout } from "@/features/bookings/start-checkout";
+import { usePayBusy } from "@/features/bookings/use-checkout";
 import { formatInr } from "@/features/experiences/format";
 import { ArrowLeftIcon, PhoneIcon, WhatsAppIcon } from "@/ui/icons";
 import type { AccountBookingDetail } from "../account-bookings.types";
@@ -272,7 +273,7 @@ function CancelRequest({ booking: b, onUpdate }: { booking: AccountBookingDetail
 }
 
 function PayNow({ booking: b, onUpdate }: { booking: AccountBookingDetail; onUpdate: (b: AccountBookingDetail) => void }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = usePayBusy();
   const [message, setMessage] = useState<string | null>(null);
   return (
     <section className="rounded-2xl border border-ink/10 bg-white p-5 sm:p-6">

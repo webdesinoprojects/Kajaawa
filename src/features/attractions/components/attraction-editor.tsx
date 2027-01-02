@@ -12,7 +12,8 @@
 import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { LISTING_PAGE_LABELS, LISTING_PAGES } from "@/content/destinations/listing-pages";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
-import { attractionSchema, attractionSeoDescription, attractionSeoTitle, attractionVisitTitle, type Attraction } from "@/content/attractions/schema";
+import { attractionSeoDescription, attractionSeoTitle, attractionVisitTitle, type Attraction } from "@/content/attractions/schema";
+import { hasAddressCode } from "@/content/address-codes";
 import { attractionPath } from "@/content/destinations/slugs";
 import type { Label } from "@/content/labels/schema";
 import type { Theme } from "@/content/themes/schema";
@@ -21,16 +22,18 @@ import type { LinkablePage } from "@/features/links/link-page.types";
 import { makeGaps } from "@/features/sections/components/added-sections-editor";
 import { ATTRACTION_SLOTS } from "../attraction-slots";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
-import { CodedAddress, Choices, ImageFields, Lines, LongText, Optional, Select, Text } from "@/features/admin-shell/components/form-kit";
+import { CodedAddress, Choices, ImageFields, Lines, LongText, Optional, SearchChoices, Text } from "@/features/admin-shell/components/form-kit";
 import { PhotoList } from "@/features/admin-shell/components/photo-list";
 import { ThemePicker } from "@/features/settings/components/theme-picker";
+import { MainDestinationSelect } from "@/features/destinations/components/editor/main-destination-select";
 import { ArrangeList, type ArrangeItem } from "@/features/destinations/components/editor/arrange-list";
-import { issueFields } from "../attractions-admin.schema";
+import { attractionGoodToAdd } from "../attraction-missing";
+import { checkAttraction, checkAttractionDraft } from "../attractions-admin.schema";
 import type { AdminAttraction } from "../attractions-admin.types";
 
 const TABS: readonly EditorTab[] = [
   { id: "page", label: "Page content", text: "In the order of the attraction's own page, top to bottom. The card on the destination's pages uses the name, place, short text and cover photo." },
-  { id: "settings", label: "Settings", text: "The page address and destination, its filters and labels, and what search engines show." },
+  { id: "settings", label: "Settings", text: "The page address and destinations, its filters and labels, and what search engines show." },
 ];
 
 const SECTIONS: readonly EditorSection[] = [
@@ -38,7 +41,7 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "photos", title: "Photos", roots: ["image", "images"] },
   { tab: "page", id: "details", title: "About & visiting details", roots: ["details"] },
   { tab: "page", id: "visits", title: "Tours that visit it", roots: ["visitTitle", "visitOrder"] },
-  { tab: "settings", id: "address", title: "Address & destination", roots: ["slug", "destination"] },
+  { tab: "settings", id: "address", title: "Address & destinations", roots: ["slug", "destinations", "destination"] },
   { tab: "settings", id: "where", title: "Where it shows", roots: ["pages", "themes", "labels"] },
   { tab: "settings", id: "seo", title: "Search engines", roots: ["seo"] },
 ];
@@ -46,7 +49,7 @@ const SECTIONS: readonly EditorSection[] = [
 const NAMES: Record<string, string> = {
   name: "Name", place: "Place", text: "Short text", image: "Cover photo", images: "Photo", src: "Photo address", alt: "Description",
   details: "Visiting details", about: "About", timings: "Timings", entry: "Entry fee", bestTime: "Best time", duration: "Time to spend",
-  fromShillong: "From Shillong", tips: "Tips", visitTitle: "Section title", visitOrder: "Tours that visit it", slug: "Address", destination: "Destination", themes: "Themes",
+  fromShillong: "From Shillong", tips: "Tips", visitTitle: "Section title", visitOrder: "Tours that visit it", slug: "Address", destination: "Main destination", destinations: "Destination", themes: "Themes",
   labels: "Labels", pages: "Show on", seo: "Search engines", title: "Page title", description: "Description",
 };
 
@@ -65,6 +68,7 @@ const blankAttraction = (): Attraction => ({
   slug: "",
   pages: ["attractions"],
   destination: "",
+  destinations: [],
   visitOrder: [],
   name: "",
   place: "",
@@ -81,9 +85,15 @@ const blankAttraction = (): Attraction => ({
 /** At most `n` characters, cut at a word with "…". */
 const shorten = (text: string, n: number) => (text.length <= n ? text : `${text.slice(0, n).replace(/\s+\S*$/, "")}…`);
 
+/** A draft needs only its name and address. */
+const checkDraft = (data: Attraction) => {
+  const checked = checkAttractionDraft(data);
+  return checked.ok ? null : checked.fields;
+};
+
 const check = (data: Attraction) => {
-  const parsed = attractionSchema.safeParse(data);
-  return parsed.success ? null : issueFields(parsed.error);
+  const checked = checkAttraction(data);
+  return checked.ok ? null : checked.fields;
 };
 
 export function AttractionEditor({
@@ -110,8 +120,9 @@ export function AttractionEditor({
   linkPages: LinkablePage[];
 }) {
   const labelOptions = labels.map((l) => ({ value: l.id, label: l.name }));
-  // Fixed after the first save, so the saved one makes the "View on site" address.
+  // As saved: only an earlier attraction's address contains its main destination, which is then fixed.
   const destination = initial?.attraction.destination ?? "";
+  const fixedMain = Boolean(initial && !hasAddressCode(initial.slug, "attraction"));
   const destinationName = (slug: string) => destinations.find((d) => d.value === slug)?.label ?? slug;
 
   return (
@@ -124,6 +135,8 @@ export function AttractionEditor({
       initial={initial && { id: initial.id, slug: initial.slug, status: initial.status, version: initial.version, data: initial.attraction }}
       blank={blankAttraction}
       check={check}
+      checkDraft={checkDraft}
+      goodToAdd={attractionGoodToAdd}
       canEdit={canEdit}
       tabs={TABS}
       sections={SECTIONS}
@@ -137,7 +150,7 @@ export function AttractionEditor({
 
           <EditorSectionCard id="top" title="Name & card" text="The big name at the top of its page, and its card in “Top attractions” and on the destination's Places to Visit page.">
             <Text path={["name"]} label="Name" wide hint="e.g. “Double Decker Root Bridge”." />
-            <Text path={["place"]} label="Place" hint="Where it is, e.g. “Nongriat”. Shown under the name." />
+            <Text path={["place"]} label="Place" hint="Shown under the name with a location pin, exactly as typed, e.g. “Nongriat” or “Shillong, Meghalaya”." />
             <LongText path={["text"]} label="Short text" rows={3} hint="One or two lines on its card." />
           </EditorSectionCard>
 
@@ -183,23 +196,36 @@ export function AttractionEditor({
 
           {/* ------------------------------------------------ Settings */}
 
-          <EditorSectionCard id="address" title="Address & destination" text="Both are fixed after the first save: its page address contains them.">
+          <EditorSectionCard id="address" title="Address & destinations" text="Tick every destination that should list it. They can be changed at any time; its page address stays the same.">
+            <SearchChoices path={["destinations"]} label="Destinations" options={destinations} placeholder="Search destinations, e.g. “me” for Meghalaya" hint="E.g. Shillong, Meghalaya and India for Elephant Falls. It shows on each one's pages; draft destinations are marked." />
+            {fixedMain ? (
+              <p className="text-[0.9rem] text-moss sm:col-span-2">
+                Main destination: <span className="text-ink">{destinationName(destination)}</span>. Its page address contains it, so it stays ticked and can&apos;t change.
+              </p>
+            ) : (
+              <MainDestinationSelect
+                path={["destination"]}
+                destinations={destinations}
+                ticked={data.destinations}
+                current={data.destination}
+                hint="Shown in its page's breadcrumb, e.g. Home › Destinations › Shillong › Places to Visit; its other places show on the page too. Pick the closest place, e.g. Shillong rather than Meghalaya."
+              />
+            )}
             {isNew ? (
               <>
-                <Select path={["destination"]} label="Destination" options={destinations} hint="The one destination it belongs to. Can't be changed after adding." />
                 <CodedAddress path={["slug"]} titlePath={["name"]} folder="/attractions/" kind="attraction" />
               </>
             ) : (
               <p className="text-[0.9rem] text-moss sm:col-span-2">
-                Destination: <span className="text-ink">{destinationName(data.destination)}</span> · Address: <span className="font-mono text-ink">{attractionPath(data.destination, data.slug)}</span> (fixed)
+                Address: <span className="font-mono text-ink">{attractionPath(destination, data.slug)}</span> (fixed)
               </p>
             )}
           </EditorSectionCard>
 
-          <EditorSectionCard id="where" title="Where it shows" text="Which of its destination's pages show it, its filter chips and its labels. The order is arranged on the destination's Attractions page tab.">
+          <EditorSectionCard id="where" title="Where it shows" text="Which pages of its destinations show it, its filter chips and its labels. The order is arranged on each destination's Attractions page tab.">
             <Choices
               path={["pages"]}
-              label="Show on the destination's"
+              label="Show on its destinations'"
               options={LISTING_PAGES.map((p) => ({ value: p, label: LISTING_PAGE_LABELS[p] }))}
               locked={["attractions"]}
               hint="Always on the Attractions page. Tick the Tours page or the Things to do page to put it in that page's “Top attractions” row too, when it has that row's label."

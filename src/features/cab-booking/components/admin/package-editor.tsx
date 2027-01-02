@@ -7,7 +7,8 @@ import type { LivePreviewConfig } from "@/features/live-preview/components/live-
 import { SubjectReviews, type SubjectReviewsInfo } from "@/features/reviews/components/subject-reviews";
 import { CodedAddress, Lines, List, LongText, NumberField, PhotoField, SearchChoices, SearchPick, Text, Toggle } from "@/features/admin-shell/components/form-kit";
 import { PhotoList } from "@/features/admin-shell/components/photo-list";
-import { issueFields, packageSlugSchema, taxiPackageSchema } from "../../cab-fares-admin.schema";
+import { packageGoodToAdd } from "../../package-missing";
+import { checkTaxiPackage, checkTaxiPackageDraft, issueFields, packageSlugSchema, type TaxiPackageInput } from "../../cab-fares-admin.schema";
 import type { AdminTaxiPackage } from "../../cab-fares-admin.types";
 import { packagePath } from "../../search";
 import { CabGrid, type CabOption } from "./cab-grid";
@@ -18,6 +19,7 @@ import { makeGaps } from "@/features/sections/components/added-sections-editor";
 import { TAXI_PACKAGE_SLOTS } from "../../package-slots";
 
 type Data = Record<string, unknown>;
+const goodToAdd = (data: Data) => packageGoodToAdd(data as unknown as TaxiPackageInput);
 
 /** Where staff can add their own sections (30 Dec 2026). */
 const GAPS = makeGaps([{ path: ["added"], slots: TAXI_PACKAGE_SLOTS, follows: { end: "reviews" }, notes: { reviews: "before “More … packages”", end: "after “More … packages”" } }]);
@@ -84,10 +86,11 @@ export function PackageEditor({
   /** Every page an added section can show as a card or open. */
   linkPages: LinkablePage[];
 }) {
-  const check = (data: Data) => {
-    const body = taxiPackageSchema.safeParse(data);
+  /** `draft`: it needs only its title (and, when added, its address). */
+  const checkAs = (draft: boolean) => (data: Data) => {
+    const body = draft ? checkTaxiPackageDraft(data) : checkTaxiPackage(data);
     const address = initial ? null : packageSlugSchema.safeParse(data);
-    const errors = { ...(body.success ? {} : issueFields(body.error)), ...(address && !address.success ? issueFields(address.error) : {}) };
+    const errors = { ...(body.ok ? {} : body.fields), ...(address && !address.success ? issueFields(address.error) : {}) };
     return Object.keys(errors).length ? errors : null;
   };
 
@@ -110,7 +113,9 @@ export function PackageEditor({
       publicPath={packagePath}
       initial={initial && { id: initial.id, slug: initial.slug, status: initial.status, version: initial.version, data: initial.package as unknown as Data }}
       blank={blank}
-      check={check}
+      check={checkAs(false)}
+      checkDraft={checkAs(true)}
+      goodToAdd={goodToAdd}
       canEdit={canEdit}
       sections={SECTIONS}
       names={NAMES}

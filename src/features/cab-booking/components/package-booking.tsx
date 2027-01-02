@@ -22,7 +22,7 @@ import { FEW_LEFT } from "@/features/cab-booking/stock-pools";
 import { BookingEmail, bookingEmailProblem, ConfirmationLine, useBookingAccount } from "@/features/account/components/booking-email";
 import type { CabSettings, Vehicle } from "@/content/cab-booking/schema";
 import { checkGuests, guestCount, GuestFields, useGuests } from "@/features/bookings/components/guest-fields";
-import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
+import { useCheckout } from "@/features/bookings/use-checkout";
 import { CARD_PRICE, formatInr } from "@/features/experiences/format";
 import { PhoneIcon, WhatsAppIcon } from "@/ui/icons";
 import { CabPicture } from "./cab-picture";
@@ -209,12 +209,10 @@ function BookForm({ slug, title, badge, start, options, picked, onPick, settings
   const adults = guestCount(guests.adults);
   const children = guestCount(guests.children);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
+  const { busy, pay: checkout } = useCheckout();
   const [failure, setFailure] = useState<string | null>(null);
   const [hoursMsg, setHoursMsg] = useState(false);
   const router = useRouter();
-  // One id per attempt: a double click or a retry gets the same booking back.
-  const submissionId = useRef(newSubmissionId());
   const formRef = useRef<HTMLFormElement>(null);
   const account = useBookingAccount(formRef);
   const tooMany = adults > picked.vehicle.seats;
@@ -246,10 +244,8 @@ function BookForm({ slug, title, badge, start, options, picked, onPick, settings
           revealFirstError(e.currentTarget);
           return;
         }
-        setBusy(true);
-        const result = await startCheckout({
+        const result = await checkout({
           kind: "taxi_package",
-          submissionId: submissionId.current,
           package: slug,
           vehicle: picked.vehicle.id,
           payMode: mode,
@@ -260,13 +256,11 @@ function BookForm({ slug, title, badge, start, options, picked, onPick, settings
         });
         if (result.kind === "redirecting") return;
         if (result.kind === "paid") return void router.replace(`/booking/${result.ref}/`);
-        if (result.newAttempt) submissionId.current = newSubmissionId();
         const mapped: Record<string, string> = {};
         for (const [k, v] of Object.entries(result.fields)) if (FIELD_OF[k]) mapped[FIELD_OF[k]] = v;
         setErrors(mapped);
         const allInline = Object.keys(mapped).length > 0 && Object.keys(mapped).length === Object.keys(result.fields).length;
         setFailure(allInline ? null : result.message);
-        setBusy(false);
         if (Object.keys(mapped).length) revealFirstError(formRef.current);
       }}
     >

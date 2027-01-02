@@ -20,7 +20,7 @@ const shortDay = (iso: string) => format(iso, { day: "numeric", month: "short" }
 const longDay = (iso: string) => format(iso, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 const okNumber = (s: string) => /^\d{1,3}$/.test(s.trim()) && Number(s) <= MAX_PLACES;
 const persons = (p: Places) => `${p.adults} ${p.adults === 1 ? "adult" : "adults"}, ${p.children} ${p.children === 1 ? "child" : "children"}`;
-const untilText = (until: string | null, today: string) => (!until ? "No dates filled: no limit" : until < today ? `Ended ${longDay(until)}: can't be booked online` : `Filled until ${longDay(until)}`);
+const untilText = (until: string | null, today: string) => (!until ? "No dates filled: Send query only" : until < today ? `Ended ${longDay(until)}: Send query only` : `Filled until ${longDay(until)}`);
 const freeOf = (d: PlacesDay): Places | null => d.total && { adults: d.total.adults - d.offline.adults - d.booked.adults, children: d.total.children - d.offline.children - d.booked.children };
 
 type Pkg = TourPlacesView["packages"][number];
@@ -52,15 +52,15 @@ function useTourPlaces(tourId: string | null, version: string) {
 }
 type TourPlacesState = ReturnType<typeof useTourPlaces>;
 
-/** Both parts of the tab. `queriesOnly`: the tour's "Book online" is off, so nothing is limited yet. */
-export function InventoryTab({ tourId, version, canEdit, queriesOnly }: { tourId: string | null; version: string; canEdit: boolean; queriesOnly: boolean }) {
+/** Both parts of the tab. The dates filled in here are what makes a package bookable online; there is no other switch. */
+export function InventoryTab({ tourId, version, canEdit }: { tourId: string | null; version: string; canEdit: boolean }) {
   const state = useTourPlaces(tourId, version);
   return (
     <>
       <EditorSectionCard
         id="stock-fill"
         title="Fill dates"
-        text={`Choose the dates, then how many adults and children can start each package on every one of them. A trip of several days counts on its start date only. Packages don't share places.${queriesOnly ? " This tour takes queries only (Settings → Type & payment), so the limit starts working once “Book online” is on." : ""}`}
+        text="Choose the dates, then how many adults and children can start each package on every one of them. Dates filled in show “Book now”; dates left empty show “Send query”. A trip of several days counts on its start date only. Packages don't share places. A package also needs a price."
       >
         <InventoryFill state={state} canEdit={canEdit} />
       </EditorSectionCard>
@@ -174,15 +174,15 @@ function Fill({ view, url, canEdit, onSaved }: Common) {
   }
   async function clear(p: Pkg) {
     const yes = await confirm({
-      title: `Take the limit off “${p.name}”?`,
-      text: "All its filled dates and the phone or WhatsApp bookings typed for it are removed at once, and it can be booked online on any date. Online bookings stay.",
+      title: `Empty all dates of “${p.name}”?`,
+      text: "All its filled dates and the phone or WhatsApp bookings typed for it are removed at once, and customers can only send a query for it. Online bookings stay.",
       confirmLabel: "Remove its dates",
       danger: true,
     });
     if (!yes) return;
     const reply = await send({ do: "clear", package: p.id });
     if (!reply) return;
-    setNote({ ok: true, text: `${p.name} has no limit now.` });
+    setNote({ ok: true, text: `${p.name} has no dates now: it takes queries only.` });
     onSaved();
   }
 
@@ -218,7 +218,7 @@ function Fill({ view, url, canEdit, onSaved }: Common) {
               <span className={`block text-[0.82rem] ${p.until && p.until < today ? "text-alert" : "text-moss"}`}>{untilText(p.until, today)}</span>
               {canEdit && p.until ? (
                 <button type="button" disabled={busy} onClick={() => void clear(p)} className="mt-0.5 cursor-pointer text-[0.82rem] text-river underline underline-offset-4">
-                  Remove its limit
+                  Empty its dates
                 </button>
               ) : null}
             </span>
@@ -335,7 +335,7 @@ function Dates({ view, url, canEdit, onSaved, setFrom }: Common & { setFrom: (is
                 </th>
                 {p.days.map((d) => (
                   <td key={d.date} className="p-1">
-                    <DayCell d={d} limited={Boolean(p.until)} label={`${p.name} on ${longDay(d.date)}`} on={pick?.pkg === p.id && pick.date === d.date} onClick={() => setPick({ pkg: p.id, date: d.date })} />
+                    <DayCell d={d} label={`${p.name} on ${longDay(d.date)}`} on={pick?.pkg === p.id && pick.date === d.date} onClick={() => setPick({ pkg: p.id, date: d.date })} />
                   </td>
                 ))}
               </tr>
@@ -362,7 +362,7 @@ function Dates({ view, url, canEdit, onSaved, setFrom }: Common & { setFrom: (is
   );
 }
 
-function DayCell({ d, limited, label, on, onClick }: { d: PlacesDay; limited: boolean; label: string; on: boolean; onClick: () => void }) {
+function DayCell({ d, label, on, onClick }: { d: PlacesDay; label: string; on: boolean; onClick: () => void }) {
   const free = freeOf(d);
   const tone = !free
     ? "bg-ink/[0.04] text-moss"
@@ -373,13 +373,12 @@ function DayCell({ d, limited, label, on, onClick }: { d: PlacesDay; limited: bo
         : free.adults <= FEW_PLACES && free.adults < d.total!.adults
           ? "bg-[#fdebd3] text-[#9a4a06]"
           : "bg-fog text-ink";
-  const empty = limited ? "Closed" : "No limit";
   const booked = d.booked.adults + d.booked.children;
   return (
     <button
       type="button"
       aria-pressed={on}
-      aria-label={`${label}: ${free && d.total ? `${free.adults} of ${d.total.adults} adult places and ${free.children} of ${d.total.children} child places free` : limited ? "not filled in, can't be booked online" : "no limit"}${booked ? `, ${persons(d.booked)} booked online` : ""}`}
+      aria-label={`${label}: ${free && d.total ? `${free.adults} of ${d.total.adults} adult places and ${free.children} of ${d.total.children} child places free` : "not filled in, customers send a query"}${booked ? `, ${persons(d.booked)} booked online` : ""}`}
       onClick={onClick}
       className={`flex min-h-12 w-full cursor-pointer flex-col items-center justify-center rounded-lg px-1 py-1 leading-snug whitespace-nowrap transition-shadow hover:ring-2 hover:ring-ink/20 ${tone} ${on ? "ring-2 ring-river" : ""}`}
     >
@@ -394,7 +393,7 @@ function DayCell({ d, limited, label, on, onClick }: { d: PlacesDay; limited: bo
         </>
       ) : (
         <>
-          <span className="text-[0.75rem]">{empty}</span>
+          <span className="text-[0.75rem]">Send query</span>
           {booked ? <span className="text-[0.7rem]">{booked} booked</span> : null}
         </>
       )}
@@ -404,7 +403,6 @@ function DayCell({ d, limited, label, on, onClick }: { d: PlacesDay; limited: bo
 
 /** One package on the day clicked: who booked, and its numbers. */
 function DayPanel({ pkg, d, view, canEdit, url, onSaved }: { pkg: Pkg; d: PlacesDay } & Common) {
-  const confirm = useConfirm();
   const [box, setBox] = useState({
     adults: d.total ? String(d.total.adults) : "",
     children: d.total ? String(d.total.children) : "",
@@ -421,16 +419,6 @@ function DayPanel({ pkg, d, view, canEdit, url, onSaved }: { pkg: Pkg; d: Places
 
   async function save() {
     if (busy || bad) return;
-    // The first date of a package without a limit closes all its others.
-    if (
-      !pkg.until &&
-      !(await confirm({
-        title: `Limit “${pkg.name}” from now on?`,
-        text: "It has no dates filled in, so it can be booked on any date. Once this day is filled in, only filled dates can be booked online. To fill many dates, use Fill dates above.",
-        confirmLabel: "Save this day",
-      }))
-    )
-      return;
     setBusy(true);
     setNote(null);
     try {
@@ -463,7 +451,7 @@ function DayPanel({ pkg, d, view, canEdit, url, onSaved }: { pkg: Pkg; d: Places
           {pkg.name} · {longDay(d.date)}
         </h3>
         <p className="text-[0.9rem] text-moss">
-          {!free ? (pkg.until ? "Not filled in: can't be booked online" : "No limit") : free.adults < 0 || free.children < 0 ? <strong className="text-alert">Overbooked</strong> : `${persons(free)} free`} · {persons(d.booked)} booked online
+          {!free ? "Not filled in: customers send a query" : free.adults < 0 || free.children < 0 ? <strong className="text-alert">Overbooked</strong> : `${persons(free)} free`} · {persons(d.booked)} booked online
           {d.waiting ? ` (${d.waiting} ${d.waiting === 1 ? "booking" : "bookings"} waiting for payment)` : ""}
         </p>
       </div>
@@ -509,7 +497,7 @@ function DayPanel({ pkg, d, view, canEdit, url, onSaved }: { pkg: Pkg; d: Places
               Save this day
             </button>
           </div>
-          <p className="text-[0.82rem] text-moss">0 adults closes the date. Saved at once: no need to save the tour.</p>
+          <p className="text-[0.82rem] text-moss">0 adults: the date is full, and customers send a query. Saved at once: no need to save the tour.</p>
         </>
       ) : null}
       <div role="status" className="empty:hidden">

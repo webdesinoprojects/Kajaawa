@@ -9,7 +9,7 @@ import { ICON_LINK_DEFAULTS, LINK_ICONS } from "./icon-links";
 import { addedSectionsSchema } from "@/content/sections/schema";
 import { labelIdFrom } from "@/content/labels/schema";
 
-export const SETTING_KEYS = { home: "home", toursIndex: "tours.index", site: "site", labels: "labels", themes: "themes", themeLists: "themes.lists", blogCategories: "blog.categories" } as const;
+export const SETTING_KEYS = { home: "home", toursIndex: "tours.index", attractionsIndex: "attractions.index", thingsIndex: "things.index", site: "site", labels: "labels", themes: "themes", themeLists: "themes.lists", blogCategories: "blog.categories" } as const;
 
 const photoSrc = z
   .string()
@@ -302,8 +302,9 @@ export const homeSchema = z.preprocess(withRowIds, z.object({
     .default({ kind: "film", film: HOME_FILM_DEFAULTS.film, poster: HOME_FILM_DEFAULTS.poster }),
   /** The bar above the menu, on the home page only (client request, 29 Dec 2026). Off until someone switches it on. */
   notices: z.object({ show: z.boolean(), colour: z.enum(NOTICE_COLOURS), items: z.array(notice).max(6, "At most 6 notifications.") }).default({ show: false, colour: "dark", items: [] }),
-  /** The icons under the search bar, each opening a page (client request, 29 Dec 2026). Settings saved before then show Destinations, Tours and Cabs. */
-  iconLinks: z.array(z.object({ icon: z.enum(LINK_ICONS), label: shortText(24), href: sitePath })).max(12, "At most 12 links.").default(ICON_LINK_DEFAULTS),
+  /** The icons under the search bar, each opening a page (client request, 29 Dec 2026). Settings saved before then show Destinations, Tours and Cabs.
+      `image`: the staff's own icon from the Gallery, shown instead of `icon` (client request, 31 Dec 2026); "" = none. */
+  iconLinks: z.array(z.object({ icon: z.enum(LINK_ICONS), image: z.union([z.literal(""), photoSrc]).optional(), label: shortText(24), href: sitePath })).max(12, "At most 12 links.").default(ICON_LINK_DEFAULTS),
   /** The row of destination cards before the film (client request, 29 Dec 2026), by destination address. None picked = hidden. */
   topDestinations: z.object({ title, picks: z.array(slug).max(MAX_TOP_DESTINATIONS) }).default({ title: TOP_DESTINATIONS_TITLE, picks: [] }),
   /** Sections staff add between the others (client request, 30 Dec 2026); their places: features/home/home-slots.ts. */
@@ -344,3 +345,29 @@ export const toursIndexSchema = z.object({
   taxiLinks: z.boolean().optional(),
 });
 export type ToursIndexSettings = z.infer<typeof toursIndexSchema>;
+
+// ─── /attractions/ and /things-to-do/ ────────────────────────────────────────
+
+/**
+ * The pages of every attraction and of every thing to do (client request, 31 Dec 2026), like
+ * /tours/: destination cards opening each one's own page of them, then every one once,
+ * destinations taking turns. Each page has its own record.
+ */
+export const destinationIndexSchema = z.object({
+  seo,
+  destinations: z.object({
+    /** The page's main heading. */
+    title,
+    /** The line under it; empty = none. */
+    text: z.string().trim().max(200).default(""),
+    /** Destination addresses in the cards' order; destinations not in it yet come first, newest first. */
+    order: z.array(z.string().regex(/^[a-z0-9-]+$/)).default([]),
+    /** The title over the grid of all of them. */
+    allTitle: title,
+  }),
+  /** Sections staff added; their places: features/settings/list-page-slots.ts. */
+  added: addedSectionsSchema,
+  /** The "Our Taxi Service" strip above the footer. Unset = shown. */
+  taxiLinks: z.boolean().optional(),
+});
+export type DestinationIndexSettings = z.infer<typeof destinationIndexSchema>;

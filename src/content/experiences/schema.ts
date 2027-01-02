@@ -158,7 +158,7 @@ export const experiencePackageSchema = z.preprocess(withCabRow, z.object({
   /** Per-person packages: which "N people" price tiles show; none set = 1, 2, 3 and 4; an empty list = no tiles. */
   peopleTiles: z.array(z.number().int().min(1).max(100)).max(8).optional(),
   priceOptions: z.array(priceOption).min(1),
-  /** Off: the button says "Send query". Not edited per package since 24 Dec 2026: the page fills it from the tour's own switch (tour-as-experience.ts). */
+  /** Off: the button says "Send query". Not edited by anyone: a tour's page fills it from the dates filled in under Inventory (tour-page.tsx, 1 Jan 2027). */
   onlineBooking: z.boolean().default(true),
   itinerary: z.array(day).min(1),
   hotels: z.array(hotel).default([]),

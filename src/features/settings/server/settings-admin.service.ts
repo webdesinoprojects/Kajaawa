@@ -6,7 +6,8 @@ import { servedPaths } from "@/content/served-paths";
 import { defaultLabels, labelsSchema, type LabelsSettings } from "@/content/labels/schema";
 import { defaultThemeLists, themeListsSchema, type Theme, type ThemeLists } from "@/content/themes/schema";
 import { blogCategoriesSchema, defaultBlogCategories, type BlogCategoriesSettings } from "@/content/blog/categories";
-import { homeSchema, SETTING_KEYS, siteSchema, toursIndexSchema, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "@/content/settings/schema";
+import { defaultAttractionsIndex, defaultThingsIndex } from "@/content/settings/defaults";
+import { destinationIndexSchema, homeSchema, SETTING_KEYS, siteSchema, toursIndexSchema, type DestinationIndexSettings, type HomeSettings, type SiteSettings, type ToursIndexSettings } from "@/content/settings/schema";
 import { linkablePages as searchablePages } from "@/features/links/server/linkable-pages";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
@@ -21,7 +22,7 @@ import type { AdminSetting, HomeOptions, HomeRowTick, LinkablePage } from "../se
 import { BLOG_CATEGORIES_TAG, HOME_TAG, LABELS_TAG, SITE_TAG, THEMES_TAG } from "./settings.service";
 
 /**
- * Admin → Home page (and its /tours/ page) and Admin → Site settings. The home page
+ * Admin → Home page (with its /tours/, /attractions/ and /things-to-do/ pages) and Admin → Site settings. The home page
  * screens need home:view to read and home:edit to change (decision 10.41); the site
  * settings are for admins only (10.37). Each is one `content_settings` row, saved whole,
  * refused if someone saved in between (409).
@@ -56,6 +57,26 @@ export async function getToursPageAdmin(user: SessionUser): Promise<AdminSetting
 export async function saveToursPage(user: SessionUser, raw: unknown): Promise<AdminSetting<ToursIndexSettings>> {
   requireHome(user, "edit");
   return save(user, raw, { key: SETTING_KEYS.toursIndex, schema: toursIndexSchema, label: "the /tours/ page", tag: HOME_TAG });
+}
+
+/** The record is made with the starting texts the first time it is opened (1 Jan 2027). */
+async function getDestinationIndex(user: SessionUser, key: string, starting: DestinationIndexSettings): Promise<AdminSetting<DestinationIndexSettings>> {
+  requireHome(user, "view");
+  await getDb().contentSetting.upsert({ where: { key }, create: { key, content: starting as unknown as Prisma.InputJsonValue }, update: {} });
+  return read(key, destinationIndexSchema);
+}
+
+export const getAttractionsPageAdmin = (user: SessionUser) => getDestinationIndex(user, SETTING_KEYS.attractionsIndex, defaultAttractionsIndex);
+export const getThingsPageAdmin = (user: SessionUser) => getDestinationIndex(user, SETTING_KEYS.thingsIndex, defaultThingsIndex);
+
+export async function saveAttractionsPage(user: SessionUser, raw: unknown): Promise<AdminSetting<DestinationIndexSettings>> {
+  requireHome(user, "edit");
+  return save(user, raw, { key: SETTING_KEYS.attractionsIndex, schema: destinationIndexSchema, label: "the /attractions/ page", tag: HOME_TAG });
+}
+
+export async function saveThingsPage(user: SessionUser, raw: unknown): Promise<AdminSetting<DestinationIndexSettings>> {
+  requireHome(user, "edit");
+  return save(user, raw, { key: SETTING_KEYS.thingsIndex, schema: destinationIndexSchema, label: "the /things-to-do/ page", tag: HOME_TAG });
 }
 
 export async function getSiteAdmin(user: SessionUser): Promise<AdminSetting<SiteSettings>> {

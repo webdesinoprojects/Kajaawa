@@ -5,6 +5,7 @@ import { listLiveCabSlugs } from "@/features/cabs/server/cab-pages.service";
 import { listLiveAttractionThemePages, listLiveDestinations, listLiveExperienceThemePages, listLiveThemePages, listOpenDestinationSections } from "@/features/destinations/server/destinations.service";
 import { listLiveExperienceSlugs } from "@/features/experiences/server/experiences.service";
 import { listLivePagePaths } from "@/features/pages/server/pages.service";
+import { ATTRACTIONS_PATH, THINGS_PATH } from "@/content/destinations/slugs";
 import { listRedirects } from "@/features/redirects/server/redirects.service";
 import { listLiveTourSlugs } from "@/features/tours/server/tours.service";
 
@@ -43,5 +44,7 @@ export async function GET(): Promise<Response> {
   // Their addresses are unique across every destination, so each is listed bare too, for
   // /attractions/<attraction>/ (new attractions, 21 Dec 2026).
   const attractions = live.flatMap((d) => d.attractions.flatMap((a) => [`${d.slug}/${a}`, a]));
-  return Response.json({ tours, experiences, destinations, attractions, themes, experienceThemes, attractionThemes, sections, cabs, pages, blog, packages, redirects }, { headers: { "Cache-Control": "no-store" } });
+  // The lists of every attraction and every thing to do, while there is one (1 Jan 2027).
+  const listPages = [...(attractions.length ? [ATTRACTIONS_PATH] : []), ...(sections.some((s) => s.endsWith("/experiences")) ? [THINGS_PATH] : [])];
+  return Response.json({ tours, experiences, destinations, attractions, themes, experienceThemes, attractionThemes, sections, cabs, pages: [...pages, ...listPages], blog, packages, redirects }, { headers: { "Cache-Control": "no-store" } });
 }

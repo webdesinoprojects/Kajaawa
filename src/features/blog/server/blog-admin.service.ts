@@ -1,12 +1,13 @@
 import "server-only";
 import { revalidateTag } from "next/cache";
-import { blogPostSchema, DESTINATION_POST_PAGES, tourCardSlugs, type BlogPost } from "@/content/blog/schema";
+import { DESTINATION_POST_PAGES, tourCardSlugs, type BlogPost } from "@/content/blog/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 import type { Prisma } from "@/generated/prisma/client";
 import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
+import { ifUnchanged } from "@/server/content/if-unchanged";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
 import { assertNotRedirected } from "@/server/content/redirected-address";
@@ -15,7 +16,7 @@ import { getDb } from "@/server/db/prisma";
 import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "@/server/utils/api-error";
 import type { ListQuery, Paged } from "@/server/utils/list-query";
-import { BLOG_STATUS_LIST, checkPost, createPostSchema, postStatusSchema, savePostSchema, type AdminBlogStatus } from "../blog-admin.schema";
+import { BLOG_STATUS_LIST, checkPost, checkPostDraft, createPostSchema, postStatusSchema, savePostSchema, type AdminBlogStatus } from "../blog-admin.schema";
 import type { AdminBlogPost, AdminBlogRow, BlogRowOption } from "../blog-admin.types";
 import { BLOG_TAG } from "./blog.service";
 import { getBlogCategories } from "@/features/settings/server/settings.service";
@@ -98,7 +99,7 @@ export async function createPost(user: SessionUser, raw: unknown): Promise<Admin
   if (!hasPermission(user, "blog:edit_own")) throw ApiError.forbidden();
   const body = createPostSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
-  const { slug, ...content } = await checkForSave(body.data.post);
+  const { slug, ...content } = await checkForSave(body.data.post, { draft: true });
 
   let row;
   try {
@@ -118,7 +119,7 @@ export async function savePost(user: SessionUser, id: string, raw: unknown): Pro
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const before = await findById(id);
   assertCanChange(user, "blog", before.createdById);
-  const post = await checkForSave({ ...(body.data.post as object), slug: before.slug });
+  const post = await checkForSave({ ...(body.data.post as object), slug: before.slug }, { draft: before.status !== "published" });
   const content: Partial<BlogPost> = { ...post };
   delete content.slug;
   const saved = content as Content;
@@ -154,11 +155,11 @@ export async function setPostStatus(user: SessionUser, id: string, raw: unknown)
   if (before.status === status) return toAdmin(before);
   // Never publish something the website would refuse to show.
   if (status === "published") {
-    await checkForSave({ ...(before.content as object), slug: before.slug }, "This post has errors. Fix them before publishing.");
+    await checkForSave({ ...(before.content as object), slug: before.slug }, { message: "This post isn't ready to publish. Fill in the fields below first." });
     await assertNotRedirected(blogPath(before.slug));
   }
 
-  const row = await getDb().blogPost.update({ where: { id: before.id }, data: { status, updatedById: user.id, updatedByName: user.name } });
+  const row = await ifUnchanged("post", getDb().blogPost.update({ where: { id: before.id, updatedAt: before.updatedAt }, data: { status, updatedById: user.id, updatedByName: user.name } }));
   await recordAudit(user, { action: "blog_post.update", target: { type: "blog_post", id, label: titleOf(before) }, changes: [{ field: "status", before: before.status, after: status }] });
   refreshWebsite();
   return toAdmin(row);
@@ -180,9 +181,9 @@ function refreshWebsite(): void {
   revalidateTag(BLOG_TAG, { expire: 0 });
 }
 
-/** The post's own data (zod), then that every tour on it exists. Throws 422 with field errors. */
-async function checkForSave(raw: unknown, message?: string): Promise<BlogPost> {
-  const checked = checkPost(raw);
+/** The post's own data (zod; `draft`: it may have empty boxes), then that every tour on it exists. Throws 422 with field errors. */
+async function checkForSave(raw: unknown, { message, draft = false }: { message?: string; draft?: boolean } = {}): Promise<BlogPost> {
+  const checked = draft ? checkPostDraft(raw) : checkPost(raw);
   if (!checked.ok) throw ApiError.validation(checked.fields, message);
   const { post } = checked;
   if (post.category && !(await getBlogCategories()).some((c) => c.id === post.category)) {
@@ -232,13 +233,13 @@ function toRow(p: StoredPost): AdminBlogRow {
 
 function toAdmin(p: StoredPost): AdminBlogPost {
   const raw = { ...(p.content as object), slug: p.slug };
-  const parsed = blogPostSchema.safeParse(raw);
+  const checked = checkPostDraft(raw);
   return {
     id: p.id,
     slug: p.slug,
     status: statusOf(p.status),
     // The editor gets the data even if it fails the check (hand-edited), so it can be fixed.
-    post: parsed.success ? parsed.data : (raw as BlogPost),
+    post: checked.ok ? checked.post : (raw as BlogPost),
     version: p.updatedAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
     updatedBy: p.updatedByName,

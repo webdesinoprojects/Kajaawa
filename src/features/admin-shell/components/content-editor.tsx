@@ -23,13 +23,16 @@
  */
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { createContext, use, useEffect, useRef, useState } from "react";
+import { createContext, use, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { ADMIN_PATHS } from "@/config/admin";
 import type { ApiBody } from "@/server/utils/api-response";
 import { ArrowUpRightIcon, CheckIcon } from "@/ui/icons";
 import { ConfirmProvider, useConfirm } from "./confirm-dialog";
 import { useFreshForm } from "./use-fresh-form";
 import { EditorProvider, fieldId, getAt, setAt, type Path } from "./form-kit";
+import { photoTextItem, type MissingItem } from "../good-to-add";
+import { MissingButton, MissingList, type Missing } from "./still-missing";
+import { useUndescribedPhotos } from "./use-undescribed-photos";
 import { LivePreviewPanel, type LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { card, errorBox, primaryButton, secondaryButton, spinner, successBox } from "./ui";
 
@@ -98,6 +101,12 @@ export type ContentEditorProps<T extends object> = {
   blank: () => T;
   /** The browser-side check: field errors keyed by path, or null when fine. */
   check: (data: T) => Record<string, string> | null;
+  /** The lighter check for saving a draft, which may have empty boxes; `check` still runs before publishing. Without it a draft is checked in full. */
+  checkDraft?: (data: T) => Record<string, string> | null;
+  /** Shows "Still missing" (31 Dec 2026): what `check` still asks for, and what this says is good to add. Keep it the same function between renders. */
+  goodToAdd?: (data: T) => MissingItem[];
+  /** Top-level fields of the data that this form doesn't edit, so their photos aren't asked about. Keep it the same list between renders. */
+  notHere?: readonly string[];
   canEdit: boolean;
   /**
    * The form's sections, for the menu and the error list. A function when they follow the
@@ -132,7 +141,7 @@ export function ContentEditor<T extends object>(props: ContentEditorProps<T>) {
   );
 }
 
-function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, canEdit, sections: sectionList, tabs, names: ownNames, gaps, fixed = false, livePreview: ownPreview, beforeUnpublish, children, finish }: ContentEditorProps<T> & { /** The next "Add" starts empty (use-fresh-form.ts). */ finish: () => void }) {
+function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single = false, initial, blank, check, checkDraft, goodToAdd, notHere, canEdit, sections: sectionList, tabs, names: ownNames, gaps, fixed = false, livePreview: ownPreview, beforeUnpublish, children, finish }: ContentEditorProps<T> & { /** The next "Add" starts empty (use-fresh-form.ts). */ finish: () => void }) {
   const router = useRouter();
   const confirm = useConfirm();
   const isNew = initial === null;
@@ -150,6 +159,20 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
   const sections = gaps ? gaps.sections(ownSections, data) : ownSections;
   const names = gaps ? { ...gaps.names, ...ownNames } : ownNames;
   const livePreview = gaps && ownPreview ? { ...ownPreview, targets: { ...ownPreview.targets, ...gaps.targets } } : ownPreview;
+
+  // What is still missing, worked out a moment after typing so the boxes stay quick.
+  const settled = useDeferredValue(data);
+  const [listing, setListing] = useState(false);
+  const undescribed = useUndescribedPhotos(settled, notHere, version, Boolean(goodToAdd && canEdit));
+  const missing = useMemo((): Missing | null => {
+    if (!goodToAdd || !canEdit) return null;
+    const needed = Object.entries(check(settled) ?? {}).map(([path, message]) => ({ path, label: neededName(path, names), why: message === "Required." ? "" : message }));
+    const stops = pubStatus === "draft" && checkDraft ? Object.keys(checkDraft(settled) ?? {}) : [];
+    return { needed, add: [...suggested(goodToAdd, settled), ...photoTextItem(undescribed)], draftNeeds: needed.filter((m) => stops.includes(m.path)).map((m) => m.label) };
+    // The checks and names are fixed for one editor.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settled, canEdit, goodToAdd, pubStatus, undescribed]);
+  const missingPaths = missing ? [...missing.needed, ...missing.add].map((m) => m.path) : [];
 
   // Unsaved changes: links inside the site (sidebar, the list, the user menu…) ask
   // first with our own popup. Closing the tab or reloading can only use the browser's
@@ -250,7 +273,7 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
 
   async function save() {
     if (busy) return;
-    const local = check(data);
+    const local = (pubStatus === "draft" && checkDraft ? checkDraft : check)(data);
     if (local) return showErrors(local);
 
     setErrors({});
@@ -280,6 +303,9 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
 
   async function changePublished(next: PublishStatus) {
     if (busy || isNew || dirty) return;
+    // A draft can be saved half-filled, but not published.
+    const unready = next === "published" ? check(data) : null;
+    if (unready) return showErrors(unready, "Not ready to publish yet. Fill in these first.");
     if (next === "draft" && beforeUnpublish) {
       setStatus({ kind: "publishing" });
       const warning = await beforeUnpublish();
@@ -301,11 +327,23 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
 
   function showErrors(found: Record<string, string>, message = "Please fix the highlighted fields.") {
     setErrors(found);
+    setListing(false); // one list at a time
     setStatus({ kind: "failed", message });
   }
 
   const errorKeys = Object.keys(errors);
   const sectionErrors = (id: string) => errorKeys.filter((k) => sectionOf(sections, k)?.id === id).length;
+  const sectionMissing = (id: string) => missingPaths.filter((p) => sectionOf(sections, p)?.id === id).length;
+  const jump = (key: string) => jumpToField(key, sections, tabs ? setTab : undefined);
+  // The open list would cover the field, so it closes first.
+  const jumpFromList = (key: string) => {
+    setListing(false);
+    requestAnimationFrame(() => jump(key));
+  };
+  const placeOf = (path: string) => {
+    const s = sectionOf(sections, path);
+    return [tabs?.find((t) => t.id === s?.tab)?.label, s?.title].filter(Boolean).join(" › ");
+  };
   const tabErrors = (id: string) => sections.filter((s) => s.tab === id).reduce((n, s) => n + sectionErrors(s.id), 0);
   const currentTab = tabs?.find((t) => t.id === tab);
 
@@ -316,6 +354,7 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2">
           {single || fixed ? null : <PublishStatusPill status={pubStatus} />}
           {dirty && canEdit ? <span className="text-[0.88rem] font-medium text-river">Unsaved changes</span> : null}
+          {missing ? <MissingButton count={missingPaths.length} open={listing} onToggle={() => setListing((on) => !on)} /> : null}
           {!canEdit ? <span className="text-[0.88rem] text-moss">View only. Ask an admin if this needs changing.</span> : null}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {!isNew && publicPath && (single || pubStatus === "published") ? (
@@ -349,6 +388,11 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
             ) : null}
           </div>
         </div>
+        {missing && missingPaths.length && listing ? (
+          <div className="mx-auto max-w-6xl">
+            <MissingList missing={missing} published={single || fixed || pubStatus === "published"} where={placeOf} onJump={jumpFromList} />
+          </div>
+        ) : null}
         <div role="status" aria-live="polite" className="mx-auto max-w-6xl empty:hidden">
           {status.kind === "failed" ? (
             <div className={`${errorBox} mt-3`}>
@@ -358,7 +402,7 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
                   Reload (your unsaved changes will be lost)
                 </button>
               ) : null}
-              {errorKeys.length ? <ErrorSummary errors={errors} sections={sections} names={names} openTab={tabs ? (id) => setTab(id) : undefined} /> : null}
+              {errorKeys.length ? <ErrorSummary errors={errors} names={names} onJump={jump} /> : null}
             </div>
           ) : null}
           {status.kind === "saved" ? (
@@ -416,6 +460,7 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
           <ul className="flex flex-col gap-0.5 text-[0.92rem]">
             {shown.map((s, i) => {
               const n = sectionErrors(s.id);
+              const empty = n ? 0 : sectionMissing(s.id);
               return (
                 <li key={s.id}>
                   <a
@@ -432,6 +477,12 @@ function Editor<T extends object>({ bodyKey, api, adminPath, publicPath, single 
                       {s.title}
                     </span>
                     {n ? <span className="rounded-full bg-alert/10 px-1.5 text-[0.75rem] font-medium text-alert">{n}</span> : null}
+                    {empty ? (
+                      <span className="rounded-full bg-ink/[0.07] px-1.5 text-[0.75rem] font-medium text-moss">
+                        {empty}
+                        <span className="sr-only"> still missing</span>
+                      </span>
+                    ) : null}
                   </a>
                 </li>
               );
@@ -601,18 +652,26 @@ function readablePath(key: string, names: Record<string, string>): string {
   return parts.join(" › ");
 }
 
-/** The first problems, each a button that jumps to its field (opening closed items). */
-function ErrorSummary({ errors, sections, names, openTab }: { errors: Record<string, string>; sections: readonly EditorSection[]; names: Record<string, string>; openTab?: (tab: string) => void }) {
-  const entries = Object.entries(errors);
-  const jump = (key: string) => {
-    const segments = key.split(".");
-    // On a form with tabs, open the field's tab first, then find it once it shows.
-    const tab = sectionOf(sections, key)?.tab;
-    if (openTab && tab) {
-      openTab(tab);
-      requestAnimationFrame(() => requestAnimationFrame(() => reveal(segments)));
-    } else reveal(segments);
-  };
+/** A needed field's name in "Still missing", where the form's own words would be unclear there. */
+function neededName(path: string, names: Record<string, string>): string {
+  if (path === "seo.title") return "Google title";
+  if (path === "seo.description") return "Google description";
+  // "Photo 1 › Photo address" → "Photo 1"
+  return readablePath(path.replace(/\.src$/, ""), names);
+}
+
+/** A record changed by hand in the database may not have the expected shape: then there are no hints, but the form still opens. */
+function suggested<T>(goodToAdd: (data: T) => MissingItem[], data: T): MissingItem[] {
+  try {
+    return goodToAdd(data);
+  } catch {
+    return [];
+  }
+}
+
+/** Scrolls to a field and focuses it, opening its tab and any closed item it sits in. */
+function jumpToField(key: string, sections: readonly EditorSection[], openTab?: (tab: string) => void) {
+  const segments = key.split(".");
   const reveal = (segments: string[]) => {
     // The field itself, or the nearest list or section that has an id.
     let el: HTMLElement | null = null;
@@ -626,16 +685,29 @@ function ErrorSummary({ errors, sections, names, openTab }: { errors: Record<str
     if (hidden) target.dispatchEvent(new CustomEvent(EDITOR_REVEAL, { bubbles: true }));
     const go = () => {
       target.scrollIntoView({ block: "center", behavior: "smooth" });
-      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target.tabIndex >= 0) target.focus({ preventScroll: true });
+      // A list or a whole section can't take the focus by itself.
+      if (target.tabIndex < 0 && !target.hasAttribute("tabindex")) target.tabIndex = -1;
+      target.focus({ preventScroll: true });
     };
     if (hidden) requestAnimationFrame(() => requestAnimationFrame(go));
     else go();
   };
+  // On a form with tabs, open the field's tab first, then find it once it shows.
+  const tab = sectionOf(sections, key)?.tab;
+  if (openTab && tab) {
+    openTab(tab);
+    requestAnimationFrame(() => requestAnimationFrame(() => reveal(segments)));
+  } else reveal(segments);
+}
+
+/** The first problems, each a button that jumps to its field. */
+function ErrorSummary({ errors, names, onJump }: { errors: Record<string, string>; names: Record<string, string>; onJump: (key: string) => void }) {
+  const entries = Object.entries(errors);
   return (
     <ul className="mt-2 flex max-h-40 flex-col gap-1 overflow-y-auto text-[0.88rem]">
       {entries.slice(0, 12).map(([key, message]) => (
         <li key={key}>
-          <button type="button" onClick={() => jump(key)} className="text-left underline decoration-alert/40 underline-offset-2 hover:decoration-alert">
+          <button type="button" onClick={() => onJump(key)} className="text-left underline decoration-alert/40 underline-offset-2 hover:decoration-alert">
             {readablePath(key, names)}: {message}
           </button>
         </li>

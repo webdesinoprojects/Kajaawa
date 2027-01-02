@@ -213,18 +213,18 @@ const STEP = 15;
 const DAY_CLASSES = {
   root: "relative font-sans",
   months: "flex flex-col",
-  month: "flex flex-col gap-3",
-  month_caption: "flex h-9 items-center px-1",
-  caption_label: "font-display text-[1.05rem] font-semibold",
+  month: "flex flex-col gap-1.5",
+  month_caption: "flex h-8 items-center px-1",
+  caption_label: "font-display text-base font-semibold",
   nav: "absolute top-0 right-0 flex gap-1",
-  button_previous: "grid size-9 cursor-pointer place-items-center rounded-full text-fog/80 hover:bg-white/10 disabled:opacity-25",
-  button_next: "grid size-9 cursor-pointer place-items-center rounded-full text-fog/80 hover:bg-white/10 disabled:opacity-25",
+  button_previous: "grid size-8 cursor-pointer place-items-center rounded-full text-fog/80 hover:bg-white/10 disabled:opacity-25",
+  button_next: "grid size-8 cursor-pointer place-items-center rounded-full text-fog/80 hover:bg-white/10 disabled:opacity-25",
   month_grid: "border-collapse",
   weekdays: "flex",
-  weekday: "label w-10 pb-2 text-center text-jade",
+  weekday: "label w-9 pb-1 text-center text-jade",
   week: "flex",
-  day: "w-10 p-0.5",
-  day_button: "grid size-9 cursor-pointer place-items-center rounded-full font-mono text-[0.85rem] tabular-nums transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-mandarin",
+  day: "w-9 px-0.5",
+  day_button: "grid size-8 cursor-pointer place-items-center rounded-full font-mono text-[0.85rem] tabular-nums transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-mandarin",
   today: "[&>button]:ring-1 [&>button]:ring-jade",
   selected: "[&>button]:bg-mandarin [&>button]:text-ink [&>button]:hover:bg-mandarin",
   disabled: "[&>button]:pointer-events-none [&>button]:opacity-25",
@@ -433,7 +433,7 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
     />
   );
   const times = (
-    <ul aria-label="Pickup time" className="scrollbar-none flex max-h-[15.5rem] flex-col gap-1 overflow-y-auto pr-1">
+    <ul aria-label="Pickup time" className="scrollbar-none relative flex max-h-[13rem] flex-col gap-0.5 overflow-y-auto pr-1">
       {slots.map((s) => (
         <li key={s.time}>
           <button
@@ -446,7 +446,7 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
               const list = el?.closest("ul");
               if (el && list && s.time === draft.time) list.scrollTop = el.offsetTop - list.clientHeight / 2;
             }}
-            className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 font-mono text-[0.85rem] tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-25 ${
+            className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 font-mono text-[0.85rem] tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-25 ${
               s.time === draft.time ? "bg-mandarin text-ink" : s.night ? "text-fog/45 hover:bg-white/5" : "hover:bg-white/10"
             }`}
           >
@@ -461,12 +461,16 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
     <button
       type="button"
       onClick={confirm}
-      className="cursor-pointer rounded-full bg-mandarin px-5 py-2 font-display text-[0.9rem] font-semibold text-ink transition-transform duration-200 hover:-translate-y-px active:scale-[0.97]"
+      className="cursor-pointer rounded-full bg-mandarin px-5 py-1.5 font-display text-[0.9rem] font-semibold text-ink transition-transform duration-200 hover:-translate-y-px active:scale-[0.97]"
     >
       Done
     </button>
   );
-  const panel = "z-[70] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto overscroll-contain scrollbar-none rounded-2xl bg-ink p-3.5 text-fog shadow-[0_24px_60px_-20px_rgb(8_44_41/0.6)] motion-safe:animate-[fade-in_0.25s_var(--ease-out-expo)]";
+  // Compact, and only the part above Done scrolls on a low screen, so Done is always in sight
+  // (client request, 31 Dec 2026: on laptops it was below the edge and the date seemed not taken).
+  const panel = "z-[70] flex max-h-[var(--radix-popover-content-available-height)] flex-col gap-2 overflow-hidden rounded-2xl bg-ink p-3 text-fog shadow-[0_24px_60px_-20px_rgb(8_44_41/0.6)] motion-safe:animate-[fade-in_0.25s_var(--ease-out-expo)]";
+
+  const scrollPart = "min-h-0 overflow-y-auto overscroll-contain [scrollbar-color:rgb(255_255_255/0.3)_transparent] [scrollbar-width:thin]";
 
   if (split) {
     const [dl, tl] = Array.isArray(label) ? label : [label, label];
@@ -480,9 +484,9 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
             </span>
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content align="start" sideOffset={8} collisionPadding={12} className={`${panel} flex flex-col gap-3`}>
-              {calendar}
-              <div className="flex justify-end border-t border-white/10 pt-3">{doneButton}</div>
+            <Popover.Content align="start" sideOffset={8} collisionPadding={12} className={panel}>
+              <div className={scrollPart}>{calendar}</div>
+              <div className="flex shrink-0 justify-end border-t border-white/10 pt-2">{doneButton}</div>
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>
@@ -494,9 +498,9 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
             </span>
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content align="start" sideOffset={8} collisionPadding={12} className={`${panel} flex w-56 flex-col gap-3`}>
-              {times}
-              <div className="flex justify-end border-t border-white/10 pt-3">{doneButton}</div>
+            <Popover.Content align="start" sideOffset={8} collisionPadding={12} className={`${panel} w-56`}>
+              <div className={scrollPart}>{times}</div>
+              <div className="flex shrink-0 justify-end border-t border-white/10 pt-2">{doneButton}</div>
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>
@@ -513,15 +517,15 @@ function WhenPicker({ label, value, onChange, service, settings, kind = "pickup"
         </span>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="start" sideOffset={8} collisionPadding={12} className={`${panel} flex max-w-[calc(100vw-1.5rem)] flex-col gap-3`}>
-          <div className="flex flex-col gap-4 sm:flex-row">
+        <Popover.Content align="start" sideOffset={8} collisionPadding={12} className={`${panel} max-w-[calc(100vw-1.5rem)]`}>
+          <div className={`${scrollPart} flex flex-col gap-4 sm:flex-row`}>
             {calendar}
             <div className="flex flex-col gap-2 border-t border-white/10 pt-3 sm:w-40 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
               <span className="label text-jade">Time</span>
               {times}
             </div>
           </div>
-          <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-3">
+          <div className="flex shrink-0 items-center justify-between gap-4 border-t border-white/10 pt-2">
             <span className="text-[0.82rem] text-fog/75">
               {dateLabel(draft.date)} · {timeLabel(draft.time)}
             </span>

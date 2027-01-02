@@ -5,6 +5,7 @@ import { getDb } from "@/server/db/prisma";
 import type { ListQuery } from "@/server/utils/list-query";
 import { NOT_SET, TOUR_FILTER_KEYS, type TourFilterKey, type TourFilterOption, type TourFilterOptions, type TourFilters, type TourSort } from "../tour-list-filters";
 import { TOUR_STATUS_LIST, type AdminTourStatus } from "../tours-admin.schema";
+import { businessToday } from "@/ui/business-date";
 
 /**
  * Finds the tours of the admin list. The few fields the filters need are read for every tour in
@@ -28,9 +29,10 @@ type Facts = {
   labels: unknown;
   length_type: string | null;
   length_label: string | null;
-  /** The tour's own "Book online", and its packages' ticks from before 24 Dec 2026. */
-  online: unknown;
-  package_ticks: unknown;
+  /** A date still to come is filled in (Inventory), so it can be booked online. */
+  dated: boolean;
+  /** Marked "Not available now". */
+  closed: unknown;
   priced: boolean;
 };
 
@@ -60,19 +62,20 @@ const LENGTHS = [
 const BOOKINGS = [
   { value: "online", label: "Book now" },
   { value: "query", label: "Send query" },
+  { value: "closed", label: "Not available now" },
 ];
 
 export async function findTours({ query, type, filters, sort }: TourSearch): Promise<TourSearchResult> {
   const db = getDb();
   const [rows, places, themeLists, labels] = await Promise.all([
-    // Tours saved in the older shape (no `type`) keep their length, booking tick and prices elsewhere.
+    // Tours saved in the older shape (no `type`) keep their length and prices elsewhere.
     db.$queryRaw<Facts[]>`
       select id, slug, title, status::text as status, sort_order, created_at, updated_at,
         content->>'type' as type, content->'bothTypes' as both,
         content->'destinations' as destinations, content->'themes' as themes, content->'thingsThemes' as things, content->'labels' as labels,
         content->'duration'->>'type' as length_type, coalesce(content->'duration'->>'label', content->'duration'->>'value') as length_label,
-        coalesce(content->'onlineBooking', content->'price'->'onlineBooking') as online,
-        jsonb_path_query_array(content, '$.packages[*].onlineBooking') as package_ticks,
+        exists (select 1 from tour_package_days d where d.tour_id = tours.id and d.date > ${businessToday()} and d.adults > 0) as dated,
+        content->'notAvailable'->'on' as closed,
         (jsonb_path_exists(content, '$.packages[*].priceOptions[*].price ? (@ > 0)') or jsonb_path_exists(content, '$.price.tiers[*].amount ? (@ > 0)')) as priced
       from tours`,
     db.destination.findMany({ select: { slug: true, name: true }, orderBy: { name: "asc" } }),
@@ -104,8 +107,6 @@ export async function findTours({ query, type, filters, sort }: TourSearch): Pro
     };
     const label = r.length_label ?? "";
     const length = lengthGroupOf({ type: r.length_type ?? durationTypeOf(label), label });
-    const ticks = Array.isArray(r.package_ticks) ? r.package_ticks : [];
-    const queriesOnly = !r.priced || r.online === false || (ticks.length > 0 && ticks.every((t) => t === false));
     return {
       ...r,
       // Marked "Both": under neither type, only under Both (client decision, 21 Dec 2026).
@@ -114,7 +115,7 @@ export async function findTours({ query, type, filters, sort }: TourSearch): Pro
         destination: only("destination", strings(r.destinations)),
         theme: only("theme", [...strings(r.themes).map((t) => `tour:${t}`), ...strings(r.things).map((t) => `things:${t}`)]),
         length: [length ?? NOT_SET],
-        booking: [queriesOnly ? "query" : "online"],
+        booking: [r.closed === true ? "closed" : r.priced && r.dated ? "online" : "query"],
         label: only("label", strings(r.labels)),
       },
     };

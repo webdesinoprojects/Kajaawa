@@ -3,6 +3,7 @@ import { attractionItemSchema, type AttractionItem } from "@/content/attractions
 import { arrange } from "@/features/destinations/arrange";
 import { getDb } from "@/server/db/prisma";
 import { issueFields } from "../attractions-admin.schema";
+import { inDestination } from "./in-destination";
 
 /**
  * The copy of its attractions each destination still stores (16 Dec 2026), for the live
@@ -19,7 +20,7 @@ import { issueFields } from "../attractions-admin.schema";
  * (16 Dec 2026), so one without gets its place (else its name).
  */
 export async function destinationCopy(destinationSlug: string, order: readonly string[]): Promise<AttractionItem[]> {
-  const rows = await getDb().attraction.findMany({ where: { destinationSlug, status: "published" }, select: { slug: true, content: true, createdAt: true } });
+  const rows = await getDb().attraction.findMany({ where: { ...inDestination(destinationSlug), status: "published" }, select: { slug: true, content: true, createdAt: true } });
   const items: { key: string; createdAt: string; item: AttractionItem }[] = [];
   for (const r of rows) {
     const parsed = attractionItemSchema.safeParse({ ...(r.content as object), slug: r.slug });

@@ -1,8 +1,9 @@
 /**
  * Tour inventory (client request, 30 Dec 2026; it was tents and rooms the day before): how many
- * adults and children each package takes on each start date. Packages never share places. A package
- * with no date filled in has no limit; once one is, a date not filled in can't be booked online. A trip of
- * several days counts on its start date only.
+ * adults and children each package takes on each start date. Packages never share places. Only a date
+ * filled in can be booked online; on any other, and when the places are gone, the customer sends a
+ * query for that date (client request, 31 Dec 2026; a package never filled had no limit before). A
+ * trip of several days counts on its start date only.
  *
  * The numbers are in `tour_package_days`, what online bookings take in `tour_places`. Pure, safe
  * for the browser.
@@ -17,7 +18,7 @@ export function tourDays(duration: { type: string; label: string }): number {
   return duration.type === "multi" ? Math.min(Math.max(Number(/(\d+)\s*days?/i.exec(duration.label)?.[1]) || 1, 1), 60) : 1;
 }
 
-/** What the booking form knows of a package with a limit: free places per filled date, capped (many and more look the same). */
+/** What the booking form knows of a tour's package: free places per filled date, capped (many and more look the same). */
 export type PublicPlaces = { days: Record<string, Places> };
 
 /** This many left, or fewer, is said on the form. */
@@ -27,13 +28,13 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /** Why these people can't book the date, in words for the customer. `free` null: the date isn't filled in. */
 export function placesProblem(free: Places | null, need: Places): string | null {
-  if (!free) return "Not available on this date. Please choose another date.";
-  if (free.adults <= 0) return "Sold out on this date. Please choose another date.";
-  if (need.adults > free.adults) return `Only ${plural(free.adults, "place", "places")} left for travellers on this date, and you need ${need.adults}. Choose another date or a smaller group.`;
+  if (!free) return "Online booking isn't open for this date. Please send us a query for this date.";
+  if (free.adults <= 0) return "Sold out on this date. Choose another date, or send us a query for this date.";
+  if (need.adults > free.adults) return `Only ${plural(free.adults, "place", "places")} left for travellers on this date, and you need ${need.adults}. Choose another date or a smaller group, or send us a query.`;
   if (need.children > free.children)
     return free.children <= 0
-      ? "No places for kids on this date. Please choose another date."
-      : `Only ${plural(free.children, "place", "places")} left for kids on this date, and you need ${need.children}. Choose another date or a smaller group.`;
+      ? "No places for kids on this date. Choose another date, or send us a query for this date."
+      : `Only ${plural(free.children, "place", "places")} left for kids on this date, and you need ${need.children}. Choose another date or a smaller group, or send us a query.`;
   return null;
 }
 
@@ -55,7 +56,7 @@ export type TourPlacesView = {
   from: string;
   today: string;
   dates: string[];
-  /** `until`: the last date filled in; null = never filled, so no limit. */
+  /** `until`: the last date filled in; null = never filled, so it takes queries only. */
   packages: { id: string; name: string; until: string | null; days: PlacesDay[] }[];
   /** null: this user may not see bookings. */
   bookings: PlacesBooking[] | null;

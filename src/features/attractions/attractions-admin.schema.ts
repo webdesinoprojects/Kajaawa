@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import { attractionSchema, type Attraction } from "@/content/attractions/schema";
+import { checkDraft } from "@/features/admin-shell/draft-check";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 
 export const ATTRACTION_STATUS_LIST = ["published", "draft"] as const;
@@ -26,8 +27,15 @@ export const attractionStatusSchema = z.object({ status: z.enum(ATTRACTION_STATU
 /** Checks an attraction. Field errors are keyed by path, e.g. "details.about.0". */
 export function checkAttraction(raw: unknown): { ok: true; attraction: Attraction } | { ok: false; fields: Record<string, string> } {
   const parsed = attractionSchema.safeParse(raw);
-  if (parsed.success) return { ok: true, attraction: parsed.data };
-  return { ok: false, fields: issueFields(parsed.error) };
+  const ticked = (raw as { destinations?: unknown } | null)?.destinations;
+  const fields = { ...(parsed.success ? {} : issueFields(parsed.error)), ...(Array.isArray(ticked) && ticked.length ? {} : { destinations: "Tick at least one destination." }) };
+  return parsed.success && !Object.keys(fields).length ? { ok: true, attraction: parsed.data } : { ok: false, fields };
+}
+
+/** The check for saving a draft: it needs only a name and an address; boxes still empty stay empty. */
+export function checkAttractionDraft(raw: unknown): ReturnType<typeof checkAttraction> {
+  const checked = checkDraft(attractionSchema, raw, { always: ["name", "slug"] });
+  return checked.ok ? { ok: true, attraction: checked.data } : { ok: false, fields: issueFields(checked.error) };
 }
 
 export { issueFields };

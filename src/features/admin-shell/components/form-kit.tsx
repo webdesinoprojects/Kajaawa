@@ -607,6 +607,7 @@ export function OnePhoto({
   label,
   hint,
   onChange,
+  uncropped,
   children,
 }: {
   /** The photo's address. */
@@ -615,6 +616,8 @@ export function OnePhoto({
   hint?: string;
   /** The chosen photo's address, or null when it is taken off. */
   onChange: (src: string | null) => void;
+  /** Show the whole picture in the preview, for icons. */
+  uncropped?: boolean;
   children?: React.ReactNode;
 }) {
   const { data, errors, disabled } = useEditor();
@@ -626,7 +629,7 @@ export function OnePhoto({
       <div className={`relative aspect-[4/3] w-32 overflow-clip rounded-lg border bg-fog ${error ? "border-alert" : "border-ink/10"}`}>
         {src ? (
           <>
-            <PhotoThumb key={src} src={src} />
+            <PhotoThumb key={src} src={src} uncropped={uncropped} />
             {!disabled ? <RemovePhoto label={`Remove ${label.toLowerCase()}`} onClick={() => onChange(null)} /> : null}
           </>
         ) : (
@@ -664,13 +667,13 @@ export function RemovePhoto({ label, onClick, disabled }: { label: string; onCli
 }
 
 /** A photo's small copy; the photo itself when there is none. */
-export function PhotoThumb({ src }: { src: string }) {
+export function PhotoThumb({ src, uncropped }: { src: string; uncropped?: boolean }) {
   const [whole, setWhole] = useState(false);
   if (!/^(\/|https:\/\/)/.test(src)) return null;
   return (
     // Whatever address is saved; next/image would refuse unknown hosts.
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={whole || !src.startsWith("/") ? src : thumbnailUrl(src)} alt="" loading="lazy" draggable={false} onError={() => setWhole(true)} className="size-full object-cover" />
+    <img src={whole || !src.startsWith("/") ? src : thumbnailUrl(src)} alt="" loading="lazy" draggable={false} onError={() => setWhole(true)} className={`size-full ${uncropped ? "object-contain p-1.5" : "object-cover"}`} />
   );
 }
 
@@ -678,13 +681,14 @@ export function PhotoThumb({ src }: { src: string }) {
  * One photo address. `altPath`: this page's own description of the photo. Choosing a photo empties
  * it, so the page uses the photo's Gallery description (image SEO) until someone types one here.
  */
-export function PhotoField({ path, altPath, label = "Photo", hint, nullable }: { path: Path; altPath?: Path; label?: string; hint?: string; nullable?: boolean }) {
+export function PhotoField({ path, altPath, label = "Photo", hint, nullable, uncropped }: { path: Path; altPath?: Path; label?: string; hint?: string; nullable?: boolean; uncropped?: boolean }) {
   const { set } = useEditor();
   return (
     <OnePhoto
       path={path}
       label={label}
       hint={hint}
+      uncropped={uncropped}
       onChange={(src) => {
         set(path, src ?? (nullable ? null : ""));
         if (altPath) set(altPath, "");

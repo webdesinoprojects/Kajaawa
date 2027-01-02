@@ -1,5 +1,6 @@
 import "server-only";
-import { lengthGroupOf, unifiedTourSchema } from "@/content/tours/unified-schema";
+import { lengthGroupOf } from "@/content/tours/unified-schema";
+import { checkTourDraft } from "@/features/tours/tours-admin.schema";
 import { getDb } from "@/server/db/prisma";
 import type { RelatedChoice } from "../related-choice.types";
 
@@ -21,8 +22,8 @@ export async function relatedChoices(excludeSlug?: string): Promise<RelatedChoic
   return [...tours, ...experiences.filter((e) => !moved.has(e.slug))]
     .filter((row) => row.slug !== excludeSlug)
     .map((row): RelatedChoice => {
-      const parsed = unifiedTourSchema.safeParse({ ...(row.content as object), slug: row.slug });
-      const tour = parsed.success ? parsed.data : null;
+      const checked = checkTourDraft({ ...(row.content as object), slug: row.slug });
+      const tour = checked.ok ? checked.tour : null;
       return {
         slug: row.slug,
         title: row.title || row.slug,

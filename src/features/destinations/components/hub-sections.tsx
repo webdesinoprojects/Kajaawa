@@ -7,7 +7,7 @@ import { BlurImage as Image } from "@/ui/blur-image";
 import { RippleTile } from "@/features/tours/components/tour-card";
 import Link from "next/link";
 import type { Destination } from "@/content/destinations/schema";
-import { attractionPath } from "@/content/destinations/slugs";
+import { placePath } from "@/content/destinations/slugs";
 import { resolveSitePath } from "@/content/routes";
 import { plural } from "@/features/experiences/format";
 import { NearbyPanels } from "./nearby-panels";
@@ -50,7 +50,7 @@ export function Attractions({ name, slug, attractions, action, title }: { name: 
               <Image src={a.image.src} alt={a.image.alt} fill sizes="(min-width: 1024px) 24vw, (min-width: 640px) 45vw, 60vw" className="object-cover transition-[scale] duration-700 ease-out-expo group-hover:scale-[1.02]" />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Link href={attractionPath(slug, a.slug)} className="line-clamp-2 min-h-[2lh] font-display text-[1.05rem] leading-snug font-semibold tracking-[-0.01em] after:absolute after:inset-0 focus-visible:outline-none group-has-focus-visible:underline">
+              <Link href={placePath(slug, a)} className="line-clamp-2 min-h-[2lh] font-display text-[1.05rem] leading-snug font-semibold tracking-[-0.01em] after:absolute after:inset-0 focus-visible:outline-none group-has-focus-visible:underline">
                 {a.name}
               </Link>
               <span className="truncate text-[0.85rem] font-medium text-mandarin">{a.place}</span>

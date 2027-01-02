@@ -12,12 +12,13 @@
 import { useState } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
 import { FIXED_PAGE_CATEGORIES, GUIDE_CATEGORIES } from "@/content/pages/categories";
-import { pageSchema, type Page } from "@/content/pages/schema";
+import type { Page } from "@/content/pages/schema";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { OnePhoto, PhotoAlt, FieldShell, fieldId, getAt, List, LongText, Select, SharePhotoField, Text, Toggle, useEditor } from "@/features/admin-shell/components/form-kit";
 import { BADGE_ICON_LABELS, BADGE_ICONS, MAX_BADGES, type Badge } from "@/content/pages/taxi-badges";
 import { errorBox, inputClass, labelClass, primaryButton, secondaryButton, spinner } from "@/features/admin-shell/components/ui";
-import { CATEGORY_LABELS, issueFields, PAGE_LIST_KINDS } from "../../pages-admin.schema";
+import { pageGoodToAdd } from "../../page-missing";
+import { CATEGORY_LABELS, checkPage, checkPageDraft, PAGE_LIST_KINDS } from "../../pages-admin.schema";
 import type { AdminPage } from "../../pages-admin.types";
 import type { ApiBody } from "@/server/utils/api-response";
 import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
@@ -93,10 +94,16 @@ const blankPage = (): Page => ({
   linkSections: [],
 });
 
+/** The layout follows the kind (the server does the same): only taxi pages use the taxi layout. */
+const withLayout = (data: Page) => ({ ...data, layout: data.category === "taxi" ? "taxi" : "standard" });
 const checkPageData = (data: Page) => {
-  // The layout follows the kind (the server does the same): only taxi pages use the taxi layout.
-  const parsed = pageSchema.safeParse({ ...data, layout: data.category === "taxi" ? "taxi" : "standard" });
-  return parsed.success ? null : issueFields(parsed.error);
+  const checked = checkPage(withLayout(data));
+  return checked.ok ? null : checked.fields;
+};
+/** A draft needs only its title and address. */
+const checkDraft = (data: Page) => {
+  const checked = checkPageDraft(withLayout(data));
+  return checked.ok ? null : checked.fields;
 };
 
 export function PageEditor({
@@ -132,6 +139,8 @@ export function PageEditor({
       initial={initial && { id: initial.id, slug: initial.slug, status: initial.status, version: initial.version, data: initial.page }}
       blank={blankPage}
       check={checkPageData}
+      checkDraft={checkDraft}
+      goodToAdd={pageGoodToAdd}
       canEdit={canEdit}
       tabs={TABS}
       sections={company ? COMPANY_SECTIONS : sectionsWithAdded}

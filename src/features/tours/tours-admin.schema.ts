@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import { pagesForType, TOUR_TYPES, unifiedTourSchema, type TourType, type UnifiedTour } from "@/content/tours/unified-schema";
+import { checkDraft } from "@/features/admin-shell/draft-check";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 
 export const TOUR_STATUS_LIST = ["published", "draft"] as const;
@@ -41,12 +42,30 @@ export const tourStatusSchema = z.object({ status: z.enum(TOUR_STATUS_LIST) });
  */
 export function checkTour(raw: unknown): { ok: true; tour: UnifiedTour } | { ok: false; fields: Record<string, string> } {
   const parsed = unifiedTourSchema.safeParse(raw);
-  if (parsed.success) {
-    // Type decides where it is listed (21 Dec 2026): the pages always follow it.
-    const pages = pagesForType(parsed.data);
-    return { ok: true, tour: { ...parsed.data, pages, showOn: pages.length === 2 ? "both" : pages[0]! } };
-  }
-  return { ok: false, fields: issueFields(parsed.error) };
+  return parsed.success ? { ok: true, tour: withPages(parsed.data) } : { ok: false, fields: issueFields(parsed.error) };
+}
+
+/**
+ * The check for saving a draft (client request, 31 Dec 2026): it needs only a title and an address.
+ * Boxes still empty stay empty; what is filled in is checked as always.
+ */
+export function checkTourDraft(raw: unknown): { ok: true; tour: UnifiedTour } | { ok: false; fields: Record<string, string> } {
+  const checked = checkDraft(unifiedTourSchema, raw, {
+    always: ["title", "slug"],
+    // Price rows not finished yet cover the same people; publishing asks to sort them out.
+    unfinished: (path, value) => {
+      if (/^packages\.\d+\.priceOptions$/.test(path)) return [(value as unknown[])[0]];
+      if (/^packages\.\d+\.priceOptions\.\d+\.guests$/.test(path)) return { min: 1, max: 1 };
+      return undefined;
+    },
+  });
+  return checked.ok ? { ok: true, tour: withPages(checked.data) } : { ok: false, fields: issueFields(checked.error) };
+}
+
+/** Type decides where it is listed (21 Dec 2026): the pages always follow it. */
+function withPages(tour: UnifiedTour): UnifiedTour {
+  const pages = pagesForType(tour);
+  return { ...tour, pages, showOn: pages.length === 2 ? "both" : pages[0]! };
 }
 
 export { issueFields };

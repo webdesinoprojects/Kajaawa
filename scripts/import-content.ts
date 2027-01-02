@@ -569,6 +569,9 @@ async function attractionsImporter(): Promise<Importer> {
           throw new Error(`${file} fails the attraction check at "${first?.path.join(".")}": ${first?.message}`);
         }
         if (`${parsed.data.slug}.json` !== file) throw new Error(`${file}: its slug is "${parsed.data.slug}"; the file name must match.`);
+        // A file names its destination, or several with the main one.
+        if (!parsed.data.destinations.length) parsed.data.destinations = [parsed.data.destination];
+        if (!parsed.data.destinations.includes(parsed.data.destination)) throw new Error(`${file}: its main destination must be one of its destinations.`);
         if (!destinations.has(parsed.data.destination)) throw new Error(`${file}: destination "${parsed.data.destination}" doesn't exist.`);
         const { slug, destination, ...content } = parsed.data;
         plans.push({ slug, destination, name: content.name, content });

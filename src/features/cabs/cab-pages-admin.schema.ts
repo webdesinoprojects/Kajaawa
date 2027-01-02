@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import { cabFormSchema, cabIndexSchema, cabPageSchema, type CabForm, type CabIndexPage, type CabPage } from "@/content/cabs/schema";
+import { checkDraft } from "@/features/admin-shell/draft-check";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 
 export const CAB_PAGE_STATUS_LIST = ["published", "draft"] as const;
@@ -43,6 +44,11 @@ function check<T>(schema: z.ZodType<T>, raw: unknown): Checked<T> {
  * the server. Field errors are keyed by path, e.g. "blocks.3.content.0.href".
  */
 export const checkCabPage = (raw: unknown): Checked<CabPage> => check(cabPageSchema, raw);
+/** The check for saving a draft cab page: it needs only a title and an address; boxes still empty stay empty. */
+export function checkCabPageDraft(raw: unknown): Checked<CabPage> {
+  const checked = checkDraft(cabPageSchema, raw, { always: ["title", "slug"] });
+  return checked.ok ? { ok: true, value: checked.data } : { ok: false, fields: issueFields(checked.error) };
+}
 /** The /cars/ page's own data (tours in its rails are checked on the server). */
 export const checkCabIndex = (raw: unknown): Checked<CabIndexPage> => check(cabIndexSchema, raw);
 /** The cab booking form's options. */

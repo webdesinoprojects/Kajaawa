@@ -35,6 +35,8 @@ const SETTING_PATHS: Record<string, string> = {
   "the cab booking form": `${ADMIN_PATHS.cabPages}form/`,
   "the home page": ADMIN_PATHS.homePage,
   "the /tours/ page": ADMIN_PATHS.toursPage,
+  "the /attractions/ page": ADMIN_PATHS.attractionsPage,
+  "the /things-to-do/ page": ADMIN_PATHS.thingsPage,
   "the site settings": ADMIN_PATHS.siteSettings,
 };
 

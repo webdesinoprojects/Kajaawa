@@ -12,7 +12,7 @@
  * The shared frame (action bar, save / publish, tabs, section menu, error list, leave warning)
  * is ContentEditor. People with view access only see it read-only.
  */
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { HotelPicker, type HotelChoice } from "@/features/hotels/components/hotel-picker";
 import { AttractionPicker, type AttractionChoice } from "@/features/attractions/components/attraction-picker";
 import { LinkPagesProvider, PageLinkPicker } from "@/features/links/components/page-link-picker";
@@ -42,7 +42,8 @@ import { InventoryTab } from "./inventory-fields";
 import { IncludeIconPicker } from "./include-icon-picker";
 import { PackageSwitcher } from "./package-switcher";
 import { blankTour } from "./one-tour-blanks";
-import { issueFields, TOUR_TYPE_LABELS, TOUR_TYPES } from "../../tours-admin.schema";
+import { checkTourDraft, issueFields, TOUR_TYPE_LABELS, TOUR_TYPES } from "../../tours-admin.schema";
+import { tourGoodToAdd } from "../../tour-missing";
 import type { AdminTour } from "../../tours-admin.types";
 
 const TABS: readonly EditorTab[] = [
@@ -68,10 +69,11 @@ const SECTIONS: readonly EditorSection[] = [
   { tab: "page", id: "faqs", title: "FAQs", roots: ["faqs"] },
   { tab: "page", id: "links", title: "Related & links", roots: ["relatedTitle", "related", "tagGroups"] },
   // Inventory.
+  { tab: "inventory", id: "closed", title: "Not available now", roots: ["notAvailable"] },
   { tab: "inventory", id: "stock-fill", title: "Fill dates", roots: [] },
   { tab: "inventory", id: "stock-dates", title: "Dates", roots: [] },
   // Settings.
-  { tab: "settings", id: "type", title: "Type & payment", roots: ["type", "payment", "onlineBooking"] },
+  { tab: "settings", id: "type", title: "Type & payment", roots: ["type", "payment"] },
   { tab: "settings", id: "guests", title: "Kids’ ages", roots: ["kidsAge"] },
   { tab: "settings", id: "address", title: "Page address", roots: ["slug"] },
   { tab: "settings", id: "where", title: "Where it shows", roots: ["destinations", "mainDestination", "pages", "showOn", "themes", "thingsThemes", "labels"] },
@@ -131,13 +133,13 @@ const PRICING_LABELS: Record<PricingMode, string> = {
 };
 
 const NAMES: Record<string, string> = {
-  title: "Title", slug: "Address", seo: "Search engines", location: "Place", name: "Name", region: "Region", href: "Link",
+  title: "Title", slug: "Address", notAvailable: "Not available now", message: "Message", on: "Switch", seo: "Search engines", location: "Place", name: "Name", region: "Region", href: "Link",
   duration: "Duration", type: "Type", label: "Label", summary: "Summary", labels: "Labels", categories: "Categories", pages: "Show on", showOn: "Show on",
   destinations: "Destination", mainDestination: "Main destination", themes: "Themes on the Tours page", thingsThemes: "Themes on the Things to do page",
   gallery: "Photo", src: "Photo address", alt: "Description", facts: "Key fact", icon: "Icon", text: "Text",
   highlights: "Highlights", description: "Description", includes: "Included", excludes: "Not included", heading: "Subheading", notSuitableFor: "Not suitable for",
   importantInfo: "Good-to-know group", items: "Notes", meetingPoint: "Meeting point",
-  packages: "Package", chips: "Facts", pricingMode: "Pricing", childPricing: "Children pay", childPrice: "Child price", askGroupSize: "Show Group size", maxTravellers: "Most travellers", groupSizeTitle: "Group size heading", travellersLabel: "Counter label", peopleTiles: "Price tiles", onlineBooking: "Book online",
+  packages: "Package", chips: "Facts", pricingMode: "Pricing", childPricing: "Children pay", childPrice: "Child price", askGroupSize: "Show Group size", maxTravellers: "Most travellers", groupSizeTitle: "Group size heading", travellersLabel: "Counter label", peopleTiles: "Price tiles",
   priceOptions: "Price", cab: "Cab", seats: "People in one cab", max: "at most", models: "Cab models", photo: "Cab photo", guests: "People", min: "at least",
   price: "Price", compareAt: "Was price", who: "Price for", itinerary: "Day", attractions: "Attractions on this day", stops: "Stop", time: "Time", kind: "Kind", tags: "Tags",
   hotels: "Stay", place: "Town", stars: "Stars", nights: "Nights", image: "Photo", images: "Photo",
@@ -203,6 +205,12 @@ const check = (data: UnifiedTour) => {
   return parsed.success ? null : issueFields(parsed.error);
 };
 
+/** A draft needs only its title and address. */
+const checkDraft = (data: UnifiedTour) => {
+  const checked = checkTourDraft(data);
+  return checked.ok ? null : checked.fields;
+};
+
 export function TourEditor({
   initial,
   canEdit,
@@ -243,6 +251,9 @@ export function TourEditor({
   // The review subject until reviews move to the one tour list (step 4).
   const reviewSubject = initial?.tour.type === "experience" ? "experience" : "tour";
 
+  const shownReviews = reviews.items && reviews.items.filter((r) => r.status === "published").length;
+  const goodToAdd = useCallback((tour: UnifiedTour) => tourGoodToAdd(tour, shownReviews), [shownReviews]);
+
   return (
     <LinkPagesProvider pages={linkPages}>
       <ContentEditor<UnifiedTour>
@@ -253,6 +264,8 @@ export function TourEditor({
         initial={initial && { id: initial.id, slug: initial.slug, status: initial.status, version: initial.version, data: initial.tour }}
         blank={() => blankTour("tour")}
         check={check}
+        checkDraft={checkDraft}
+        goodToAdd={goodToAdd}
         canEdit={canEdit}
         tabs={TABS}
         sections={SECTIONS}
@@ -392,17 +405,16 @@ export function TourEditor({
 
             {/* ------------------------------------------------ Inventory */}
 
-            <InventoryTab tourId={initial?.id ?? null} version={String(version)} canEdit={canEdit} queriesOnly={data.onlineBooking === false} />
+            <EditorSectionCard id="closed" title="Not available now" text="For a tour that is stopped for a while. Its page stays published, so Google and old links keep working, but it can't be booked and no date can be chosen. The dates filled in below are kept. Press Save at the top to apply it.">
+              <Toggle path={["notAvailable", "on"]} label="This tour is not available now" hint="On: the page shows the message below, and “Not available now” in place of “Book now” and “Send query”." />
+              <Text path={["notAvailable", "message"]} label="Message on the page" optional wide maxLength={200} placeholder={`This ${data.type} is not available right now. Please check back later.`} hint="Leave empty for the standard words (shown greyed). E.g. “Closed for the monsoon. Bookings open again in October.”" />
+            </EditorSectionCard>
+
+            <InventoryTab tourId={initial?.id ?? null} version={String(version)} canEdit={canEdit} />
 
             {/* ------------------------------------------------ Settings */}
 
             <EditorSectionCard id="type" title="Type & payment" text="What it's called in the admin, and how customers pay when they book online.">
-              <Toggle
-                path={["onlineBooking"]}
-                label="Book online for this tour"
-                fallback
-                hint="Off: every package shows “Send query” instead of “Book now”, and the tour can't be booked online. On: every package with a price shows “Book now”."
-              />
               <TypeSelect isNew={isNew} />
               <PaymentFields />
             </EditorSectionCard>

@@ -1,12 +1,12 @@
 import "server-only";
 import { hasAttractionThemePage, hasExperienceThemePage, hasThemePage } from "@/content/destinations/schema";
 import { cacheLife, cacheTag } from "next/cache";
-import { destinationExperienceThemePath, destinationPlacesThemePath, destinationSectionPath, destinationThemePath } from "@/content/destinations/slugs";
+import { THINGS_PATH, ATTRACTIONS_PATH, destinationExperienceThemePath, destinationPlacesThemePath, destinationSectionPath, destinationThemePath } from "@/content/destinations/slugs";
 import { ATTRACTIONS_TAG } from "@/features/attractions/server/attractions.read";
 import { BLOG_TAG } from "@/features/blog/server/blog.service";
 import { CAB_FARES_TAG } from "@/features/cab-booking/server/cab-fares.service";
 import { CAB_PAGES_TAG } from "@/features/cabs/server/cab-pages.service";
-import { DESTINATIONS_TAG, getDestination, listLiveDestinations } from "@/features/destinations/server/destinations.service";
+import { DESTINATIONS_TAG, getDestination, listLiveDestinations, listOpenDestinationSections } from "@/features/destinations/server/destinations.service";
 import { EXPERIENCES_TAG } from "@/features/experiences/server/experiences.service";
 import { PAGES_TAG } from "@/features/pages/server/pages.service";
 import { getSearchIndex } from "@/features/search/server/search-index";
@@ -21,7 +21,7 @@ import type { LinkablePage } from "../link-page.types";
  *
  * It is the site search's list (every live tour, experience, destination, attraction, cab and
  * taxi package, old-site guide, place page and blog post) plus the list pages:
- * - the main lists: all tours, destinations, cabs, taxi packages and blog posts;
+ * - the main lists: all tours, destinations, attractions, things to do, cabs, taxi packages and blog posts;
  * - each published destination's own pages that aren't empty: Tours, Things to do, Places to visit and Cabs, and
  *   a page for each tour theme its Tours page uses ("Meghalaya → Tours → Family").
  *
@@ -45,7 +45,11 @@ export async function linkablePages(): Promise<LinkablePage[]> {
 
   const lists: LinkablePage[] = MAIN_LISTS.map((l) => ({ ...l, type: "List" }));
   try {
-    for (const live of await listLiveDestinations()) {
+    const destinations = await listLiveDestinations();
+    // Not found while nothing is published for them (1 Jan 2027).
+    if (destinations.some((d) => d.attractions.length)) lists.push({ title: "All attractions", href: ATTRACTIONS_PATH, words: "attractions places to visit list", type: "List" });
+    if ((await listOpenDestinationSections()).some((s) => s.endsWith("/experiences"))) lists.push({ title: "All things to do", href: THINGS_PATH, words: "things to do experiences activities list", type: "List" });
+    for (const live of destinations) {
       const d = await getDestination(live.slug);
       if (!d) continue;
       const own = (title: string, text: string, href: string, words: string): LinkablePage => ({ title: `${d.name} → ${title}`, text, href, type: "List", words: `${d.name} ${words}` });
