@@ -18,6 +18,7 @@ import { TagGroups } from "@/features/experiences/components/tag-groups";
 import { fromPrice } from "@/features/experiences/pricing";
 import { gapsOf, IN_COLUMN } from "@/features/sections/components/added-sections";
 import { SiteShell } from "@/features/site-chrome/components/site-shell";
+import { ClockIcon } from "@/ui/icons";
 import { JsonLd } from "@/ui/json-ld";
 
 /**
@@ -37,11 +38,14 @@ export function ExperiencePageView({
   hotels,
   attractions,
   taxiLinks,
+  closed = null,
   gap = gapsOf([], { order: [], rest: "" }),
 }: {
   experience: Experience;
   /** The "Our Taxi Service" strip above the footer; unset = on a tour's page only. */
   taxiLinks?: boolean;
+  /** The tour is marked "Not available now": what the page says instead of any booking button. */
+  closed?: string | null;
   /** The sections staff added in each gap (30 Dec 2026). */
   gap?: ReturnType<typeof gapsOf>;
   crumbs: { label: string; href: string }[];
@@ -62,10 +66,18 @@ export function ExperiencePageView({
   const from = fromPrice(experience);
   return (
     // No header underline on a tour or experience page: only the /tours/ list underlines Tours (client request, 21 Dec 2026).
-    <SiteShell section="" dockAction={<BookingDockButton from={from} />} enquiry={false} taxiLinks={taxiLinks ?? booking?.noun === "tour"}>
+    <SiteShell section="" dockAction={<BookingDockButton from={from} closed={Boolean(closed)} />} enquiry={false} taxiLinks={taxiLinks ?? booking?.noun === "tour"}>
       {/* Title, photos and the icon row in the first screen (client requests, 24 and 25 Dec 2026): the photos take the height the others leave. */}
       <div className="md:flex md:max-h-[max(calc(100svh-5.5rem),34rem)] md:flex-col">
         <ExperienceHero experience={experience} crumbs={crumbs} badge={badge} />
+        {closed ? (
+          <div className="wrap w-full shrink-0 pt-3 pb-4 md:pt-1">
+            <p role="status" className="flex items-start gap-3 rounded-xl bg-[#fdebd3] px-4 py-3 text-[0.98rem] font-medium text-[#9a4a06]">
+              <ClockIcon className="mt-[0.2em] shrink-0 text-[1.1em]" />
+              {closed}
+            </p>
+          </div>
+        ) : null}
         <ExperienceGallery photos={experience.gallery} title={experience.title} />
         <KeyFacts facts={experience.facts} />
       </div>
@@ -78,7 +90,7 @@ export function ExperiencePageView({
       <TicketColumn>
       <div className="relative">
         <StickyTicket>
-          <PriceTicket from={from} packageCount={experience.packages.length} />
+          <PriceTicket from={from} packageCount={experience.packages.length} online={experience.packages.some((p) => p.onlineBooking)} closed={Boolean(closed)} />
         </StickyTicket>
 
         <div className="wrap py-10 md:py-14 lg:grid lg:grid-cols-12 lg:gap-10">
@@ -89,7 +101,7 @@ export function ExperiencePageView({
           </div>
         </div>
 
-        <PackagePicker experienceSlug={experience.slug} experienceTitle={experience.title} packages={experience.packages} kidsAge={experience.kidsAge} booking={booking} hotels={hotels} attractions={attractions} afterPackages={gap("packages", IN_COLUMN)} afterItinerary={gap("itinerary", IN_COLUMN)} />
+        <PackagePicker experienceSlug={experience.slug} experienceTitle={experience.title} packages={experience.packages} kidsAge={experience.kidsAge} booking={booking} closed={Boolean(closed)} hotels={hotels} attractions={attractions} afterPackages={gap("packages", IN_COLUMN)} afterItinerary={gap("itinerary", IN_COLUMN)} />
 
         <div className="wrap py-12 md:py-16 lg:grid lg:grid-cols-12 lg:gap-10">
           <div className="flex min-w-0 flex-col gap-12 md:gap-16 lg:col-span-7">

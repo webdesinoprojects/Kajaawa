@@ -17,12 +17,19 @@ export type DestinationSection = (typeof destinationSections)[number];
  * URLs return 404.
  */
 export const liveDestinationSections: readonly DestinationSection[] = ["tours", "experiences", "attractions", "cabs"];
+/** Every attraction, by destination (client request, 31 Dec 2026). Not found while none is published. */
+export const ATTRACTIONS_PATH = "/attractions/";
+/** Every thing to do, the same way. Not found while no published destination has one. */
+export const THINGS_PATH = "/things-to-do/";
 /**
  * One attraction's own page. A new one (address with its code, "red-fort-a101", 21 Dec 2026)
  * lives at /attractions/red-fort-a101/; the earlier ones stay under their destination.
  */
 export const attractionPath = (slug: string, attraction: string) =>
   hasAddressCode(attraction, "attraction") ? `/attractions/${attraction}/` : `/destinations/${slug}/attractions/${attraction}/`;
+
+/** The same, from a page of any destination that lists it: its page is at its own (main) destination's. */
+export const placePath = (listedIn: string, place: { slug: string; home?: string }) => attractionPath(place.home ?? listedIn, place.slug);
 
 /**
  * A section's folder in a NEW destination's address (one with its code, "delhi-d101", in the

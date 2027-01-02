@@ -19,7 +19,7 @@ import { revealFirstError } from "@/ui/reveal-error";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { BookingEmail, bookingEmailProblem, ConfirmationLine, useBookingAccount, type BookingAccount } from "@/features/account/components/booking-email";
-import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
+import { useCheckout } from "@/features/bookings/use-checkout";
 import { formatInr } from "@/features/experiences/format";
 import { CheckIcon, ClockIcon, CrossIcon } from "@/ui/icons";
 import { CabPicture } from "./cab-picture";
@@ -69,11 +69,8 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
   const [mode, setMode] = useState<"part" | "full">("part");
   const [errors, setErrors] = useState<Errors>({});
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const { busy, pay: checkout } = useCheckout();
   const [failure, setFailure] = useState<Failure | null>(null);
-  // One id per attempt: a double click or a retry after a lost answer gets the same
-  // booking back. A new one after the server said no (nothing was booked).
-  const submissionId = useRef(newSubmissionId());
   const formRef = useRef<HTMLFormElement>(null);
   const account = useBookingAccount(formRef);
   const [policyTab, setPolicyTab] = useState(trip.policies[0]?.id ?? "");
@@ -110,7 +107,6 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
     const airportPickup = trip.kind === "airport-pickup";
     const optional = (k: string) => get(k) || undefined;
     const body = {
-      submissionId: submissionId.current,
       trip: trip.booking,
       vehicle: quote.vehicle.id,
       payMode: mode,
@@ -124,17 +120,14 @@ function Body({ trip, quote, view, setView, onEdit }: { trip: ReviewTrip; quote:
       },
     };
 
-    setBusy(true);
-    const result = await startCheckout(body);
+    const result = await checkout(body);
     if (result.kind === "redirecting") return;
     if (result.kind === "paid") return void router.replace(`/booking/${result.ref}/`);
-    if (result.newAttempt) submissionId.current = newSubmissionId();
     const mapped: Errors = {};
     for (const [k, v] of Object.entries(result.fields)) if (FIELD_OF[k]) mapped[FIELD_OF[k]] = v;
     setErrors(mapped);
     const allInline = Object.keys(mapped).length > 0 && Object.keys(mapped).length === Object.keys(result.fields).length;
     setFailure(allInline ? null : { message: result.message, soldOut: "vehicle" in result.fields });
-    setBusy(false);
     if (Object.keys(mapped).length) revealFirstError(form);
   };
 

@@ -22,3 +22,6 @@ export const plural = (n: number, one: string, many: string) => `${n.toLocaleStr
 
 /** The big price on a page's booking card: the same on tours and taxi packages (client request, 28 Dec 2026). */
 export const CARD_PRICE = "font-display text-[2rem] leading-none font-bold tracking-[-0.02em] tabular-nums";
+
+/** In place of every booking button on a tour marked "Not available now". */
+export const CLOSED_LABEL = "Not available now";

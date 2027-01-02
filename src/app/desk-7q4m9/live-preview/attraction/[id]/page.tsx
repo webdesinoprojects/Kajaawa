@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { Attraction } from "@/content/attractions/schema";
+import { mainDestinationOf, type Attraction } from "@/content/attractions/schema";
 import { requirePermission } from "@/features/auth/server/guards";
 import { AttractionPage } from "@/features/attractions/attraction-page";
 import { getDestinationForPreview } from "@/features/destinations/server/destinations.service";
@@ -28,7 +28,7 @@ async function Preview({ params }: Props) {
   const user = await requirePermission("destinations:view");
   const attraction = readPreview<Attraction>(user.id, "attraction", (await params).id);
   if (!attraction) return <PreviewEnded />;
-  const destination = await getDestinationForPreview(attraction.destination);
-  if (!destination) return <PreviewNote>Its destination doesn&apos;t exist any more. Pick another in Settings → Address &amp; destination.</PreviewNote>;
+  const destination = await getDestinationForPreview(mainDestinationOf(attraction));
+  if (!destination) return <PreviewNote>Tick its destination first, in Settings → Address &amp; destinations.</PreviewNote>;
   return <AttractionPage destinationSlug={destination.slug} place={attraction.slug} preview={{ destination, attraction }} />;
 }

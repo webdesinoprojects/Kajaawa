@@ -1,6 +1,6 @@
 import { badgeOf } from "@/content/labels/schema";
 import type { Review } from "@/content/experiences/schema";
-import type { UnifiedTour } from "@/content/tours/unified-schema";
+import { notAvailableMessage, type UnifiedTour } from "@/content/tours/unified-schema";
 import { dayAttractionLinks } from "@/features/attractions/server/day-attractions.read";
 import { listingTrail } from "@/features/breadcrumbs/breadcrumbs";
 import { RAIL_ITEM, RAIL_SIZES } from "@/features/destinations/components/hub-stats";
@@ -14,6 +14,7 @@ import { getPageReviews } from "@/features/reviews/server/reviews.service";
 import { getLabels } from "@/features/settings/server/settings.service";
 import { Rail } from "@/ui/rail";
 import { gapsOf } from "@/features/sections/components/added-sections";
+import { packagesWithDates } from "./server/tours.service";
 import { TOUR_SLOTS } from "./tour-slots";
 import { tourAsExperience } from "./tour-as-experience";
 
@@ -33,7 +34,12 @@ export async function TourPageContent({
   const crumbs = await listingTrail(tour);
   // Reviews come from Admin → Reviews (15 Dec 2026); a former experience's are still filed as an experience's.
   const reviews = await getPageReviews(tour.type, tour.slug);
-  const experience = { ...tourAsExperience(tour), reviews };
+  // A package with no dates filled in (Inventory) takes queries only.
+  // One marked "Not available now" can't be booked at all.
+  const closed = notAvailableMessage(tour);
+  const open = closed ? [] : await packagesWithDates(tour.slug);
+  const bookable = { ...tour, packages: tour.packages.map((p) => ({ ...p, onlineBooking: p.onlineBooking && open.includes(p.id) })) };
+  const experience = { ...tourAsExperience(bookable), reviews };
   const enquiryTitle = tour.enquiry.formTitle || (tour.type === "experience" ? "Request to book" : "Send Enquiry");
   // The hotels its stays pick (Admin → Hotels, 16 Dec 2026), for their cards and pop-ups.
   const hotels = await stayHotels(experience.packages.flatMap((p) => hotelSlugsOf(p.hotels)));
@@ -48,6 +54,7 @@ export async function TourPageContent({
     <PhotoTextScope data={[tour, related, hotels]}>
     <ExperiencePageView
       experience={experience}
+      closed={closed}
       hotels={hotels}
       attractions={attractions}
       crumbs={crumbs}

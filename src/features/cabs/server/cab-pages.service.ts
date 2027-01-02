@@ -20,6 +20,7 @@ import type { SessionUser } from "@/features/auth/server/auth.service";
 import type { Prisma } from "@/generated/prisma/client";
 import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
+import { ifUnchanged } from "@/server/content/if-unchanged";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
 import { assertNotRedirected } from "@/server/content/redirected-address";
@@ -33,6 +34,7 @@ import {
   checkCabForm,
   checkCabIndex,
   checkCabPage,
+  checkCabPageDraft,
   createCabPageSchema,
   issueFields,
   saveCabPageSchema,
@@ -217,7 +219,7 @@ export async function createCabPage(user: SessionUser, raw: unknown): Promise<Ad
   if (!hasPermission(user, "cab_pages:edit_own")) throw ApiError.forbidden();
   const body = createCabPageSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
-  const page = await checkPageForSave(body.data.page);
+  const page = await checkPageForSave(body.data.page, { draft: true });
   const box = readBookingBox(body.data.page);
   const { slug, ...content } = page;
   const db = getDb();
@@ -272,7 +274,7 @@ export async function saveCabPage(user: SessionUser, id: string, raw: unknown): 
   const before = await findById(id);
   assertCanChange(user, "cab_pages", before.createdById);
   // The address is fixed: whatever slug the body carries, the saved slug is kept.
-  const content = withoutSlug(await checkPageForSave({ ...(body.data.page as object), slug: before.slug }));
+  const content = withoutSlug(await checkPageForSave({ ...(body.data.page as object), slug: before.slug }, { draft: before.status !== "published" }));
   // undefined: the body didn't send a booking box, so the saved one is kept.
   const box = readBookingBox(body.data.page);
   const boxBefore = boxOf(before);
@@ -320,18 +322,11 @@ export async function setCabPageStatus(user: SessionUser, id: string, raw: unkno
   if (before.status === status) return toAdmin(before);
   if (status === "published") {
     // Never publish something the website would refuse to show, or that shows missing tours.
-    await checkPageForSave({ ...(before.content as object), slug: before.slug }, "This cab page has errors. Fix them before publishing.");
+    await checkPageForSave({ ...(before.content as object), slug: before.slug }, { message: "This cab page isn't ready to publish. Fill in the fields below first." });
     await assertNotRedirected(cabPath(before.slug));
   }
 
-  let row;
-  try {
-    row = await getDb().cabPage.update({ where: { id: before.id }, data: { status, updatedById: user.id, updatedByName: user.name } });
-  } catch (error) {
-    // Deleted between reading and saving.
-    if (isPrismaError(error, PRISMA_ERRORS.notFound)) throw ApiError.notFound("No cab page with this id.");
-    throw error;
-  }
+  const row = await ifUnchanged("cab page", getDb().cabPage.update({ where: { id: before.id, updatedAt: before.updatedAt }, data: { status, updatedById: user.id, updatedByName: user.name } }));
 
   await recordAudit(user, {
     action: "cab_page.update",
@@ -451,10 +446,10 @@ function withLinkSections<P extends Pick<CabPage, "blocks" | "linkSections">>(pa
 
 /**
  * The checks every save and publish of a cab page runs: the page's own data (zod),
- * then that every tour in its rails exists. Throws 422 with field errors.
+ * then that every tour in its rails exists. `draft`: it may have empty boxes. Throws 422 with field errors.
  */
-async function checkPageForSave(raw: unknown, message?: string): Promise<CabPage> {
-  const checked = checkCabPage(raw);
+async function checkPageForSave(raw: unknown, { message, draft = false }: { message?: string; draft?: boolean } = {}): Promise<CabPage> {
+  const checked = draft ? checkCabPageDraft(raw) : checkCabPage(raw);
   if (!checked.ok) throw ApiError.validation(checked.fields, message);
   await checkTourRails(checked.value.blocks, message);
   // Text boxes left empty in the form are not kept.
@@ -541,12 +536,12 @@ function readBookingBox(page: unknown): CabBookingBox | null | undefined {
 function toAdmin(p: StoredCabPage): AdminCabPage {
   // The editor gets the data even if it fails the check (e.g. hand-edited), so it can be fixed.
   const raw = { ...(p.content as object), slug: p.slug };
-  const parsed = cabPageSchema.safeParse(raw);
+  const checked = checkCabPageDraft(raw);
   return {
     id: p.id,
     slug: p.slug,
     status: statusOf(p.status),
-    page: { ...withLinkSections(parsed.success ? parsed.data : (raw as CabPage)), bookingBox: boxOf(p) },
+    page: { ...withLinkSections(checked.ok ? checked.value : (raw as CabPage)), bookingBox: boxOf(p) },
     // The "someone else saved first" check sends this back with the next save.
     version: p.updatedAt.toISOString(),
     createdAt: p.createdAt.toISOString(),

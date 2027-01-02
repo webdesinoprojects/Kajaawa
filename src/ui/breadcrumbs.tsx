@@ -2,14 +2,15 @@
  * The breadcrumb trail every page draws: its steps, "›" between them, then the page itself.
  * One look everywhere: small normal letters, close together (client request, 25 Dec 2026; it
  * was small capitals); pages only change its colours to suit their background.
- * On a phone it is always one line: the steps that don't fit hide behind "…" (BreadcrumbMiddle),
- * and with a title too long even for that, the line scrolls sideways (client request, 30 Dec
- * 2026). All its steps stay in the HTML, and in Google's BreadcrumbList.
+ * On a phone it is always one line: whole when it fits; otherwise one step hides behind "…"
+ * (BreadcrumbMiddle), and with a trail too long even for that, the line scrolls sideways (client
+ * requests, 30 and 31 Dec 2026). All its steps stay in the HTML, and in Google's BreadcrumbList.
  * The steps come from features/breadcrumbs (built from how content is linked); each page
  * only styles it to sit on its own background.
  */
 import { resolveSitePath } from "@/content/routes";
 import { BreadcrumbMiddle } from "./breadcrumb-middle";
+import { MAX_HIDDEN } from "./breadcrumb-fit";
 
 /** About how many letters fit on one line of a phone: the first guess, before real widths. */
 const PHONE_LINE = 50;
@@ -19,7 +20,7 @@ function guessHidden(labels: string[], hiddenWhenLong: number): number {
   const middle = labels.slice(1, -1);
   const fits = (hide: number) => [labels[0], ...(hide ? ["…"] : []), ...middle.slice(hide), labels.at(-1)].join(" › ").length <= PHONE_LINE;
   let hide = 0;
-  while (hide < middle.length && !fits(hide)) hide += 1;
+  while (hide < Math.min(MAX_HIDDEN, middle.length) && !fits(hide)) hide += 1;
   return fits(hide) ? hide : hiddenWhenLong;
 }
 
@@ -46,7 +47,7 @@ export function Breadcrumbs({
 }) {
   const steps = trail.map((c) => ({ label: c.label, href: c.href && resolveSitePath(c.href), scrollTo: c.scrollTo }));
   const middle = steps.slice(1);
-  // Too long for one line whatever hides: only "Destinations" does, and the line scrolls.
+  // Too long for one line even so: only "Destinations" hides, and the line scrolls.
   const hiddenWhenLong = trail[1]?.href === "/destinations/" ? 1 : 0;
   return (
     <nav aria-label="Breadcrumb" className={className}>

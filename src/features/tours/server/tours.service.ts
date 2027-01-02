@@ -11,6 +11,7 @@ import type { SessionUser } from "@/features/auth/server/auth.service";
 import { type Prisma } from "@/generated/prisma/client";
 import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
+import { ifUnchanged } from "@/server/content/if-unchanged";
 import { isUuid } from "@/server/db/ids";
 import { assertTourAddressFree } from "@/server/content/tour-address";
 import { assertNotRedirected } from "@/server/content/redirected-address";
@@ -18,8 +19,10 @@ import { getDb } from "@/server/db/prisma";
 import { isPrismaError, PRISMA_ERRORS } from "@/server/db/prisma-errors";
 import { ApiError } from "@/server/utils/api-error";
 import { PAGE_SIZE, type Paged } from "@/server/utils/list-query";
+import { businessToday } from "@/ui/business-date";
 import {
   checkTour,
+  checkTourDraft,
   createTourSchema,
   issueFields,
   saveTourSchema,
@@ -107,6 +110,19 @@ export async function getTour(slug: string): Promise<UnifiedTour | null> {
   return { ...tour, rating: { ...rating, breakdown: [] } };
 }
 
+/**
+ * The ids of a tour's packages with a date still to come that is filled in (Inventory). Only these
+ * say "Book now" on the page; the others say "Send query" (client request, 31 Dec 2026).
+ */
+export async function packagesWithDates(slug: string): Promise<string[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(TOURS_TAG);
+  // Booking starts from tomorrow.
+  const days = await getDb().tourPackageDay.findMany({ where: { tour: { slug }, date: { gt: businessToday() }, adults: { gt: 0 } }, distinct: ["packageId"], select: { packageId: true } });
+  return days.map((d) => d.packageId);
+}
+
 /** Every published tour that passes the check, as cards, in /tours/ order. */
 export async function listTourCards(): Promise<TourListCard[]> {
   "use cache";
@@ -188,8 +204,8 @@ function parse(slug: string, content: unknown): UnifiedTour | null {
   return null;
 }
 
-/** After any change the website shows: its cached tours are dropped at once. */
-function refreshWebsite(): void {
+/** After any change the website shows (also of a tour's Inventory): its cached tours are dropped at once. */
+export function refreshWebsite(): void {
   revalidateTag(TOURS_TAG, { expire: 0 });
 }
 
@@ -275,7 +291,7 @@ export async function createTour(user: SessionUser, raw: unknown): Promise<Admin
   if (!hasPermission(user, "tours:edit_own")) throw ApiError.forbidden();
   const body = createTourSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
-  const tour = await checkForSave(body.data.tour);
+  const tour = await checkForSave(body.data.tour, { draft: true });
   const { slug: name, ...content } = tour;
   // New tours get the client's address style: the name part staff wrote + "-t101" (21 Dec 2026).
   const slug = await codedAddress("tour", name);
@@ -314,7 +330,7 @@ export async function saveTour(user: SessionUser, id: string, raw: unknown): Pro
   const before = await findById(id);
   assertCanChange(user, "tours", before.createdById);
   // The address is fixed: whatever slug the body carries, the saved slug is kept.
-  const content = withoutSlug(await checkForSave({ ...(body.data.tour as object), slug: before.slug }));
+  const content = withoutSlug(await checkForSave({ ...(body.data.tour as object), slug: before.slug }, { draft: before.status !== "published" }));
   const sortOrder = body.data.sortOrder ?? before.sortOrder;
 
   const version = new Date(body.data.version);
@@ -355,18 +371,11 @@ export async function setTourStatus(user: SessionUser, id: string, raw: unknown)
   if (before.status === status) return toAdmin(before);
   if (status === "published") {
     // Never publish something the website would refuse to show, or that suggests missing tours.
-    await checkForSave({ ...(before.content as object), slug: before.slug }, "This tour has errors. Fix them before publishing.");
+    await checkForSave({ ...(before.content as object), slug: before.slug }, { message: "This tour isn't ready to publish. Fill in the fields below first." });
     await assertNotRedirected(tourPath(before.slug));
   }
 
-  let row;
-  try {
-    row = await getDb().tour.update({ where: { id: before.id }, data: { status, updatedById: user.id, updatedByName: user.name } });
-  } catch (error) {
-    // Deleted between reading and saving.
-    if (isPrismaError(error, PRISMA_ERRORS.notFound)) throw ApiError.notFound("No tour with this id.");
-    throw error;
-  }
+  const row = await ifUnchanged("tour", getDb().tour.update({ where: { id: before.id, updatedAt: before.updatedAt }, data: { status, updatedById: user.id, updatedByName: user.name } }));
 
   await recordAudit(user, {
     action: "tour.update",
@@ -380,10 +389,10 @@ export async function setTourStatus(user: SessionUser, id: string, raw: unknown)
 /**
  * The checks every save and publish runs: the tour's own data (zod), then that every
  * picked "You might also like" tour exists (drafts allowed: the website skips unpublished
- * ones). Throws 422 with field errors.
+ * ones). `draft`: it may have empty boxes (checkTourDraft). Throws 422 with field errors.
  */
-async function checkForSave(raw: unknown, message?: string): Promise<UnifiedTour> {
-  const checked = checkTour(raw);
+async function checkForSave(raw: unknown, { message, draft = false }: { message?: string; draft?: boolean } = {}): Promise<UnifiedTour> {
+  const checked = draft ? checkTourDraft(raw) : checkTour(raw);
   if (!checked.ok) throw ApiError.validation(checked.fields, message);
   const slugs = checked.tour.related;
   if (slugs.length) {
@@ -486,14 +495,14 @@ function toRow(t: StoredTour): Omit<AdminTourRow, "tags"> {
 function toAdmin(t: StoredTour): AdminTour {
   // The editor gets the data even if it fails the check (e.g. hand-edited), so it can be fixed.
   const raw = { ...(t.content as object), slug: t.slug };
-  const parsed = unifiedTourSchema.safeParse(raw);
+  const checked = checkTourDraft(raw);
   return {
     id: t.id,
     slug: t.slug,
     status: statusOf(t.status),
     sortOrder: t.sortOrder,
     // Converted to today's shape even when it fails, so the form's fields line up.
-    tour: parsed.success ? parsed.data : (toUnifiedTour(raw) as UnifiedTour),
+    tour: checked.ok ? checked.tour : (toUnifiedTour(raw) as UnifiedTour),
     // The "someone else saved first" check sends this back with the next save.
     version: t.updatedAt.toISOString(),
     createdAt: t.createdAt.toISOString(),

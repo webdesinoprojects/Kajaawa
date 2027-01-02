@@ -16,8 +16,8 @@ import { TOURS_LIST_SLOTS } from "@/features/settings/list-page-slots";
 import { TourDestinationsRow } from "./tour-destinations-row";
 
 /**
- * "Our Tours" listing — shared by /tours/ and the /tours/page/<n>/ URLs (which repeat it, as on
- * the live site). First a row of destination cards, each opening that destination's Tours page,
+ * "Our Tours" listing — at /tours/ and in its admin preview (the old /tours/page/<n>/ addresses go to
+ * /tours/). First a row of destination cards, each opening that destination's Tours page,
  * then every tour (client request, 16 Dec 2026).
  */
 export async function TourArchiveView() {

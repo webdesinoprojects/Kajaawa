@@ -21,12 +21,14 @@ type Props = {
   gallery?: boolean;
   /** Phones: a compact row (photo left, details right) instead of a tall card. */
   rowOnPhone?: boolean;
+  /** Load photos only near the screen: for a list that holds more cards than it shows. */
+  lazy?: boolean;
   sizes?: string;
   className?: string;
   style?: React.CSSProperties;
 };
 
-export function TourCard({ listing, gallery = false, rowOnPhone = false, sizes = "(min-width: 1280px) 22vw, (min-width: 640px) 45vw, 85vw", className = "", style }: Props) {
+export function TourCard({ listing, gallery = false, rowOnPhone = false, lazy = false, sizes = "(min-width: 1280px) 22vw, (min-width: 640px) 45vw, 85vw", className = "", style }: Props) {
   const photos = gallery ? listing.images : listing.images.slice(0, 1);
   const [index, setIndex] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
@@ -68,7 +70,7 @@ export function TourCard({ listing, gallery = false, rowOnPhone = false, sizes =
                 alt=""
                 fill
                 sizes={sizes}
-                loading={i <= index + 1 ? "eager" : "lazy"}
+                loading={!lazy && i <= index + 1 ? "eager" : "lazy"}
                 className="object-cover transition-[scale] duration-700 ease-out-expo group-hover/card:scale-[1.04]"
               />
             </Link>

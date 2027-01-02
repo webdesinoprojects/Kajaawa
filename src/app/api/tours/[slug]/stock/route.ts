@@ -5,8 +5,8 @@ import { withErrorHandler } from "@/server/utils/with-error-handler";
 
 /**
  * GET /api/tours/<slug>/stock/?package=<id>: the adult and child places a package has free on each date
- * (`PublicPlaces`), or null when it has no limit. Read by the booking form for "Only N left" and
- * sold-out dates; the booking itself checks again. Public and never cached.
+ * (`PublicPlaces`), or null when there is no such tour or package. Read by the booking form for "Only N left" and
+ * the dates that take a query only; the booking itself checks again. Public and never cached.
  */
 export const GET = withErrorHandler(async (request: Request, { params }: { params: Promise<{ slug: string }> }) => {
   await connection();

@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 import { blogPostSchema, type BlogPost } from "@/content/blog/schema";
+import { checkDraft } from "@/features/admin-shell/draft-check";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 
 export const BLOG_STATUS_LIST = ["published", "draft"] as const;
@@ -21,4 +22,10 @@ export function checkPost(raw: unknown): { ok: true; post: BlogPost } | { ok: fa
   const parsed = blogPostSchema.safeParse(raw);
   if (parsed.success) return { ok: true, post: parsed.data };
   return { ok: false, fields: issueFields(parsed.error) };
+}
+
+/** The check for saving a draft: it needs only a title, an address and its date; boxes still empty stay empty. */
+export function checkPostDraft(raw: unknown): ReturnType<typeof checkPost> {
+  const checked = checkDraft(blogPostSchema, raw, { always: ["title", "slug", "publishedOn"] });
+  return checked.ok ? { ok: true, post: checked.data } : { ok: false, fields: issueFields(checked.error) };
 }

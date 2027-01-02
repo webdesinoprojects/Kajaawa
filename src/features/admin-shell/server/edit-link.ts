@@ -76,10 +76,12 @@ async function find(path: string): Promise<Found | null> {
     }
     case "attractions": {
       // An attraction added in the client's address style: /attractions/<slug>/ (21 Dec 2026).
-      if (!second) return null;
+      if (!second) return { href: ADMIN_PATHS.attractionsPage, label: "Edit this page", permission: "home:edit" };
       const attraction = await db.attraction.findUnique({ where: { slug: second }, select: { id: true, createdById: true } });
       return attraction ? { href: `${ADMIN_PATHS.attractions}${attraction.id}/`, label: "Edit this attraction", own: "destinations", createdById: attraction.createdById } : null;
     }
+    case "things-to-do":
+      return second ? null : { href: ADMIN_PATHS.thingsPage, label: "Edit this page", permission: "home:edit" };
     case "taxi-packages": {
       if (!second) return { href: ADMIN_PATHS.taxiPackages, label: "Edit taxi packages", permission: "cab_fares:edit_own" };
       const pkg = await db.taxiPackage.findUnique({ where: { slug: second }, select: { id: true, createdById: true } });

@@ -1,7 +1,8 @@
 import "server-only";
 import { codedAddress } from "@/server/content/address-code";
 import { revalidateTag } from "next/cache";
-import type { Attraction } from "@/content/attractions/schema";
+import { hasAddressCode } from "@/content/address-codes";
+import { mainDestinationOf, storedAttraction, type Attraction } from "@/content/attractions/schema";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { DESTINATIONS_TAG } from "@/features/destinations/server/destinations.service";
@@ -9,6 +10,7 @@ import { getThemeLists } from "@/features/settings/server/settings.service";
 import type { Prisma } from "@/generated/prisma/client";
 import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
+import { ifUnchanged } from "@/server/content/if-unchanged";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
 import { getDb } from "@/server/db/prisma";
@@ -19,6 +21,7 @@ import {
   ATTRACTION_STATUS_LIST,
   attractionStatusSchema,
   checkAttraction,
+  checkAttractionDraft,
   createAttractionSchema,
   issueFields,
   saveAttractionSchema,
@@ -27,6 +30,7 @@ import {
 import type { AdminAttraction, AdminAttractionRow } from "../attractions-admin.types";
 import { destinationCopy } from "./attractions.copy";
 import { ATTRACTIONS_TAG } from "./attractions.read";
+import { inDestination } from "./in-destination";
 
 /**
  * Attractions as their own records (decided 16 Dec 2026): Admin → Attractions reads and
@@ -34,8 +38,9 @@ import { ATTRACTIONS_TAG } from "./attractions.read";
  * destination is one JSON column (`content`), checked by zod on every save and read; `name`
  * is a copy of content.name for the admin list. Permissions are the destinations ones.
  *
- * Fixed after the first save: the address (slug) and the destination, since the page
- * address contains both. New ones start as drafts.
+ * Fixed after the first save: the address (slug). Its destinations can change (1 Jan 2027, client
+ * request); only an earlier attraction, whose address contains its main destination, keeps that
+ * one. New ones start as drafts.
  *
  * The destination's copy. This code's website reads the attractions table
  * (attractions.read.ts), but until this work is deployed the live site's older code (same
@@ -77,11 +82,12 @@ function refreshWebsite(): void {
 export async function listAttractionsAdmin(user: SessionUser, query: ListQuery<AdminAttractionStatus>): Promise<Paged<AdminAttractionRow>> {
   if (!hasPermission(user, "destinations:view")) throw ApiError.forbidden();
   const db = getDb();
-  const where = {
-    ...(query.status !== "all" ? { status: query.status } : {}),
-    ...containsAny(query.q, ["slug", "name", "destinationSlug"]),
-  };
-  const names = new Map((await db.destination.findMany({ select: { slug: true, name: true } })).map((d) => [d.slug, d.name]));
+  const destinations = await db.destination.findMany({ select: { slug: true, name: true } });
+  const names = new Map(destinations.map((d) => [d.slug, d.name]));
+  // A destination's name finds every attraction listed in it.
+  const q = query.q.toLowerCase();
+  const searched = q ? [...(containsAny(query.q, ["slug", "name"]).OR ?? []), ...destinations.filter((d) => d.name.toLowerCase().includes(q) || d.slug.includes(q)).map((d) => inDestination(d.slug))] : [];
+  const where = { ...(query.status !== "all" ? { status: query.status } : {}), ...(searched.length ? { OR: searched } : {}) };
   // Declared on its own: Prisma's groupBy types can't be inferred from pagedList's parameter.
   const countByStatus = () => db.attraction.groupBy({ by: ["status"], _count: { _all: true } });
   return pagedList({
@@ -107,23 +113,20 @@ export async function attractionsOfDestination(
 ): Promise<{ id: string; slug: string; name: string; place: string; status: AdminAttractionStatus; createdAt: string }[]> {
   if (!hasPermission(user, "destinations:view")) throw ApiError.forbidden();
   const rows = await getDb().attraction.findMany({
-    where: { destinationSlug },
+    where: inDestination(destinationSlug),
     select: { id: true, slug: true, name: true, status: true, content: true, createdAt: true },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
   return rows.map((r) => ({ id: r.id, slug: r.slug, name: r.name || r.slug, place: String((r.content as { place?: unknown } | null)?.place ?? ""), status: statusOf(r.status), createdAt: r.createdAt.toISOString() }));
 }
 
-/** Adds a new attraction as a draft. Its address and destination can't be changed later. */
+/** Adds a new attraction as a draft. Its address can't be changed later. */
 export async function createAttraction(user: SessionUser, raw: unknown): Promise<AdminAttraction> {
   if (!hasPermission(user, "destinations:edit_own")) throw ApiError.forbidden();
   const body = createAttractionSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
-  const { slug: name, destination, content } = await checkForSave(body.data.attraction);
+  const { slug: name, destination, content } = await checkForSave(body.data.attraction, true);
   const db = getDb();
-  if (!(await db.destination.findUnique({ where: { slug: destination }, select: { id: true } }))) {
-    throw ApiError.validation({ destination: "This destination doesn't exist. Choose another." });
-  }
   // New attractions get the client's address style: the name part staff wrote + "-a101" (21 Dec 2026).
   const slug = await codedAddress("attraction", name);
 
@@ -149,8 +152,8 @@ export async function createAttraction(user: SessionUser, raw: unknown): Promise
 
 /**
  * Saves the whole attraction. `version` must match the saved record, so two people editing
- * at once can't silently overwrite each other (409 instead). The address and destination
- * are kept as saved, whatever the body carries.
+ * at once can't silently overwrite each other (409 instead). The address is kept as saved,
+ * whatever the body carries.
  */
 export async function saveAttraction(user: SessionUser, id: string, raw: unknown): Promise<AdminAttraction> {
   if (!hasPermission(user, "destinations:edit_own")) throw ApiError.forbidden();
@@ -158,7 +161,10 @@ export async function saveAttraction(user: SessionUser, id: string, raw: unknown
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const before = await findById(id);
   assertCanChange(user, "destinations", before.createdById);
-  const { content } = await checkForSave({ ...(body.data.attraction as object), slug: before.slug, destination: before.destinationSlug });
+  const { destination, content } = await checkForSave({ ...(body.data.attraction as object), slug: before.slug }, before.status !== "published");
+  if (destination !== before.destinationSlug && !hasAddressCode(before.slug, "attraction")) {
+    throw ApiError.validation({ destinations: "Its page address contains its main destination, so that one has to stay ticked and main." });
+  }
 
   const version = new Date(body.data.version);
   if (Number.isNaN(version.getTime())) throw ApiError.validation({ version: "Bad version. Reload the page and try again." });
@@ -168,7 +174,7 @@ export async function saveAttraction(user: SessionUser, id: string, raw: unknown
   try {
     doc = await getDb().attraction.update({
       where: { id: before.id, updatedAt: version },
-      data: { content: asJson(content), name: content.name, updatedById: user.id, updatedByName: user.name },
+      data: { destinationSlug: destination, content: asJson(content), name: content.name, updatedById: user.id, updatedByName: user.name },
     });
   } catch (error) {
     if (isPrismaError(error, PRISMA_ERRORS.notFound)) {
@@ -177,12 +183,15 @@ export async function saveAttraction(user: SessionUser, id: string, raw: unknown
     throw error;
   }
 
-  const changes = contentChanges(before.content as Record<string, unknown>, content);
+  const was = destinationsOf(before);
+  const changes = contentChanges({ ...(before.content as Record<string, unknown>), destinations: was }, content);
+  if (destination !== before.destinationSlug) changes.push({ field: "main destination", before: before.destinationSlug, after: destination });
   if (changes.length) {
     await recordAudit(user, { action: "attraction.update", target: { type: "attraction", id, label: content.name }, changes });
   }
   if (before.status === "published") {
-    await writeDestinationCopy(before.destinationSlug);
+    // Those it was taken off too.
+    for (const d of new Set([...was, ...content.destinations])) await writeDestinationCopy(d);
     refreshWebsite();
   }
   return toAdmin(doc);
@@ -200,39 +209,43 @@ export async function setAttractionStatus(user: SessionUser, id: string, raw: un
   if (before.status === status) return toAdmin(before);
   if (status === "published") {
     // Never publish something the website would refuse to show.
-    const checked = checkAttraction({ ...(before.content as object), slug: before.slug, destination: before.destinationSlug });
-    if (!checked.ok) throw ApiError.validation(checked.fields, "This attraction has errors. Fix them before publishing.");
+    const checked = checkAttraction(storedAttraction(before));
+    if (!checked.ok) throw ApiError.validation(checked.fields, "This attraction isn't ready to publish. Fill in the fields below first.");
   }
 
-  let doc;
-  try {
-    doc = await getDb().attraction.update({ where: { id: before.id }, data: { status, updatedById: user.id, updatedByName: user.name } });
-  } catch (error) {
-    // Deleted between reading and saving.
-    if (isPrismaError(error, PRISMA_ERRORS.notFound)) throw ApiError.notFound("No attraction with this id.");
-    throw error;
-  }
+  const doc = await ifUnchanged("attraction", getDb().attraction.update({ where: { id: before.id, updatedAt: before.updatedAt }, data: { status, updatedById: user.id, updatedByName: user.name } }));
 
   await recordAudit(user, {
     action: "attraction.update",
     target: { type: "attraction", id, label: before.name || before.slug },
     changes: [{ field: "status", before: before.status, after: status }],
   });
-  await writeDestinationCopy(before.destinationSlug);
+  for (const d of destinationsOf(before)) await writeDestinationCopy(d);
   refreshWebsite();
   return toAdmin(doc);
 }
 
 /**
  * The checks every save runs (zod), then: theme ticks no longer on the attraction list
- * (Admin → Themes) come off quietly, like a destination save did; repeats go too.
+ * (Admin → Themes) come off quietly, like a destination save did; repeats go too. `destination`
+ * is its main one, worked out from the ticked ones ("" on a draft with none yet). `draft`: it may
+ * have empty boxes.
  */
-async function checkForSave(raw: unknown): Promise<{ slug: string; destination: string; content: Content }> {
-  const checked = checkAttraction(raw);
+async function checkForSave(raw: unknown, draft: boolean): Promise<{ slug: string; destination: string; content: Content }> {
+  const checked = draft ? checkAttractionDraft(raw) : checkAttraction(raw);
   if (!checked.ok) throw ApiError.validation(checked.fields);
   const known = new Set((await getThemeLists()).attractions.map((t) => t.id));
-  const { slug, destination, ...content } = checked.attraction;
-  return { slug, destination, content: { ...content, themes: [...new Set(content.themes)].filter((t) => known.has(t)) } };
+  const ticked = [...new Set(checked.attraction.destinations)];
+  const exist = new Set((await getDb().destination.findMany({ where: { slug: { in: ticked } }, select: { slug: true } })).map((d) => d.slug));
+  const gone = ticked.find((d) => !exist.has(d));
+  if (gone) throw ApiError.validation({ destinations: `The destination "${gone}" doesn't exist. Untick it.` });
+  const destination = mainDestinationOf(checked.attraction);
+  const { slug, ...rest } = checked.attraction;
+  // The main destination is a column of its own, and `home` is only the website's.
+  const content: Content & { destination?: string } = { ...rest };
+  delete content.destination;
+  delete content.home;
+  return { slug, destination, content: { ...content, destinations: ticked, themes: [...new Set(content.themes)].filter((t) => known.has(t)) } };
 }
 
 /**
@@ -250,6 +263,9 @@ async function writeDestinationCopy(destinationSlug: string): Promise<void> {
   await db.destination.update({ where: { id: destination.id }, data: { content: asJson({ ...content, attractions }), updatedAt: destination.updatedAt } });
 }
 
+/** Every destination that lists it, as saved. */
+const destinationsOf = (d: StoredAttraction) => storedAttraction(d).destinations as string[];
+
 async function findById(id: string): Promise<StoredAttraction> {
   if (!isUuid(id)) throw ApiError.notFound("No attraction with this id.");
   const doc = await getDb().attraction.findUnique({ where: { id } });
@@ -264,7 +280,7 @@ function toRow(d: StoredAttraction, names: Map<string, string>): AdminAttraction
     slug: d.slug,
     name: d.name || d.slug,
     place: typeof c.place === "string" ? c.place : "",
-    destination: { slug: d.destinationSlug, name: names.get(d.destinationSlug) ?? d.destinationSlug },
+    destinations: [...new Set([d.destinationSlug, ...destinationsOf(d)])].filter(Boolean).map((slug) => names.get(slug) ?? slug),
     status: statusOf(d.status),
     image: typeof c.image?.src === "string" ? c.image.src : "",
     updatedAt: d.updatedAt.toISOString(),
@@ -274,13 +290,13 @@ function toRow(d: StoredAttraction, names: Map<string, string>): AdminAttraction
 
 function toAdmin(d: StoredAttraction): AdminAttraction {
   // The editor gets the data even if it fails the check (e.g. hand-edited), so it can be fixed.
-  const raw = { ...(d.content as object), slug: d.slug, destination: d.destinationSlug };
-  const checked = checkAttraction(raw);
+  const raw = storedAttraction(d);
+  const checked = checkAttractionDraft(raw);
   return {
     id: d.id,
     slug: d.slug,
     status: statusOf(d.status),
-    attraction: checked.ok ? checked.attraction : (raw as Attraction),
+    attraction: checked.ok ? checked.attraction : (raw as unknown as Attraction),
     // The "someone else saved first" check sends this back with the next save.
     version: d.updatedAt.toISOString(),
     createdAt: d.createdAt.toISOString(),

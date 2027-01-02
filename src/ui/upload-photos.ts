@@ -4,6 +4,10 @@
  * before (dev/HANDOFF-images.md, 19 Dec 2026). Smaller screens get the smaller copies
  * WordPress made of each photo (<name>-768x512.jpg…), listed in upload-sizes.json
  * (scripts/build-upload-sizes.mjs). Safe for the browser.
+ *
+ * Pages ask for a copy as <name>.jpg?w=768&h=512 (client request, 2 Jan 2027): nginx sends the
+ * stored file for it, and the full photo for a size that isn't stored (dev/nginx-photo-sizes/README.md).
+ * The copies' own addresses keep working.
  */
 import type { ImageLoader } from "next/image";
 import sizes from "@/content/upload-sizes.json";
@@ -57,8 +61,8 @@ export function isUploadPath(src: unknown): src is string {
   return typeof src === "string" && (src.startsWith(UPLOADS_PREFIX) || src.startsWith(IMAGES_PREFIX));
 }
 
-/** "x/Road-kaga-scaled.jpg" + "768x346" → "x/Road-kaga-768x346.jpg": copies are named after the full-size name. */
-const copyName = (src: string, size: string) => src.replace(/(-scaled)?(\.[a-z0-9]+)$/i, `-${size}$2`);
+/** "x/Road-kaga.jpg", 768 × 346 → "x/Road-kaga.jpg?w=768&h=346". */
+const copyAddress = (src: string, { width, height }: { width: number; height: number }) => `${src.replace(/[?#].*$/, "")}?w=${width}&h=${height}`;
 
 /**
  * The smaller copies of an uploads photo, narrowest first: WordPress's (old photos, from the
@@ -66,12 +70,9 @@ const copyName = (src: string, size: string) => src.replace(/(-scaled)?(\.[a-z0-
  * neither is known.
  */
 function copiesOf(src: string, size?: { width: number; height: number }): Copy[] {
-  const key = src.slice(UPLOADS_PREFIX.length).replace(/[?#].*$/, "");
-  // WordPress's size list only knows the old addresses.
-  const known = src.startsWith(UPLOADS_PREFIX) ? table[key] : undefined;
-  if (known) return known.map((s) => ({ width: Number(s.split("x")[0]), src: copyName(src, s) }));
-  if (!size) return [];
-  return uploadCopySizes(size.width, size.height).map((c) => ({ width: c.width, src: copyName(src, `${c.width}x${c.height}`) }));
+  const known = knownUploadCopies(src);
+  const copies = known.length ? known : size ? uploadCopySizes(size.width, size.height) : [];
+  return copies.map((c) => ({ width: c.width, src: copyAddress(src, c) }));
 }
 
 /** The address to use for about `width` pixels: the narrowest copy at least that wide, else the photo itself. */

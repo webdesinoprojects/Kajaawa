@@ -28,6 +28,7 @@ const PLACES: Record<string, string> = {
   intro: "in the text",
   outro: "in the text",
   heroPhotos: "top photos",
+  iconLinks: "icon links",
   introPhotos: "intro photos",
   added: "an added section",
   home: "home page card",
@@ -42,8 +43,8 @@ const PLACES: Record<string, string> = {
   images: "photos",
 };
 
-const SETTING_NAMES: Record<string, string> = { "cabs.index": "The /cars/ page", "blog.index": "The /blog/ page", home: "The home page", site: "Site settings" };
-const SETTING_LINKS: Record<string, string> = { "cabs.index": `${ADMIN_PATHS.cabPages}cars-page/`, home: ADMIN_PATHS.homePage, site: ADMIN_PATHS.siteSettings };
+const SETTING_NAMES: Record<string, string> = { "cabs.index": "The /cars/ page", "attractions.index": "The /attractions/ page", "things.index": "The /things-to-do/ page", "blog.index": "The /blog/ page", home: "The home page", site: "Site settings" };
+const SETTING_LINKS: Record<string, string> = { "cabs.index": `${ADMIN_PATHS.cabPages}cars-page/`, "attractions.index": ADMIN_PATHS.attractionsPage, "things.index": ADMIN_PATHS.thingsPage, home: ADMIN_PATHS.homePage, site: ADMIN_PATHS.siteSettings };
 
 /** Which "Used on" filter a settings record belongs to; the rest are "pages". */
 const SETTING_GROUPS: Record<string, MediaUsedOn> = { "cabs.index": "cabs", "blog.index": "blog" };

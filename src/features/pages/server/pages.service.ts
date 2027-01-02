@@ -19,6 +19,7 @@ import { REDIRECTS_TAG } from "@/features/redirects/server/redirects.service";
 import type { Prisma } from "@/generated/prisma/client";
 import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
+import { ifUnchanged } from "@/server/content/if-unchanged";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
 import { getDb } from "@/server/db/prisma";
@@ -29,6 +30,7 @@ import homeSnapshot from "@/content/home.snapshot.json";
 import { getHomeSettings } from "@/features/settings/server/settings.service";
 import {
   checkPage,
+  checkPageDraft,
   createPageSchema,
   issueFields,
   pageAddressSchema,
@@ -248,7 +250,7 @@ export async function createPage(user: SessionUser, raw: unknown): Promise<Admin
     throw ApiError.validation({ category: "The company and legal pages are fixed: no new ones can be added." });
   }
   // Only taxi pages use the taxi layout; whatever the body says, it follows the category.
-  const page = await checkPageForSave({ ...draft, layout: category === "taxi" ? "taxi" : "standard" });
+  const page = await checkPageForSave({ ...draft, layout: category === "taxi" ? "taxi" : "standard" }, { draft: true });
   await checkAddressFree(page.path, null);
   const db = getDb();
 
@@ -297,7 +299,7 @@ export async function savePage(user: SessionUser, id: string, raw: unknown): Pro
   if (!body.success) throw ApiError.validation(issueFields(body.error));
   const before = await findById(id);
   assertCanChange(user, "pages", before.createdById);
-  const page = await checkPageForSave({ ...(body.data.page as object), path: before.path, layout: before.layout, category: before.category });
+  const page = await checkPageForSave({ ...(body.data.page as object), path: before.path, layout: before.layout, category: before.category }, { draft: before.status !== "published" });
   const content = contentOf(page);
   const version = parseVersion(body.data.version);
 
@@ -336,17 +338,10 @@ export async function setPageStatus(user: SessionUser, id: string, raw: unknown)
   if (status === "draft" && before.locked) throw ApiError.validation({ status: "This page is fixed (the footer links to it), so it can't be unpublished." });
   if (status === "published") {
     // Never publish something the website would refuse to show, or that shows missing tours.
-    await checkPageForSave(fullPage(before), "This page has errors. Fix them before publishing.");
+    await checkPageForSave(fullPage(before), { message: "This page isn't ready to publish. Fill in the fields below first." });
   }
 
-  let row;
-  try {
-    row = await getDb().page.update({ where: { id: before.id }, data: { status, updatedById: user.id, updatedByName: user.name } });
-  } catch (error) {
-    // Deleted between reading and saving.
-    if (isPrismaError(error, PRISMA_ERRORS.notFound)) throw ApiError.notFound("No page with this id.");
-    throw error;
-  }
+  const row = await ifUnchanged("page", getDb().page.update({ where: { id: before.id, updatedAt: before.updatedAt }, data: { status, updatedById: user.id, updatedByName: user.name } }));
 
   await recordAudit(user, {
     action: "page.update",
@@ -477,10 +472,10 @@ function refreshPages(): void {
 
 /**
  * The checks every save and publish runs: the page's own data (zod), then that every
- * tour on it exists. Throws 422 with field errors.
+ * tour on it exists. `draft`: it may have empty boxes. Throws 422 with field errors.
  */
-async function checkPageForSave(raw: unknown, message?: string): Promise<Page> {
-  const checked = checkPage(raw);
+async function checkPageForSave(raw: unknown, { message, draft = false }: { message?: string; draft?: boolean } = {}): Promise<Page> {
+  const checked = draft ? checkPageDraft(raw) : checkPage(raw);
   if (!checked.ok) throw ApiError.validation(checked.fields, message);
   const { blocks, body } = checked.value;
   const slugs = [...new Set([...blocks.flatMap((b) => (b.type === "tours" ? b.slugs : [])), ...(body ? tourCardSlugs(body.content) : [])])];
@@ -561,8 +556,8 @@ function toRow(p: StoredPage): AdminPageRow {
 function toAdmin(p: StoredPage): AdminPage {
   // The editor gets the data even if it fails the check (e.g. hand-edited), so it can be fixed.
   const raw = fullPage(p);
-  const parsed = pageSchema.safeParse(raw);
-  const page = parsed.success ? parsed.data : (raw as Page);
+  const checked = checkPageDraft(raw);
+  const page = checked.ok ? checked.value : (raw as Page);
   // A taxi page with no booking box of its own shows the old fixed one: the form starts from it.
   const fixedBox = page.layout === "taxi" && !page.bookingBox ? (taxiPageBox(page.path) as Page["bookingBox"]) : undefined;
   // A taxi page saved before its labels had their own box: the form starts from its first short

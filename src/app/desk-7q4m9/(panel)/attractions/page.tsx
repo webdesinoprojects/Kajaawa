@@ -41,7 +41,17 @@ async function AttractionList({ searchParams }: { searchParams: Promise<Record<s
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">Attractions</h1>
-          <p className="mt-2 text-moss">Places to visit, each with its own page under its destination. Only published ones are on the website.</p>
+          <p className="mt-2 text-moss">Places to visit, each with its own page, listed in every destination it ticks. Only published ones are on the website.
+            {hasPermission(user, "home:view") ? (
+              <>
+                {" "}
+                <Link href={ADMIN_PATHS.attractionsPage} className="font-medium text-river hover:underline">
+                  Edit the page that lists them all
+                </Link>
+                .
+              </>
+            ) : null}
+          </p>
         </div>
         {hasPermission(user, "destinations:edit_own") ? (
           <Link href={`${BASE}new/`} className={primaryButton}>
@@ -93,7 +103,7 @@ function Rows({ items }: { items: AdminAttractionRow[] }) {
         <table className="w-full text-left text-[0.92rem]">
           <thead className="border-b border-ink/10 bg-fog/60">
             <tr>
-              {["Attraction", "Destination", "Last saved", "Status"].map((h) => (
+              {["Attraction", "Destinations", "Last saved", "Status"].map((h) => (
                 <th key={h} className="label px-5 py-3 font-normal text-moss">
                   {h}
                 </th>
@@ -117,7 +127,7 @@ function Rows({ items }: { items: AdminAttractionRow[] }) {
                     </div>
                   </div>
                 </td>
-                <td className="px-5 py-3 whitespace-nowrap">{a.destination.name}</td>
+                <td className="px-5 py-3">{a.destinations.join(", ")}</td>
                 <td className="px-5 py-3 whitespace-nowrap text-moss">
                   {formatDateTime(a.updatedAt)}
                   {a.updatedBy ? <p className="text-[0.85rem]">by {a.updatedBy}</p> : null}
@@ -141,7 +151,7 @@ function Rows({ items }: { items: AdminAttractionRow[] }) {
                   <p className="min-w-0 font-medium">{a.name}</p>
                   <ExperienceStatusPill status={a.status} />
                 </div>
-                <p className="mt-1 text-[0.88rem] text-moss">{[a.place, a.destination.name].filter(Boolean).join(" · ")}</p>
+                <p className="mt-1 text-[0.88rem] text-moss">{[a.place, a.destinations.join(", ")].filter(Boolean).join(" · ")}</p>
                 <p className="mt-1 text-[0.8rem] text-moss">Saved {formatDateTime(a.updatedAt)}</p>
               </div>
             </Link>

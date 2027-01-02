@@ -16,7 +16,7 @@ import type { PublicHotel } from "@/features/hotels/hotel-card.types";
 import type { DayAttraction } from "@/features/attractions/day-attraction.types";
 import { BlurImage as Image } from "@/ui/blur-image";
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon, MinusIcon, PlusIcon } from "@/ui/icons";
-import { formatPrice as formatInr, plural } from "../format";
+import { CLOSED_LABEL, formatPrice as formatInr, plural } from "../format";
 import { ItineraryTimeline } from "./itinerary-timeline";
 import { bookOrEnquire, setPackageSelection, type PackageSelection } from "./selection-store";
 import { useTicketSlot } from "./sticky-ticket";
@@ -37,6 +37,8 @@ type PackagePickerProps = {
   /** The ages that count as a kid (Settings → Kids' ages); younger ones go free. */
   kidsAge?: KidsAge;
   booking?: BookingInfo;
+  /** The tour is marked "Not available now": its packages can be read, not booked. */
+  closed?: boolean;
   /** The hotels its stays pick (Admin → Hotels), by slug, for their cards and pop-ups. */
   hotels?: Record<string, PublicHotel>;
   /** The attractions its days pick whose pages are live, by slug, for "Attractions on this day". */
@@ -46,7 +48,7 @@ type PackagePickerProps = {
   afterItinerary?: React.ReactNode;
 };
 
-export function PackagePicker({ experienceSlug, experienceTitle, packages, kidsAge, booking, hotels = {}, attractions = {}, afterPackages, afterItinerary }: PackagePickerProps) {
+export function PackagePicker({ experienceSlug, experienceTitle, packages, kidsAge, booking, closed = false, hotels = {}, attractions = {}, afterPackages, afterItinerary }: PackagePickerProps) {
   const uid = useId();
   const slot = useTicketSlot();
   // Kept here, so it stays open past a package without a group size.
@@ -161,6 +163,7 @@ export function PackagePicker({ experienceSlug, experienceTitle, packages, kidsA
                     bookHref="#enquiry"
                     bookOnline={pkg.onlineBooking && Boolean(q.total)}
                     onBook={onBook}
+                    closed={closed}
                   />
                 ))}
               </div>
@@ -260,9 +263,10 @@ type PackageOptionProps = {
   onBook: (e: React.MouseEvent) => void;
   /** The pick has a price: "Book now" opens the online booking, not the enquiry popup. */
   bookOnline: boolean;
+  closed: boolean;
 };
 
-function PackageOption({ pkg, name, checked, onChange, bookHref, onBook, bookOnline }: PackageOptionProps) {
+function PackageOption({ pkg, name, checked, onChange, bookHref, onBook, bookOnline, closed }: PackageOptionProps) {
   const cab = cabOf(pkg);
   const cabPrice = pkg.priceOptions[0]?.price ?? 0;
   // The package's lowest price and what it covers (per person / group / cab), whatever the travellers chosen (client request, 29 Dec 2026); the
@@ -325,7 +329,9 @@ function PackageOption({ pkg, name, checked, onChange, bookHref, onBook, bookOnl
             </span>
           ))}
         </span>
-        {checked ? (
+        {checked && closed ? (
+          <span className="shrink-0 rounded-full border border-fog/25 px-4 py-2 font-display font-semibold text-fog/75">{CLOSED_LABEL}</span>
+        ) : checked ? (
           <a
             href={bookHref}
             {...(bookHref.startsWith("#") ? {} : { target: "_blank", rel: "noreferrer noopener" })}

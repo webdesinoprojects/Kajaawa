@@ -5,20 +5,16 @@
  */
 import { isBlogListPath, isBlogPostPath } from "./blog/slugs";
 import cabBooking from "./cab-booking/data.json";
-import tourArchive from "./tour-archive.json";
 import { isCabPath } from "./cabs/slugs";
-import { isDestinationPath } from "./destinations/slugs";
+import { ATTRACTIONS_PATH, isDestinationPath, THINGS_PATH } from "./destinations/slugs";
 import { isExperiencePath } from "./experiences/slugs";
 import { movedLegacyPaths } from "./pages/categories";
 import pageIndex from "./pages/index.json";
 import { isTourPath } from "./tours/slugs";
 
-const archivePages = Array.from({ length: Math.max(0, tourArchive.lastPagedUrl - 1) }, (_, i) => `/tours/page/${i + 2}/`);
-
 export const servedPaths: ReadonlySet<string> = new Set<string>([
   "/",
   "/tours/",
-  ...archivePages,
   "/cars/",
   "/cab-search/",
   "/taxi-packages/",
@@ -50,6 +46,9 @@ export const accountPaths: ReadonlySet<string> = new Set<string>(["/account/", "
 export const isServedPath = (path: string) =>
   servedPaths.has(path) ||
   accountPaths.has(path) ||
+  // Only while something is published for them, so not in servedPaths: the proxy asks (with the pages).
+  path === ATTRACTIONS_PATH ||
+  path === THINGS_PATH ||
   movedLegacyPaths.has(path) ||
   isBlogPostPath(path) ||
   isBlogListPath(path) ||

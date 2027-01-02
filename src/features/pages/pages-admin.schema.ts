@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { FIXED_PAGE_CATEGORIES, MOVED_PAGE_CATEGORIES, type PageCategory } from "@/content/pages/categories";
 import { pageSchema, type Page } from "@/content/pages/schema";
+import { checkDraft } from "@/features/admin-shell/draft-check";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 
 export const PAGE_STATUS_LIST = ["published", "draft"] as const;
@@ -62,6 +63,12 @@ export function checkPage(raw: unknown): Checked<Page> {
   const parsed = pageSchema.safeParse(raw);
   if (parsed.success) return { ok: true, value: parsed.data };
   return { ok: false, fields: issueFields(parsed.error) };
+}
+
+/** The check for saving a draft: it needs only a title, an address and its kind; boxes still empty stay empty. */
+export function checkPageDraft(raw: unknown): Checked<Page> {
+  const checked = checkDraft(pageSchema, raw, { always: ["title", "path", "category", "layout"] });
+  return checked.ok ? { ok: true, value: checked.data } : { ok: false, fields: issueFields(checked.error) };
 }
 
 export { issueFields };

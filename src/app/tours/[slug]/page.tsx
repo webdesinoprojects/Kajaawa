@@ -57,8 +57,6 @@ export async function generateMetadata({ params }: PageProps<"/tours/[slug]">): 
       title: experience.seo.title,
       description: experience.seo.description,
       alternates: { canonical: path },
-      // Sample content until real experiences are published.
-      robots: { index: false, follow: true },
       openGraph: {
         type: "website",
         url: path,
@@ -170,19 +168,24 @@ async function structuredData(tour: UnifiedTour, crumbs: { label: string; href: 
  * The package itself: a TouristTrip, also typed Product so its price can show in
  * search results. The rating is the one at the top of the page: the average of the reviews
  * listed on it (client decision, 18 Dec 2026), sent with those reviews.
+ *
+ * Google reports an error for a Product with no price, review or rating, so such a tour is
+ * only a TouristTrip until staff add one (1 Jan 2027).
  */
 function tripLd(tour: UnifiedTour, url: string, reviews: Review[]) {
   const prices = tour.packages.flatMap((p) => p.priceOptions.flatMap((o) => (o.price > 0 ? [o.price] : [])));
   const rating = tour.rating;
+  const isProduct = prices.length > 0 || rating.count > 0 || reviews.length > 0;
   return {
-    "@type": ["Product", "TouristTrip"],
+    "@type": isProduct ? ["Product", "TouristTrip"] : "TouristTrip",
     "@id": `${url}#trip`,
     name: tour.title,
     description: tour.seo.description,
     url,
     image: tour.gallery.slice(0, 6).map((p) => new URL(p.src, siteConfig.url).href),
-    brand: { "@type": "Brand", name: siteConfig.name },
-    ...(tour.duration.label && { additionalProperty: { "@type": "PropertyValue", name: "Duration", value: tour.duration.label } }),
+    // A trip has no brand or extra properties in schema.org; only a product does.
+    ...(isProduct && { brand: { "@type": "Brand", name: siteConfig.name } }),
+    ...(isProduct && tour.duration.label && { additionalProperty: { "@type": "PropertyValue", name: "Duration", value: tour.duration.label } }),
     ...(prices.length && {
       offers: {
         "@type": "AggregateOffer",
@@ -190,7 +193,7 @@ function tripLd(tour: UnifiedTour, url: string, reviews: Review[]) {
         lowPrice: Math.min(...prices),
         highPrice: Math.max(...prices),
         offerCount: prices.length,
-        availability: "https://schema.org/InStock",
+        availability: `https://schema.org/${tour.notAvailable?.on ? "OutOfStock" : "InStock"}`,
         url,
       },
     }),

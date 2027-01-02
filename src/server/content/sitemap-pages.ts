@@ -24,6 +24,8 @@ import {
 import { listLivePackageSlugs } from "@/features/cab-booking/server/cab-fares.service";
 import { listLiveExperienceSlugs } from "@/features/experiences/server/experiences.service";
 import {
+  THINGS_PATH,
+  ATTRACTIONS_PATH,
   attractionPath,
   destinationExperienceThemePath,
   destinationPath,
@@ -97,6 +99,8 @@ async function destinationAndPackagePaths(): Promise<string[]> {
   };
   return [
     ...(destinations.length ? ["/destinations/"] : []),
+    ...(destinations.some((d) => d.attractions.length) ? [ATTRACTIONS_PATH] : []),
+    ...(openSections.some((s) => s.endsWith("/experiences")) ? [THINGS_PATH] : []),
     ...destinations.flatMap((d) => [
       destinationPath(d.slug),
       ...destinationSections.filter((section) => openSections.includes(`${d.slug}/${section}`)).map((section) => destinationSectionPath(d.slug, section)),
@@ -167,7 +171,7 @@ async function livePaths(): Promise<string[]> {
 
 /** Photos listed per page: the main ones, plenty for search engines. */
 const MAX_PHOTOS = 20;
-const LIST_PAGES = /^\/(tours|blog)\/(page\/\d+\/)?$/;
+const LIST_PAGES = /^\/(tours|blog|attractions|things-to-do)\/$/;
 
 /** A page's own photos as full addresses; none if it can't be read (the page is still listed). */
 async function photosOf(path: string): Promise<string[]> {

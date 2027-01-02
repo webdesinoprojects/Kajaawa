@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { TaxiPackage } from "@/content/cab-booking/schema";
-import type { HomeSettings, ToursIndexSettings } from "@/content/settings/schema";
+import type { DestinationIndexSettings, HomeSettings, ToursIndexSettings } from "@/content/settings/schema";
 
 /**
  * Unsaved data the live preview shows in place of the saved, for pages whose parts each read it
@@ -14,6 +14,8 @@ export const previewOverrides = cache((): PreviewOverrides => ({}));
 type PreviewOverrides = {
   home?: HomeSettings;
   toursIndex?: ToursIndexSettings;
+  attractionsIndex?: DestinationIndexSettings;
+  thingsIndex?: DestinationIndexSettings;
   /** A taxi package being edited, shown as if it were published. */
   taxiPackage?: TaxiPackage;
   /** How a cab page's search form opens (its unsaved "Cabs search form"); null = as on /cars/. */

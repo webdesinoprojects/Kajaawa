@@ -7,18 +7,20 @@
  * ages from the tour's Settings, filled in from what was picked on the page; the price follows them) and contact details, sends them to
  * `POST /api/bookings/` (the server prices
  * it again from the database, never from here) and opens Cashfree's checkout. Paid in full;
- * a package that uses the tour's inventory says "Only N left" and closes sold-out dates (29 Dec 2026). After paying, Cashfree returns to `/booking/<ref>/`.
+ * a tour's date without enough places (Inventory) can still be picked, and the same form then
+ * sends a query for that date instead of a payment (client request, 31 Dec 2026). After paying, Cashfree returns to `/booking/<ref>/`.
  * Laid out like the cab forms (18 Dec 2026): two columns on desktop, and the total stays in
  * the bar at the bottom with the Pay button.
  */
 import { partAmount } from "@/features/cab-booking/rules";
 import { DatePicker } from "@/ui/date-picker";
 import { PayButton } from "@/ui/pay-button";
+import { sendQuery } from "@/features/enquiry/send-query";
 import { revealFirstError } from "@/ui/reveal-error";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BookingEmail, bookingEmailProblem, ConfirmationLine, useBookingAccount } from "@/features/account/components/booking-email";
-import { newSubmissionId, startCheckout } from "@/features/bookings/start-checkout";
+import { useCheckout } from "@/features/bookings/use-checkout";
 import { Drawer, DRAWER_BODY } from "@/features/cab-booking/components/drawer";
 import { bookableRange } from "@/ui/business-date";
 import { TravellersField } from "@/features/bookings/components/travellers-field";
@@ -84,8 +86,7 @@ function Form({
   const router = useRouter();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const submissionId = useRef(newSubmissionId());
+  const { busy, pay: checkout } = useCheckout();
   const formRef = useRef<HTMLFormElement>(null);
   const account = useBookingAccount(formRef);
   // From tomorrow, up to a year ahead (India time); the server checks the same.
@@ -102,7 +103,7 @@ function Form({
   const total = problem ? null : q.total;
   // The advance paid now, worked out as the server does (`partAmount`); null when paid in full.
   const advance = total != null && advancePercent ? partAmount(total, advancePercent) : null;
-  // The package's places by date (Inventory): null while loading, when it can't be read, or no limit. The server checks again.
+  // The package's places by date (Inventory): null while loading or when it can't be read. The server checks again.
   const [stock, setStock] = useState<PublicPlaces | null>(null);
   const [date, setDate] = useState("");
   const [asked, setAsked] = useState(0);
@@ -117,6 +118,17 @@ function Form({
   const left = stock && date ? (stock.days[date] ?? null) : null;
   const short = stock && date ? placesProblem(left, { adults, children }) : null;
   const noDates = stock !== null && !Object.entries(stock.days).some(([iso, free]) => iso >= range.from && iso <= range.to && free.adults > 0);
+  // This date (or every date) can't be booked online: the button sends a query instead.
+  const query = noDates || Boolean(short);
+  const [sending, setSending] = useState(false);
+  // The date and people the last query was sent for: another date or group can be asked about again.
+  const [sentFor, setSentFor] = useState("");
+  const asking = `${date}|${adults}|${children}`;
+  const sent = query && sentFor === asking;
+  const openedAt = useRef(0);
+  useEffect(() => {
+    openedAt.current = Date.now();
+  }, []);
   const few = left && !short ? [left.adults <= FEW_PLACES ? `${left.adults} for travellers` : "", children > 0 && left.children <= FEW_PLACES ? `${left.children} for kids` : ""].filter(Boolean).join(" and ") : "";
   const freeLine = freeKidsLine(kidsAge);
   const people = adults + children;
@@ -138,12 +150,11 @@ function Form({
       className="flex min-h-0 flex-1 flex-col"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (busy) return;
+        if (busy || sending || sent) return;
         const f = new FormData(e.currentTarget);
         const get = (k: string) => String(f.get(k) ?? "").trim();
         const next: Record<string, string> = {};
         if (!/^\d{4}-\d{2}-\d{2}$/.test(get("date")) || get("date") < range.from) next.date = "Please choose a date from tomorrow.";
-        else if (short) next.date = short;
         if (!get("name")) next.name = "Please enter your name.";
         if (problem) next[problem.field] = problem.message;
         if (!/^(\+?91)?[6-9]\d{9}$/.test(get("phone").replace(/[\s-]/g, ""))) next.phone = "Please enter a valid 10-digit mobile number.";
@@ -155,10 +166,31 @@ function Form({
           revealFirstError(e.currentTarget);
           return;
         }
-        setBusy(true);
-        const result = await startCheckout({
+        if (query) {
+          const notes = get("notes");
+          setSending(true);
+          const reply = await sendQuery(
+            {
+              tourSlug: experienceSlug,
+              name: get("name"),
+              phone: get("phone"),
+              email: get("email"),
+              travelDate: get("date"),
+              adults,
+              children,
+              message: [`Query for a date without online places: ${experienceTitle}`, `Package: ${pick.packageName}`, ...(total != null ? [`Price shown: ${formatInr(total)}`] : []), ...(notes ? [`Notes: ${notes}`] : [])].join("\n"),
+            },
+            openedAt.current,
+          );
+          setSending(false);
+          if (reply.ok) return setSentFor(asking);
+          const { travelDate, message, ...fields } = reply.fields;
+          setErrors({ ...fields, ...(travelDate ? { date: travelDate } : {}) });
+          setFailure(message ?? reply.message);
+          return;
+        }
+        const result = await checkout({
           kind: "experience",
-          submissionId: submissionId.current,
           experience: experienceSlug,
           package: pick.packageId,
           adults,
@@ -168,7 +200,6 @@ function Form({
         });
         if (result.kind === "redirecting") return;
         if (result.kind === "paid") return void router.replace(`/booking/${result.ref}/`);
-        if (result.newAttempt) submissionId.current = newSubmissionId();
         const mapped: Record<string, string> = {};
         for (const [k, v] of Object.entries(result.fields)) if (FIELD_OF[k]) mapped[FIELD_OF[k]] = v;
         setErrors(mapped);
@@ -176,7 +207,6 @@ function Form({
         setFailure(allInline ? null : result.message);
         // Someone may have booked the last ones meanwhile.
         if (mapped.date) setAsked((n) => n + 1);
-        setBusy(false);
         if (Object.keys(mapped).length) revealFirstError(formRef.current);
       }}
     >
@@ -203,17 +233,16 @@ function Form({
             </div>
             <div className="grid gap-2 border-t border-ink/10 pt-2 sm:grid-cols-2">
               <Field label="Date" name="date" type="date" min={range.from} max={range.to} required
-                error={short ?? errors.date}
+                error={short ? undefined : errors.date}
                 onPick={(iso) => {
                   setDate(iso ?? "");
                   setErrors((e) => ({ ...e, date: "" }));
                 }}
-                isOff={stock ? (iso) => !((stock.days[iso]?.adults ?? 0) > 0) : undefined}
               />
               <TravellersField id="xb-travellers" rows={rows} total={mostPeople} values={guests} onChange={(key, n) => setGuests((g) => ({ ...g, [key]: n }))} error={errors.adults ?? errors.children} />
-              {noDates ? (
-                <p role="status" className="text-[0.82rem] font-medium text-[#9a4a06] sm:col-span-2">
-                  No dates are open for online booking right now. Please call us or send an enquiry.
+              {short || noDates ? (
+                <p role="status" className="rounded-lg bg-[#fdebd3] px-3 py-2 text-[0.88rem] font-medium text-[#9a4a06] sm:col-span-2">
+                  {short ?? "Online booking isn't open right now. Choose your date and send us a query."}
                 </p>
               ) : few ? (
                 <p role="status" className="text-[0.82rem] font-medium text-[#9a4a06] sm:col-span-2">
@@ -233,7 +262,7 @@ function Form({
                   ))}
                   <dt className="font-semibold">Total</dt>
                   <dd className="text-right font-semibold">{formatInr(total)}</dd>
-                  {advance != null ? (
+                  {advance != null && !query ? (
                     <>
                       <dt className="text-moss">Pay now ({advancePercent}% advance)</dt>
                       <dd className="text-right font-semibold">{formatInr(advance)}</dd>
@@ -275,22 +304,27 @@ function Form({
             {failure}
           </p>
         ) : null}
-        <ConfirmationLine account={account} />
+        {sent ? (
+          <p role="status" className="mb-2 rounded-xl bg-river px-4 py-2.5 text-[0.9rem] text-cloud">
+            Thank you. Your query for this date has been sent, and our team will contact you.
+          </p>
+        ) : null}
+        {query ? null : <ConfirmationLine account={account} />}
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
           <div className="flex flex-col gap-0.5 md:flex-1">
             {total != null ? (
               <p className="flex items-baseline justify-between gap-3 md:justify-start">
                 <span className="text-[0.85rem] font-semibold">Total</span>
                 <span className="font-mono text-[1.15rem] font-semibold tabular-nums">{formatInr(total)}</span>
-                {advance != null ? <span className="text-[0.8rem] text-moss tabular-nums">Balance {formatInr(total - advance)} later</span> : null}
+                {advance != null && !query ? <span className="text-[0.8rem] text-moss tabular-nums">Balance {formatInr(total - advance)} later</span> : null}
               </p>
             ) : null}
             <p className="text-[0.76rem] text-moss">
-              {advancePercent ? "Pay the advance online; our team contacts you about the balance and the trip details." : "Paid in full online. You get the confirmation by email."}
+              {query ? "No payment now. Our team replies about this date." : advancePercent ? "Pay the advance online; our team contacts you about the balance and the trip details." : "Paid in full online. You get the confirmation by email."}
             </p>
           </div>
-          <PayButton busy={busy} className="min-w-44 px-6 py-2.5 max-md:w-full">
-            {total == null ? "Pay" : advance != null ? `Pay ${formatInr(advance)} advance` : `Pay ${formatInr(total)}`}
+          <PayButton busy={busy || sending} busyLabel={sending ? "Sending…" : undefined} disabled={sent} className="min-w-44 px-6 py-2.5 max-md:w-full">
+            {query ? (sent ? "Query sent" : "Send query") : total == null ? "Pay" : advance != null ? `Pay ${formatInr(advance)} advance` : `Pay ${formatInr(total)}`}
           </PayButton>
         </div>
       </div>
@@ -298,7 +332,7 @@ function Form({
   );
 }
 
-function Field({ label, name, required, wide, error, placeholder, onPick, isOff, ...rest }: { onPick?: (iso: string | undefined) => void; isOff?: (iso: string) => boolean; label: string; name: string; required?: boolean; wide?: boolean; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+function Field({ label, name, required, wide, error, placeholder, onPick, ...rest }: { onPick?: (iso: string | undefined) => void; label: string; name: string; required?: boolean; wide?: boolean; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   const inside = placeholder ?? `${label}${required ? " *" : ""}`;
   return (
     <p className={`flex min-w-0 flex-col gap-1 ${wide ? "col-span-2" : ""}`}>
@@ -306,7 +340,7 @@ function Field({ label, name, required, wide, error, placeholder, onPick, isOff,
         {label}
       </label>
       {rest.type === "date" ? (
-        <DatePicker id={`xb-${name}`} name={name} placeholder={inside} min={rest.min as string | undefined} max={rest.max as string | undefined} onPick={onPick} isOff={isOff} variant="box" invalid={!!error} describedBy={error ? `xb-${name}-err` : undefined} />
+        <DatePicker id={`xb-${name}`} name={name} placeholder={inside} min={rest.min as string | undefined} max={rest.max as string | undefined} onPick={onPick} variant="box" invalid={!!error} describedBy={error ? `xb-${name}-err` : undefined} />
       ) : (
         <input id={`xb-${name}`} name={name} placeholder={inside} aria-invalid={!!error || undefined} className={INPUT} {...rest} />
       )}

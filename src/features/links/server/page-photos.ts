@@ -4,7 +4,7 @@ import { hasAttractionThemePage, hasExperienceThemePage, hasThemePage } from "@/
 import { cacheLife, cacheTag } from "next/cache";
 import { blogPath } from "@/content/blog/slugs";
 import { cabPath } from "@/content/cabs/slugs";
-import { attractionPath, destinationPath, destinationSectionPath, destinationExperienceThemePath, destinationPlacesThemePath, destinationThemePath } from "@/content/destinations/slugs";
+import { placePath, destinationPath, destinationSectionPath, destinationExperienceThemePath, destinationPlacesThemePath, destinationThemePath } from "@/content/destinations/slugs";
 import { experiencePath } from "@/content/experiences/slugs";
 import { getLegacyPage, legacyPageUrls } from "@/content/pages";
 import { ATTRACTIONS_TAG } from "@/features/attractions/server/attractions.read";
@@ -65,7 +65,7 @@ export async function pagePhotos(): Promise<Map<string, Photo>> {
       for (const c of d.categories.filter((c) => hasThemePage(d, c.id))) add(destinationThemePath(slug, c.id), d.themePages?.[c.id]?.photo ?? d.toursPage.photo ?? first);
       for (const t of d.experienceThemes.filter((t) => hasExperienceThemePage(d, t.id))) add(destinationExperienceThemePath(slug, t.id), d.experienceThemePages?.[t.id]?.photo ?? d.thingsPage.photo ?? first);
       for (const t of d.attractionThemes.filter((t) => hasAttractionThemePage(d, t.id))) add(destinationPlacesThemePath(slug, t.id), d.attractionThemePages?.[t.id]?.photo ?? d.attractionsPage.photo ?? first);
-      for (const a of d.attractions) add(attractionPath(slug, a.slug), a.image);
+      for (const a of d.attractions) add(placePath(slug, a), a.image);
     }
   });
   await attempt("tours", async () => {

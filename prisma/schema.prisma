@@ -372,8 +372,8 @@ model Attraction {
   id              String           @id @default(uuid(7)) @db.Uuid
   /// The page address. Unique across every destination, fixed once created.
   slug            String           @unique @db.VarChar(120)
-  /// The one destination it belongs to (by address), fixed after the first save: its
-  /// page address contains it. Not linked to `destinations`, like tours' destinations.
+  /// Its main destination (by address); every destination that lists it is in
+  /// content.destinations. Not linked to `destinations`, like tours' destinations.
   destinationSlug String           @map("destination_slug") @db.VarChar(120)
   /// New ones start as drafts (decided 16 Dec 2026).
   status          AttractionStatus @default(draft)
@@ -503,7 +503,7 @@ model TourStockDay {
 }
 
 /// How many adults and children a tour's package takes on one start date (client request, 30 Dec
-/// 2026). A package with no rows has no limit; with some, a date without one can't be booked online.
+/// 2026). Only a date with a row can be booked online; on any other the customer sends a query.
 model TourPackageDay {
   id              String   @id @default(uuid(7)) @db.Uuid
   tourId          String   @map("tour_id") @db.Uuid
@@ -526,7 +526,7 @@ model TourPackageDay {
 }
 
 /// The places a tour booking takes on its start date. Written for every tour booking, also of a
-/// package with no limit yet, so it counts once the dates are filled in.
+/// package whose dates were emptied, so it counts once they are filled in again.
 model TourPlaces {
   bookingId String @id @map("booking_id") @db.Uuid
   tourId    String @map("tour_id") @db.Uuid

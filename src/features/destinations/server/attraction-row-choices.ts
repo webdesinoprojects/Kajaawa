@@ -1,5 +1,5 @@
 import "server-only";
-import { attractionItemSchema } from "@/content/attractions/schema";
+import { attractionItemSchema, storedAttraction } from "@/content/attractions/schema";
 import { experienceSchema } from "@/content/experiences/schema";
 import { unifiedTourSchema } from "@/content/tours/unified-schema";
 import { getDb } from "@/server/db/prisma";
@@ -37,7 +37,7 @@ export async function attractionRowChoices(): Promise<{ choices: RowChoice[]; de
   }
   for (const r of attractions) {
     const a = attractionItemSchema.safeParse({ ...(r.content as object), slug: r.slug });
-    if (a.success) choices.push({ key: `attraction:${r.slug}`, title: a.data.name, kind: "Attraction", destinations: [r.destinationSlug] });
+    if (a.success) choices.push({ key: `attraction:${r.slug}`, title: a.data.name, kind: "Attraction", destinations: storedAttraction(r).destinations as string[] });
   }
   choices.sort((a, b) => a.title.localeCompare(b.title));
   return { choices, destinations: destinations.map((d) => ({ value: d.slug, label: d.name || d.slug })) };

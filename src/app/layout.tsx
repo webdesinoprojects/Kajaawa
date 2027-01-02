@@ -5,6 +5,7 @@ import { siteConfig } from "@/config/site";
 import { SiteTracking } from "@/features/analytics/components/site-tracking";
 import { sharePhoto } from "@/features/media/server/photo-text";
 import { getHomeSettings, getShareImage } from "@/features/settings/server/settings.service";
+import { reloadPlaceScript } from "@/features/site-chrome/reload-place";
 import "./globals.css";
 import "./rupee.css";
 
@@ -58,6 +59,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <body>
+        {/* Before everything else: a reload keeps the visitor's place on the page. */}
+        <script dangerouslySetInnerHTML={{ __html: reloadPlaceScript }} />
         {children}
         {/* Reads the address, which is only known per request on some pages: hence Suspense. */}
         <Suspense fallback={null}>

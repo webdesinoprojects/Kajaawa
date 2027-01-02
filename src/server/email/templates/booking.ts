@@ -9,7 +9,8 @@ import { FOOTER, formatDay, formatReceived, linkRow, phoneLinks, renderEmail, ro
 /**
  * The booking emails (BOOKING_AND_PAYMENT.md 7c, phase 3), sent by the job worker once a
  * booking is confirmed. Decided 8 Dec 2026: one customer email covers both "payment
- * received" and "booking confirmed"; the office gets its own.
+ * received" and "booking confirmed"; the office gets its own. Since 1 Jan 2027 the customer's
+ * says the payment is received and the booking is being processed (client request, 31 Dec 2026).
  */
 
 /** What both emails need: the saved booking (its snapshot included). */
@@ -112,7 +113,10 @@ function moneyRows(b: BookingEmailData, balanceLabel: string): Row[] {
   ];
 }
 
-/** To the customer: booking confirmed, with what was paid. */
+/** The customer email's heading and the start of its subject, in the client's words (31 Dec 2026). */
+const PAYMENT_RECEIVED = "Payment Received – Your Booking Is Being Processed";
+
+/** To the customer, once the payment made the booking: what was paid and what was booked. */
 export function bookingConfirmedEmail(b: BookingEmailData, office: OfficeContact): EmailMessage {
   const d = b.details;
   const call = phoneLinks(office.phone);
@@ -134,21 +138,21 @@ export function bookingConfirmedEmail(b: BookingEmailData, office: OfficeContact
     linkRow("My bookings", `See this booking anytime: log in with ${b.email}`, siteLink(loginPath(`${ACCOUNT_PATHS.booking}${b.ref}/`))),
   ];
 
-  const paid = b.balance > 0 ? `We received your advance of ${inr(b.payNow)}.` : `We received your payment of ${inr(b.payNow)}.`;
+  const paid = b.balance > 0 ? `we received your advance of ${inr(b.payNow)}.` : `we received your payment of ${inr(b.payNow)}.`;
   const { html, text } = renderEmail({
-    heading: d.tour || d.service === "tour" ? "Your tour is booked" : d.experience ? "Your experience is booked" : d.package ? "Your package is booked" : "Your cab is booked",
+    heading: PAYMENT_RECEIVED,
     intro: d.tour
-      ? `Hi ${b.name}, your ${d.tour.title}${d.tour.tier ? ` (${d.tour.tier})` : ""} starting ${formatDay(b.pickupDate)} is confirmed for ${d.tour.people} ${d.tour.people === 1 ? "person" : "people"}. ${paid}${b.balance > 0 ? " Our team will contact you about the balance and the trip details." : ""}`
+      ? `Hi ${b.name}, ${paid} Your booking for ${d.tour.title}${d.tour.tier ? ` (${d.tour.tier})` : ""}, starting ${formatDay(b.pickupDate)}, for ${d.tour.people} ${d.tour.people === 1 ? "person" : "people"} is being processed.${b.balance > 0 ? " Our team will contact you about the balance and the trip details." : ""}`
       : d.experience
-      ? `Hi ${b.name}, ${d.experience.title} (${d.experience.packageName}) on ${formatDay(b.pickupDate)} is confirmed for ${d.experience.people} ${d.experience.people === 1 ? "person" : "people"}. ${paid}${b.balance > 0 ? " Our team will contact you about the balance and the trip details." : ""}`
+      ? `Hi ${b.name}, ${paid} Your booking for ${d.experience.title} (${d.experience.packageName}) on ${formatDay(b.pickupDate)} for ${d.experience.people} ${d.experience.people === 1 ? "person" : "people"} is being processed.${b.balance > 0 ? " Our team will contact you about the balance and the trip details." : ""}`
       : d.package
-        ? `Hi ${b.name}, your ${d.package.title} package with a ${itemName(d)}, starting ${formatDay(b.pickupDate)}, is confirmed. ${paid}`
-        : `Hi ${b.name}, your ${itemName(d)} from ${b.fromPlace} to ${b.toPlace} on ${formatDay(b.pickupDate)} is confirmed. ${paid}`,
+        ? `Hi ${b.name}, ${paid} Your booking for the ${d.package.title} package with a ${itemName(d)}, starting ${formatDay(b.pickupDate)}, is being processed.`
+        : `Hi ${b.name}, ${paid} Your booking for a ${itemName(d)} from ${b.fromPlace} to ${b.toPlace} on ${formatDay(b.pickupDate)} is being processed.`,
     rows,
     footer: `Please quote ${b.ref} when you call or WhatsApp us. ${siteConfig.name}, ${siteConfig.url.replace(/^https?:\/\//, "")}`,
   });
 
-  return { subject: `Booking confirmed: ${b.ref}, ${titleOf(b)}, ${formatDay(b.pickupDate)}`, html, text };
+  return { subject: `${PAYMENT_RECEIVED}: ${b.ref}, ${titleOf(b)}, ${formatDay(b.pickupDate)}`, html, text };
 }
 
 /** To the office: a new paid booking to assign a driver to. */

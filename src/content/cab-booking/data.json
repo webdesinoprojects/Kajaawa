@@ -4,7 +4,7 @@
     "whatsapp": "916033114867",
     "partPercent": 25,
     "packagePartPercent": 30,
-    "holdMinutes": 20,
+    "holdMinutes": 16,
     "minLeadMinutes": 120,
     "maxAdvanceDays": 90,
     "serviceHours": {

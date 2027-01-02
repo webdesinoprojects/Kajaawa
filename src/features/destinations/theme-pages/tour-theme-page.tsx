@@ -96,8 +96,6 @@ export async function tourThemeMetadata(slug: string, themeId: string): Promise<
     title,
     description,
     alternates: { canonical: path },
-    // Hidden from Google like the Tours page while its tours are sample content.
-    robots: { index: false, follow: true },
     openGraph: {
       type: "website",
       url: path,

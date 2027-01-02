@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BlurImage as Image } from "@/ui/blur-image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { getCabFares } from "@/features/cab-booking/server/cab-fares.service";
+import { getCabFares, listLivePackageSlugs } from "@/features/cab-booking/server/cab-fares.service";
 import { packageFrom } from "@/features/cab-booking/server/fare-engine";
 import { PackageCard } from "@/features/cab-booking/components/package-card";
 import { PackageFilters } from "@/features/cab-booking/components/package-filters";
@@ -18,12 +18,16 @@ import { LIST_PAGE_SLOTS } from "@/features/settings/list-page-slots";
 import { getSiteSettings } from "@/features/settings/server/settings.service";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 
-export const metadata: Metadata = {
-  title: "Sightseeing Taxi Packages in Meghalaya & Assam",
-  description: "Ready-made sightseeing trips with a private cab, priced per cab for the whole trip.",
-  // Design preview until the booking backend is live.
-  robots: { index: false, follow: true },
-};
+/** Kept out of Google only while no package is published (an empty page), like in the sitemap. */
+export async function generateMetadata(): Promise<Metadata> {
+  const packages = await listLivePackageSlugs();
+  return {
+    title: "Sightseeing Taxi Packages in Meghalaya & Assam",
+    description: "Ready-made sightseeing trips with a private cab, priced per cab for the whole trip.",
+    alternates: { canonical: PACKAGES_PATH },
+    ...(!packages.length && { robots: { index: false, follow: true } }),
+  };
+}
 
 /**
  * "All locations": one card per place (only places with a package of the searched duration).

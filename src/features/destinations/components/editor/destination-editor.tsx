@@ -29,13 +29,14 @@ import { PanelSwitcher } from "@/features/admin-shell/components/panel-switcher"
 import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
 import { PREVIEW_CHOICE_EVENT, type PreviewChoice } from "@/features/live-preview/live-preview";
 import type { AttractionThemePageChoice, ExperienceThemePageChoice, ThemePageChoice } from "../../server/theme-pages";
-import { destinationSchema, TRAVEL_TAB_TITLES, type DestinationData as Destination } from "@/content/destinations/schema";
+import { TRAVEL_TAB_TITLES, type DestinationData as Destination } from "@/content/destinations/schema";
 import { ContentEditor, EditorSectionCard, EditorSubsection, useEditorTabs, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import { CodedAddress, FilmField, ImageFields, Lines, List, LongText, NumberField, Optional, PhotoField, Select, SharePhotoField, Text, Toggle, describedBy, getAt, pathKey, useEditor, type Path } from "@/features/admin-shell/components/form-kit";
 import { PhotoList } from "@/features/admin-shell/components/photo-list";
 import { POPULAR, RECOMMENDED, TOP_RATED, type Label } from "@/content/labels/schema";
 import { inputClass } from "@/features/admin-shell/components/ui";
-import { issueFields } from "../../destinations-admin.schema";
+import { destinationGoodToAdd } from "../../destination-missing";
+import { checkDestination, checkDestinationDraft } from "../../destinations-admin.schema";
 import type { AdminDestination, CabPickOption, PickOption } from "../../destinations-admin.types";
 import { blankDestination, newImage, newTravelInfo } from "./blanks";
 import { arrange } from "../../arrange";
@@ -232,9 +233,17 @@ const NAMES: Record<string, string> = {
   cover: "Cover photo", tours: "Tour", things: "Thing to do", guides: "Guide", tag: "Tag", minutes: "Minutes", excerpt: "Excerpt", nearby: "Related destination",
 };
 
+/** A draft needs only its name and address. */
+const checkDraft = (data: Destination) => {
+  const checked = checkDestinationDraft(data);
+  return checked.ok ? null : checked.fields;
+};
+/** Copies for the live site's older code; each has its own form, or none any more. */
+const NOT_HERE = ["attractions", "cabs"] as const;
+
 const check = (data: Destination) => {
-  const parsed = destinationSchema.safeParse(data);
-  return parsed.success ? null : issueFields(parsed.error);
+  const checked = checkDestination(data);
+  return checked.ok ? null : checked.fields;
 };
 
 
@@ -304,6 +313,9 @@ export function DestinationEditor({
       initial={initial && { id: initial.id, slug: initial.slug, status: initial.status, version: initial.version, data: initial.destination }}
       blank={blankDestination}
       check={check}
+      checkDraft={checkDraft}
+      goodToAdd={destinationGoodToAdd}
+      notHere={NOT_HERE}
       canEdit={canEdit}
       tabs={TABS}
       sections={SECTIONS}

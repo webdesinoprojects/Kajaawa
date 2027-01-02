@@ -6,7 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { PreviewNote } from "@/features/live-preview/components/preview-note";
 import { getDestination } from "@/features/destinations/server/destinations.service";
-import { attractionPath, destinationPlacesThemePath, destinationSectionPath, placesThemeSegment } from "@/content/destinations/slugs";
+import { placePath, destinationPlacesThemePath, destinationSectionPath, placesThemeSegment } from "@/content/destinations/slugs";
 import { DestinationHero } from "@/features/destinations/components/destination-hero";
 import { DestinationTabs, tabCounts } from "@/features/destinations/components/destination-tabs";
 import { StickyTabs } from "@/features/destinations/components/sticky-tabs";
@@ -78,8 +78,6 @@ export async function placesThemeMetadata(slug: string, segment: string): Promis
     title,
     description,
     alternates: { canonical: path },
-    // Hidden from Google like the other theme pages while the content is sample content.
-    robots: { index: false, follow: true },
     openGraph: {
       type: "website",
       url: path,
@@ -185,7 +183,7 @@ function structuredData(destination: Destination, theme: { id: string; label: st
       {
         "@type": "ItemList",
         url,
-        itemListElement: places.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, url: `${siteConfig.url}${attractionPath(destination.slug, p.slug)}` })),
+        itemListElement: places.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, url: `${siteConfig.url}${placePath(destination.slug, p)}` })),
       },
     ],
   };

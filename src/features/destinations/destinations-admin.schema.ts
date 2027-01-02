@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 import { destinationSchema, type DestinationData } from "@/content/destinations/schema";
+import { checkDraft } from "@/features/admin-shell/draft-check";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 
 export const DESTINATION_STATUS_LIST = ["published", "draft"] as const;
@@ -33,6 +34,16 @@ export function checkDestination(raw: unknown): { ok: true; destination: Destina
   const parsed = destinationSchema.safeParse(raw);
   if (parsed.success) return { ok: true, destination: parsed.data };
   return { ok: false, fields: issueFields(parsed.error) };
+}
+
+/** The check for saving a draft: it needs only a name and an address; boxes still empty stay empty. */
+export function checkDestinationDraft(raw: unknown): ReturnType<typeof checkDestination> {
+  const checked = checkDraft(destinationSchema, raw, {
+    always: ["name", "slug"],
+    // Fewer than the three big photos it needs so far.
+    unfinished: (path, value) => (path === "hero.images" ? [...(value as unknown[]), ...Array.from({ length: 3 }, () => ({ src: "/", alt: "" }))] : undefined),
+  });
+  return checked.ok ? { ok: true, destination: checked.data } : { ok: false, fields: issueFields(checked.error) };
 }
 
 export { issueFields };

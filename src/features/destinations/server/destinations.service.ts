@@ -6,14 +6,15 @@ import { LISTING_PAGES, pagesFromShowOn, type ListingPage } from "@/content/dest
 import { destinationSchema, hasAttractionThemePage, hasExperienceThemePage, hasThemePage, type Destination, type DestinationData, type DestinationListing, type HubCabCard } from "@/content/destinations/schema";
 import { knownThemes, type Theme } from "@/content/themes/schema";
 import { arrange } from "../arrange";
+import { eachOnce, takeTurns } from "../take-turns";
 import { experiencePath } from "@/content/experiences/slugs";
-import { attractionPath, destinationPath, destinationSections, placesThemeSegment } from "@/content/destinations/slugs";
+import { attractionPath, destinationPath, destinationSections, placePath, placesThemeSegment } from "@/content/destinations/slugs";
 import { attractionItemSchema } from "@/content/attractions/schema";
 import type { Experience } from "@/content/experiences/schema";
 import type { UnifiedTour } from "@/content/tours/unified-schema";
 import { tourAsExperience } from "@/features/tours/tour-as-experience";
 import { destinationCopy } from "@/features/attractions/server/attractions.copy";
-import { ATTRACTIONS_TAG, liveAttractionSlugs, publishedAttractionsOf } from "@/features/attractions/server/attractions.read";
+import { ATTRACTIONS_TAG, liveAttractionHomes, liveAttractionSlugs, publishedAttractionsOf } from "@/features/attractions/server/attractions.read";
 import { recordAudit } from "@/features/audit/server/audit.service";
 import type { SessionUser } from "@/features/auth/server/auth.service";
 import { cabsForDestination } from "@/features/cab-booking/cab-places";
@@ -30,6 +31,7 @@ import { getLabels, getThemeLists, LABELS_TAG, THEMES_TAG } from "@/features/set
 import type { Prisma } from "@/generated/prisma/client";
 import { assertCanChange, hasPermission } from "@/server/auth/permissions";
 import { contentChanges } from "@/server/content/content-changes";
+import { ifUnchanged } from "@/server/content/if-unchanged";
 import { isUuid } from "@/server/db/ids";
 import { containsAny, pagedList } from "@/server/db/paged-list";
 import { assertNotRedirected } from "@/server/content/redirected-address";
@@ -39,6 +41,7 @@ import { ApiError } from "@/server/utils/api-error";
 import type { ListQuery, Paged } from "@/server/utils/list-query";
 import {
   checkDestination,
+  checkDestinationDraft,
   createDestinationSchema,
   DESTINATION_STATUS_LIST,
   destinationStatusSchema,
@@ -326,15 +329,17 @@ export async function pickedCards(picks: readonly string[]): Promise<PickedCard[
   cacheTag(TOURS_TAG, EXPERIENCES_TAG, LABELS_TAG, ATTRACTIONS_TAG, REVIEWS_TAG);
   if (!picks.length) return [];
   const slugOf = (kind: string) => picks.filter((p) => p.startsWith(`${kind}:`)).map((p) => p.slice(kind.length + 1));
-  const [listings, placeRows] = await Promise.all([
+  const [listings, homes, placeRows] = await Promise.all([
     relatedListings(slugOf("tour")),
-    getDb().attraction.findMany({ where: { slug: { in: slugOf("attraction") }, status: "published" }, select: { slug: true, destinationSlug: true, content: true } }),
+    liveAttractionHomes(),
+    getDb().attraction.findMany({ where: { slug: { in: slugOf("attraction") }, status: "published" }, select: { slug: true, content: true } }),
   ]);
   const places = new Map(
     placeRows.flatMap((r) => {
       const parsed = attractionItemSchema.safeParse({ ...(r.content as object), slug: r.slug });
-      return parsed.success
-        ? [[r.slug, { slug: r.slug, name: parsed.data.name, text: parsed.data.text, image: parsed.data.image, href: attractionPath(r.destinationSlug, r.slug) }] as const]
+      const home = homes.get(r.slug);
+      return parsed.success && home
+        ? [[r.slug, { slug: r.slug, name: parsed.data.name, text: parsed.data.text, image: parsed.data.image, href: attractionPath(home, r.slug) }] as const]
         : [];
     }),
   );
@@ -577,7 +582,59 @@ export async function listTourDestinationCards(order: readonly string[]): Promis
   );
 }
 
-/** Every destination (drafts too, marked), for arranging the /tours/ page's cards in the admin. */
+/** A destination's card at the top of /attractions/ or /things-to-do/, with how many its own page lists. */
+export type DestinationCountCard = { slug: string; name: string; image: { src: string; alt: string }; count: number };
+/** One attraction in the /attractions/ list. */
+export type AttractionListCard = { slug: string; name: string; place: string; image: { src: string; alt: string }; href: string };
+
+/** Every published destination, in the order arranged in the admin (not arranged yet first, newest first). */
+async function destinationsInOrder(order: readonly string[]): Promise<Destination[]> {
+  const rows = await getDb().destination.findMany({ where: { status: "published" }, select: { slug: true, createdAt: true } });
+  const read = await Promise.all(rows.map(async (r) => ({ key: r.slug, createdAt: r.createdAt.toISOString(), d: await getDestination(r.slug) })));
+  return arrange(read, order).flatMap(({ d }) => (d ? [d] : []));
+}
+
+const countCard = (d: Destination, count: number): DestinationCountCard => ({ slug: d.slug, name: d.name, image: { src: d.hero.images[0]!.src, alt: d.hero.images[0]!.alt }, count });
+
+/**
+ * What /attractions/ shows (client request, 31 Dec 2026): a card for every published destination
+ * with attractions, and every attraction once, under the destination its page belongs to.
+ * Destinations take turns in the list, so the first rows aren't all from one.
+ */
+export async function listAllAttractions(order: readonly string[]): Promise<{ destinations: DestinationCountCard[]; attractions: AttractionListCard[] }> {
+  "use cache";
+  cacheLife("hours");
+  // The same tags as getDestination, as for the /tours/ cards.
+  cacheTag(DESTINATIONS_TAG, TOURS_TAG, EXPERIENCES_TAG, CAB_PAGES_TAG, CAB_FARES_TAG, LABELS_TAG, THEMES_TAG, BLOG_TAG, ATTRACTIONS_TAG, REVIEWS_TAG);
+  const listed = (await destinationsInOrder(order)).filter((d) => d.attractions.length);
+  return {
+    destinations: listed.map((d) => countCard(d, d.attractions.length)),
+    attractions: takeTurns(
+      listed.map((d) =>
+        d.attractions
+          .filter((a) => (a.home ?? d.slug) === d.slug)
+          .map((a) => ({ slug: a.slug, name: a.name, place: a.place.trim(), image: { src: a.image.src, alt: a.image.alt }, href: placePath(d.slug, a) })),
+      ),
+    ),
+  };
+}
+
+/**
+ * What /things-to-do/ shows, the same way: every tour and experience on a published destination's
+ * Things to do page. One in several destinations is listed once, at its first turn.
+ */
+export async function listAllThings(order: readonly string[]): Promise<{ destinations: DestinationCountCard[]; things: DestinationListing[] }> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(DESTINATIONS_TAG, TOURS_TAG, EXPERIENCES_TAG, CAB_PAGES_TAG, CAB_FARES_TAG, LABELS_TAG, THEMES_TAG, BLOG_TAG, ATTRACTIONS_TAG, REVIEWS_TAG);
+  const listed = (await destinationsInOrder(order)).filter((d) => d.outings.length);
+  return {
+    destinations: listed.map((d) => countCard(d, d.outings.length)),
+    things: eachOnce(takeTurns(listed.map((d) => d.outings)), (l) => l.id),
+  };
+}
+
+/** Every destination (drafts too, marked), for arranging the /tours/, /attractions/ and /things-to-do/ pages' cards in the admin. */
 export async function tourDestinationChoices(): Promise<{ slug: string; name: string; draft: boolean; createdAt: string; id: string }[]> {
   const rows = await getDb().destination.findMany({ select: { id: true, slug: true, status: true, content: true, createdAt: true }, orderBy: { slug: "asc" } });
   return rows.map((r) => ({
@@ -770,7 +827,7 @@ export async function createDestination(user: SessionUser, raw: unknown): Promis
   if (!hasPermission(user, "destinations:edit_own")) throw ApiError.forbidden();
   const body = createDestinationSchema.safeParse(raw);
   if (!body.success) throw ApiError.validation(issueFields(body.error));
-  const destination = await checkForSave(body.data.destination);
+  const destination = await checkForSave(body.data.destination, { draft: true });
   // Attractions are their own records (Admin → Attractions, 16 Dec 2026): a new destination starts with none.
   const { slug: name, ...content } = { ...destination, attractions: [] };
   // New destinations get the client's address style: the name part staff wrote + "-d101" (21 Dec 2026).
@@ -807,7 +864,7 @@ export async function saveDestination(user: SessionUser, id: string, raw: unknow
   const before = await findById(id);
   assertCanChange(user, "destinations", before.createdById);
   // The address is fixed: whatever slug the body carries, the saved slug is kept.
-  const content = withoutSlug(await checkForSave({ ...(body.data.destination as object), slug: before.slug }));
+  const content = withoutSlug(await checkForSave({ ...(body.data.destination as object), slug: before.slug }, { draft: before.status !== "published" }));
   // Attractions are edited on Admin → Attractions (16 Dec 2026): whatever the form sends, the
   // copy kept for the live site's older code is rebuilt from the attraction records, in the
   // order just saved (attractionOrder may have changed).
@@ -850,18 +907,11 @@ export async function setDestinationStatus(user: SessionUser, id: string, raw: u
   if (before.status === status) return toAdmin(before);
   if (status === "published") {
     // Never publish something the website would refuse to show, or that links to missing pages.
-    await checkForSave({ ...(before.content as object), slug: before.slug }, "This destination has errors. Fix them before publishing.");
+    await checkForSave({ ...(before.content as object), slug: before.slug }, { message: "This destination isn't ready to publish. Fill in the fields below first." });
     await assertNotRedirected(destinationPath(before.slug));
   }
 
-  let row;
-  try {
-    row = await getDb().destination.update({ where: { id: before.id }, data: { status, updatedById: user.id, updatedByName: user.name } });
-  } catch (error) {
-    // Deleted between reading and saving.
-    if (isPrismaError(error, PRISMA_ERRORS.notFound)) throw ApiError.notFound("No destination with this id.");
-    throw error;
-  }
+  const row = await ifUnchanged("destination", getDb().destination.update({ where: { id: before.id, updatedAt: before.updatedAt }, data: { status, updatedById: user.id, updatedByName: user.name } }));
 
   await recordAudit(user, {
     action: "destination.update",
@@ -874,10 +924,11 @@ export async function setDestinationStatus(user: SessionUser, id: string, raw: u
 
 /**
  * The checks every save and publish runs: the destination's own data (zod), then its
- * links to other pages (every cab card's /cars/ page exists). Throws 422 with field errors.
+ * links to other pages (every cab card's /cars/ page exists). `draft`: it may have empty boxes.
+ * Throws 422 with field errors.
  */
-async function checkForSave(raw: unknown, message?: string): Promise<DestinationData> {
-  const checked = checkDestination(raw);
+async function checkForSave(raw: unknown, { message, draft = false }: { message?: string; draft?: boolean } = {}): Promise<DestinationData> {
+  const checked = draft ? checkDestinationDraft(raw) : checkDestination(raw);
   if (!checked.ok) throw ApiError.validation(checked.fields, message);
   // Attractions tick the shared attraction list (Admin → Themes, 15 Dec 2026): a theme no
   // longer on it comes off quietly, as with tours. The destination keeps a copy of the list
@@ -931,12 +982,12 @@ function toRow(d: StoredDestination, tourCounts: ReadonlyMap<string, number>): A
 function toAdmin(d: StoredDestination): AdminDestination {
   // The editor gets the data even if it fails the check (e.g. hand-edited), so it can be fixed.
   const raw = { ...(d.content as object), slug: d.slug };
-  const parsed = destinationSchema.safeParse(raw);
+  const checked = checkDestinationDraft(raw);
   return {
     id: d.id,
     slug: d.slug,
     status: statusOf(d.status),
-    destination: parsed.success ? parsed.data : (raw as DestinationData),
+    destination: checked.ok ? checked.destination : (raw as DestinationData),
     // The "someone else saved first" check sends this back with the next save.
     version: d.updatedAt.toISOString(),
     createdAt: d.createdAt.toISOString(),

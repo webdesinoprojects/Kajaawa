@@ -5,9 +5,9 @@
  * itself (CabIndexEditor). Organized into two tabs ("Page content" in the top-to-bottom
  * order of the live page, and "Settings" for the page address and search-engine metadata).
  */
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { ADMIN_API, ADMIN_PATHS } from "@/config/admin";
-import { CARS_LOCATIONS_TITLE, CARS_SECTION_TITLES, cabIndexSchema, cabPageSchema, type CabIndexPage, type CabLocation, type CarsSectionKey } from "@/content/cabs/schema";
+import { CARS_LOCATIONS_TITLE, CARS_SECTION_TITLES, cabIndexSchema, type CabIndexPage, type CabLocation, type CarsSectionKey } from "@/content/cabs/schema";
 import { cabPath } from "@/content/cabs/slugs";
 import { ContentEditor, EditorSectionCard, type EditorSection, type EditorTab } from "@/features/admin-shell/components/content-editor";
 import type { LivePreviewConfig } from "@/features/live-preview/components/live-preview-panel";
@@ -16,7 +16,8 @@ import { Choices, List, LongText, NumberField, PhotoField, SearchChoices, Select
 import type { Theme } from "@/content/themes/schema";
 import { ThemePicker } from "@/features/settings/components/theme-picker";
 import { unpublishWarning } from "@/features/pages/components/editor/unpublish-warning";
-import { issueFields } from "../../cab-pages-admin.schema";
+import { cabPageGoodToAdd } from "../../cab-page-missing";
+import { checkCabPage, checkCabPageDraft, issueFields } from "../../cab-pages-admin.schema";
 import { bookingBoxSchema } from "@/features/cab-booking/cab-fares-admin.schema";
 import { boxOfTypes, hasOwnTab, TAB_NAMES, tabOfTypes } from "@/features/cab-booking/trip-type-box";
 import type { BoxPlaces } from "@/features/cab-booking/cab-inventory.types";
@@ -131,15 +132,18 @@ function TaxiLinksSection() {
   );
 }
 
-const checkPage = (data: CabPageForm) => {
-  const parsed = cabPageSchema.safeParse(data);
+/** The page's own check (`draft`: only a title and an address are needed), plus its search form's. */
+const checkPageAs = (draft: boolean) => (data: CabPageForm) => {
+  const checked = (draft ? checkCabPageDraft : checkCabPage)(data);
   const box = bookingBoxSchema.safeParse(data.bookingBox ?? null);
   const errors = {
-    ...(parsed.success ? {} : issueFields(parsed.error)),
+    ...(checked.ok ? {} : checked.fields),
     ...(box.success ? {} : Object.fromEntries(Object.entries(issueFields(box.error)).map(([k, v]) => [`bookingBox.${k}`, v]))),
   };
   return Object.keys(errors).length ? errors : null;
 };
+const checkPage = checkPageAs(false);
+const checkPageDraft = checkPageAs(true);
 
 export function CabPageEditor({
   initial,
@@ -174,6 +178,9 @@ export function CabPageEditor({
   /** Every page a link can open, picked by search. */
   linkPages: readonly LinkablePage[];
 }) {
+  const hasPrice = cardPrice !== null;
+  const hasLocations = locations.length > 0;
+  const goodToAdd = useCallback((page: CabPageForm) => cabPageGoodToAdd(page, { hasPrice, hasLocations }), [hasPrice, hasLocations]);
   return (
     <LinkPagesProvider pages={linkPages}>
     <ContentEditor<CabPageForm>
@@ -184,6 +191,8 @@ export function CabPageEditor({
       initial={initial && { id: initial.id, slug: initial.slug, status: initial.status, version: initial.version, data: initial.page }}
       blank={blankPage}
       check={checkPage}
+      checkDraft={checkPageDraft}
+      goodToAdd={goodToAdd}
       canEdit={canEdit}
       tabs={PAGE_TABS}
       sections={pageSections}

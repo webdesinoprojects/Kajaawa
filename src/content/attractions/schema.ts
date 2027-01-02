@@ -5,8 +5,10 @@
  * Since 16 Dec 2026 each attraction is its own record (the `attractions` table, the files
  * in src/content/attractions/data/), edited on Admin → Attractions like a tour, instead of
  * living inside its destination. Decided then:
- * - an attraction belongs to exactly one destination, fixed after its first save (its
- *   address contains the destination);
+ * - an attraction belongs to exactly one destination. Changed on 1 Jan 2027 (client request): it
+ *   ticks several ("Shillong", "Meghalaya", "India"), which can change later; one of them is its
+ *   main one, for its breadcrumb and the other places on its page. Its address never changes: new
+ *   ones have no destination in it, and an earlier one's main destination (in its address) is fixed;
  * - its address (slug) is unique across every destination;
  * - a new one starts as a draft.
  *
@@ -38,8 +40,10 @@ export const attractionItemSchema = z.object({
    * (attractions.copy.ts). Remove with that copy after deploy (TODO.md).
    */
   stops: z.array(z.string()).default([]),
-  /** Its own page: /destinations/<destination>/attractions/<slug>/. */
+  /** Its own page's address (`attractionPath`). */
   slug: z.string().regex(SLUG),
+  /** The destination its page belongs to, filled in on the website's read: another destination that lists it links there. */
+  home: z.string().optional(),
   /** The attraction page's details (sample until the admin fills them). */
   details: z
     .object({
@@ -65,12 +69,15 @@ export const attractionItemSchema = z.object({
 export type AttractionItem = z.infer<typeof attractionItemSchema>;
 
 /**
- * An attraction record: the fields above plus the one destination it belongs to (by
- * address). The `attractions` table keeps `slug` and `destination` as columns and the
- * rest as `content`; a file in src/content/attractions/data/ holds all of it.
+ * An attraction record: the fields above plus the destinations it belongs to (by
+ * address). The `attractions` table keeps `slug` and the main `destination` as columns and
+ * the rest as `content`; a file in src/content/attractions/data/ holds all of it.
  */
 export const attractionSchema = attractionItemSchema.extend({
-  destination: z.string().regex(SLUG, "Choose the destination.").max(120),
+  /** Its main destination; empty in the form = the first ticked one (`mainDestinationOf`). */
+  destination: z.string().regex(/^[a-z0-9-]*$/, "Choose the destination.").max(120).default(""),
+  /** Every destination that lists it, the main one included. Not in records saved before 1 Jan 2027 (`storedAttraction`). */
+  destinations: z.array(z.string().regex(SLUG).max(120)).max(50).default([]),
   /**
    * Custom title for the "Tours and experiences that visit …" section on its page; empty =
    * automatic (`attractionVisitTitle`). Not part of the destination's copy.
@@ -109,3 +116,13 @@ export const attractionSeoTitle = (a: Pick<AttractionItem, "name" | "place">) =>
 /** The automatic Google description: the first "About" paragraph, else the short text. */
 export const attractionSeoDescription = (a: Pick<AttractionItem, "details" | "text">) => a.details?.about[0] ?? a.text;
 export type Attraction = z.infer<typeof attractionSchema>;
+
+/** The chosen main destination while it is ticked, else the first ticked one; "" when none is. */
+export const mainDestinationOf = (a: Pick<Attraction, "destination" | "destinations">) => (a.destinations.includes(a.destination) ? a.destination : (a.destinations[0] ?? ""));
+
+/** A table row as an attraction, not checked yet. One saved before 1 Jan 2027 has only its main destination. */
+export function storedAttraction(row: { slug: string; destinationSlug: string; content: unknown }): Record<string, unknown> {
+  const content = (row.content ?? {}) as Record<string, unknown>;
+  const ticked = Array.isArray(content.destinations) && content.destinations.length ? content.destinations : row.destinationSlug ? [row.destinationSlug] : []; // a draft may have none yet
+  return { ...content, slug: row.slug, destination: row.destinationSlug, destinations: ticked };
+}

@@ -8,6 +8,7 @@ import { z } from "zod";
 import { GALLERY_PHOTO_ADDRESS, GALLERY_PHOTO_MESSAGE } from "@/ui/upload-photos";
 import { MAX_DAY_GROUPS, MAX_GROUP_START } from "./round-days";
 import { rowDestinationsSchema, SERVICES } from "@/content/cab-booking/schema";
+import { checkDraft } from "@/features/admin-shell/draft-check";
 import { issueFields } from "@/features/experiences/experiences-admin.schema";
 
 export const FARE_KINDS = ["vehicles", "routes", "transfers", "hourly"] as const;
@@ -219,6 +220,17 @@ export const taxiPackageSchema = z.object({
 export type TaxiPackageInput = z.output<typeof taxiPackageSchema>;
 
 export const packageSlugSchema = z.object({ slug });
+
+type CheckedPackage = { ok: true; package: TaxiPackageInput } | { ok: false; fields: Record<string, string> };
+export function checkTaxiPackage(raw: unknown): CheckedPackage {
+  const parsed = taxiPackageSchema.safeParse(raw);
+  return parsed.success ? { ok: true, package: parsed.data } : { ok: false, fields: issueFields(parsed.error) };
+}
+/** The check for saving a draft package: it needs only a title (and, when added, an address); boxes still empty stay empty. */
+export function checkTaxiPackageDraft(raw: unknown): CheckedPackage {
+  const checked = checkDraft(taxiPackageSchema, raw, { always: ["title"] });
+  return checked.ok ? { ok: true, package: checked.data } : { ok: false, fields: issueFields(checked.error) };
+}
 
 /** How a cab page opens the booking box; null = the normal box (or its route, if the page has one). */
 export const bookingBoxSchema = z

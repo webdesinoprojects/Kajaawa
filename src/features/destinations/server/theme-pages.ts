@@ -1,4 +1,5 @@
 import "server-only";
+import { inDestination } from "@/features/attractions/server/in-destination";
 import { experienceSchema } from "@/content/experiences/schema";
 import { unifiedTourSchema } from "@/content/tours/unified-schema";
 import { getThemeLists } from "@/features/settings/server/settings.service";
@@ -102,7 +103,7 @@ export type AttractionThemePageChoice = {
  */
 export async function attractionThemePageChoices(slug: string, name: string): Promise<AttractionThemePageChoice[]> {
   const [rows, themes] = await Promise.all([
-    getDb().attraction.findMany({ where: { destinationSlug: slug, status: "published" }, select: { content: true } }),
+    getDb().attraction.findMany({ where: { ...inDestination(slug), status: "published" }, select: { content: true } }),
     getThemeLists(),
   ]);
   const counts = new Map<string, number>();

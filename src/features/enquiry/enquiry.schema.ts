@@ -13,6 +13,9 @@ export const TRAVEL_YEARS_AHEAD = 2;
 
 export const ENQUIRY_LIMITS = { name: 40, email: 400, phone: 15, message: 300, travellers: 99 } as const;
 
+/** What the server takes: a query sent from a booking form adds the package and price to the customer's own notes. */
+const MESSAGE_MAX = 1500;
+
 const travellerCount = (min: number, minMessage: string) =>
   z.coerce.number("Enter a number.").check(
     z.refine(Number.isInteger, "Enter a whole number."),
@@ -60,7 +63,7 @@ export const enquirySchema = z.object({
     .check(
       z.trim(),
       z.minLength(1, "Tell us what you'd like to book."),
-      z.maxLength(ENQUIRY_LIMITS.message, `Keep your query under ${ENQUIRY_LIMITS.message} characters.`),
+      z.maxLength(MESSAGE_MAX, `Keep your query under ${MESSAGE_MAX} characters.`),
     ),
   /** Which tour page the enquiry came from. The server looks it up; unknown slugs are ignored. */
   tourSlug: z.optional(z.string().check(z.regex(/^[a-z0-9-]{1,150}$/, "Unknown tour."))),

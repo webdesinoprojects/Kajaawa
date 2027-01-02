@@ -75,8 +75,6 @@ export async function thingsThemeMetadata(slug: string, themeId: string): Promis
     title,
     description,
     alternates: { canonical: path },
-    // Hidden from Google like the tour theme pages while the content is sample content.
-    robots: { index: false, follow: true },
     openGraph: {
       type: "website",
       url: path,

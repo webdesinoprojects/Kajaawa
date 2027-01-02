@@ -12,13 +12,14 @@
  */
 import { useEffect, useState } from "react";
 import type { FromPrice } from "@/features/experiences/pricing";
-import { formatPrice } from "../format";
+import { CLOSED_LABEL, formatPrice } from "../format";
 import { bookOrEnquire, usePackageSelection } from "./selection-store";
 import { SmoothAnchor } from "./smooth-anchor";
 
 const CLASS = "flex min-w-0 flex-1 flex-col items-center justify-center rounded-full bg-mandarin px-4 py-1 max-[359px]:px-2 font-display text-base leading-tight font-semibold text-ink transition-colors hover:bg-jade md:flex-none md:px-6 lg:py-3";
 
-export function BookingDockButton({ from }: { from: FromPrice }) {
+/** `closed`: the tour is marked "Not available now", so there is nothing to press. */
+export function BookingDockButton({ from, closed }: { from: FromPrice; closed: boolean }) {
   const picked = usePackageSelection();
   const lowest = picked ? picked.from : from;
   const price = picked && !lowest
@@ -42,6 +43,7 @@ export function BookingDockButton({ from }: { from: FromPrice }) {
     return () => io.disconnect();
   }, []);
 
+  if (closed) return <span className="flex min-w-0 flex-1 items-center justify-center rounded-full bg-fog/15 px-4 py-2 text-center font-display text-base leading-tight font-semibold text-fog md:flex-none md:px-6 lg:py-3">{CLOSED_LABEL}</span>;
   if (picked && packagesVisible) {
     return (
       <a href="#enquiry" onClick={bookOrEnquire} data-book-online={picked.bookable ? "" : undefined} className={CLASS}>

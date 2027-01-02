@@ -7,7 +7,7 @@ import { listBlogCards } from "@/features/blog/server/blog.service";
 import { cabPath } from "@/content/cabs/slugs";
 import { getCabIndexPage, getCabPage, listLiveCabSlugs } from "@/features/cabs/server/cab-pages.service";
 import { getDestination, listLiveDestinationSlugs } from "@/features/destinations/server/destinations.service";
-import { attractionPath, destinationPath } from "@/content/destinations/slugs";
+import { THINGS_PATH, ATTRACTIONS_PATH, placePath, destinationPath } from "@/content/destinations/slugs";
 import { experiencePath } from "@/content/experiences/slugs";
 import { getLegacyPage, legacyPageUrls } from "@/content/pages";
 import { getExperience, listLiveExperienceSlugs } from "@/features/experiences/server/experiences.service";
@@ -54,15 +54,28 @@ async function buildSearchIndex(): Promise<SearchEntry[]> {
   // Destinations first: typing a region or one of its places should offer its page.
   // They live in the database: if it can't be read, search still works without them.
   try {
+    const found = new Map<string, { x: string }>();
+    let things = false;
     for (const slug of await listLiveDestinationSlugs()) {
       const d = await getDestination(slug);
       if (!d) continue;
+      if (d.outings.length) things = true;
       const places = [...new Set(d.attractions.map((a) => a.place.replace(/^Near\s+/i, "")))];
       entries.push({ t: d.name, u: destinationPath(slug), k: "Destination", x: [`${d.name} tourism`, ...places].join(" ") });
       for (const a of d.attractions) {
-        entries.push({ t: a.name, u: attractionPath(slug, a.slug), k: "Attraction", x: `${a.place} ${d.name}` });
+        // One in several destinations is found once, under any of their names.
+        const u = placePath(slug, a);
+        const same = found.get(u);
+        if (same) same.x += ` ${d.name}`;
+        else {
+          const entry = { t: a.name, u, k: "Attraction" as const, x: `${a.place} ${d.name}` };
+          found.set(u, entry);
+          entries.push(entry);
+        }
       }
     }
+    if (found.size) entries.push({ t: "All attractions", u: ATTRACTIONS_PATH, k: "Attraction", x: "places to visit" });
+    if (things) entries.push({ t: "All things to do", u: THINGS_PATH, k: "Experience", x: "experiences activities" });
   } catch (error) {
     console.error("[search] Could not read destinations for the search index:", error);
   }

@@ -8,12 +8,13 @@
  */
 import type { FromPrice } from "@/features/experiences/pricing";
 import { ArrowRightIcon } from "@/ui/icons";
-import { CARD_PRICE, formatPrice as formatInr, plural, savingPercent } from "../format";
+import { CARD_PRICE, CLOSED_LABEL, formatPrice as formatInr, plural, savingPercent } from "../format";
 import { bookOrEnquire, usePackageSelection } from "./selection-store";
 import { SmoothAnchor } from "./smooth-anchor";
 
 const BUTTON =
   "group inline-flex shrink-0 items-center gap-3 rounded-full bg-mandarin py-2 pr-2 pl-5 font-display font-semibold text-ink transition-transform duration-300 ease-out-expo hover:-translate-y-px";
+const CLOSED = "inline-flex shrink-0 items-center rounded-full border border-fog/25 px-5 py-2.5 font-display font-semibold text-fog/75";
 const ARROW = "grid size-9 place-items-center rounded-full bg-ink text-fog transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5";
 
 /**
@@ -23,7 +24,8 @@ const ARROW = "grid size-9 place-items-center rounded-full bg-ink text-fog trans
 const ROOM_FOR_GROUP = "[@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:hidden";
 const ONE_LINE = "[@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:flex-1 [@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:flex-row [@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:items-center [@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:justify-between [@media(max-height:800px)]:group-has-[[aria-expanded=true]]/column:gap-4";
 
-export function PriceTicket({ from, packageCount }: { from: FromPrice; packageCount: number }) {
+/** `online`: some package can be booked online (its dates are filled in); else the tour takes queries only. */
+export function PriceTicket({ from, packageCount, online, closed }: { from: FromPrice; packageCount: number; online: boolean; /** Marked "Not available now": no button. */ closed: boolean }) {
   const picked = usePackageSelection();
   // The lowest price: of all packages, then of the picked one until the number of people is chosen; null = show the total.
   const lowest = picked ? picked.from : from;
@@ -71,10 +73,12 @@ export function PriceTicket({ from, packageCount }: { from: FromPrice; packageCo
           <span className="font-mono text-[0.75rem] leading-relaxed whitespace-nowrap text-fog/60">
             {plural(packageCount, "package", "packages")}
             <br />
-            {onRequest ? "Priced to your plan" : "Book and pay online"}
+            {closed ? "Booking is closed" : onRequest ? "Priced to your plan" : online ? "Book and pay online" : "Send us a query"}
           </span>
         )}
-        {picked ? (
+        {closed ? (
+          <span className={CLOSED}>{CLOSED_LABEL}</span>
+        ) : picked ? (
           <a href="#enquiry" onClick={bookOrEnquire} data-book-online={picked.bookable ? "" : undefined} className={BUTTON}>
             {picked.bookable ? "Book now" : "Send query"}
             <span className={ARROW}>

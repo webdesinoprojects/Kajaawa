@@ -15,6 +15,7 @@ import { Breadcrumbs } from "@/ui/breadcrumbs";
 import { JsonLd } from "@/ui/json-ld";
 import { CheckIcon, CrossIcon } from "@/ui/icons";
 import { Rail } from "@/ui/rail";
+import { ScrollRow } from "@/ui/scroll-row";
 import { PhotoTextScope } from "@/features/media/components/photo-text-scope";
 import { ExperienceReviews } from "@/features/experiences/components/experience-reviews";
 import { getPageReviews } from "@/features/reviews/server/reviews.service";
@@ -35,8 +36,6 @@ export async function packageMetadata(slug: string): Promise<Metadata> {
     title,
     description: p.excerpt,
     alternates: { canonical: packagePath(p.slug) },
-    // Design preview until the booking backend is live.
-    robots: { index: false, follow: true },
     openGraph: { type: "website", url: packagePath(p.slug), title, description: p.excerpt, images: [await sharePhoto(seo?.image || p.cover)] },
   };
 }
@@ -68,11 +67,14 @@ export async function TaxiPackagePage({ slug }: { slug: string }) {
 
         <div className="flex shrink-0 flex-col gap-3">
           <h1 className="font-display text-[clamp(1.9rem,3.8vw,3.5rem)] leading-[0.95] font-bold tracking-[-0.04em]">{p.title}</h1>
-          <ul className="flex flex-wrap gap-2 text-[0.88rem]">
-            <li className="rounded-full bg-ink px-3 py-1 font-mono font-semibold text-fog">{durationBadge(p)}</li>
-            <li className="rounded-full border border-ink/15 px-3 py-1">Pickup: {p.start}</li>
-            <li className="rounded-full border border-ink/15 px-3 py-1">Drop: {p.end}</li>
-          </ul>
+          {/* Always one line; it scrolls sideways when it doesn't fit (client request, 31 Dec 2026). */}
+          <ScrollRow label="Package details" count={3} className="-mx-(--gutter-x) gap-2 px-(--gutter-x) text-[0.88rem] md:mx-0 md:px-0">
+            {[durationBadge(p), `Pickup: ${p.start}`, `Drop: ${p.end}`].map((text, i) => (
+              <li key={i} className="rounded-full border border-ink/15 px-3 py-1">
+                {text}
+              </li>
+            ))}
+          </ScrollRow>
         </div>
 
         <PackageGallery title={p.title} photos={p.gallery.length ? p.gallery : [p.cover]} />
